@@ -97,7 +97,7 @@ async function rap() {
 
 // Images manquantes : image principale de la page Wikipédia (affiche pour un film, portrait pour un acteur).
 async function json(url: string) {
-  const r = await fetch(url, { headers: { "User-Agent": "BouffonsGames/1.0 (https://github.com/Batzizi/BouffonsGames)" } });
+  const r = await fetch(url, { headers: { "User-Agent": "BouffonsGames/1.0 (https://github.com/bouffonsgames/bouffonsgames.github.io)" } });
   return r.json();
 }
 async function imagesWikipedia(langue: string, titres: string[]) {

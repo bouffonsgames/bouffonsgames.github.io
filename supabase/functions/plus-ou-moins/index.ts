@@ -186,7 +186,7 @@ async function pochette(c: Carte): Promise<string | null> {
 }
 // Photos d'objets, de lieux et de personnalités : photo principale de la page Wikipédia (fichiers libres de Wikimedia Commons), gardée en cache dans pm_images.
 const WIKI = "https://fr.wikipedia.org/w/api.php";
-const ENTETES_WIKI = { "User-Agent": "BouffonsGames/1.0 (https://batzizi.github.io/BouffonsGames/)", "Api-User-Agent": "BouffonsGames/1.0" };
+const ENTETES_WIKI = { "User-Agent": "BouffonsGames/1.0 (https://bouffonsgames.github.io/)", "Api-User-Agent": "BouffonsGames/1.0" };
 const RECHERCHER_DE_NOUVEAU_MS = 3 * 86_400_000;   // une page sans photo est retentée après 3 jours
 
 async function wikiPhotos(titres: string[]): Promise<Record<string, string | null>> {
