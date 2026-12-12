@@ -551,3 +551,6 @@ button.fortune-carte-tirage:is(:hover,:focus-visible) { outline: 2px solid #ffdf
 }
 @media (prefers-reduced-motion: reduce) { .fortune-carte-tirage > * { transition: none; } }
 .fortune-carte-tirage .fortune-carte-face .perte { color: #962e2b; }
+
+[data-fortune-jeu][hidden], [data-fortune-maintenance][hidden] { display: none; }
+.fortune-maintenance-page .panneau { margin-inline: auto; }
