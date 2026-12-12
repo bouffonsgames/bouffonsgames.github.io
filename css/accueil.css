@@ -362,3 +362,15 @@ html[data-sombre] .carte.dispo[data-jeu]:hover .fleche { background: var(--jeu);
   .carte.teaser, .carte.large { grid-column: 1 / -1; }
 }
 @media (max-width: 340px) { .carte .nom, .carte.dispo .nom { font-size: 15px; } .info { display: none; } }
+.carte.en-maintenance { cursor: pointer; }
+.carte.en-maintenance::after { filter: grayscale(1); }
+.bande-maintenance {
+  display: none; position: absolute; inset: 45% 0 auto; z-index: 1;
+  background: #222; color: #fff; padding: 8px; text-align: center; font-weight: 750;
+}
+.en-maintenance .bande-maintenance { display: block; }
+.fortune-maintenance-message {
+  max-width: min(440px, calc(100vw - 32px)); padding: 24px; border: 0;
+  border-radius: 20px; background: var(--papier, #fff); color: var(--noir);
+}
+.fortune-maintenance-message::backdrop { background: #0008; }

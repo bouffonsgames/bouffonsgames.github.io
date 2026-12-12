@@ -13,9 +13,9 @@
 <script>try{var t=localStorage.getItem("bg_theme");if(/^(dark|minuit|neon|arcade|foret|volcan)$/.test(t)){var d=document.documentElement;d.dataset.theme="dark";d.dataset.sombre="";var c=localStorage.getItem("bg_sombre_css:"+location.pathname);if(c){var s=document.createElement("style");s.id="bg-sombre";s.textContent=c;document.head.appendChild(s)}}}catch(e){}</script>
 <link rel="stylesheet" href="../../css/chaine.css?v=202612040135">
 <link rel="stylesheet" href="../../css/jeux-commun.css?v=fin-da-1">
-<link rel="stylesheet" href="ile-de-fortune.css?v=img5">
+<link rel="stylesheet" href="ile-de-fortune.css?v=maintenance-1">
 </head>
-<body data-compte-requis data-ambiance="ile-de-fortune">
+<body data-ambiance="ile-de-fortune">
 
 <header>
   <a href="../../" class="logo"><span class="pastille">B</span><span class="logo-nom">Bouffons<span> Games</span></span></a>
@@ -35,7 +35,14 @@
     document.querySelector("#badge-joueur .pseudo").textContent = j.pseudo; } } catch (e) {}
 </script>
 
-<main class="scene fortune-scene">
+<section class="scene fortune-scene fortune-maintenance-page" data-fortune-maintenance hidden>
+  <div class="panneau centre">
+    <h1>Désolé, le Monopoly est en maintenance.</h1>
+    <p>Le jeu sera de nouveau disponible quand il sera prêt.</p>
+    <a class="bouton lien" href="../../">Retour aux jeux</a>
+  </div>
+</section>
+<main class="scene fortune-scene" data-fortune-jeu hidden>
   <section class="vue active" id="vue-accueil">
     <div class="panneau centre fortune-accueil">
       <div class="fortune-affiche" aria-hidden="true"></div>
@@ -145,6 +152,7 @@
 <script src="../../js/compte.js?v=test-1"></script>
 <script src="../../js/perso.js?v=reprendre-1"></script>
 <script src="../../js/amis.js?v=fin-da-1"></script>
-<script src="ile-de-fortune.js?v=fluide-1"></script>
+<script src="../../js/fortune-maintenance.js?v=1"></script>
+<script src="ile-de-fortune.js?v=maintenance-1"></script>
 </body>
 </html>

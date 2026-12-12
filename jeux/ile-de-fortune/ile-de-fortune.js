@@ -1,4 +1,6 @@
-(() => {
+document.addEventListener("fortune:acces", function demarrerFortune(event) {
+  if (!event.detail) return;
+  document.removeEventListener("fortune:acces", demarrerFortune);
   const $ = (id) => document.getElementById(id);
   const el = (tag, contenu, classe) => {
     const n = document.createElement(tag);
@@ -993,4 +995,4 @@
     appeler("etat");
   },50);
   setInterval(horloge,300);
-})();
+});
