@@ -254,26 +254,61 @@
     window.addEventListener("pagehide", signalerDepart);
   }
 
-  // Bandeau « Tu es dans un salon » sur les autres pages, tant qu'on n'en a pas été retiré.
+  // Bandeau « Tu es dans un salon » (20 s pour revenir) et fenêtre « Ta partie continue » (partie en cours
+  // que j'ai quittée, où d'autres joueurs jouent encore) : sur toutes les pages sauf celle de la partie elle-même.
+  const IMAGES_JEUX = { "point-barre": "point-barre.webp", casting: "casting.webp" };
+  let bandeau = null, minuteurBandeau = null, fenetre = null;
+  const fermees = new Set(JSON.parse(sessionStorage.getItem("bg_reprendre_ferme") || "[]"));
+
   async function bandeauSalon() {
     let salons;
     try { salons = (await sb.rpc("mes_salons")).data || []; } catch (err) { return; }
     const ici = jeuDeLaPage() + ":" + codeDeLaPage();
-    const s = salons.find((x) => x.page + ":" + x.code !== ici);
-    if (!s || s.reste <= 0) return;
-    const fin = Date.now() + s.reste * 1000;
-    const b = document.createElement("a");
-    b.className = "bandeau-salon";
-    b.href = lienPartie(s.page, s.code);
-    document.body.prepend(b);
-    const maj = () => {
-      const reste = Math.ceil((fin - Date.now()) / 1000);
-      if (reste <= 0) { b.remove(); clearInterval(minuteur); return; }
-      b.innerHTML = `<span>Tu es dans un salon ${echapper(NOMS_JEUX[s.page] || "")} · <small>retiré dans ${reste} s</small></span><strong>Revenir →</strong>`;
-    };
-    const minuteur = setInterval(maj, 1000);
-    maj();
+    const autres = salons.filter((x) => x.page + ":" + x.code !== ici);
+
+    // Salon : bandeau avec compte à rebours (comme avant).
+    const s = autres.find((x) => x.type !== "partie" && x.reste > 0);
+    if (s && !bandeau) {
+      const fin = Date.now() + s.reste * 1000;
+      bandeau = document.createElement("a");
+      bandeau.className = "bandeau-salon";
+      bandeau.href = lienPartie(s.page, s.code);
+      document.body.prepend(bandeau);
+      const maj = () => {
+        const reste = Math.ceil((fin - Date.now()) / 1000);
+        if (reste <= 0) { bandeau.remove(); bandeau = null; clearInterval(minuteurBandeau); return; }
+        bandeau.innerHTML = `<span>Tu es dans un salon ${echapper(NOMS_JEUX[s.page] || "")} · <small>retiré dans ${reste} s</small></span><strong>Revenir →</strong>`;
+      };
+      minuteurBandeau = setInterval(maj, 1000);
+      maj();
+    }
+
+    // Partie en cours : fenêtre avec l'image du jeu et le bouton « Rejoindre ».
+    const p = autres.find((x) => x.type === "partie" && !fermees.has(x.page + ":" + x.code));
+    const cle = p ? p.page + ":" + p.code : null;
+    if (fenetre && fenetre.dataset.cle !== cle) { fenetre.remove(); fenetre = null; }
+    if (!p || fenetre) { if (fenetre && p) fenetre.querySelector(".rp-detail").textContent = detailPartie(p); return; }
+    fenetre = document.createElement("div");
+    fenetre.className = "reprendre-partie";
+    fenetre.dataset.cle = cle;
+    fenetre.setAttribute("role", "dialog");
+    fenetre.setAttribute("aria-label", "Reprendre ta partie");
+    const image = `${RACINE}img/jeux/${IMAGES_JEUX[p.page] || p.page + ".webp"}`;
+    fenetre.innerHTML =
+      `<img class="rp-image" src="${image}" alt="" loading="lazy">` +
+      `<div class="rp-texte"><span class="rp-titre">Ta partie continue</span>` +
+      `<strong class="rp-jeu">${echapper(NOMS_JEUX[p.page] || "Partie")}</strong>` +
+      `<span class="rp-detail">${detailPartie(p)}</span></div>` +
+      `<a class="rp-rejoindre" href="${lienPartie(p.page, p.code)}">Rejoindre</a>` +
+      `<button type="button" class="rp-fermer" aria-label="Masquer">×</button>`;
+    fenetre.querySelector(".rp-fermer").addEventListener("click", () => {
+      fermees.add(cle);
+      sessionStorage.setItem("bg_reprendre_ferme", JSON.stringify([...fermees]));
+      fenetre.remove(); fenetre = null;
+    });
+    document.body.appendChild(fenetre);
   }
+  const detailPartie = (p) => p.presents > 1 ? `${p.presents} joueurs jouent encore` : "1 joueur joue encore";
 
   // ------------------------------------------------------------ Démarrage
 
@@ -302,6 +337,7 @@
     ecouterInvitations();
     suivrePresence();
     bandeauSalon();
+    setInterval(() => { if (!document.hidden) bandeauSalon(); }, 15000);
     document.dispatchEvent(new CustomEvent("bg:amis-pret"));
   }
   document.addEventListener("bg:joueur", (e) => demarrer(e.detail));

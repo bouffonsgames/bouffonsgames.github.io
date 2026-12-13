@@ -264,6 +264,26 @@ body[data-ambiance] footer { border-top-color: rgba(0,0,0,.07); }
 .bandeau-salon small { opacity: .7; font-size: 12px; }
 .bandeau-salon strong { white-space: nowrap; background: #fff; color: #111; padding: 5px 12px; border-radius: 999px; font-size: 13px; }
 
+/* Fenêtre « Ta partie continue » : partie en cours quittée, où d'autres jouent encore */
+.reprendre-partie { position: fixed; right: 20px; bottom: 20px; z-index: 950; display: flex; align-items: center; gap: 14px;
+  width: min(380px, calc(100vw - 24px)); box-sizing: border-box; padding: 10px 12px 10px 10px; border-radius: 20px;
+  background: #17181B; color: #fff; box-shadow: 0 18px 40px -14px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.08);
+  animation: rp-arrivee .35s cubic-bezier(.2,.9,.3,1.2) both; }
+.reprendre-partie .rp-image { width: 64px; height: 64px; flex: none; border-radius: 14px; object-fit: cover; background: #2B2D31; }
+.reprendre-partie .rp-texte { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.reprendre-partie .rp-titre { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #FF8A4C; }
+.reprendre-partie .rp-titre::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #2ED47A; box-shadow: 0 0 0 3px rgba(46,212,122,.25); animation: rp-pouls 1.6s ease-in-out infinite; }
+.reprendre-partie .rp-jeu { font: 800 17px/1.15 "Bricolage Grotesque", system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reprendre-partie .rp-detail { font-size: 12px; color: rgba(255,255,255,.65); }
+.reprendre-partie .rp-rejoindre { flex: none; padding: 10px 16px; border-radius: 999px; background: #fff; color: #111; font-weight: 800; font-size: 14px; text-decoration: none; }
+.reprendre-partie .rp-rejoindre:hover { background: #FFE9DC; }
+.reprendre-partie .rp-fermer { position: absolute; top: -8px; right: -8px; width: 24px; height: 24px; border: 0; border-radius: 50%; padding: 0;
+  background: #383A40; color: #fff; font-size: 15px; line-height: 24px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+@keyframes rp-arrivee { from { opacity: 0; transform: translateY(16px) scale(.97); } }
+@keyframes rp-pouls { 50% { box-shadow: 0 0 0 6px rgba(46,212,122,0); } }
+@media (max-width: 560px) { .reprendre-partie { left: 12px; right: 12px; bottom: 12px; width: auto; } }
+@media (prefers-reduced-motion: reduce) { .reprendre-partie, .reprendre-partie .rp-titre::before { animation: none; } }
+
 /* ================= En-tête : logo en dégradé, onglets avec icônes ================= */
 body > header, body[data-ambiance] > header {
   padding-top: 12px; padding-bottom: 12px;
