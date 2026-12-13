@@ -9,6 +9,7 @@
   const initiale = (p) => echapper((p || "?")[0].toUpperCase());
 
   let moi = null, partie = null, canal = null, sondage = null, tempsEnvoye = null;
+  let tempsReelOk = false, ticSondage = 0;
   let essaisTemps = 0;
   const DECALAGE_CLIENT = 1200 + Math.random() * 1000;   // l'hôte prévient le serveur en premier
   let mesEssais = [], grilleDe = null, saisie = "", envoiEnCours = false;
@@ -48,15 +49,15 @@
     arreterSuivi();
     recevoir(p);
     history.replaceState(null, "", "?code=" + p.code);
-    canal = BG.sb.channel("mo-" + p.id)
-      .on("postgres_changes", { event: "*", schema: "public", table: "mo_parties", filter: "id=eq." + p.id }, (e) => {
+    canal = BG.direct("partie:" + p.id, { mo_parties: (e) => {
         if (e.eventType === "DELETE") return quitterVue();
         recevoir(e.new);
-      })
-      .subscribe();
+      } })
+      .subscribe((etat) => { tempsReelOk = etat === "SUBSCRIBED"; });
     chatSuivre(p);
     sondage = setInterval(async () => {
       if (!partie || document.hidden) return;   // onglet caché : on ne sollicite pas le serveur pour rien
+      if (tempsReelOk && ++ticSondage % 3) return;   // le direct marche : relecture de secours toutes les 12 s seulement
       const { data } = await BG.sb.from("mo_parties").select("*").eq("id", partie.id).maybeSingle();
       if (data) recevoir(data); else quitterVue();
     }, 4000);
@@ -375,12 +376,15 @@
   let chatCanal = null, chatPartie = null;
   const chatIds = new Set();
   function chatSuivre(p) {
-    if (chatPartie === p.id) return;
+    // Sujet privé « mo-equipe:<partie>:<équipe> » : seuls les membres de l'équipe peuvent le rejoindre.
+    const eq = (p.joueurs || []).find((j) => j.id === moi?.id)?.equipe ?? 0;
+    const cle = p.id + ":" + eq;
+    if (chatPartie === cle) return;
     chatArreter();
-    chatPartie = p.id;
-    chatCanal = BG.sb.channel("mo-chat-" + p.id)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "mo_chat", filter: "partie_id=eq." + p.id }, (e) => chatAjouter([e.new], true))
-      .subscribe();
+    chatPartie = cle;
+    if (p.reglages?.mode === "duo") {
+      chatCanal = BG.direct("mo-equipe:" + cle, { mo_chat: (e) => chatAjouter([e.new], true) }, true).subscribe();
+    }
     chatCharger();
   }
   function chatArreter() {
@@ -389,9 +393,10 @@
     const l = $("#chat-liste"); if (l) l.innerHTML = "";
   }
   async function chatCharger() {
-    const id = chatPartie;
+    const cle = chatPartie, id = cle?.split(":")[0];
+    if (!id) return;
     const { data } = await BG.sb.from("mo_chat").select("*").eq("partie_id", id).order("id", { ascending: false }).limit(60);
-    if (id === chatPartie && data) chatAjouter(data.reverse(), false);
+    if (cle === chatPartie && data) chatAjouter(data.reverse(), false);
   }
   function chatAjouter(messages, nouveaux) {
     const liste = $("#chat-liste");

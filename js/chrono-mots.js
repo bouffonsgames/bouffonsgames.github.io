@@ -65,12 +65,9 @@
     if (canal) BG.sb.removeChannel(canal);
     canal = null;
     if (!code) return;
-    canal = BG.sb.channel("chrono-mots:" + code)
-      .on("postgres_changes", {
-        event: "UPDATE", schema: "public", table: "chrono_mots_signaux", filter: "code=eq." + code,
-      }, ({ new: signal }) => {
+    canal = BG.direct("chrono-mots:" + code, { chrono_mots_signaux: ({ new: signal }) => {
         if (etat?.code === code && signal.version > etat.version) demanderEtat();
-      }).subscribe();
+      } }).subscribe();
   }
 
   function demanderEtat() {

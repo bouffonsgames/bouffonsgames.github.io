@@ -67,11 +67,10 @@
     arreterSuivi();
     recevoir(p);
     history.replaceState(null, "", "?code=" + p.code);
-    canal = BG.sb.channel("rg-" + p.id)
-      .on("postgres_changes", { event: "*", schema: "public", table: "rg_parties", filter: "id=eq." + p.id }, (e) => {
+    canal = BG.direct("partie:" + p.id, { rg_parties: (e) => {
         if (e.eventType === "DELETE") return quitterVue();
         recevoir(e.new);
-      })
+      } })
       .subscribe((etat) => { tempsReelOk = etat === "SUBSCRIBED"; });
     // Filet de sécurité : toutes les 4 s si le temps réel décroche, sinon toutes les 12 s ; rien quand l'onglet est caché.
     let tic = 0;

@@ -54,11 +54,10 @@
       const params = new URLSearchParams(location.search);
       params.set("code", p.code);
       history.replaceState(null, "", "?" + params.toString());
-      canal = BG.sb.channel(cfg.table + "-" + p.id)
-        .on("postgres_changes", { event: "*", schema: "public", table: cfg.table, filter: "id=eq." + p.id }, (e) => {
+      canal = BG.direct("partie:" + p.id, { ...(cfg.direct || {}), [cfg.table]: (e) => {
           if (e.eventType === "DELETE") return quitterVue();
           recevoir(e.new);
-        })
+        } })
         .subscribe((etat) => { tempsReelOk = etat === "SUBSCRIBED"; });
       // Secours si le temps réel décroche : relecture toutes les 4 s, ou toutes les 12 s quand le temps réel marche.
       let tic = 0;

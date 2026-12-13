@@ -49,11 +49,10 @@
     session = null;
     recevoir(s);
     history.replaceState(null, "", "?code=" + s.code);
-    canal = BG.sb.channel("session-" + s.id)
-      .on("postgres_changes", { event: "*", schema: "public", table: "sessions", filter: "id=eq." + s.id }, (e) => {
+    canal = BG.direct("session:" + s.id, { sessions: (e) => {
         if (e.eventType === "DELETE") return quitterVue();
         recevoir(e.new);
-      })
+      } })
       .subscribe();
     sondage = setInterval(async () => {
       if (!session) return;

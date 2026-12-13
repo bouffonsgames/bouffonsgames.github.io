@@ -12,6 +12,20 @@
     ? window.supabase.createClient(supabaseUrl, supabaseCle, { auth: { storageKey: "sb-bg-testeur-" + window.BG_TESTEUR } })
     : window.supabase.createClient(supabaseUrl, supabaseCle);
   window.BG = { sb, joueur: null };
+
+  // Temps réel « diffusé » : la base envoie chaque changement une seule fois sur un sujet (ex. « partie:<id> »),
+  // avec le nom de la table comme événement (voir supabase/53_temps_reel_diffuse.sql). Beaucoup plus léger pour
+  // le serveur que postgres_changes, qui revérifiait les droits de chaque abonné à chaque modification.
+  // ecoutes = { nom_de_table: (e) => … } ; e a la même forme qu'avant : { eventType, new, old }.
+  window.BG.direct = (sujet, ecoutes, prive = false) => {
+    if (prive) { try { const r = sb.realtime.setAuth?.(); r?.catch?.(() => {}); } catch {} }
+    let canal = sb.channel(sujet, { config: { private: prive } });
+    for (const [table, gestion] of Object.entries(ecoutes)) {
+      canal = canal.on("broadcast", { event: table }, ({ payload }) =>
+        gestion({ eventType: payload?.type, new: payload?.new || {}, old: payload?.old || {} }));
+    }
+    return canal;
+  };
   // Écrit un texte seulement s'il a changé (les chronos tournent 5 à 10 fois par seconde : inutile de tout redessiner).
   window.BG.texte = (sel, t) => { const el = typeof sel === "string" ? document.querySelector(sel) : sel; if (el && el.textContent !== String(t)) el.textContent = t; };
 
@@ -216,7 +230,7 @@
   // Simple téléchargement de la page, aucun script n'y est exécuté avant le clic.
   try {
     if (HTMLScriptElement.supports?.("speculationrules")) {
-      const base = new URL("../", document.querySelector('script[src*="js/compte.js"]').src).pathname;
+      const base = new URL("../", document.querySelector('script[src*="js/compte.js?v=direct-1"]').src).pathname;
       const regles = document.createElement("script");
       regles.type = "speculationrules";
       regles.textContent = JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: base + "*" }, { not: { href_matches: "*\\?*" } }] }, eagerness: "moderate" }] });

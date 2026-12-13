@@ -64,15 +64,15 @@
     tourAffiche = null;
     recevoir(p);
     history.replaceState(null, "", "?code=" + p.code);
-    canal = BG.sb.channel("gb-" + p.id)
-      .on("postgres_changes", { event: "*", schema: "public", table: "gb_parties", filter: "id=eq." + p.id }, (e) => {
+    canal = BG.direct("partie:" + p.id, {
+      gb_parties: (e) => {
         if (e.eventType === "DELETE") return quitterVue();
         recevoir(e.new);
-      })
+      },
+      gb_messages: (e) => ajouterMessage(e.new),
+    })
       .subscribe((etat) => { tempsReelOk = etat === "SUBSCRIBED"; });
-    canalTchat = BG.sb.channel("gb-tchat-" + p.id)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "gb_messages", filter: "partie_id=eq." + p.id }, (e) => ajouterMessage(e.new))
-      .subscribe();
+    canalTchat = null;
     canalDessin = BG.sb.channel("gb-dessin-" + p.id, { config: { broadcast: { self: false } } })
       .on("broadcast", { event: "d" }, ({ payload }) => recevoirTrait(payload))
       .subscribe();

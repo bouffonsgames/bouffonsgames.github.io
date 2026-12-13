@@ -71,12 +71,10 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
   function ecouter(code) {
     if (canal) BG.sb.removeChannel(canal);
     canal = null;
-    if (code) canal = BG.sb.channel("fortune:" + code).on("postgres_changes", {
-      event:"UPDATE", schema:"public", table:"fortune_signaux", filter:"code=eq." + code,
-    }, ({new:s}) => {
+    if (code) canal = BG.direct("fortune:" + code, { fortune_signaux: ({new:s}) => {
       if (etat?.code !== code || s.revision <= etat.revision) return;
       if (enCours) relireApres = true; else appeler("etat");
-    }).subscribe();
+    } }).subscribe();
   }
   function afficherErreur(s) {
     texte("erreur", s);

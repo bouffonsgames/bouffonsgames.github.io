@@ -100,12 +100,14 @@
     const { data } = await sb.from("invitations").select("*").eq("a", moi.id).eq("vue", false).gte("cree_le", depuis)
       .order("cree_le", { ascending: false }).limit(3);
     (data || []).reverse().forEach(afficherInvitation);
-    sb.channel("invitations-" + moi.id)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "invitations", filter: "a=eq." + moi.id }, (e) => afficherInvitation(e.new))
-      .on("postgres_changes", { event: "*", schema: "public", table: "amities" }, () => {
+    // Sujet « amis:<moi> » : mes invitations reçues et les changements de MES amitiés (avant : toutes les amitiés du site).
+    BG.direct("amis:" + moi.id, {
+      invitations: (e) => afficherInvitation(e.new),
+      amities: () => {
         majBadge();
         document.dispatchEvent(new CustomEvent("bg:amis"));
-      })
+      },
+    })
       .subscribe();
   }
 
@@ -192,7 +194,7 @@
   }
 
   // ------------------------------------------------------------ Présence dans les salons
-  // La page d'une partie « bat » toutes les 3 s. Un joueur qui a quitté la page apparaît « absent » dans le salon,
+  // La page d'une partie « bat » toutes les 5 s. Un joueur qui a quitté la page apparaît « absent » dans le salon,
   // et il est retiré au bout de 20 s s'il ne revient pas (l'hôte passe au suivant). Ailleurs sur le site,
   // un bandeau propose de revenir dans le salon pendant ces 20 s.
   const DELAI_RETRAIT = 20;
@@ -249,7 +251,7 @@
     const liste = document.getElementById("salon-joueurs");
     if (liste) new MutationObserver(marquerAbsents).observe(liste, { childList: true });
     battre();
-    setInterval(battre, 3000);
+    setInterval(battre, 5000);   // présence dans le salon (le serveur considère absent après 12 s sans nouvelle)
     document.addEventListener("visibilitychange", () => { if (document.hidden) signalerDepart(); else battre(); });
     window.addEventListener("pagehide", signalerDepart);
   }
@@ -327,9 +329,9 @@
     s.src = RACINE + "js/salon-da.js?v=3";
     document.head.appendChild(s);
   }
-  if (!document.querySelector('script[src*="js/groupe.js"]')) {
+  if (!document.querySelector('script[src*="js/groupe.js?v=direct-1"]')) {
     const s = document.createElement("script");
-    s.src = RACINE + "js/groupe.js?v=timesup-1";
+    s.src = RACINE + "js/groupe.js?v=direct-1";
     document.head.appendChild(s);
   }
 

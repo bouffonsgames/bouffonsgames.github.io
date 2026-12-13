@@ -73,12 +73,12 @@
     session = data;
     rendu();
     if (!session) return;
-    BG.sb.channel("bandeau-session-" + session.id)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "sessions", filter: "id=eq." + session.id }, (e) => {
-        if (e.new.version >= (session?.version ?? 0)) { session = e.new; rendu(); }
-      })
+    BG.direct("session:" + session.id, { sessions: (e) => {
+        if (e.eventType === "UPDATE" && e.new.version >= (session?.version ?? 0)) { session = e.new; rendu(); }
+      } })
       .subscribe();
     setInterval(async () => {
+      if (document.hidden) return;
       const { data: s } = await BG.sb.from("sessions").select("*").eq("id", session.id).maybeSingle();
       if (s && s.version >= session.version) { session = s; rendu(); }
     }, 6000);

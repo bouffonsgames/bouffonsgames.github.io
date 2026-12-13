@@ -10,6 +10,7 @@
   const initiale = (p) => echapper((p || "?")[0].toUpperCase());
 
   let moi = null, partie = null, canal = null, sondage = null;
+  let tempsReelOk = false, ticSondage = 0;
   let monMot = null;          // { mot, mr_white } pour la distribution en cours
   let lectureMot = null;       // partie et distribution en cours de chargement
   let tempsEnvoye = null;
@@ -84,14 +85,14 @@
     arreterSuivi();
     recevoir(p);
     history.replaceState(null, "", "?code=" + p.code);
-    canal = BG.sb.channel("uc-" + p.id)
-      .on("postgres_changes", { event: "*", schema: "public", table: "uc_parties", filter: "id=eq." + p.id }, (e) => {
+    canal = BG.direct("partie:" + p.id, { uc_parties: (e) => {
         if (e.eventType === "DELETE") return quitterVue();
         recevoir(e.new);
-      })
-      .subscribe();
+      } })
+      .subscribe((etat) => { tempsReelOk = etat === "SUBSCRIBED"; });
     sondage = setInterval(async () => {
       if (!partie || document.hidden) return;   // onglet caché : on ne sollicite pas le serveur pour rien
+      if (tempsReelOk && ++ticSondage % 3) return;   // le direct marche : relecture de secours toutes les 12 s seulement
       const { data } = await BG.sb.from("uc_parties").select("*").eq("id", partie.id).maybeSingle();
       if (data) recevoir(data); else quitterVue();
     }, 4000);

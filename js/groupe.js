@@ -61,8 +61,7 @@
     if (canalGroupe) sb.removeChannel(canalGroupe);
     canalGroupe = null; groupeEcoute = id;
     if (!id) return;
-    canalGroupe = sb.channel("groupe-" + id)
-      .on("postgres_changes", { event: "*", schema: "public", table: "groupes", filter: "id=eq." + id }, (e) => {
+    canalGroupe = BG.direct("groupe:" + id, { groupes: (e) => {
         // Le chef vient de lancer un jeu : on part tout de suite, sans attendre de recharger tout le groupe.
         const l = e.new?.lancement;
         if (l && etat.groupe && JSON.stringify(l) !== JSON.stringify(etat.groupe.lancement)) {
@@ -70,14 +69,11 @@
           suivreLancement();
         }
         rafraichir();
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "groupe_membres", filter: "groupe_id=eq." + id }, rafraichir)
+      }, groupe_membres: rafraichir })
       .subscribe();
   }
   function ecouterMoi() {
-    sb.channel("groupe-moi-" + moi.id)
-      .on("postgres_changes", { event: "*", schema: "public", table: "groupe_invitations", filter: "a=eq." + moi.id }, rafraichir)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "groupe_membres", filter: "joueur=eq." + moi.id }, rafraichir)
+    BG.direct("groupe-moi:" + moi.id, { groupe_invitations: rafraichir, groupe_membres: (e) => { if (e.eventType === "INSERT") rafraichir(); } })
       .subscribe();
   }
 
@@ -293,7 +289,8 @@
     ecouterMoi();
     rafraichir();
     // Filet de sécurité (exclusion, réseau coupé…) et statut en ligne des membres.
-    setInterval(() => { if (!document.hidden) rafraichir(); }, 10000);
+    // Les changements du groupe arrivent en direct (BG.direct) : la relecture n'est qu'un filet de sécurité.
+    setInterval(() => { if (!document.hidden) rafraichir(); }, 30000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) rafraichir(); });
   }
   document.addEventListener("bg:joueur", (e) => demarrer(e.detail));

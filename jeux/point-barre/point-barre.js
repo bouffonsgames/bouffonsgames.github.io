@@ -14,6 +14,8 @@
 
   const jeu = BG.partieCommune({
     rpc: "point_barre", table: "ptb_parties", minJoueurs: 3, salonJoueursPerso: true,
+    // Les affirmations du fil arrivent sur le même sujet temps réel que la partie
+    direct: { ptb_chat: (e) => filGestion?.(e) },
     rendu: { salon: renduSalon, jeu: renduJeu, fin: renduFin },
     avantRendu: (p, avant) => {
       if (p.statut === "jeu") chargerSecret(p);
@@ -278,6 +280,7 @@
 
   const ICONE_ENVOYER = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10h12M11 5l5 5-5 5"/></svg>`;
   const ICONE_IA = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8l1.6 4.3 4.3 1.6-4.3 1.6L10 14.6l-1.6-4.3-4.3-1.6 4.3-1.6zM15.6 13.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg>`;
+  let filGestion = null;
   let filCanal = null, filPartie = null, filCle = "", filMode = "", iaEnCours = false;
   const filIds = new Set();
 
@@ -285,10 +288,14 @@
     if (filPartie !== p.id) {
       filArreter();
       filPartie = p.id;
-      filCanal = BG.sb.channel("ptb-chat-" + p.id)
-        .on("postgres_changes", { event: "INSERT", schema: "public", table: "ptb_chat", filter: "partie_id=eq." + p.id }, (e) => filAjouter([e.new], true))
-        .on("postgres_changes", { event: "DELETE", schema: "public", table: "ptb_chat" }, (e) => { document.querySelector(`#fil-liste [data-id="${e.old?.id}"]`)?.remove(); })
-        .subscribe();
+      const fil = (e) => {
+        if (e.eventType === "DELETE") document.querySelector(`#fil-liste [data-id="${e.old?.id}"]`)?.remove();
+        else filAjouter([e.new], true);
+      };
+      // Les affirmations arrivent avec la partie (sujet « partie:<id> », voir jeu.recevoirAutre plus bas) ;
+      // les échanges avec l'IA, sur un sujet privé que seul l'arbitre peut rejoindre.
+      filGestion = fil;
+      filCanal = suisArbitre(p) ? BG.direct("ptb-arbitre:" + p.id, { ptb_chat: fil }, true).subscribe() : null;
     }
     const cle = `${p.numero}:${p.manche}`;
     if (cle !== filCle) { filCle = cle; filIds.clear(); $("#fil-liste").innerHTML = ""; filCharger(); }
