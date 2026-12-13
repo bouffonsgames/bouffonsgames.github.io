@@ -209,9 +209,9 @@
     const jeu = jeuDeLaPage(), code = codeDeLaPage();
     if (!moi || !jeu || !code || document.hidden || battementEnCours) return;
     // Dans le salon (liste des joueurs visible) : toutes les 5 s, pour repérer vite qui est parti.
-    // Pendant la partie : toutes les 15 s suffisent (le départ est signalé tout de suite quand on quitte la page).
+    // Pendant la partie : toutes les 10 s suffisent (le départ est signalé tout de suite quand on quitte la page).
     const dansLeSalon = !!document.getElementById("salon-joueurs")?.offsetParent;
-    if (force !== true && !dansLeSalon && Date.now() - dernierBattement < 14000) return;
+    if (force !== true && !dansLeSalon && Date.now() - dernierBattement < 9000) return;
     dernierBattement = Date.now();
     battementEnCours = true;
     try {

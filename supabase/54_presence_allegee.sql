@@ -1,4 +1,4 @@
--- Présence allégée : pendant une partie, les pages ne « battent » plus que toutes les 15 s (5 s dans le salon).
+-- Présence allégée : pendant une partie, les pages ne « battent » plus que toutes les 10 s (5 s dans le salon).
 -- On garde donc une marge de 35 s pour « Ta partie continue » (mes_salons) et « ami en partie » (amis_activite).
 do $$ declare d text; begin
 d := pg_get_functiondef('public.mes_salons()'::regprocedure);
