@@ -12,7 +12,7 @@
   // Profil d'un ami : profil/?id=<son id>. Sinon, c'est mon profil.
   const cible = (new URLSearchParams(location.search).get("id") || "").toLowerCase();
   const ami = () => /^[0-9a-f-]{36}$/.test(cible) && !!BG.joueur && cible !== BG.joueur.id;
-  const image = (jeu) => jeu === "point-barre" ? "../img/jeux/point-barre.webp?v=3" : jeu === "fausse-note" ? "../img/jeux/fausse-note.webp?v=2" : `../img/jeux/${jeu}.webp`;
+  const image = (jeu) => jeu === "point-barre" ? "../img/jeux/point-barre.webp?v=3" : jeu === "fausse-note" ? "../img/jeux/fausse-note.webp?v=3" : `../img/jeux/${jeu}.webp`;
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
   // ------------------------------------------------------------ En-tête de la page
