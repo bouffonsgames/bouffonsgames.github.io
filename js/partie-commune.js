@@ -22,7 +22,7 @@
       puces: (joueurs, extra = () => "") => joueurs.map((j) => `<div class="puce-joueur" data-joueur="${j.id}"><span class="initiale">${initiale(j.pseudo)}</span>${echapper(j.pseudo)}` +
         (j.id === jeu.partie?.hote ? `<span class="hote">hôte</span>` : "") + extra(j) + `</div>`).join(""),
     };
-    let canal = null, sondage = null, tempsEnvoye = null, prochainEssaiTemps = 0;
+    let canal = null, sondage = null, tempsReelOk = false, tempsEnvoye = null, prochainEssaiTemps = 0;
     let decalage = 0, meilleurAllerRetour = Infinity;
 
     async function appel(action, options = {}, code = jeu.partie?.code) {
@@ -58,9 +58,12 @@
           if (e.eventType === "DELETE") return quitterVue();
           recevoir(e.new);
         })
-        .subscribe();
+        .subscribe((etat) => { tempsReelOk = etat === "SUBSCRIBED"; });
+      // Secours si le temps réel décroche : relecture toutes les 4 s, ou toutes les 12 s quand le temps réel marche.
+      let tic = 0;
       sondage = setInterval(async () => {
-        if (!jeu.partie) return;
+        if (!jeu.partie || document.hidden) return;
+        if (tempsReelOk && ++tic % 3) return;
         const { data } = await BG.sb.from(cfg.table).select("*").eq("id", jeu.partie.id).maybeSingle();
         if (data) recevoir(data); else quitterVue();
       }, 4000);

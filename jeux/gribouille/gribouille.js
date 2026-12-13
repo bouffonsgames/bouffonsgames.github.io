@@ -34,10 +34,15 @@
   async function appel(action, donnees = {}) {
     if (!moi) { BG.ouvrirPseudo(); throw new Error("Choisis d'abord ton pseudo."); }
     const t0 = Date.now();
-    const { data, error } = await BG.sb.functions.invoke("gribouille", { body: { action, ...donnees } });
+    const { data, error } = await (action === "creer" || action === "rejoindre")
+      // Créer / rejoindre : directement dans la base (instantané), sans réveiller la fonction Edge.
+      ? BG.sb.rpc("partie_rapide", { p_jeu: "gribouille", p_action: action, p_code: donnees.code ?? null })
+      : BG.sb.functions.invoke("gribouille", { body: { action, ...donnees } });
     if (data?.maintenant) calerHorloge(data.maintenant, t0, Date.now());
     if (error) throw new Error("Connexion au serveur impossible. Réessaie.");
     if (data?.erreur) throw new Error(data.erreur);
+    // Dans le salon : on réveille la fonction du jeu en avance, pour que « Lancer la partie » réponde tout de suite.
+    if (action === "creer" || action === "rejoindre") BG.sb.functions.invoke("gribouille", { body: { action: "reveil" } }).catch(() => {});
     return data;
   }
 
