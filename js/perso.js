@@ -131,6 +131,8 @@
     return null;
   }
 
+  // Remplace chaque couleur écrite dans une valeur (#hex, rgb(), white…) par sa version sombre, si elle en a une.
+  const remplacerCouleurs = (v, conv) => v.replace(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|\bwhite\b/gi, (m) => conv(m) || m);
   const petit = (v) => { const m = /^([\d.]+)px$/.exec((v || "").trim()); return !!m && +m[1] <= 8; };
   const estEncre = (sel, st) => /::?(before|after)/.test(sel) || petit(st.getPropertyValue("height")) || petit(st.getPropertyValue("width"));
 
@@ -147,10 +149,21 @@
       // « Encre » : petit trait, tiret ou point noir (soulignement des lettres, séparateurs…) -> clair, sinon noir sur noir.
       if (!fond && fondBrut && estEncre(r.selectorText, st)) { const c = couleur(fondBrut); if (/var\(--noir\)/.test(fondBrut) || (c && lum(c) < 0.25 && sat(c) < 0.2 && c[3] > 0.5)) fond = "var(--s-texte)"; }
       if (fond) decl.push(`background-color:${fond}${imp("background-color")}`);
+      // Fonds en dégradé ou en mélange (color-mix) : on fonce leurs couleurs claires une par une (blanc -> surface sombre…).
+      let degradeFonce = false;
+      for (const p of ["background", "background-image"]) {
+        const v = st.getPropertyValue(p);
+        if (!v || /url\(/.test(v) || !/gradient|color-mix/.test(v)) continue;
+        const n = remplacerCouleurs(v, (x) => { const c = couleur(x); return c && sat(c) < 0.15 ? fondSombre(x) : null; });   // seulement blancs et gris clairs : un dégradé doré reste doré
+        if (n !== v) { decl.push(`${p}:${n}${imp(p)}`); degradeFonce = true; }
+      }
       // Texte : seulement si la règle n'a pas son propre fond coloré (pastilles, badges…), sinon il reste lisible tel quel.
-      const fondColore = (fondBrut && !fond) || /gradient|url\(/.test(st.getPropertyValue("background") + st.getPropertyValue("background-image"));
+      const fondColore = !degradeFonce && ((fondBrut && !fond) || /gradient|url\(/.test(st.getPropertyValue("background") + st.getPropertyValue("background-image")));
       const t = st.getPropertyValue("color");
-      if (t && !fondColore) { const n = texteSombre(t); if (n) decl.push(`color:${n}${imp("color")}`); }
+      if (t && !fondColore) {
+        const n = /color-mix/.test(t) ? remplacerCouleurs(t, (x) => texteSombre(x) && texteSombre(x).replace(/^var\(--s-texte\)$/, "#fff")) : texteSombre(t);
+        if (n && n !== t) decl.push(`color:${n}${imp("color")}`);
+      }
       for (const p of ["fill", "stroke", "outline-color", "caret-color", "text-decoration-color"]) {
         const v = st.getPropertyValue(p);
         if (v && !fondColore) { const n = texteSombre(v); if (n) decl.push(`${p}:${n}${imp(p)}`); }
