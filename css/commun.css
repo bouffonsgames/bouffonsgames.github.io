@@ -526,3 +526,31 @@ html:not([data-theme-jeu]) .salon-da #quitter { align-self: center; margin-top: 
   html:not([data-theme-jeu]) .salon-da .salon-titre { font-size: 26px; }
   html:not([data-theme-jeu]) .salon-famille { left: 18px; }
 }
+/* Page d'entrée du jeu (Créer une partie / Rejoindre), même carte que le salon */
+html:not([data-theme-jeu]) .panneau.entree-da { max-width: 560px; }
+html:not([data-theme-jeu]) .panneau.entree-da > .salon-banniere { height: 220px; }
+html:not([data-theme-jeu]) .panneau.entree-da > .entree-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+html:not([data-theme-jeu]) .entree-da .entree-tete h1 { margin: 0; font: 800 38px/1 var(--police-titre, "Bricolage Grotesque", sans-serif); letter-spacing: -.035em; color: var(--sd-texte); }
+html:not([data-theme-jeu]) .entree-da .entree-tete :is(.etiquette, .genre-uc) { margin: 0; align-self: center; padding: 5px 12px; border-radius: 999px;
+  background: var(--sd-pastille); border: 1.5px solid var(--jeu); color: var(--sd-texte); font-size: 12.5px; font-weight: 700; }
+html:not([data-theme-jeu]) .entree-da .entree-tete .etiquette i { background: var(--jeu); }
+html:not([data-theme-jeu]) .entree-da > .sous-titre { margin-top: 12px; margin-bottom: 22px; text-align: left; font-size: 15px; line-height: 1.55; color: var(--sd-doux); }
+html:not([data-theme-jeu]) .entree-da > :is(.pb-logo, .p4-logo) { display: none; }
+html:not([data-theme-jeu]) .entree-da #creer { height: 56px; border-radius: 999px; font-size: 16px; font-weight: 800;
+  background: var(--jeu); color: var(--jeu-texte); box-shadow: 0 14px 30px -14px rgb(var(--jeu-rgb) / .9); }
+html:not([data-theme-jeu]) .entree-da #creer:hover:not(:disabled) { background: var(--jeu); filter: brightness(1.08); }
+html:not([data-theme-jeu]) .entree-da .ou { color: var(--sd-doux); margin: 20px 28px; width: auto; }
+html:not([data-theme-jeu]) .entree-da .ou::before, html:not([data-theme-jeu]) .entree-da .ou::after { background: var(--sd-bord); }
+html:not([data-theme-jeu]) .entree-da .rejoindre { width: auto; }
+html:not([data-theme-jeu]) .entree-da .rejoindre input { background: var(--sd-ligne); border: 1.5px solid var(--sd-bord); color: var(--sd-texte); border-radius: 999px; height: 54px; }
+html:not([data-theme-jeu]) .entree-da .rejoindre input:focus { border-color: var(--jeu); outline: none; }
+html:not([data-theme-jeu]) .entree-da .rejoindre button { height: 54px; padding: 0 24px; border-radius: 999px; background: transparent; color: var(--sd-texte);
+  border: 2px solid var(--jeu); font-weight: 800; }
+html:not([data-theme-jeu]) .entree-da .rejoindre button:hover:not(:disabled) { background: var(--jeu); color: var(--jeu-texte); }
+html:not([data-theme-jeu]) .entree-da .erreur { margin-top: 10px; }
+html:not([data-theme-jeu]) .entree-da .pb-etapes { margin-bottom: 18px; }
+@media (max-width: 560px) {
+  html:not([data-theme-jeu]) .panneau.entree-da > .salon-banniere { height: 170px; }
+  html:not([data-theme-jeu]) .entree-da .entree-tete h1 { font-size: 30px; }
+  html:not([data-theme-jeu]) .entree-da .ou { margin-left: 18px; margin-right: 18px; }
+}
