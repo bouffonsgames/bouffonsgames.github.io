@@ -373,7 +373,9 @@
   // ------------------------------------------------------------ Chat d'équipe (mode équipes)
   // Les messages sont dans mo_chat : la base ne renvoie à chacun que ceux de sa propre équipe.
 
-  let chatCanal = null, chatPartie = null;
+  let chatCanal = null, chatPartie = null, chatDirectOk = false;
+  // Secours : si le direct privé ne répond pas, on relit le chat toutes les 4 s (les doublons sont ignorés).
+  setInterval(() => { if (chatCanal && !chatDirectOk && !document.hidden) chatCharger(); }, 4000);
   const chatIds = new Set();
   function chatSuivre(p) {
     // Sujet privé « mo-equipe:<partie>:<équipe> » : seuls les membres de l'équipe peuvent le rejoindre.
@@ -383,7 +385,9 @@
     chatArreter();
     chatPartie = cle;
     if (p.reglages?.mode === "duo") {
-      chatCanal = BG.direct("mo-equipe:" + cle, { mo_chat: (e) => chatAjouter([e.new], true) }, true).subscribe();
+      chatDirectOk = false;
+      chatCanal = BG.direct("mo-equipe:" + cle, { mo_chat: (e) => chatAjouter([e.new], true) }, true)
+        .subscribe((etat) => { chatDirectOk = etat === "SUBSCRIBED"; });
     }
     chatCharger();
   }
