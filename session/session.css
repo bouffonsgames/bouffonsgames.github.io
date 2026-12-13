@@ -94,3 +94,46 @@
   .ss-etape { flex-wrap: wrap; }
   .ss-etat { max-width: 100%; }
 }
+
+/* ================= Session en or =================
+   Couleur dorée qui brille en continu (un reflet qui passe), seulement sur la page Session.
+   Un reflet = un pseudo-élément déplacé avec transform : très léger, aucune image.
+   Préfixe html:not([data-theme-jeu]) : le thème sombre automatique ne touche pas ces règles. */
+body[data-ambiance="session"] { --or: #E2A922; --or-fonce: #A8740B; --or-clair: #FFE08A; --jeu: var(--or); --jeu-rgb: 226 169 34; --jeu-texte: #2A1A00;
+  --lueur-1: 226 169 34; --lueur-2: 255 214 102; --lueur-3: 196 140 20; --lueur-4: 255 196 70; }
+html[data-sombre] body[data-ambiance="session"] { --jeu-texte: #fff; }
+
+html:not([data-theme-jeu]) body[data-ambiance="session"] :is(#creer, #ss-principal, #form-rejoindre button).bouton.plein {
+  position: relative; overflow: hidden; isolation: isolate; border: 0;
+  background: linear-gradient(135deg, var(--or-clair) -20%, var(--or) 45%, var(--or-fonce) 120%); color: var(--jeu-texte);
+  box-shadow: 0 14px 30px -14px rgb(var(--jeu-rgb) / .9), inset 0 1px 0 rgba(255,255,255,.45); }
+html[data-sombre]:not([data-theme-jeu]) body[data-ambiance="session"] :is(#creer, #ss-principal, #form-rejoindre button).bouton.plein { text-shadow: 0 1px 2px rgba(70,40,0,.45); }
+html:not([data-theme-jeu]) body[data-ambiance="session"] :is(#creer, #ss-principal, #form-rejoindre button).bouton.plein::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%; z-index: -1; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent);
+  transform: translateX(-120%) skewX(-18deg); animation: ss-reflet 3.4s ease-in-out infinite; will-change: transform; }
+html:not([data-theme-jeu]) body[data-ambiance="session"] #form-rejoindre button.bouton.plein::after { animation-delay: 1.7s; }
+@keyframes ss-reflet { 0% { transform: translateX(-120%) skewX(-18deg); } 55%, 100% { transform: translateX(330%) skewX(-18deg); } }
+html:not([data-theme-jeu]) body[data-ambiance="session"] :is(#creer, #ss-principal, #form-rejoindre button).bouton.plein:hover:not(:disabled) { filter: brightness(1.07); }
+
+/* Titre « Session » doré, avec le même reflet qui passe */
+html:not([data-theme-jeu]) body[data-ambiance="session"] #vue-accueil h1 {
+  background: linear-gradient(100deg, var(--or-fonce) 0%, var(--or) 30%, var(--or-clair) 45%, var(--or) 60%, var(--or-fonce) 100%);
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: ss-titre 4.5s linear infinite; }
+@keyframes ss-titre { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+
+/* Étiquette, code, champ, choix actifs : dorés */
+html:not([data-theme-jeu]) body[data-ambiance="session"] .etiquette { border: 1.5px solid var(--or); }
+html:not([data-theme-jeu]) body[data-ambiance="session"] .etiquette i { background: var(--or); box-shadow: 0 0 0 3px rgb(var(--jeu-rgb) / .25); }
+html:not([data-theme-jeu]) body[data-ambiance="session"] .ss-code { color: var(--or); }
+html:not([data-theme-jeu]) body[data-ambiance="session"] #champ-code:focus { border-color: var(--or); outline: none; box-shadow: 0 0 0 3px rgb(var(--jeu-rgb) / .25); }
+html:not([data-theme-jeu]) body[data-ambiance="session"] :is(.pastille, .pastilles button, .choix-mode button).actif { background: var(--or); border-color: var(--or); color: var(--jeu-texte); }
+html:not([data-theme-jeu]) body[data-ambiance="session"] .puce-joueur .hote { color: var(--or); }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-theme-jeu]) body[data-ambiance="session"] :is(#creer, #ss-principal, #form-rejoindre button).bouton.plein::after,
+  html:not([data-theme-jeu]) body[data-ambiance="session"] #vue-accueil h1 { animation: none; }
+}
+/* Thème sombre : un or un peu plus profond, pour que le texte blanc se lise bien */
+html[data-sombre]:not([data-theme-jeu]) body[data-ambiance="session"] :is(#creer, #ss-principal, #form-rejoindre button).bouton.plein {
+  background: linear-gradient(135deg, #F0BC38 0%, #D39A16 50%, #A8740B 110%); }
