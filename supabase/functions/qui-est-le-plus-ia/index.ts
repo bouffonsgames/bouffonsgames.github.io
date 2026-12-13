@@ -1,7 +1,7 @@
 // Qui est le plus ? — l'IA de l'arbitre (Google Gemini).
 // Seul l'arbitre de la partie peut poser une question ; la question et la réponse sont enregistrées dans ptb_chat
 // (genres « question » et « ia »), que la base ne montre qu'à l'arbitre.
-// Secret requis : GEMINI_API_KEY (clé gratuite créée sur aistudio.google.com).
+// Secret requis : GEMINI_API_KEY (clé gratuite créée sur aistudio.google.com/apikey).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const CORS = {
@@ -32,12 +32,14 @@ function idDuJeton(jeton: string): string | null {
   } catch { return null; }
 }
 
-// Essais successifs : avec recherche Google si le quota gratuit le permet, puis sans, puis d'autres modèles.
-const ESSAIS = [
-  { modele: "gemini-2.5-flash", recherche: true, reflexion: 512 },
-  { modele: "gemini-2.5-flash", recherche: false, reflexion: 512 },
-  { modele: "gemini-flash-latest", recherche: false },
-  { modele: "gemini-2.5-flash-lite", recherche: false, reflexion: 0 },
+// Essais successifs : Gemini 3.5 Flash (meilleur), puis Flash-Lite (plus rapide), puis le dernier Flash.
+// (Les modèles 2.5 ne sont plus ouverts aux nouveaux comptes ; la recherche Google n'est pas gratuite sur les 3.x.)
+type Essai = { modele: string; niveau?: string; delai: number };
+const ESSAIS: Essai[] = [
+  { modele: "gemini-3.5-flash", niveau: "low", delai: 11000 },
+  { modele: "gemini-3.5-flash-lite", niveau: "minimal", delai: 8000 },
+  { modele: "gemini-3.5-flash-lite", delai: 8000 },
+  { modele: "gemini-flash-latest", delai: 10000 },
 ];
 
 function nettoyer(t: string): string {
@@ -48,26 +50,25 @@ async function demanderGemini(cle: string, texte: string): Promise<string> {
   const debut = Date.now();
   let derniere = "";
   for (const e of ESSAIS) {
-    const reste = 28000 - (Date.now() - debut);
+    const reste = 30000 - (Date.now() - debut);
     if (reste < 3000) break;
     const corps: Record<string, unknown> = {
       systemInstruction: { parts: [{ text: CONSIGNES }] },
       contents: [{ role: "user", parts: [{ text: texte }] }],
-      generationConfig: { temperature: 0.8, maxOutputTokens: 1500, ...(e.reflexion !== undefined ? { thinkingConfig: { thinkingBudget: e.reflexion } } : {}) },
+      generationConfig: { temperature: 0.8, maxOutputTokens: 2000, ...(e.niveau ? { thinkingConfig: { thinkingLevel: e.niveau } } : {}) },
       safetySettings: ["HARM_CATEGORY_HARASSMENT", "HARM_CATEGORY_HATE_SPEECH", "HARM_CATEGORY_SEXUALLY_EXPLICIT", "HARM_CATEGORY_DANGEROUS_CONTENT"]
         .map((category) => ({ category, threshold: "BLOCK_ONLY_HIGH" })),
     };
-    if (e.recherche) corps.tools = [{ google_search: {} }];
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${e.modele}:generateContent`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": cle },
         body: JSON.stringify(corps),
-        signal: AbortSignal.timeout(Math.min(e.recherche ? 14000 : 12000, reste)),
+        signal: AbortSignal.timeout(Math.min(e.delai, reste)),
       });
       const d = await r.json().catch(() => null);
       if (!r.ok) {
-        derniere = `${e.modele}${e.recherche ? "+recherche" : ""} ${r.status} ${d?.error?.message ?? ""}`.slice(0, 300);
+        derniere = `${e.modele}${e.niveau ? "/" + e.niveau : ""} ${r.status} ${d?.error?.message ?? ""}`.slice(0, 300);
         console.warn(derniere);
         if (r.status === 400 && /API key/i.test(d?.error?.message ?? "")) throw new Error("cle");
         continue;

@@ -19,5 +19,5 @@ Par défaut, chaque perso s'affiche avec son initiale sur une pastille de couleu
 ## Technique
 
 - Serveur : `supabase/46_point_barre_refonte.sql` puis `47_point_barre_simple.sql` et `48_point_barre_tours.sql` (table `ptb_parties`, RPC `point_barre` et `point_barre_secret`). Les persos attribués restent dans le schéma privé `ptb_prive` : un joueur ne reçoit que son perso, l'arbitre reçoit tous les persos.
-- Fil et IA : `supabase/51_qui_est_le_plus_ia.sql` (table `ptb_chat`, RPC `point_barre_ecrire`, contexte `ptb_ia_contexte`) et la fonction `supabase/functions/qui-est-le-plus-ia` (Google Gemini, secret `GEMINI_API_KEY`, recherche Google quand le quota gratuit le permet).
+- Fil et IA : `supabase/51_qui_est_le_plus_ia.sql` (table `ptb_chat`, RPC `point_barre_ecrire`, contexte `ptb_ia_contexte`) et la fonction `supabase/functions/qui-est-le-plus-ia` (Google Gemini 3.5 Flash puis Flash-Lite en secours, secret `GEMINI_API_KEY`).
 - Page : `index.html`, `point-barre.js`, `point-barre.css`, sur `js/partie-commune.js` comme les autres jeux.
