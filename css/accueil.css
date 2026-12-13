@@ -374,17 +374,3 @@ html[data-sombre] .carte.dispo[data-jeu]:hover .fleche { background: var(--jeu);
   border-radius: 20px; background: var(--papier, #fff); color: var(--noir);
 }
 .fortune-maintenance-message::backdrop { background: #0008; }
-
-.don-fsju {
-  display: inline-flex; align-items: center; gap: 9px;
-  padding: 0 16px; min-height: 40px; border-radius: 24px;
-  background: #fff; color: #1347ad; border: 1px solid #c2d6ff;
-  font-size: 13px; font-weight: 800; white-space: nowrap; text-decoration: none;
-  box-shadow: 0 3px 9px #1347ad12;
-}
-.don-fsju svg { border-radius: 2px; box-shadow: 0 0 0 1px #1347ad26; }
-.don-fsju:hover { background: #edf4ff; border-color: #5685de; }
-@media (max-width: 1150px) {
-  body.accueil > header { flex-wrap: wrap; row-gap: 8px; }
-  .don-fsju { order: 1; width: 100%; justify-content: center; min-height: 36px; }
-}
