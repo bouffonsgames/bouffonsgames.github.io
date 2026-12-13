@@ -25,6 +25,8 @@
   let canal = null;        // abonnement temps réel
   let sondage = null;      // relecture de secours
   let tempsEnvoye = null;  // version pour laquelle on a déjà signalé la fin du temps
+  let tempsReelOk = false, essaisTemps = 0;
+  const decalageClient = 1200 + Math.random() * 1000;   // l'hôte prévient le serveur en premier
   let tourVu = null;       // pour mettre le curseur dans le champ quand c'est notre tour
   let revelationVue = null;
 
@@ -70,10 +72,12 @@
         if (e.eventType === "DELETE") return quitterVue();
         recevoir(e.new);
       })
-      .subscribe();
-    // Filet de sécurité si le temps réel décroche.
+      .subscribe((etat) => { tempsReelOk = etat === "SUBSCRIBED"; });
+    // Filet de sécurité : toutes les 4 s si le temps réel décroche, sinon toutes les 12 s ; rien quand l'onglet est caché.
+    let tic = 0;
     sondage = setInterval(async () => {
-      if (!partie) return;
+      if (!partie || document.hidden) return;
+      if (tempsReelOk && ++tic % 3) return;
       const { data } = await BG.sb.from("rg_parties").select("*").eq("id", partie.id).maybeSingle();
       if (data) recevoir(data); else quitterVue();
     }, 4000);
@@ -270,10 +274,12 @@
     barre.classList.toggle("urgent", restant < 5000);
     BG.texte("#secondes", Math.max(0, Math.ceil(restant / 1000)) + " s");
     // Temps écoulé : n'importe quel joueur prévient le serveur, qui vérifie lui-même l'heure.
-    if (restant < -800 && tempsEnvoye !== partie.version) {
+    const attente = 800 + (partie.hote === moi?.id ? 0 : decalageClient);
+    if (restant < -attente && tempsEnvoye !== partie.version) {
       tempsEnvoye = partie.version;
-      appel("temps", { id: partie.id }).then((r) => recevoir(r.partie))
-        .catch(() => setTimeout(() => { tempsEnvoye = null; }, 2000));
+      appel("temps", { id: partie.id }).then((r) => { essaisTemps = 0; recevoir(r.partie); })
+        // Échec (serveur lent) : on réessaie de moins en moins souvent (2 s, 4 s, 8 s).
+        .catch(() => setTimeout(() => { tempsEnvoye = null; }, Math.min(8000, 2000 * 2 ** essaisTemps++)));
     }
   }, 200);
 

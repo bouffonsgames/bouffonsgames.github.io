@@ -14,6 +14,8 @@
 
   let moi = null, partie = null, canal = null, sondage = null;
   let tempsEnvoye = null;
+  let essaisTemps = 0, versionEssais = null;
+  const pauseTemps = (v) => { if (v !== versionEssais) { versionEssais = v; essaisTemps = 0; } return Math.min(8000, 1000 * 2 ** essaisTemps++); };
   let mesTrouvailles = { manche: 0, artiste: null, titre: null };
 
   // ------------------------------------------------------------ Serveur
@@ -67,7 +69,7 @@
       })
       .subscribe();
     sondage = setInterval(async () => {
-      if (!partie) return;
+      if (!partie || document.hidden) return;   // onglet caché : on ne sollicite pas le serveur pour rien
       const { data } = await BG.sb.from("bt_parties").select("*").eq("id", partie.id).maybeSingle();
       if (data) recevoir(data); else quitterVue();
     }, 4000);
@@ -320,9 +322,10 @@
     if (t > fin + delaiSuite && tempsEnvoye !== p.version) {
       const version = p.version;
       tempsEnvoye = version;
+      // Si le serveur rame, les relances s'espacent (1 s, 2 s, 4 s, 8 s).
       appel("temps", { id: p.id })
-        .then((r) => { recevoir(r.partie); if (!r.partie || r.partie.version === version) setTimeout(() => { if (tempsEnvoye === version) tempsEnvoye = null; }, 1000); })
-        .catch(() => setTimeout(() => { if (tempsEnvoye === version) tempsEnvoye = null; }, 1000));
+        .then((r) => { recevoir(r.partie); if (!r.partie || r.partie.version === version) setTimeout(() => { if (tempsEnvoye === version) tempsEnvoye = null; }, pauseTemps(version)); })
+        .catch(() => setTimeout(() => { if (tempsEnvoye === version) tempsEnvoye = null; }, pauseTemps(version)));
     }
   }, 100);
 

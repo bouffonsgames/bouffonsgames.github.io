@@ -13,6 +13,8 @@
   let monMot = null;          // { mot, mr_white } pour la distribution en cours
   let lectureMot = null;       // partie et distribution en cours de chargement
   let tempsEnvoye = null;
+  let essaisTemps = 0;
+  const DECALAGE_CLIENT = 1200 + Math.random() * 1000;   // l'hôte prévient le serveur en premier
   let monVote = {};           // { manche: cibleId }
 
   // ------------------------------------------------------------ Serveur
@@ -89,7 +91,7 @@
       })
       .subscribe();
     sondage = setInterval(async () => {
-      if (!partie) return;
+      if (!partie || document.hidden) return;   // onglet caché : on ne sollicite pas le serveur pour rien
       const { data } = await BG.sb.from("uc_parties").select("*").eq("id", partie.id).maybeSingle();
       if (data) recevoir(data); else quitterVue();
     }, 4000);
@@ -368,9 +370,11 @@
     $("#barre").style.transform = `scaleX(${Math.max(0, Math.min(1, restant / total))})`;
     $("#barre").classList.toggle("urgent", restant < 5000);
     BG.texte("#secondes", Math.max(0, Math.ceil(restant / 1000)) + " s");
-    if (restant < -800 && tempsEnvoye !== partie.version) {
+    // L'hôte prévient le serveur en premier ; en cas d'échec, relances espacées (2 s, 4 s, 8 s).
+    if (restant < -(800 + (partie.hote === moi?.id ? 0 : DECALAGE_CLIENT)) && tempsEnvoye !== partie.version) {
       tempsEnvoye = partie.version;
-      appel("temps", { id: partie.id }).then((r) => recevoir(r.partie)).catch(() => setTimeout(() => { tempsEnvoye = null; }, 2000));
+      appel("temps", { id: partie.id }).then((r) => { essaisTemps = 0; recevoir(r.partie); })
+        .catch(() => setTimeout(() => { tempsEnvoye = null; }, Math.min(8000, 2000 * 2 ** essaisTemps++)));
     }
   }, 200);
 

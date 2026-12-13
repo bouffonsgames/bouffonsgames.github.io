@@ -22,7 +22,8 @@
       puces: (joueurs, extra = () => "") => joueurs.map((j) => `<div class="puce-joueur" data-joueur="${j.id}"><span class="initiale">${initiale(j.pseudo)}</span>${echapper(j.pseudo)}` +
         (j.id === jeu.partie?.hote ? `<span class="hote">hôte</span>` : "") + extra(j) + `</div>`).join(""),
     };
-    let canal = null, sondage = null, tempsReelOk = false, tempsEnvoye = null, prochainEssaiTemps = 0;
+    let canal = null, sondage = null, tempsReelOk = false, tempsEnvoye = null, prochainEssaiTemps = 0, essaisTemps = 0, cleEssais = "";
+    const decalageClient = 1200 + Math.random() * 1000;   // les autres joueurs laissent l'hôte prévenir le serveur en premier
     let decalage = 0, meilleurAllerRetour = Infinity;
 
     async function appel(action, options = {}, code = jeu.partie?.code) {
@@ -120,13 +121,17 @@
       if (!p.fin_phase) return;
       const fin = new Date(p.fin_phase).getTime();
       const cle = `${p.id}:${p.statut}:${p.version}`;
-      if (t > fin + (cfg.graceMs ?? GRACE_MS) && tempsEnvoye !== cle && Date.now() >= prochainEssaiTemps) {
+      if (cle !== cleEssais) { cleEssais = cle; essaisTemps = 0; }
+      const attente = p.hote === BG.joueur?.id ? 0 : decalageClient;
+      if (t > fin + (cfg.graceMs ?? GRACE_MS) + attente && tempsEnvoye !== cle && Date.now() >= prochainEssaiTemps) {
         tempsEnvoye = cle;
-        prochainEssaiTemps = Date.now() + 1000;
+        prochainEssaiTemps = Infinity;
+        // Si le serveur rame, on relance de moins en moins souvent (1 s, 2 s, 4 s, 8 s) au lieu de l'inonder.
+        const plusTard = () => { essaisTemps++; prochainEssaiTemps = Date.now() + Math.min(8000, 1000 * 2 ** (essaisTemps - 1)) + Math.random() * 400; };
         appel("temps").then((suivante) => {
           if (tempsEnvoye === cle && !(suivante?.version > p.version)) tempsEnvoye = null;
           recevoir(suivante);
-        }).catch(() => { if (tempsEnvoye === cle) tempsEnvoye = null; });
+        }).catch(() => { if (tempsEnvoye === cle) tempsEnvoye = null; }).finally(plusTard);
       }
     }, 200);
 

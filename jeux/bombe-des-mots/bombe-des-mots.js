@@ -172,10 +172,12 @@
     finally { envoiEnCours = false; }
   });
 
+  let ticBombe = 0;
   // La mèche est secrète : les pages demandent régulièrement au serveur si la bombe a sauté.
   setInterval(async () => {
     const p = jeu.partie;
-    if (!p || p.statut !== "jeu" || tempsEnCours) return;
+    if (!p || p.statut !== "jeu" || tempsEnCours || document.hidden) return;
+    if (p.hote !== BG.joueur?.id && ++ticBombe % 3) return;   // l'hôte vérifie chaque seconde, les autres toutes les 3 s
     tempsEnCours = true;
     try { jeu.recevoir(await jeu.appel("temps")); } catch { /* réseau : on réessaie à la seconde suivante */ }
     finally { tempsEnCours = false; }

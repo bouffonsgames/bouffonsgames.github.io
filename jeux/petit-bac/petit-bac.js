@@ -29,6 +29,8 @@
   let moi = null, partie = null, canal = null, sondage = null;
   let toutesVisibles = false;   // salon : toutes les catégories affichées, ou seulement les classiques
   let tempsEnvoye = null, feuilleDe = null, minuteurSauvegarde = null, dernierEnvoi = "";
+  let essaisTemps = 0;
+  const DECALAGE_CLIENT = 1200 + Math.random() * 1000;   // l'hôte prévient le serveur en premier
 
   // ------------------------------------------------------------ Serveur
 
@@ -66,7 +68,7 @@
       })
       .subscribe();
     sondage = setInterval(async () => {
-      if (!partie) return;
+      if (!partie || document.hidden) return;   // onglet caché : on ne sollicite pas le serveur pour rien
       const { data } = await BG.sb.from("pb_parties").select("*").eq("id", partie.id).maybeSingle();
       if (data) recevoir(data); else quitterVue();
     }, 4000);
@@ -480,9 +482,11 @@
 
     // Fin de phase : on demande au serveur de passer à la suite (une fois par phase).
     const cle = `${p.id}:${p.statut}:${p.manche}:${p.version}`;
-    if (t > fin + GRACE_MS && tempsEnvoye !== cle) {
+    // L'hôte prévient le serveur en premier ; en cas d'échec, on réessaie de moins en moins souvent (2 s, 4 s, 8 s).
+    if (t > fin + GRACE_MS + (p.hote === moi?.id ? 0 : DECALAGE_CLIENT) && tempsEnvoye !== cle) {
       tempsEnvoye = cle;
-      appel("temps").then(recevoir).catch(() => { tempsEnvoye = null; });
+      appel("temps").then((r) => { essaisTemps = 0; recevoir(r); })
+        .catch(() => setTimeout(() => { if (tempsEnvoye === cle) tempsEnvoye = null; }, Math.min(8000, 2000 * 2 ** essaisTemps++)));
     }
   }, 100);
 

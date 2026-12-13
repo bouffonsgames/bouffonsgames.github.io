@@ -17,7 +17,7 @@
   const pts = (n) => `${n} pt${n > 1 ? "s" : ""}`;
 
   let moi = null, partie = null;
-  let canal = null, canalTchat = null, canalDessin = null, sondage = null;
+  let canal = null, canalTchat = null, canalDessin = null, sondage = null, tempsReelOk = false;
   let secret = { tour: -1, propositions: null, mot: null };
   let demandeSecret = "";
 
@@ -69,7 +69,7 @@
         if (e.eventType === "DELETE") return quitterVue();
         recevoir(e.new);
       })
-      .subscribe();
+      .subscribe((etat) => { tempsReelOk = etat === "SUBSCRIBED"; });
     canalTchat = BG.sb.channel("gb-tchat-" + p.id)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "gb_messages", filter: "partie_id=eq." + p.id }, (e) => ajouterMessage(e.new))
       .subscribe();
@@ -77,8 +77,11 @@
       .on("broadcast", { event: "d" }, ({ payload }) => recevoirTrait(payload))
       .subscribe();
     chargerTchat();
+    // Secours : relecture toutes les 4 s si le temps réel décroche, sinon toutes les 12 s ; rien quand l'onglet est caché.
+    let tic = 0;
     sondage = setInterval(async () => {
-      if (!partie) return;
+      if (!partie || document.hidden) return;
+      if (tempsReelOk && ++tic % 3) return;
       const { data } = await BG.sb.from("gb_parties").select("*").eq("id", partie.id).maybeSingle();
       if (data) recevoir(data); else quitterVue();
       if (partie) chargerTchat();   // au cas où le temps réel traîne : le tchat n'a jamais plus de 4 s de retard
@@ -284,7 +287,8 @@
 
   // ------------------------------------------------------------ Chrono (10 fois par seconde)
 
-  let tempsEnvoye = "", dernierArc = "", dernierUrgent = null;
+  let tempsEnvoye = "", dernierArc = "", dernierUrgent = null, essaisTemps = 0, cleEssais = "";
+  const decalageClient = 1200 + Math.random() * 1000;   // le dessinateur et l'hôte préviennent le serveur en premier
   setInterval(() => {
     const p = partie;
     if (!p || !["choix", "dessin", "revelation"].includes(p.statut) || !p.fin_phase) return;
@@ -299,12 +303,16 @@
     if (p.statut === "dessin" && p.dessinateur === moi.id && restant <= 0) finirTrait();
 
     // Une échéance est passée : on prévient le serveur (une seule fois par état).
-    const echeance = t > fin + 400 ? "fin" : p.statut === "dessin" && p.prochain_indice && t > heure(p.prochain_indice) + 400 ? "indice" : "";
+    const marge = 400 + (p.dessinateur === moi?.id || p.hote === moi?.id ? 0 : decalageClient);
+    const echeance = t > fin + marge ? "fin" : p.statut === "dessin" && p.prochain_indice && t > heure(p.prochain_indice) + marge ? "indice" : "";
     if (echeance && tempsEnvoye !== `${p.version}:${echeance}`) {
       const cle = `${p.version}:${echeance}`;
+      if (cle !== cleEssais) { cleEssais = cle; essaisTemps = 0; }
       tempsEnvoye = cle;
+      // Si le serveur rame, on relance de moins en moins souvent (1,5 s, 3 s, 6 s, 8 s) au lieu de l'inonder.
+      const pause = Math.min(8000, 1500 * 2 ** essaisTemps++) + Math.random() * 400;
       appel("temps", { id: p.id }).then((r) => recevoir(r.partie)).catch(() => {})
-        .finally(() => setTimeout(() => { if (tempsEnvoye === cle) tempsEnvoye = ""; }, 1500));
+        .finally(() => setTimeout(() => { if (tempsEnvoye === cle) tempsEnvoye = ""; }, pause));
     }
   }, 100);
 

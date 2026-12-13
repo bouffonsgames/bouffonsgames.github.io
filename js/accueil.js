@@ -152,21 +152,9 @@
     }
   }
 
-  // Écoute en direct les tables des parties : dès qu'un ami crée un salon, la flèche « Rejoindre » apparaît (au lieu d'attendre 15 s).
-  let minuterie = null, ecoute = false;
-  const bientot = () => { clearTimeout(minuterie); minuterie = setTimeout(rafraichirParties, 150); };
-  function ecouterParties() {
-    if (ecoute || !BG.joueur) return;
-    ecoute = true;
-    let canal = BG.sb.channel("accueil-parties");
-    for (const table of ["mf_parties", "rg_parties", "uc_parties", "bt_parties", "pm_parties", "gb_parties", "pb_parties", "mo_parties", "p4_parties"]) {
-      canal = canal
-        .on("postgres_changes", { event: "INSERT", schema: "public", table }, bientot)
-        .on("postgres_changes", { event: "UPDATE", schema: "public", table, filter: "statut=eq.salon" }, bientot)
-        .on("postgres_changes", { event: "DELETE", schema: "public", table }, bientot);
-    }
-    canal.subscribe();
-  }
+  // Les salons des amis sont relus toutes les 4 s (plus bas). On n'écoute plus en direct les 9 tables de parties :
+  // chaque onglet d'accueil ajoutait 27 abonnements au serveur, qui le ralentissaient pendant les parties.
+  function ecouterParties() {}
 
   // Clic sur un ami (ou un membre du groupe) : son profil.
   function versProfil(e) {

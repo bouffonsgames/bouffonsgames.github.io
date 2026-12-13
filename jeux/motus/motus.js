@@ -9,6 +9,8 @@
   const initiale = (p) => echapper((p || "?")[0].toUpperCase());
 
   let moi = null, partie = null, canal = null, sondage = null, tempsEnvoye = null;
+  let essaisTemps = 0;
+  const DECALAGE_CLIENT = 1200 + Math.random() * 1000;   // l'hôte prévient le serveur en premier
   let mesEssais = [], grilleDe = null, saisie = "", envoiEnCours = false;
   let dico = null;
 
@@ -54,7 +56,7 @@
       .subscribe();
     chatSuivre(p);
     sondage = setInterval(async () => {
-      if (!partie) return;
+      if (!partie || document.hidden) return;   // onglet caché : on ne sollicite pas le serveur pour rien
       const { data } = await BG.sb.from("mo_parties").select("*").eq("id", partie.id).maybeSingle();
       if (data) recevoir(data); else quitterVue();
     }, 4000);
@@ -438,9 +440,11 @@
       $("#barre").style.width = Math.min(100, (reste / 6000) * 100) + "%";
     }
     const cle = `${p.id}:${p.statut}:${p.manche}:${p.version}`;
-    if (t > fin + 1100 && tempsEnvoye !== cle) {
+    // L'hôte prévient le serveur en premier ; en cas d'échec, on réessaie de moins en moins souvent (2 s, 4 s, 8 s).
+    if (t > fin + 1100 + (p.hote === moi?.id ? 0 : DECALAGE_CLIENT) && tempsEnvoye !== cle) {
       tempsEnvoye = cle;
-      appel("temps").then(recevoir).catch(() => { tempsEnvoye = null; });
+      appel("temps").then((r) => { essaisTemps = 0; recevoir(r); })
+        .catch(() => setTimeout(() => { if (tempsEnvoye === cle) tempsEnvoye = null; }, Math.min(8000, 2000 * 2 ** essaisTemps++)));
     }
   }, 200);
 
