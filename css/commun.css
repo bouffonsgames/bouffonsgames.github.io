@@ -605,3 +605,8 @@ a, button, input, select, textarea, label, [role="button"] { -webkit-tap-highlig
   /* Gros boutons d'action : pleine largeur, faciles à toucher */
   .bouton.plein { min-height: 50px; }
 }
+/* Thème sombre : texte toujours blanc sur les boutons et choix remplis de la couleur du jeu */
+html[data-sombre] [data-ambiance], html[data-sombre] .carte[data-jeu] { --jeu-texte: #fff; }
+html[data-sombre]:not([data-theme-jeu]) :is(#creer, #lancer, #rejouer, #revanche).bouton.plein { text-shadow: 0 1px 2px rgba(0,0,0,.3); }
+/* Page d'entrée : un peu d'air entre le choix du mode (Acteurs / Films…) et « Créer une partie » */
+html:not([data-theme-jeu]) .entree-da > .choix-mode { margin-bottom: 18px; }
