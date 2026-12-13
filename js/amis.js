@@ -324,7 +324,7 @@
   // Salon aux couleurs du jeu (bannière, nom et code, bouton Lancer coloré).
   if (jeuDeLaPage() && !document.querySelector('script[src*="js/salon-da.js"]')) {
     const s = document.createElement("script");
-    s.src = RACINE + "js/salon-da.js?v=2";
+    s.src = RACINE + "js/salon-da.js?v=3";
     document.head.appendChild(s);
   }
   if (!document.querySelector('script[src*="js/groupe.js"]')) {

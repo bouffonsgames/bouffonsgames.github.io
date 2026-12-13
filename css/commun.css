@@ -554,3 +554,15 @@ html:not([data-theme-jeu]) .entree-da .pb-etapes { margin-bottom: 18px; }
   html:not([data-theme-jeu]) .entree-da .entree-tete h1 { font-size: 30px; }
   html:not([data-theme-jeu]) .entree-da .ou { margin-left: 18px; margin-right: 18px; }
 }
+/* Page de fin : même carte, contenu centré, bouton Rejouer dans la couleur du jeu */
+html:not([data-theme-jeu]) .panneau.fin-da { max-width: 640px; text-align: center; }
+html:not([data-theme-jeu]) .panneau.fin-da > .salon-banniere { height: 120px; }
+html:not([data-theme-jeu]) .panneau.fin-da > .etiquette { align-self: center; margin-top: 18px; background: var(--sd-pastille); border: 1.5px solid var(--jeu); color: var(--sd-texte); }
+html:not([data-theme-jeu]) .panneau.fin-da > .etiquette i { background: var(--jeu); }
+html:not([data-theme-jeu]) .panneau.fin-da > h1 { color: var(--sd-texte); }
+html:not([data-theme-jeu]) .panneau.fin-da > .sous-titre { text-align: center; font-size: 14px; }
+html:not([data-theme-jeu]) .fin-da :is(#rejouer, #revanche).bouton.plein { width: auto; height: 56px; border-radius: 999px; font-size: 16px; font-weight: 800;
+  background: var(--jeu); color: var(--jeu-texte); box-shadow: 0 14px 30px -14px rgb(var(--jeu-rgb) / .9); }
+html:not([data-theme-jeu]) .fin-da :is(#rejouer, #revanche).bouton.plein:hover:not(:disabled) { background: var(--jeu); filter: brightness(1.08); }
+html:not([data-theme-jeu]) .fin-da .bouton.lien { align-self: center; color: var(--sd-doux); }
+html:not([data-theme-jeu]) .fin-da .bouton.lien:hover { color: var(--sd-texte); }

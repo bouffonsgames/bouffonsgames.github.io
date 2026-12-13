@@ -38,6 +38,13 @@
     entree.classList.add("salon-da", "entree-da");
   }
 
+  // Page de fin : même carte, bannière du jeu, bouton « Rejouer » dans la couleur du jeu.
+  const fin = document.querySelector("#vue-fin > .panneau");
+  if (fin && !fin.classList.contains("salon-da")) {
+    fin.prepend(banniere());
+    fin.classList.add("salon-da", "fin-da");
+  }
+
   // Salon
   const salon = document.querySelector("#vue-salon > .panneau");
   const code = salon?.querySelector("#salon-code");
