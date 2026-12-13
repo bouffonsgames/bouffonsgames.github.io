@@ -2,33 +2,25 @@
 [data-ambiance="puissance-4"] { --lueur-1: 46 107 255; --lueur-2: 245 197 66; --lueur-3: 229 72 77; --lueur-4: 91 140 255; }
 :root {
   --p4-bleu-1: #3F6FD1; --p4-bleu-2: #2A52B4; --p4-bleu-3: #1D3B8A;
-  --p4-rouge: #E5484D; --p4-jaune: #F5C542;
+  --p4-rouge: #F21D1D; --p4-jaune: #FFB300;
 }
 
 /* ---------- Jetons (partout : accueil, salon, partie, fin) ---------- */
+/* Jeton « Classique » : couleur pleine, renfoncement au centre avec un fin reflet de lumière sur le bord du creux. */
 .jeton {
   position: relative; display: block; border-radius: 50%; aspect-ratio: 1;
-  background:
-    radial-gradient(circle at 50% 120%, rgba(255,255,255,.22) 0%, transparent 42%),
-    radial-gradient(circle at 32% 26%, var(--j-clair) 0%, var(--j-base) 48%, var(--j-fonce) 100%);
-  box-shadow:
-    inset 0 -4px 7px rgba(0,0,0,.2), inset 0 3px 4px rgba(255,255,255,.32), inset 0 0 0 1px rgba(0,0,0,.06),
-    0 1px 1px rgba(0,0,0,.14), 0 4px 8px -3px rgba(0,0,0,.25);
+  background: var(--j-base);
+  box-shadow: inset 0 0 0 1.5px var(--j-fonce), 0 1px 1px rgba(0,0,0,.16), 0 4px 8px -3px rgba(0,0,0,.28);
 }
-/* Rebord intérieur, comme un vrai jeton moulé */
+/* Le renfoncement */
 .jeton::before {
-  content: ""; position: absolute; inset: 19%; border-radius: 50%;
-  background: radial-gradient(circle at 62% 72%, var(--j-clair) 0%, transparent 60%), var(--j-base);
-  box-shadow: inset 0 2px 3px rgba(0,0,0,.2), inset 0 -1px 2px rgba(255,255,255,.28), 0 1px 0 rgba(255,255,255,.3), 0 -1px 0 rgba(0,0,0,.06);
+  content: ""; position: absolute; inset: 11%; border-radius: 50%;
+  background: var(--j-base);
+  box-shadow: inset 2px 3px 4px rgba(0,0,0,.33), inset -1.5px -2px 0 var(--j-clair);
 }
-/* Reflet brillant, net en haut à gauche */
-.jeton::after {
-  content: ""; position: absolute; left: 20%; top: 11%; width: 34%; height: 19%; border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 40%, rgba(255,255,255,.85), rgba(255,255,255,.25) 60%, transparent 72%);
-  transform: rotate(-30deg);
-}
-.jeton.r, .r > .jeton { --j-clair: #FF8E91; --j-base: #E5484D; --j-fonce: #9C1D27; }
-.jeton.j, .j > .jeton { --j-clair: #FFEFA6; --j-base: #F5C542; --j-fonce: #B67F08; }
+.jeton::after { content: none; }
+.jeton.r, .r > .jeton { --j-clair: #FF9A90; --j-base: #F21D1D; --j-fonce: #B30F0F; }
+.jeton.j, .j > .jeton { --j-clair: #FFE08A; --j-base: #FFB300; --j-fonce: #C98200; }
 
 /* ---------- Photo de profil + jeton en médaillon ---------- */
 .p4-identite { position: relative; flex: none; display: block; width: var(--pp, 40px); height: var(--pp, 40px); }
