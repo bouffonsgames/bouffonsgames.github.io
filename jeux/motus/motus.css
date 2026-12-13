@@ -204,3 +204,23 @@
   .mini-ligne { gap: 2px; }
   .mini-ligne span { width: 11px; height: 11px; border-radius: 3px; }
 }
+
+/* ---------- Équipes de 2 : jusqu'à 5 équipes ---------- */
+.equipes-salon { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.equipe-salon { display: flex; flex-direction: column; }
+.equipe-salon.e2 { border-top-color: #2BB673; }
+.equipe-salon.e3 { border-top-color: #3E7BFA; }
+.equipe-salon.e4 { border-top-color: #9B5DE5; }
+.nom-equipe { display: flex; justify-content: space-between; align-items: baseline; }
+.nom-equipe small { font-weight: 600; letter-spacing: 0; }
+.rejoindre-equipe { margin-top: auto; align-self: flex-start; margin-top: 10px; border: 0; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 12.5px; font-weight: 700;
+  background: var(--noir); color: #fff; cursor: pointer; transition: transform .15s; }
+.rejoindre-equipe:hover { transform: translateY(-1px); }
+.actions-equipes { grid-column: 1 / -1; }
+@media (max-width: 760px) { .equipes-salon { grid-template-columns: 1fr 1fr; } }
+/* Beaucoup d'adversaires (jusqu'à 7) : petites grilles côte à côte */
+.mini-grilles.nombreux { flex-direction: row; flex-wrap: wrap; gap: 12px 12px; }
+.mini-grilles.nombreux .mini-nom { max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.mini-grilles.nombreux .mini-grille { padding: 6px; gap: 2px; border-radius: 10px; }
+.mini-grilles.nombreux .mini-ligne { gap: 2px; }
+.mini-grilles.nombreux .mini-ligne span { width: 11px; height: 11px; border-radius: 3px; }

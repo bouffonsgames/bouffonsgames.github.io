@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="../../css/commun.css?v=or-1">
 <script>try{var t=localStorage.getItem("bg_theme");if(/^(dark|minuit|neon|arcade|foret|volcan)$/.test(t)){var d=document.documentElement;d.dataset.theme="dark";d.dataset.sombre="";var c=localStorage.getItem("bg_sombre_css:"+location.pathname);if(c){var s=document.createElement("style");s.id="bg-sombre";s.textContent=c;document.head.appendChild(s)}}}catch(e){}</script>
 <link rel="stylesheet" href="../../css/chaine.css?v=202612040135">
-<link rel="stylesheet" href="motus.css?v=mobile-1">
+<link rel="stylesheet" href="motus.css?v=equipes-1">
 </head>
 <body data-compte-requis data-ambiance="motus">
 
@@ -60,7 +60,7 @@
 
       <div class="choix-mode" id="choix-mode">
         <button type="button" data-mode="solo">Chacun sa grille</button>
-        <button type="button" data-mode="duo">2 contre 2</button>
+        <button type="button" data-mode="duo">Équipes de 2</button>
       </div>
       <div class="liste-joueurs" id="salon-joueurs"></div>
       <div class="equipes-salon" id="equipes-salon"></div>
@@ -101,7 +101,7 @@
           <div class="petit-titre">Les adversaires</div>
           <div class="mini-grilles" id="adversaires"></div>
         </div>
-        <!-- Chat d'équipe (2 contre 2 uniquement) : seuls les coéquipiers voient ces messages -->
+        <!-- Chat d'équipe (mode équipes uniquement) : seuls les coéquipiers voient ces messages -->
         <div class="bloc chat-equipe" id="chat-equipe" hidden>
           <div class="petit-titre">Chat d'équipe <small id="chat-avec"></small></div>
           <div class="chat-liste" id="chat-liste" aria-live="polite"></div>
@@ -158,6 +158,6 @@
 <script src="../../js/amis.js?v=or-1"></script>
 <script src="../../js/bandeau-session.js?v=jslp-2"></script>
 <script src="../../js/podium.js?v=3"></script>
-<script src="motus.js?v=charge-1"></script>
+<script src="motus.js?v=equipes-1"></script>
 </body>
 </html>

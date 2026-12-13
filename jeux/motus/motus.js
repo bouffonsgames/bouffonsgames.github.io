@@ -126,6 +126,7 @@
   }
 
   // ---------- Salon
+  const MAX_SOLO = 8, MAX_EQUIPES = 5;   // chacun sa grille : 8 joueurs ; équipes de 2 : 5 équipes (10 joueurs)
   function renduSalon() {
     montrer("salon");
     const hote = partie.hote === moi.id;
@@ -137,14 +138,18 @@
     const puce = (j) => `<div class="puce-joueur" data-joueur="${j.id}"><span class="initiale">${initiale(j.pseudo)}</span>${echapper(j.pseudo)}` +
       (j.id === partie.hote ? `<span class="hote">hôte</span>` : "") + `</div>`;
     if (duo) {
+      // Équipes de 2 : on montre les équipes occupées + une équipe vide de plus (5 au maximum).
       $("#salon-joueurs").innerHTML = "";
-      $("#equipes-salon").innerHTML = [0, 1].map((i) => {
+      const maEquipe = partie.joueurs.find((j) => j.id === moi.id)?.equipe ?? 0;
+      const occupees = partie.joueurs.map((j) => j.equipe ?? 0);
+      const nbEquipes = Math.min(MAX_EQUIPES, Math.max(2, Math.max(...occupees) + 1, Math.ceil((partie.joueurs.length + 1) / 2)));
+      $("#equipes-salon").innerHTML = Array.from({ length: nbEquipes }, (_, i) => {
         const membres = partie.joueurs.filter((j) => (j.equipe ?? 0) === i);
-        return `<div class="equipe-salon e${i}"><div class="nom-equipe">Équipe ${i + 1}</div>` +
-          `<div class="liste-joueurs verticale">${membres.map(puce).join("") || `<span class="vide">Personne</span>`}</div></div>`;
-      }).join("") + `<div class="actions-equipes">` +
-        `<button type="button" class="bouton leger petit" id="changer-equipe">Changer d'équipe</button>` +
-        (hote ? `<button type="button" class="bouton leger petit" id="melanger">Mélanger</button>` : "") + `</div>`;
+        const peutRejoindre = i !== maEquipe && membres.length < 2;
+        return `<div class="equipe-salon e${i}"><div class="nom-equipe">Équipe ${i + 1}<small>${membres.length}/2</small></div>` +
+          `<div class="liste-joueurs verticale">${membres.map(puce).join("") || `<span class="vide">Personne</span>`}</div>` +
+          (peutRejoindre ? `<button type="button" class="rejoindre-equipe" data-equipe="${i}">Rejoindre</button>` : "") + `</div>`;
+      }).join("") + (hote ? `<div class="actions-equipes"><button type="button" class="bouton leger petit" id="melanger">Mélanger les équipes</button></div>` : "");
     } else {
       $("#salon-joueurs").innerHTML = partie.joueurs.map(puce).join("");
       $("#equipes-salon").innerHTML = "";
@@ -157,9 +162,12 @@
       `<button type="button" class="pastille${(r.objectif ?? 3) === v ? " actif" : ""}" data-objectif="${v}" ${hote ? "" : "disabled"}>${v}</button>`).join("");
 
     const n = partie.joueurs.length;
+    const tailles = {};
+    partie.joueurs.forEach((j) => { tailles[j.equipe ?? 0] = (tailles[j.equipe ?? 0] || 0) + 1; });
+    const equipesOk = n >= 4 && Object.values(tailles).every((t) => t === 2);
     $("#salon-info").textContent = duo
-      ? (n === 4 ? (hote ? "4 joueurs" : "En attente de l'hôte…") : `4 joueurs requis (${n}/4)`)
-      : (!hote ? "En attente de l'hôte…" : n === 1 ? "Seul : mode entraînement" : `${n} joueurs`);
+      ? (equipesOk ? (hote ? `${n / 2} équipes de 2` : "En attente de l'hôte…") : n < 4 ? `4 joueurs minimum (${n}/${MAX_EQUIPES * 2})` : "Chaque équipe doit avoir 2 joueurs")
+      : (!hote ? "En attente de l'hôte…" : n === 1 ? "Seul : mode entraînement" : `${n} joueurs (${MAX_SOLO} max)`);
     $("#lancer").style.display = hote ? "" : "none";
   }
 
@@ -174,7 +182,8 @@
   $("#equipes-salon").addEventListener("click", async (e) => {
     const b = e.target.closest("button"); if (!b) return;
     $("#erreur-salon").textContent = "";
-    try { recevoir(await appel(b.id === "melanger" ? "melanger" : "changer_equipe")); } catch (err) { $("#erreur-salon").textContent = err.message; }
+    try { recevoir(await appel(b.id === "melanger" ? "melanger" : "changer_equipe", b.dataset.equipe != null ? { equipe: Number(b.dataset.equipe) } : {})); }
+    catch (err) { $("#erreur-salon").textContent = err.message; }
   });
 
   // ---------- Partie
@@ -238,6 +247,7 @@
       `<span class="points">${Array.from({ length: objectif }, (_, k) => `<i class="${k < (p.scores[i] || 0) ? "plein" : ""}"></i>`).join("")}</span></div>`).join("");
 
     // Grilles des adversaires : juste les couleurs
+    $("#adversaires").classList.toggle("nombreux", p.equipes.length > 3);   // 4 adversaires et plus : petites grilles côte à côte
     $("#adversaires").innerHTML = p.equipes.map((x, i) => i === eqI ? "" :
       `<div class="mini"><div class="mini-nom">${echapper(nomEquipe(i))}${x.trouve ? " · trouvé !" : x.fini ? " · perdu" : ""}</div><div class="mini-grille">` +
       Array.from({ length: ESSAIS }, (_, l) => `<div class="mini-ligne">` + Array.from({ length: p.longueur }, (_, k) => {
@@ -359,7 +369,7 @@
     $("#rejouer").style.display = p.hote === moi.id ? "" : "none";
   }
 
-  // ------------------------------------------------------------ Chat d'équipe (2 contre 2)
+  // ------------------------------------------------------------ Chat d'équipe (mode équipes)
   // Les messages sont dans mo_chat : la base ne renvoie à chacun que ceux de sa propre équipe.
 
   let chatCanal = null, chatPartie = null;
