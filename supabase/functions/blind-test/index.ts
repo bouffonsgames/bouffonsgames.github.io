@@ -9,7 +9,7 @@ const MARGE_MS = 1500;          // tolérance réseau pour une réponse envoyée
 const GRACE_MS = 200;           // petite marge après la fin affichée avant de passer à la suite
 const MAX_JOUEURS = 12;
 const MANCHES_POSSIBLES = [5, 10, 15];
-const THEMES = ["rap-fr", "rap-us", "hits", "melange", "rap-fr-plus"];
+const THEMES = ["rap-fr", "rap-us", "hits", "melange", "rap-fr-plus", "culture-tubes"];
 
 // Rap FR : surtout des rappeurs actuels, avec leurs morceaux sortis depuis 2010 ;
 // de temps en temps un classique d'avant (seulement ses 3 titres les plus écoutés).
@@ -99,6 +99,45 @@ const HITS_US: [string, string][] = [
   ["Benson Boone", "Beautiful Things"], ["Hozier", "Take Me To Church"], ["Arctic Monkeys", "Do I Wanna Know?"],
   ["Doja Cat", "Say So"], ["Rihanna", "Diamonds"], ["Ariana Grande", "7 rings"], ["Shawn Mendes", "Señorita"],
   ["The Chainsmokers", "Closer"], ["Billie Eilish", "BIRDS OF A FEATHER"], ["Queen", "Bohemian Rhapsody"], ["Michael Jackson", "Billie Jean"],
+];
+// Culture Tubes : les grands tubes de la variété française, d'hier et d'aujourd'hui (dans l'esprit de la playlist Spotify).
+const CULTURE_TUBES: [string, string][] = [
+  ["Jean-Jacques Goldman", "Je te donne"], ["Jean-Jacques Goldman", "Envole-moi"], ["Jean-Jacques Goldman", "Quand la musique est bonne"],
+  ["Jean-Jacques Goldman", "Encore un matin"], ["Jean-Jacques Goldman", "Puisque tu pars"], ["Jean-Jacques Goldman", "Là-bas"],
+  ["Jean-Jacques Goldman", "Né en 17 à Leidenstadt"], ["Johnny Hallyday", "L'envie"], ["Johnny Hallyday", "Que je t'aime"],
+  ["Johnny Hallyday", "Allumer le feu"], ["Johnny Hallyday", "Quelque chose de Tennessee"], ["Johnny Hallyday", "Requiem pour un fou"],
+  ["Mylène Farmer", "Désenchantée"], ["Mylène Farmer", "Libertine"], ["Mylène Farmer", "Sans contrefaçon"],
+  ["Mylène Farmer", "Pourvu qu'elles soient douces"], ["Francis Cabrel", "Je l'aime à mourir"], ["Francis Cabrel", "Petite Marie"],
+  ["Francis Cabrel", "Je t'aimais, je t'aime, je t'aimerai"], ["Francis Cabrel", "La corrida"], ["Céline Dion", "Pour que tu m'aimes encore"],
+  ["Céline Dion", "J'irai où tu iras"], ["Céline Dion", "S'il suffisait d'aimer"], ["Céline Dion", "On ne change pas"],
+  ["Julien Doré", "Paris-Seychelles"], ["Julien Doré", "Coco Câline"], ["Julien Doré", "Le lac"], ["Michel Sardou", "Les lacs du Connemara"],
+  ["Michel Sardou", "Je vais t'aimer"], ["Michel Sardou", "En chantant"], ["Michel Sardou", "La maladie d'amour"],
+  ["France Gall", "Ella, elle l'a"], ["France Gall", "Résiste"], ["France Gall", "Il jouait du piano debout"], ["Michel Berger", "La groupie du pianiste"],
+  ["Daniel Balavoine", "L'Aziza"], ["Daniel Balavoine", "Le chanteur"], ["Daniel Balavoine", "SOS d'un terrien en détresse"],
+  ["Daniel Balavoine", "Tous les cris les S.O.S."], ["Renaud", "Mistral gagnant"], ["Renaud", "Laisse béton"], ["Renaud", "Morgane de toi"],
+  ["Indochine", "L'aventurier"], ["Indochine", "J'ai demandé à la lune"], ["Indochine", "3e sexe"], ["Téléphone", "Un autre monde"],
+  ["Téléphone", "Cendrillon"], ["Calogero", "En apesanteur"], ["Calogero", "Si seulement je pouvais lui manquer"],
+  ["Christophe Maé", "Il est où le bonheur"], ["Christophe Maé", "On s'attache"], ["Louane", "Avenir"], ["Louane", "Jour 1"],
+  ["Kendji Girac", "Andalouse"], ["Kendji Girac", "Color Gitano"], ["Vianney", "Je m'en vais"], ["Vianney", "Pas là"], ["Zaz", "Je veux"],
+  ["Stromae", "Alors on danse"], ["Stromae", "Papaoutai"], ["Stromae", "Formidable"], ["Angèle", "Balance ton quoi"],
+  ["Claude François", "Alexandrie Alexandra"], ["Claude François", "Comme d'habitude"], ["Claude François", "Cette année-là"],
+  ["Joe Dassin", "Les Champs-Élysées"], ["Joe Dassin", "L'été indien"], ["Joe Dassin", "Et si tu n'existais pas"], ["Joe Dassin", "Salut les amoureux"],
+  ["Patrick Bruel", "Casser la voix"], ["Patrick Bruel", "Place des grands hommes"], ["Pascal Obispo", "Lucie"], ["Pascal Obispo", "Fan"],
+  ["Florent Pagny", "Savoir aimer"], ["Florent Pagny", "Ma liberté de penser"], ["Garou", "Seul"], ["Lara Fabian", "Je t'aime"],
+  ["Alain Souchon", "Foule sentimentale"], ["Alain Souchon", "J'ai dix ans"], ["Laurent Voulzy", "Rockollection"],
+  ["Les Rita Mitsouko", "Marcia Baila"], ["Les Rita Mitsouko", "Andy"], ["Niagara", "L'amour à la plage"], ["Desireless", "Voyage, voyage"],
+  ["Patricia Kaas", "Mademoiselle chante le blues"], ["Zazie", "Zen"], ["Zazie", "Je suis un homme"], ["Hélène Ségara", "Il y a trop de gens qui t'aiment"],
+  ["Christophe", "Aline"], ["Gérard Lenorman", "La ballade des gens heureux"], ["Nino Ferrer", "Le Sud"], ["Michel Delpech", "Pour un flirt"],
+  ["Dalida", "Gigi l'amoroso"], ["Charles Aznavour", "La bohème"], ["Charles Aznavour", "Emmenez-moi"], ["Édith Piaf", "La vie en rose"],
+  ["Édith Piaf", "Non, je ne regrette rien"], ["Jacques Brel", "Ne me quitte pas"], ["Louise Attaque", "J't'emmène au vent"],
+  ["Noir Désir", "Le vent nous portera"], ["Manau", "La tribu de Dana"], ["Tryo", "L'hymne de nos campagnes"], ["Mickey 3D", "Respire"],
+  ["Raphaël", "Caravane"], ["Amel Bent", "Ma philosophie"], ["Jenifer", "Au soleil"], ["Claudio Capéo", "Un homme debout"], ["Amir", "J'ai cherché"],
+  ["Grégoire", "Toi + Moi"], ["Cœur de pirate", "Comme des enfants"], ["Juliette Armanet", "Le dernier jour du disco"], ["Clara Luciani", "La grenade"],
+  ["Indila", "Dernière danse"], ["Slimane", "Viens on s'aime"], ["Pierre Bachelet", "Elle est d'ailleurs"], ["Jean Ferrat", "La montagne"],
+  ["Henri Salvador", "Jardin d'hiver"], ["Gilbert Montagné", "On va s'aimer"], ["Images", "Les démons de minuit"], ["Gold", "Capitaine abandonné"],
+  ["Jeanne Mas", "En rouge et noir"], ["Étienne Daho", "Week-end à Rome"], ["Alain Bashung", "Osez Joséphine"],
+  ["Jacques Dutronc", "Il est cinq heures, Paris s'éveille"], ["Michel Polnareff", "On ira tous au paradis"], ["Michel Polnareff", "Lettre à France"],
+  ["Véronique Sanson", "Amoureuse"], ["Patrick Hernandez", "Born to Be Alive"],
 ];
 const VERSIONS_EXCLUES = /\b(live|remix|karaok|acoustic|acoustique|instrumental|cover|sped up|slowed|version)\b/i;
 // Titres impossibles à deviner, jamais proposés.
@@ -306,6 +345,22 @@ async function morceauxHits(combien: number) {
   return pistes;
 }
 
+// Culture Tubes : on pioche dans la liste de variété française, sans reprendre les morceaux des dernières parties.
+async function morceauxDeListe(liste: [string, string][], combien: number) {
+  const ordre = melanger(liste);
+  const pistes: any[] = [];
+  const vus = new Set<string>();
+  for (let i = 0; i < ordre.length && pistes.length < combien; i += 8) {
+    const trouves = await Promise.all(ordre.slice(i, i + 8).map((h) => chercherHit(h).catch(() => null)));
+    for (const t of trouves) {
+      if (!t || vus.has(String(t.id)) || dejaJoues.has(String(t.id))) continue;
+      vus.add(String(t.id)); pistes.push(t);
+      if (pistes.length >= combien) break;
+    }
+  }
+  return pistes;
+}
+
 async function choisirPistes(theme: string, manches: number, hote: string): Promise<Piste[]> {
   const voulu = manches + 3;   // quelques morceaux en réserve si l'un d'eux n'a pas d'extrait
   dejaJoues = await chargerDejaJoues(hote).catch(() => new Set<string>());
@@ -314,6 +369,7 @@ async function choisirPistes(theme: string, manches: number, hote: string): Prom
   else if (theme === "rap-us") complets = await morceauxRapUs(voulu);
   else if (theme === "hits") complets = await detailler(await morceauxHits(voulu));
   else if (theme === "rap-fr-plus") complets = await morceauxRapFrPlus(voulu);
+  else if (theme === "culture-tubes") complets = await detailler(await morceauxDeListe(CULTURE_TUBES, voulu));
   else {
     const tiers = Math.ceil(voulu / 3);
     const [fr, us, hits] = await Promise.all([

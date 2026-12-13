@@ -4,7 +4,7 @@
   // L'extrait Deezer dure 30 s et commence souvent par de l'instru : on saute les premières secondes
   // (4 + 20 s d'écoute + 5 s de révélation = 29 s, ça tient dans l'extrait).
   const SAUT_DEBUT = 4;
-  const THEMES = { "rap-fr": "Rap FR", "rap-us": "Rap US", hits: "Hits", melange: "Mélange", "rap-fr-plus": "Rap FR+" };
+  const THEMES = { "rap-fr": "Rap FR", "rap-us": "Rap US", hits: "Hits", melange: "Mélange", "rap-fr-plus": "Rap FR+", "culture-tubes": "Culture Tubes" };
   const THEMES_PLUS = ["rap-fr-plus"];   // catégories cachées derrière « + Plus de catégories »
   let themesPlusOuverts = false;
 
