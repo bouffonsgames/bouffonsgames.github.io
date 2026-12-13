@@ -477,3 +477,52 @@ html:not([data-theme-jeu]) body[data-ambiance] #lancer.bouton.plein { background
   box-shadow: 0 14px 30px -14px rgb(var(--jeu-rgb, 0 0 0) / .9); }
 html:not([data-theme-jeu]) body[data-ambiance] #lancer.bouton.plein:hover:not(:disabled) { background: var(--jeu, #2a2a2a); filter: brightness(1.08); }
 html:not([data-theme-jeu]) body[data-ambiance] #lancer.bouton.plein:disabled { box-shadow: none; }
+
+/* ================= Salon aux couleurs du jeu (js/salon-da.js) ================= */
+/* Carte du salon : bannière avec l'image du jeu, nom + code, joueurs, lignes de réglages, gros bouton Lancer coloré. */
+html:not([data-theme-jeu]) .panneau.salon-da {
+  --sd-carte: #fff; --sd-ligne: #F4F2EE; --sd-pastille: #E9E6E0; --sd-texte: #111114; --sd-doux: #6E6E74; --sd-bord: rgba(16,16,20,.08);
+  max-width: 560px; padding: 0 0 26px; overflow: hidden; text-align: left; align-items: stretch; gap: 0;
+  background: var(--sd-carte); border: 1px solid var(--sd-bord); border-radius: 26px; color: var(--sd-texte);
+  box-shadow: 0 24px 50px -26px rgba(0,0,0,.35);
+}
+html[data-sombre]:not([data-theme-jeu]) .panneau.salon-da {
+  --sd-carte: #2B2D31; --sd-ligne: #313338; --sd-pastille: #383A40; --sd-texte: #F2F3F5; --sd-doux: #A3A6AA; --sd-bord: #3F4147;
+  box-shadow: 0 24px 50px -24px rgba(0,0,0,.6);
+}
+html:not([data-theme-jeu]) .panneau.salon-da > * { margin-left: 28px; margin-right: 28px; width: auto; }
+html:not([data-theme-jeu]) .panneau.salon-da > .salon-banniere { position: relative; height: 140px; margin: 0; overflow: hidden; }
+html:not([data-theme-jeu]) .salon-banniere img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+html:not([data-theme-jeu]) .salon-famille { position: absolute; left: 28px; bottom: 12px; padding: 4px 10px; border-radius: 999px;
+  background: var(--jeu); color: var(--jeu-texte); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+html:not([data-theme-jeu]) .panneau.salon-da > .salon-entete { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: 16px; }
+html:not([data-theme-jeu]) .salon-da .salon-titre { margin: 0; font: 800 32px/1 var(--police-titre, "Bricolage Grotesque", sans-serif); letter-spacing: -.03em; color: var(--sd-texte); }
+html:not([data-theme-jeu]) .salon-da .salon-code-bloc { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+html:not([data-theme-jeu]) .salon-da .salon-code-titre { font-size: 11px; font-weight: 600; color: var(--sd-doux); }
+html:not([data-theme-jeu]) .salon-da #salon-code { margin: 0; font: 800 28px/1 var(--police-titre, "Bricolage Grotesque", sans-serif); letter-spacing: .16em; color: var(--jeu); }
+html:not([data-theme-jeu]) .salon-da #copier-lien { margin: 6px 0 0; padding: 4px 10px; min-height: 0; font-size: 11.5px; border-radius: 999px;
+  background: var(--sd-pastille); color: var(--sd-doux); border: 0; }
+html:not([data-theme-jeu]) .salon-da #copier-lien:hover { color: var(--sd-texte); }
+html:not([data-theme-jeu]) .salon-da .liste-joueurs { justify-content: flex-start; margin-top: 18px; margin-bottom: 14px; }
+html:not([data-theme-jeu]) .salon-da .puce-joueur { background: var(--sd-pastille); color: var(--sd-texte); border-color: transparent; box-shadow: none; }
+html:not([data-theme-jeu]) .salon-da .puce-joueur .hote { color: var(--jeu); font-weight: 700; }
+html:not([data-theme-jeu]) .salon-da .inviter-amis { margin-bottom: 12px; }
+html:not([data-theme-jeu]) .salon-da .reglages { gap: 10px; margin-bottom: 12px; }
+html:not([data-theme-jeu]) .salon-da .reglage { background: var(--sd-ligne); color: var(--sd-texte); border: 0; box-shadow: none; border-radius: 16px; padding: 12px 14px; font-size: 14px; }
+html:not([data-theme-jeu]) .salon-da .reglage small, html:not([data-theme-jeu]) .salon-da .sous-titre { color: var(--sd-doux); }
+html:not([data-theme-jeu]) .salon-da .choix-mode { background: transparent; padding: 0; gap: 6px; flex-wrap: wrap; margin-bottom: 0; }
+html:not([data-theme-jeu]) .salon-da :is(.pastille, .pastilles button, .choix-mode button) {
+  flex: 0 0 auto; min-width: 40px; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; box-shadow: none;
+  background: var(--sd-pastille); color: var(--sd-texte); font-size: 13px; font-weight: 700; }
+html:not([data-theme-jeu]) .salon-da :is(.pastille, .pastilles button, .choix-mode button).actif { background: var(--jeu); color: var(--jeu-texte); border-color: var(--jeu); }
+html:not([data-theme-jeu]) .salon-da .regles { margin-bottom: 14px; }
+html:not([data-theme-jeu]) .salon-da .regles div { background: var(--sd-ligne); color: var(--sd-doux); }
+html:not([data-theme-jeu]) .salon-da .regles strong { color: var(--jeu); }
+html:not([data-theme-jeu]) .salon-da .sous-titre { margin: 4px 28px 12px; max-width: none; text-align: center; font-size: 13px; }
+html:not([data-theme-jeu]) .salon-da #lancer { width: auto; height: 54px; border-radius: 999px; font-size: 16px; font-weight: 800; }
+html:not([data-theme-jeu]) .salon-da #quitter { align-self: center; margin-top: 10px; color: var(--sd-doux); }
+@media (max-width: 560px) {
+  html:not([data-theme-jeu]) .panneau.salon-da > * { margin-left: 18px; margin-right: 18px; }
+  html:not([data-theme-jeu]) .salon-da .salon-titre { font-size: 26px; }
+  html:not([data-theme-jeu]) .salon-famille { left: 18px; }
+}
