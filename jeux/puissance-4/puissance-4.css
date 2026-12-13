@@ -214,6 +214,6 @@
   .joueur-p4, .joueur-p4 .p4-identite, .p4-pp, .p4-fantome, .p4-jetons .jeton { transition: none; }
 }
 /* Thème sombre : on voit du noir à travers les trous, et l'ombre sous le plateau est noire */
-html[data-sombre] .p4-plateau::before { background: radial-gradient(120% 80% at 50% 0%, #1B1C20, #0B0B0D); }
+html[data-sombre] .p4-plateau::before { background: var(--s-fond, #1E1F22); }   /* la couleur du fond de la page, comme de vrais trous */
 html[data-sombre] .p4-plateau { box-shadow: 0 30px 50px -24px rgba(0,0,0,.75), 0 8px 18px -10px rgba(0,0,0,.6); }
 html[data-sombre] .p4-zone::after { background: rgba(0,0,0,.55); }
