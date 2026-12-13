@@ -204,9 +204,15 @@
 
   const codeDeLaPage = () => new URLSearchParams(location.search).get("code");
 
-  async function battre() {
+  let dernierBattement = 0;
+  async function battre(force) {
     const jeu = jeuDeLaPage(), code = codeDeLaPage();
     if (!moi || !jeu || !code || document.hidden || battementEnCours) return;
+    // Dans le salon (liste des joueurs visible) : toutes les 5 s, pour repérer vite qui est parti.
+    // Pendant la partie : toutes les 15 s suffisent (le départ est signalé tout de suite quand on quitte la page).
+    const dansLeSalon = !!document.getElementById("salon-joueurs")?.offsetParent;
+    if (force !== true && !dansLeSalon && Date.now() - dernierBattement < 14000) return;
+    dernierBattement = Date.now();
     battementEnCours = true;
     try {
       const [{ data }, session] = await Promise.all([
@@ -250,9 +256,9 @@
     if (!jeuDeLaPage() || ["chrono-mots", "ile-de-fortune"].includes(jeuDeLaPage())) return;
     const liste = document.getElementById("salon-joueurs");
     if (liste) new MutationObserver(marquerAbsents).observe(liste, { childList: true });
-    battre();
+    battre(true);
     setInterval(battre, 5000);   // présence dans le salon (le serveur considère absent après 12 s sans nouvelle)
-    document.addEventListener("visibilitychange", () => { if (document.hidden) signalerDepart(); else battre(); });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) signalerDepart(); else battre(true); });
     window.addEventListener("pagehide", signalerDepart);
   }
 
@@ -345,7 +351,7 @@
     ecouterInvitations();
     suivrePresence();
     bandeauSalon();
-    setInterval(() => { if (!document.hidden) bandeauSalon(); }, 15000);
+    setInterval(() => { if (!document.hidden) bandeauSalon(); }, 25000);
     document.dispatchEvent(new CustomEvent("bg:amis-pret"));
   }
   document.addEventListener("bg:joueur", (e) => demarrer(e.detail));

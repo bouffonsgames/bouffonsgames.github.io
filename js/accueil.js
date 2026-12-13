@@ -174,7 +174,8 @@
   document.addEventListener("bg:amis-pret", charger);
   document.addEventListener("bg:amis", () => charger(true));
   BG.pret.then(() => { charger(); demarrerDirect(); });
-  setInterval(() => { if (!document.hidden) charger(true); }, 15 * 1000);
+  // Les changements d'amitiés arrivent en direct (événement bg:amis) : la relecture complète n'est qu'un filet de sécurité.
+  setInterval(() => { if (!document.hidden) charger(true); }, 30 * 1000);
   // Où sont les amis : vérifié toutes les 4 s (une seule petite requête).
   setInterval(() => { if (!document.hidden && dernier) rafraichirParties(); }, 4 * 1000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) charger(); });
