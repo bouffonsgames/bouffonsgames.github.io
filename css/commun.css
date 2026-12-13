@@ -445,3 +445,35 @@ body > header { view-transition-name: entete; }
 @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
 /* Effets animés en continu (pseudos, cadres) : coupés pour ceux qui réduisent les animations. */
 @media (prefers-reduced-motion: reduce) { .nom-colore, .cadre::after { animation: none !important; } }
+
+/* ================= Une couleur par jeu ================= */
+/* Couleur tirée du mélange des couleurs de l'image du jeu, puis répartie sur l'arc-en-ciel.
+   Sert aux cartes de l'accueil (contour, lueur, pastille, flèche) et aux salons (lueurs, code, réglage choisi, bouton Lancer). */
+[data-ambiance="bombe-des-mots"], .carte[data-jeu="bombe-des-mots"] { --jeu: #D92626; --jeu-rgb: 217 38 38; --jeu-texte: #fff; }
+[data-ambiance="memes"], .carte[data-jeu="memes"] { --jeu: #F48F7B; --jeu-rgb: 244 143 123; --jeu-texte: #17130A; }
+[data-ambiance="roland-gamos"], .carte[data-jeu="roland-gamos"] { --jeu: #E95C20; --jeu-rgb: 233 92 32; --jeu-texte: #fff; }
+[data-ambiance="casting"], .carte[data-jeu="casting"] { --jeu: #F2960D; --jeu-rgb: 242 150 13; --jeu-texte: #17130A; }
+[data-ambiance="petit-bac"], .carte[data-jeu="petit-bac"] { --jeu: #F5DD0A; --jeu-rgb: 245 221 10; --jeu-texte: #17130A; }
+[data-ambiance="plus-ou-moins"], .carte[data-jeu="plus-ou-moins"] { --jeu: #97C41C; --jeu-rgb: 151 196 28; --jeu-texte: #17130A; }
+[data-ambiance="morpion-foot"], .carte[data-jeu="morpion-foot"] { --jeu: #2FB62B; --jeu-rgb: 47 182 43; --jeu-texte: #17130A; }
+[data-ambiance="fausse-note"], .carte[data-jeu="fausse-note"] { --jeu: #23A95B; --jeu-rgb: 35 169 91; --jeu-texte: #fff; }
+[data-ambiance="blind-test"], .carte[data-jeu="blind-test"] { --jeu: #13C0C3; --jeu-rgb: 19 192 195; --jeu-texte: #17130A; }
+[data-ambiance="chrono-mots"], .carte[data-jeu="chrono-mots"] { --jeu: #2F9EDA; --jeu-rgb: 47 158 218; --jeu-texte: #fff; }
+[data-ambiance="loup-garou"], .carte[data-jeu="loup-garou"] { --jeu: #1B3C7E; --jeu-rgb: 27 60 126; --jeu-texte: #fff; }
+[data-ambiance="ile-de-fortune"], .carte[data-jeu="ile-de-fortune"] { --jeu: #3E46DA; --jeu-rgb: 62 70 218; --jeu-texte: #fff; }
+[data-ambiance="motus"], .carte[data-jeu="motus"] { --jeu: #4C28C3; --jeu-rgb: 76 40 195; --jeu-texte: #fff; }
+[data-ambiance="point-barre"], .carte[data-jeu="point-barre"] { --jeu: #AF88F2; --jeu-rgb: 175 136 242; --jeu-texte: #17130A; }
+[data-ambiance="nom-de-code"], .carte[data-jeu="nom-de-code"] { --jeu: #7A28C3; --jeu-rgb: 122 40 195; --jeu-texte: #fff; }
+[data-ambiance="undercover"], .carte[data-jeu="undercover"] { --jeu: #9919B3; --jeu-rgb: 153 25 179; --jeu-texte: #fff; }
+[data-ambiance="gribouille"], .carte[data-jeu="gribouille"] { --jeu: #C125AC; --jeu-rgb: 193 37 172; --jeu-texte: #fff; }
+[data-ambiance="telephone"], .carte[data-jeu="telephone"] { --jeu: #D83190; --jeu-rgb: 216 49 144; --jeu-texte: #fff; }
+[data-ambiance="puissance-4"], .carte[data-jeu="puissance-4"] { --jeu: #D32251; --jeu-rgb: 211 34 81; --jeu-texte: #fff; }
+/* Salons : lueurs du fond, code, réglage choisi et bouton Lancer dans la couleur du jeu.
+   Les jeux qui ont leur propre thème (html[data-theme-jeu]) gardent le leur. */
+html:not([data-theme-jeu]) body[data-ambiance="bombe-des-mots"] ,html:not([data-theme-jeu]) body[data-ambiance="roland-gamos"] ,html:not([data-theme-jeu]) body[data-ambiance="casting"] ,html:not([data-theme-jeu]) body[data-ambiance="petit-bac"] ,html:not([data-theme-jeu]) body[data-ambiance="plus-ou-moins"] ,html:not([data-theme-jeu]) body[data-ambiance="blind-test"] ,html:not([data-theme-jeu]) body[data-ambiance="chrono-mots"] ,html:not([data-theme-jeu]) body[data-ambiance="loup-garou"] ,html:not([data-theme-jeu]) body[data-ambiance="ile-de-fortune"] ,html:not([data-theme-jeu]) body[data-ambiance="motus"] ,html:not([data-theme-jeu]) body[data-ambiance="point-barre"] ,html:not([data-theme-jeu]) body[data-ambiance="nom-de-code"] ,html:not([data-theme-jeu]) body[data-ambiance="undercover"] ,html:not([data-theme-jeu]) body[data-ambiance="gribouille"] ,html:not([data-theme-jeu]) body[data-ambiance="telephone"] ,html:not([data-theme-jeu]) body[data-ambiance="puissance-4"] { --lueur-1: var(--jeu-rgb); --lueur-2: var(--jeu-rgb); --lueur-3: var(--jeu-rgb); --lueur-4: var(--jeu-rgb); }
+html:not([data-theme-jeu]) body[data-ambiance] #vue-salon #salon-code { color: var(--jeu, inherit); }
+html:not([data-theme-jeu]) body[data-ambiance] #vue-salon :is(.pastille, .pastilles button).actif { background: var(--jeu, var(--noir)); border-color: var(--jeu, var(--noir)); color: var(--jeu-texte, #fff); }
+html:not([data-theme-jeu]) body[data-ambiance] #lancer.bouton.plein { background: var(--jeu, var(--noir)); color: var(--jeu-texte, #fff);
+  box-shadow: 0 14px 30px -14px rgb(var(--jeu-rgb, 0 0 0) / .9); }
+html:not([data-theme-jeu]) body[data-ambiance] #lancer.bouton.plein:hover:not(:disabled) { background: var(--jeu, #2a2a2a); filter: brightness(1.08); }
+html:not([data-theme-jeu]) body[data-ambiance] #lancer.bouton.plein:disabled { box-shadow: none; }
