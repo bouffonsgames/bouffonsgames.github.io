@@ -92,3 +92,11 @@
   .carte-mot .mot { font-size: 9px; }
   .equipes-salon { grid-template-columns: 1fr; }
 }
+
+/* Téléphone : cartes plus hautes et mots lisibles */
+@media (max-width: 560px) {
+  .carte-mot { aspect-ratio: 1.12; padding: 3px; border-radius: 11px; }
+  .carte-mot .mot { font-size: 10.5px; letter-spacing: 0; }
+  .carte-mot.moyen .mot { font-size: 9px; letter-spacing: -0.02em; }
+  .carte-mot.long .mot { font-size: 8px; letter-spacing: -0.03em; }
+}

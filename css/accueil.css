@@ -341,3 +341,24 @@
 /* Thème sombre : la flèche comme la pastille des joueurs (transparente, bord et icône de la couleur du jeu) */
 html[data-sombre] .carte.dispo[data-jeu] .fleche { background: rgba(10,10,12,.32); color: var(--jeu); border: 1.5px solid var(--jeu); }
 html[data-sombre] .carte.dispo[data-jeu]:hover .fleche { background: var(--jeu); color: var(--jeu-texte); }
+
+/* ================= Téléphone : deux jeux par ligne, cartes compactes ================= */
+@media (max-width: 700px) {
+  .accueil-corps { padding: 14px 12px 40px; }
+  .jeux { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .recherche-jeux { border-radius: 16px; }
+  .carte, .carte.dispo { aspect-ratio: 4 / 3.7; padding: 9px 9px 11px; border-radius: 18px; }
+  .carte.dispo[data-jeu] { box-shadow: 0 0 0 2px var(--jeu), 0 12px 24px -16px rgb(var(--jeu-rgb) / .85); }
+  .carte .nom, .carte.dispo .nom { font-size: 17px; line-height: 1.08; letter-spacing: -0.03em; padding-right: 0; }
+  .carte .detail { display: none; }
+  .carte.dispo .fleche { display: none; }
+  .infos { gap: 4px; }
+  .info { font-size: 10px; padding: 3px 7px 3px 5px; gap: 3px; }
+  .info svg { width: 11px; height: 11px; }
+  .favori { width: 26px; height: 26px; }
+  .favori svg { width: 13px; height: 13px; }
+  .carte.dispo:hover { transform: none; }
+  .carte.dispo:active { transform: scale(.97); }
+  .carte.teaser, .carte.large { grid-column: 1 / -1; }
+}
+@media (max-width: 340px) { .carte .nom, .carte.dispo .nom { font-size: 15px; } .info { display: none; } }

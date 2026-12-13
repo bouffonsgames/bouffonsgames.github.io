@@ -240,3 +240,8 @@ body[data-ambiance="petit-bac"] .petit-titre { font-family: var(--police-titre);
   .case input { padding: 14px 40px 14px 14px; }
   .roue-cadre { transform: scale(.85); }
 }
+
+/* Téléphone : le bouton STOP reste en bas de l'écran pendant qu'on remplit la grille */
+@media (max-width: 640px) {
+  .bouton-stop:not(:disabled) { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 5; }
+}

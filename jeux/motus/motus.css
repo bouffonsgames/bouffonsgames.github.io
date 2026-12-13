@@ -194,3 +194,13 @@
 .chat-erreur { font-size: 12px; color: var(--mo-rouge); padding: 6px 6px 0; }
 .chat-erreur:empty { display: none; }
 #vue-jeu .minuteur.cache + .statut-tour { margin-top: 14px; }
+
+/* ---------- Téléphone : les grilles des adversaires côte à côte, en petit ---------- */
+@media (max-width: 760px) {
+  .mini-grilles { flex-direction: row; flex-wrap: wrap; gap: 12px 14px; }
+  .mini-grilles > * { min-width: 0; }
+  .mini-nom { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mini-grille { padding: 6px; gap: 2px; border-radius: 10px; }
+  .mini-ligne { gap: 2px; }
+  .mini-ligne span { width: 11px; height: 11px; border-radius: 3px; }
+}

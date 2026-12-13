@@ -566,3 +566,42 @@ html:not([data-theme-jeu]) .fin-da :is(#rejouer, #revanche).bouton.plein { width
 html:not([data-theme-jeu]) .fin-da :is(#rejouer, #revanche).bouton.plein:hover:not(:disabled) { background: var(--jeu); filter: brightness(1.08); }
 html:not([data-theme-jeu]) .fin-da .bouton.lien { align-self: center; color: var(--sd-doux); }
 html:not([data-theme-jeu]) .fin-da .bouton.lien:hover { color: var(--sd-texte); }
+
+/* ================= Téléphone : confort tactile et mise en page ================= */
+/* Rien ne dépasse sur les côtés (décors des pages de jeux) : la page ne « dézoome » plus sur mobile. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { overflow-x: clip; }
+/* Pas de flash gris au toucher, pas de double-tap qui zoome sur les boutons */
+a, button, input, select, textarea, label, [role="button"] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+@media (max-width: 640px) {
+  /* En-tête : suit l'encoche des iPhone */
+  body > header { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+  footer { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+
+  /* Salon : nom du jeu sur sa ligne, puis le code et « Copier le lien » côte à côte */
+  html:not([data-theme-jeu]) .panneau.salon-da > .salon-entete { flex-direction: column; align-items: flex-start; gap: 10px; }
+  html:not([data-theme-jeu]) .salon-da .salon-titre { font-size: 28px; line-height: 1.05; }
+  html:not([data-theme-jeu]) .salon-da .salon-code-bloc { flex-direction: row; align-items: center; gap: 10px; text-align: left; }
+  html:not([data-theme-jeu]) .salon-da #salon-code { font-size: 24px; }
+  html:not([data-theme-jeu]) .salon-da #copier-lien { margin: 0; padding: 7px 12px; white-space: nowrap; }
+  html:not([data-theme-jeu]) .salon-da .liste-joueurs { margin-top: 14px; }
+
+  /* Réglages : les choix passent sous le libellé seulement quand ils ne tiennent pas à côté */
+  :is(.reglage, .reglage-gb) { flex-wrap: wrap; row-gap: 10px; }
+  :is(.reglage, .reglage-gb) > :first-child { flex: 1 0 auto; max-width: 100%; }
+  :is(.reglage, .reglage-gb) > :last-child:not(:first-child) { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+  :is(.reglage, .reglage-gb) :is(.pastilles, .choix-mode) { justify-content: flex-start; }
+  html:not([data-theme-jeu]) .salon-da :is(.pastille, .pastilles button, .choix-mode button) { height: 38px; }
+  .regles { gap: 6px; }
+  .regles div { padding: 9px 6px; font-size: 12px; }
+
+  /* « Ajouter en ami » dans les salons : lignes plus compactes */
+  .ami-ligne { padding: 4px 4px 4px 6px; gap: 8px; margin-bottom: 4px; }
+  .ami-ligne .initiale { width: 26px; height: 26px; font-size: 11px; }
+  .ami-nom { font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ami-nom small.ami-detail { display: none; }
+  .ami-bouton { padding: 7px 13px; font-size: 12.5px; }
+
+  /* Gros boutons d'action : pleine largeur, faciles à toucher */
+  .bouton.plein { min-height: 50px; }
+}

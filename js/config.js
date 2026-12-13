@@ -21,3 +21,10 @@ window.BG_CONFIG = {
   style.textContent = "html.bg-testeur body > header, html.bg-testeur .bandeau-salon, html.bg-testeur footer { display: none !important; }";
   document.head.appendChild(style);
 })();
+
+// iPhone / iPad : pas de zoom automatique quand on touche un champ de texte (on peut toujours zoomer avec deux doigts).
+(function () {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const m = document.querySelector('meta[name="viewport"]');
+  if (ios && m && !/maximum-scale/.test(m.content)) m.content += ", maximum-scale=1";
+})();

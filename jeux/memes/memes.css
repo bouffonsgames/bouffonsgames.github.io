@@ -339,3 +339,8 @@ html[data-theme-jeu="memes"] .intro-studio h1{font-size:52px;}
 }
 
 html[data-theme-jeu="memes"] body{--police-titre:"Bricolage Grotesque Variable","Inter Variable",Arial,sans-serif;--police:"Inter Variable",Arial,sans-serif;}
+/* Téléphone : le bouton musique devient une petite pastille qui ne cache plus le contenu */
+@media (max-width: 640px) {
+  html[data-theme-jeu="memes"] .controle-musique { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); gap: 0; padding: 6px 10px; border-radius: 999px; }
+  html[data-theme-jeu="memes"] .controle-musique :is(#texte-musique, input, output) { display: none; }
+}

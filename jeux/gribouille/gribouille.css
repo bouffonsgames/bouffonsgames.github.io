@@ -194,3 +194,9 @@ body[data-vue="jeu"] .scene { padding-top: 24px; }
   .regles { flex-direction: column; }
 }
 .gb-msg.attente { opacity: .55; }
+/* Téléphone : un mot long (15 lettres et plus) tient sur la ligne */
+@media (max-width: 640px) {
+  .gb-mot.long .lettre { width: 11px; height: 22px; font-size: 15px; }
+  .gb-mot.long .groupe { gap: 2px; }
+  .gb-mot.long .signe { font-size: 15px; }
+}
