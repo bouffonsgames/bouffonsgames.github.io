@@ -1,6 +1,6 @@
-// Point Barre : 2 à 5 joueurs + 1 arbitre. Chaque joueur a un perso secret (même thème pour tous).
-// Les affirmations se font à l'oral ; l'arbitre, qui voit tous les persos, donne les points quand il veut,
-// puis termine la manche : les persos sont révélés.
+// Qui est le plus ? (dossier point-barre) : 2 à 5 joueurs + 1 arbitre. Chaque joueur a un perso secret (même thème pour tous).
+// Chacun son tour, le joueur qui a la parole écrit son affirmation dans le fil ; l'arbitre, qui voit tous les persos,
+// donne le point (et peut demander l'avis d'une IA, visible par lui seul). Après la dernière affirmation, les persos sont révélés.
 (function () {
   const THEMES = [["mix", "Mélange"], ["anime", "Anime"], ["heros", "Super-héros"], ["jeux", "Jeux vidéo"], ["animation", "Dessins animés"], ["films", "Films & séries"]];
   const NOM_THEME = Object.fromEntries(THEMES);
@@ -65,6 +65,7 @@
   }
 
   function renduSalon(p) {
+    filArreter();
     const hote = p.hote === moiId(), r = p.reglages || {}, arb = r.arbitre || "hasard";
     jeu.poser("#salon-joueurs", jeu.puces(p.joueurs, (j) => (j.id === arb ? `<span class="pb-role">arbitre</span>` : "")));
     const options = `<option value="hasard"${arb === "hasard" ? " selected" : ""}>Aléatoire</option>` +
@@ -123,17 +124,19 @@
     // En-tête selon le rôle
     jeu.poser("#tete-jeu", revele
       ? `<span class="pb-surtitre">Fin de la manche ${p.manche}</span><h2>Révélation des persos</h2>`
-      : arbitre ? `<span class="pb-surtitre">Tu es l'arbitre</span><h2>Donne les points</h2><p>Après chaque affirmation, donne le point au perso qui correspond le mieux. La parole passe ensuite au joueur suivant.</p>`
+      : arbitre ? `<span class="pb-surtitre">Tu es l'arbitre</span><h2>Donne les points</h2><p>Après chaque affirmation, donne le point au perso qui correspond le mieux. Un doute ? Demande à l'IA, toi seul vois sa réponse.</p>`
       : suisJoueur(p) ? `<div class="pb-secret">${carteSecrete(secret?.moi)}</div>` +
-        `<p class="pb-chut">${ICONE_SECRET}<span>Ne le dis à personne</span></p><p class="pb-orale">Annonce à l'oral «&nbsp;Je suis le plus…&nbsp;»</p>`
+        `<p class="pb-chut">${ICONE_SECRET}<span>Ne le dis à personne</span></p><p class="pb-orale">Écris «&nbsp;Je suis le plus…&nbsp;» quand c'est ton tour</p>`
       : `<span class="pb-surtitre">Spectateur</span><h2>${echapper(pseudo(p.arbitre))} arbitre</h2>`);
 
     // Tour de parole, affiché en grand
     const ordre = p.ordre || [], totalTours = ordre.length * (p.reglages.affirmations || 2);
     jeu.poser("#parole", !revele && p.courant ? `<div class="pb-parole${p.courant === moiId() ? " moi" : ""}" data-joueur="${p.courant}">` +
       `<span class="pb-parole-avatar">${avatar(p.courant)}<i class="pb-ondes" aria-hidden="true"></i></span>` +
-      `<span class="pb-parole-texte"><small>${p.courant === moiId() ? "À toi de parler" : "C'est au tour de"}</small><b>${p.courant === moiId() ? "Fais ton affirmation !" : echapper(pseudo(p.courant))}</b></span>` +
-      `<span class="pb-parole-compte"><span><b>${Math.min(p.tour + 1, totalTours)}</b>/${totalTours}</span><small>affirmation${totalTours > 1 ? "s" : ""}</small></span></div>` : "");
+      `<span class="pb-parole-texte"><small>${p.courant === moiId() ? "À toi de parler" : "C'est au tour de"}</small><b>${p.courant === moiId() ? (p.affirmation ? "Attends le verdict…" : "Écris ton affirmation !") : echapper(pseudo(p.courant))}</b></span>` +
+      `<span class="pb-parole-compte"><span><b>${Math.min(p.tour + 1, totalTours)}</b>/${totalTours}</span><small>affirmation${totalTours > 1 ? "s" : ""}</small></span></div>` +
+      (p.affirmation ? `<p class="pb-citation" data-cle="${p.tour}:${echapper(p.affirmation)}">${echapper(p.affirmation)}</p>` : "") : "");
+    renduFil(p);
 
     // Une carte par joueur
     let meilleur = 0;
@@ -211,10 +214,10 @@
     if (suisJoueur(p) && secret?.moi) {
       cls = "joueur";
       contenu = `<span class="pb-pop-manche">Manche ${p.manche}</span>${carteSecrete(secret.moi)}` +
-        `<p class="pb-chut">${ICONE_SECRET}<span>Ne le dis à personne</span></p><p class="pb-orale">Annonce à l'oral «&nbsp;Je suis le plus…&nbsp;»</p>`;
+        `<p class="pb-chut">${ICONE_SECRET}<span>Ne le dis à personne</span></p><p class="pb-orale">Écris «&nbsp;Je suis le plus…&nbsp;» quand c'est ton tour</p>`;
     } else if (suisArbitre(p) && secret?.tous) {
       cls = "arbitre";
-      contenu = `<span class="pb-pop-manche">Manche ${p.manche}</span><h2>Tu es l'arbitre</h2><p class="pb-pop-sous">Toi seul connais les persos. Donne les points au fil des affirmations.</p>` +
+      contenu = `<span class="pb-pop-manche">Manche ${p.manche}</span><h2>Tu es l'arbitre</h2><p class="pb-pop-sous">Toi seul connais les persos. Donne les points au fil des affirmations, et demande à l'IA en cas de doute.</p>` +
         `<div class="pb-pop-liste">${(p.ordre || []).map((id, i) => ligneJoueurPerso(id, secret.tous[id], i)).join("")}</div>`;
     } else return;
     const cle = `pb_vu:${p.id}:${p.numero}:${p.manche}`;
@@ -270,9 +273,148 @@
     if (s) return action("suivante", {}, s);
   });
 
+  // ------------------------------------------------------------ Fil des affirmations (+ IA de l'arbitre)
+  // Les messages sont dans ptb_chat : tout le monde voit les affirmations, seul l'arbitre voit ses questions à l'IA.
+
+  const ICONE_ENVOYER = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10h12M11 5l5 5-5 5"/></svg>`;
+  const ICONE_IA = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8l1.6 4.3 4.3 1.6-4.3 1.6L10 14.6l-1.6-4.3-4.3-1.6 4.3-1.6zM15.6 13.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg>`;
+  let filCanal = null, filPartie = null, filCle = "", filMode = "", iaEnCours = false;
+  const filIds = new Set();
+
+  function filSuivre(p) {
+    if (filPartie !== p.id) {
+      filArreter();
+      filPartie = p.id;
+      filCanal = BG.sb.channel("ptb-chat-" + p.id)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "ptb_chat", filter: "partie_id=eq." + p.id }, (e) => filAjouter([e.new], true))
+        .on("postgres_changes", { event: "DELETE", schema: "public", table: "ptb_chat" }, (e) => { document.querySelector(`#fil-liste [data-id="${e.old?.id}"]`)?.remove(); })
+        .subscribe();
+    }
+    const cle = `${p.numero}:${p.manche}`;
+    if (cle !== filCle) { filCle = cle; filIds.clear(); $("#fil-liste").innerHTML = ""; filCharger(); }
+  }
+  function filArreter() {
+    if (filCanal) BG.sb.removeChannel(filCanal);
+    filCanal = null; filPartie = null; filCle = ""; filIds.clear();
+    const l = $("#fil-liste"); if (l) l.innerHTML = "";
+    const f = $("#fil"); if (f) f.hidden = true;
+  }
+  async function filCharger() {
+    const p = jeu.partie; if (!p) return;
+    const cle = filCle;
+    const { data } = await BG.sb.from("ptb_chat").select("*").eq("partie_id", p.id).eq("numero", p.numero).eq("manche", p.manche).order("id", { ascending: true }).limit(150);
+    if (cle === filCle && data) filAjouter(data, false);
+  }
+
+  function filMessage(m) {
+    if (m.genre === "ia") return `<div class="pb-msg ia" data-id="${m.id}"><span class="pb-ia-pastille">${ICONE_IA}IA</span><span>${echapper(m.texte)}</span></div>`;
+    if (m.genre === "question") return `<div class="pb-msg question" data-id="${m.id}"><b>Toi à l'IA</b> ${echapper(m.texte)}</div>`;
+    const moi = m.joueur === moiId();
+    return `<div class="pb-msg aff${moi ? " moi" : ""}" data-id="${m.id}" data-joueur="${m.joueur}">${avatar(m.joueur)}<span><b>${echapper(moi ? "Toi" : m.pseudo)}</b> ${echapper(m.texte)}</span></div>`;
+  }
+
+  function filAjouter(messages, nouveaux) {
+    const p = jeu.partie, liste = $("#fil-liste");
+    if (!p || !liste) return;
+    const bas = liste.scrollHeight - liste.scrollTop - liste.clientHeight < 40;
+    let ajoutes = 0, sonner = false;
+    for (const m of messages) {
+      if (!m || filIds.has(m.id) || m.numero !== p.numero || m.manche !== p.manche) continue;
+      filIds.add(m.id); ajoutes++;
+      const attente = liste.querySelector(".pb-msg.attente");
+      const html = filMessage(m);
+      // la réponse de l'IA remplace les petits points d'attente ; une question passe avant eux
+      if (attente && m.genre === "ia") attente.outerHTML = html;
+      else if (attente) attente.insertAdjacentHTML("beforebegin", html);
+      else liste.insertAdjacentHTML("beforeend", html);
+      if (nouveaux && m.genre === "affirmation" && m.joueur !== moiId()) sonner = true;
+    }
+    if (!ajoutes) return;
+    if (sonner) BG.son(880, 0.08, "sine", 0.035);
+    if (bas || !nouveaux) liste.scrollTop = liste.scrollHeight;
+  }
+
+  function renduFil(p) {
+    const bloc = $("#fil");
+    if (!bloc) return;
+    filSuivre(p);
+    const arbitre = suisArbitre(p), revele = p.phase === "revelation", joueur = suisJoueur(p);
+    bloc.hidden = false;
+    const monTour = !revele && p.courant === moiId();
+    const mode = arbitre ? "ia" : joueur ? (monTour ? "ecrire" : "attente") : "lecture";
+    bloc.dataset.mode = mode;
+    $("#fil-titre").innerHTML = arbitre ? `Affirmations <small>· l'IA ne répond qu'à toi</small>` : "Affirmations";
+    $("#fil-liste").dataset.vide = arbitre ? "Les affirmations s'afficheront ici. Un doute ? Pose ta question à l'IA." : "Les affirmations s'afficheront ici.";
+    const form = $("#fil-form"), champ = $("#fil-champ"), bouton = $("#fil-envoyer");
+    form.hidden = mode === "lecture";
+    if (mode !== filMode) {
+      filMode = mode;
+      champ.value = mode === "ecrire" ? "Je suis le plus " : mode === "ia" ? champ.value : "";
+      bouton.innerHTML = mode === "ia" ? `${ICONE_IA}<span>Demander à l'IA</span>` : ICONE_ENVOYER;
+      bouton.classList.toggle("ia", mode === "ia");
+      bouton.setAttribute("aria-label", mode === "ia" ? "Demander à l'IA" : "Envoyer");
+      if (mode === "ecrire" && !matchMedia("(hover: none)").matches) setTimeout(() => { champ.focus({ preventScroll: true }); champ.setSelectionRange(champ.value.length, champ.value.length); }, 60);
+    }
+    champ.placeholder = mode === "ia" ? "Ex : qui est le plus gay, Sasuke ou Jotaro ?" : mode === "ecrire" ? "Je suis le plus…" : revele ? "Manche terminée" : `C'est au tour de ${pseudo(p.courant)}…`;
+    champ.maxLength = mode === "ia" ? 300 : 200;
+    const bloque = mode === "attente" || (mode === "ia" && iaEnCours);
+    champ.disabled = mode === "attente";
+    bouton.disabled = bloque;
+  }
+
+  function filErreur(msg) {
+    const e = $("#fil-erreur"); e.textContent = msg;
+    clearTimeout(e._t); e._t = setTimeout(() => { e.textContent = ""; }, 3500);
+  }
+
+  async function demanderIA(question) {
+    const p = jeu.partie, liste = $("#fil-liste");
+    iaEnCours = true; renduFil(p);
+    // la question s'affiche tout de suite, puis l'IA « écrit »
+    liste.insertAdjacentHTML("beforeend", `<div class="pb-msg question provisoire"><b>Toi à l'IA</b> ${echapper(question)}</div><div class="pb-msg ia attente"><span class="pb-ia-pastille">${ICONE_IA}IA</span><span class="pb-points"><i></i><i></i><i></i></span></div>`);
+    liste.scrollTop = liste.scrollHeight;
+    try {
+      const { data, error } = await BG.sb.functions.invoke("qui-est-le-plus-ia", { body: { code: p.code, question } });
+      liste.querySelector(".provisoire")?.remove();
+      if (error || !data?.ok) {
+        liste.querySelector(".pb-msg.attente")?.remove();
+        filErreur(data?.erreur || "L'IA ne répond pas, réessaie.");
+        if (!$("#fil-champ").value) $("#fil-champ").value = question;
+      } else {
+        filAjouter(data.messages || [], true);
+        liste.querySelector(".pb-msg.attente")?.remove();
+        liste.scrollTop = liste.scrollHeight;
+        BG.son(988, 0.1, "sine", 0.035);
+      }
+    } finally {
+      iaEnCours = false;
+      if (jeu.partie) renduFil(jeu.partie);
+    }
+  }
+
+  document.addEventListener("submit", async (e) => {
+    if (e.target.id !== "fil-form") return;
+    e.preventDefault();
+    const p = jeu.partie, champ = $("#fil-champ"), texte = champ.value.trim();
+    if (!p || !texte) return;
+    const mode = $("#fil").dataset.mode;
+    if (mode === "ia") {
+      if (iaEnCours) return;
+      champ.value = "";
+      return demanderIA(texte);
+    }
+    if (mode !== "ecrire" || /^je suis le plus\.*$/i.test(texte)) return filErreur(mode === "ecrire" ? "Complète ta phrase !" : "");
+    champ.value = "";
+    const { error } = await BG.sb.rpc("point_barre_ecrire", { p_code: p.code, p_texte: texte });
+    if (error) { champ.value = texte; filErreur((error.message || "").replace(/^.*?: /, "") || "Message non envoyé."); }
+    else { champ.value = "Je suis le plus "; filCharger(); }
+  });
+  document.addEventListener("keydown", (e) => { if (e.target.id === "fil-champ" && e.key === "Escape") e.target.blur(); });
+
   // ------------------------------------------------------------ Fin
 
   function renduFin(p) {
+    filArreter();
     const ids = p.ordre || [];
     const gagnants = p.joueurs.filter((j) => j.gagne);
     $("#fin-titre").textContent = gagnants.some((j) => j.id === moiId()) ? (gagnants.length > 1 ? "Égalité, tu gagnes !" : "Tu as gagné !")
