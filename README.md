@@ -27,3 +27,17 @@ Dans un jeu :
 - Écouter `bg:perso` pour redessiner quand les choix des joueurs arrivent.
 - Pour ajouter une catégorie (ex. pions du Monopoly) : l'ajouter dans `CATALOGUE` (js/perso.js), dans la liste
   des catégories de `changer_cosmetiques` (supabase/32_personnalisation.sql) et un onglet dans profil/index.html.
+
+## Temps réel (important pour les nouveaux jeux)
+
+Le site n'utilise plus `postgres_changes` : c'était le plus gros travail de la base et ça faisait ramer
+le site dès que plusieurs parties tournaient. À la place, la base **diffuse** chaque changement une seule fois
+(voir `supabase/53_temps_reel_diffuse.sql`) :
+
+- Côté base, ajouter un déclencheur sur la table de la partie :
+  `create trigger zz_diffuser after insert or update or delete on public.xx_parties for each row execute function public.diffuser('partie:{id}');`
+  (pas besoin d'`alter publication supabase_realtime add table`).
+- Côté page, écouter avec `BG.direct("partie:" + p.id, { xx_parties: (e) => recevoir(e.new) }).subscribe()`
+  (`e` a la même forme qu'avant : `{ eventType, new, old }`). Avec `BG.partieCommune`, c'est déjà fait.
+- Sujet privé (chat d'équipe…) : modèle `'!mon-sujet:{colonne}'` dans le déclencheur, `BG.direct(sujet, ecoutes, true)`
+  côté page, et une règle sur `realtime.messages` (voir la politique « Sujets privés des jeux »).

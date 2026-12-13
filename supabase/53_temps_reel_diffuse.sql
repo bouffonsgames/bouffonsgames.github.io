@@ -112,3 +112,11 @@ do $$ declare d text; begin
 d := pg_get_functiondef('public.salon_battement(text,text)'::regprocedure);
 d := replace(d, 'interval ''8 seconds''', 'interval ''12 seconds''');
 execute d; end $$;
+
+-- Plus aucune page n'utilise postgres_changes : on retire les tables de la publication temps réel.
+-- (Pour un nouveau jeu : ajouter un déclencheur « zz_diffuser » comme ci-dessus et écouter avec BG.direct.)
+do $$ declare t record; begin
+  for t in select schemaname, tablename from pg_publication_tables where pubname = 'supabase_realtime' loop
+    execute format('alter publication supabase_realtime drop table %I.%I', t.schemaname, t.tablename);
+  end loop;
+end $$;
