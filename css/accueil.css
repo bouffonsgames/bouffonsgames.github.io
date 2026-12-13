@@ -338,3 +338,6 @@
 .carte.dispo[data-jeu].est-favori .favori { color: #FFD24A; border-color: var(--jeu); }
 .carte.dispo[data-jeu] .fleche { background: #fff; color: var(--jeu); border-color: transparent; }
 .carte.dispo[data-jeu]:hover .fleche { background: var(--jeu); color: var(--jeu-texte); }
+/* Thème sombre : la flèche comme la pastille des joueurs (transparente, bord et icône de la couleur du jeu) */
+html[data-sombre] .carte.dispo[data-jeu] .fleche { background: rgba(10,10,12,.32); color: var(--jeu); border: 1.5px solid var(--jeu); }
+html[data-sombre] .carte.dispo[data-jeu]:hover .fleche { background: var(--jeu); color: var(--jeu-texte); }
