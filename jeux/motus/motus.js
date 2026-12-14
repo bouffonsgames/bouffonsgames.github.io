@@ -49,7 +49,7 @@
     if (partie && nouvelle.id === partie.id && nouvelle.version < partie.version) return;
     const avant = partie;
     partie = nouvelle;
-    if (!avant || avant.manche !== partie.manche) { saisie = ""; mesEssais = []; grilleDe = null; toutesGrilles = null; grillesCle = null; }
+    if (!avant || avant.manche !== partie.manche) { saisie = ""; mesEssais = []; grilleDe = null; toutesGrilles = null; grillesCle = null; voirMaGrille = false; }
     rendu();
     chargerMaGrille();
   }
@@ -234,7 +234,13 @@
       : rg === "royale" ? `Battle royale · manche ${p.manche} · ${vivants} en vie`
       : `Manche ${p.manche}/${p.reglages?.manches || 5} · ${p.longueur} lettres`;
 
-    const spectateur = e?.spectateur && p.statut === "jeu";
+    // On regarde les grilles des autres (lettres comprises) quand on est éliminé, auteur du mot, ou qu'on a fini sa grille.
+    const fini = p.statut === "jeu" && e && !e.spectateur && (e.trouve || e.fini) && p.equipes.length > 1;
+    const spectateur = p.statut === "jeu" && e && (e.spectateur || (fini && !voirMaGrille));
+    const bascule = $("#bascule-vue");
+    bascule.hidden = !fini;
+    if (fini) bascule.textContent = voirMaGrille ? "👀 Voir les autres" : "Voir ma grille";
+    renduFini(p, e, eqI, fini);
     $("#vue-jeu").classList.toggle("spectateur", !!spectateur);
     if (spectateur) {
       // Éliminé ou auteur du mot : on regarde toutes les grilles, lettres comprises.
@@ -286,6 +292,22 @@
     toastSabotage(p, eqI);
     renduAnnonce(p, eqI);
   }
+
+  // ---------- « Bien joué, t'as fini ! » : petite fenêtre une fois par manche, avec le sabotage si on l'a.
+  let voirMaGrille = false, finiVu = null;
+  function renduFini(p, e, eqI, fini) {
+    const pop = $("#fini-pop"), cle = p.id + ":" + p.manche;
+    const encore = p.equipes.some((x) => !x.spectateur && !x.trouve && !x.fini);
+    const montrer = fini && encore && finiVu !== cle;
+    pop.hidden = !montrer;
+    if (!montrer) return;
+    $("#fini-titre").textContent = e.trouve ? (e.rang === 1 ? "🥇 Bien joué, t'as fini premier !" : `🎉 Bien joué, t'as fini ! (${e.rang}e)`) : "😬 Plus d'essais…";
+    $("#fini-sab").hidden = !sabotageDispo(p, eqI);
+  }
+  function fermerFini() { if (partie) finiVu = partie.id + ":" + partie.manche; $("#fini-pop").hidden = true; }
+  $("#fini-ok").addEventListener("click", () => { voirMaGrille = false; fermerFini(); renduJeu(); });
+  $("#fini-pop").addEventListener("click", (e) => { if (e.target.id === "fini-pop") fermerFini(); });
+  $("#bascule-vue").addEventListener("click", () => { voirMaGrille = !voirMaGrille; fermerFini(); renduJeu(); });
 
   function renduMaGrille(p, e) {
     const connues = lettresConnues();
@@ -375,17 +397,19 @@
     const dispo = sabotageDispo(p, eqI);
     $("#bloc-sabotage").hidden = !dispo;
     if (!dispo) return;
-    document.querySelectorAll("#choix-sabotage [data-sab]").forEach((b) => b.classList.toggle("actif", b.dataset.sab === sabChoisi));
+    document.querySelectorAll(".choix-sabotage [data-sab]").forEach((b) => b.classList.toggle("actif", b.dataset.sab === sabChoisi));
     const cibles = p.equipes.map((x, i) => ({ x, i })).filter(({ x, i }) => i !== eqI && !x.trouve && !x.fini && !x.spectateur);
-    $("#cibles-sabotage").innerHTML = cibles.length
+    const html = cibles.length
       ? cibles.map(({ i }) => `<button type="button" class="cible-sab" data-cible="${i}">${SABOTAGES[sabChoisi][0]} ${echapper(nomEquipe(i))}</button>`).join("")
       : `<span class="vide">Plus personne à saboter.</span>`;
+    document.querySelectorAll(".cibles-sabotage").forEach((z) => { if (z.innerHTML !== html) z.innerHTML = html; });
   }
-  $("#choix-sabotage").addEventListener("click", (e) => { const b = e.target.closest("[data-sab]"); if (!b) return; sabChoisi = b.dataset.sab; renduSabotage(partie, monEquipe()); });
-  $("#cibles-sabotage").addEventListener("click", async (e) => {
-    const b = e.target.closest("[data-cible]"); if (!b) return;
+  document.addEventListener("click", async (e) => {
+    const choix = e.target.closest(".choix-sabotage [data-sab]");
+    if (choix) { sabChoisi = choix.dataset.sab; return renduSabotage(partie, monEquipe()); }
+    const b = e.target.closest(".cibles-sabotage [data-cible]"); if (!b) return;
     b.disabled = true;
-    try { recevoir(await appel("saboter", { cible: Number(b.dataset.cible), type: sabChoisi })); }
+    try { const r = await appel("saboter", { cible: Number(b.dataset.cible), type: sabChoisi }); fermerFini(); recevoir(r); }
     catch (err) { toast(err.message.replace(/^.*?: /, "")); b.disabled = false; }
   });
 
@@ -399,7 +423,7 @@
   function toastSabotage(p, eqI) {
     const s = p.sabotage;
     if (!s || s.manche !== p.manche || p.statut !== "jeu") return;
-    if (!s.utilise && s.equipe === eqI && toastSabDispo !== p.id + ":" + p.manche) {
+    if (!s.utilise && s.equipe === eqI && regle() === "classique" && toastSabDispo !== p.id + ":" + p.manche) {
       toastSabDispo = p.id + ":" + p.manche;
       toast("💣 Tu as un sabotage pour cette manche !", true);
     }

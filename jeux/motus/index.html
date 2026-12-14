@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="../../css/commun.css?v=or-2">
 <script>try{var t=localStorage.getItem("bg_theme");if(/^(dark|minuit|neon|arcade|foret|volcan)$/.test(t)){var d=document.documentElement;d.dataset.theme="dark";d.dataset.sombre="";var c=localStorage.getItem("bg_sombre_css:"+location.pathname);if(c){var s=document.createElement("style");s.id="bg-sombre";s.textContent=c;document.head.appendChild(s)}}}catch(e){}</script>
 <link rel="stylesheet" href="../../css/chaine.css?v=202612040135">
-<link rel="stylesheet" href="motus.css?v=modes-1">
+<link rel="stylesheet" href="motus.css?v=modes-2">
 </head>
 <body data-compte-requis data-ambiance="motus">
 
@@ -87,11 +87,28 @@
         <div class="tete">
           <span class="pilule" id="titre-manche"></span>
           <span class="tour" id="tour"></span>
+          <button type="button" class="bascule-vue" id="bascule-vue" hidden></button>
         </div>
         <div class="grille" id="grille"></div>
         <div class="message" id="message"></div>
         <div class="zone-clavier"><div class="clavier" id="clavier"></div><div class="gel" id="gel" hidden><b>🧊 Gelé !</b><span id="gel-secondes"></span></div></div>
         <div class="toast-mo" id="toast-mo" aria-live="polite"></div>
+        <div class="fini-pop" id="fini-pop" hidden>
+          <div class="fini-boite">
+            <div class="fini-titre" id="fini-titre"></div>
+            <p class="fini-texte">Tu peux maintenant regarder les grilles des autres, avec leurs lettres.</p>
+            <div class="zone-sab" id="fini-sab" hidden>
+              <div class="fini-sab-titre">💣 Tu as trouvé en premier : sabote quelqu'un maintenant !</div>
+              <div class="choix-sabotage">
+                <button type="button" data-sab="gel"><span>🧊</span>Geler 10 s</button>
+                <button type="button" data-sab="essai"><span>✂️</span>−1 essai</button>
+                <button type="button" data-sab="jaune"><span>🙈</span>Cacher ses jaunes</button>
+              </div>
+              <div class="cibles-sabotage"></div>
+            </div>
+            <button type="button" class="bouton plein" id="fini-ok">Regarder les autres</button>
+          </div>
+        </div>
         <div class="minuteur"><div class="barre" id="barre"></div></div>
         <div class="statut-tour"><span id="phase"></span><span class="secondes" id="secondes"></span></div>
       </div>
@@ -100,12 +117,12 @@
         <div class="bloc bloc-sabotage" id="bloc-sabotage" hidden>
           <div class="petit-titre">💣 Ton sabotage</div>
           <p class="aide-sabotage">Tu as trouvé en premier : choisis un sabotage, puis vise un adversaire.</p>
-          <div class="choix-sabotage" id="choix-sabotage">
+          <div class="choix-sabotage">
             <button type="button" data-sab="gel"><span>🧊</span>Geler 10 s</button>
             <button type="button" data-sab="essai"><span>✂️</span>−1 essai</button>
             <button type="button" data-sab="jaune"><span>🙈</span>Cacher ses jaunes</button>
           </div>
-          <div class="cibles-sabotage" id="cibles-sabotage"></div>
+          <div class="cibles-sabotage"></div>
         </div>
         <div class="bloc">
           <div class="petit-titre">Score</div>
@@ -180,6 +197,6 @@
 <script src="../../js/amis.js?v=direct-4"></script>
 <script src="../../js/bandeau-session.js?v=direct-1"></script>
 <script src="../../js/podium.js?v=3"></script>
-<script src="motus.js?v=modes-1"></script>
+<script src="motus.js?v=modes-2"></script>
 </body>
 </html>
