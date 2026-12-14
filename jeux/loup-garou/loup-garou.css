@@ -98,7 +98,7 @@ body[data-ciel="nuit"] .minuteur .barre { background: var(--lg-lune); }
 .msg-lg.moi b { color: var(--lg-village); }
 .msg-lg.anonyme b { color: var(--lg-sang); font-style: italic; }
 .chat-form { display: flex; gap: 6px; }
-.chat-form input { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid rgba(127,127,140,.3); background: transparent; color: inherit; font: inherit; font-size: 14px; }
+.chat-form input { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid rgba(127,127,140,.3); background: rgba(127,127,140,.14); color: inherit; font: inherit; font-size: 14px; }
 .chat-form input:disabled { opacity: .55; }
 .chat-form button { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--lg-sang); color: #fff; font-size: 15px; cursor: pointer; }
 .chat-form button:disabled { opacity: .4; cursor: default; }
