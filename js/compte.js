@@ -230,7 +230,7 @@
   // Simple téléchargement de la page, aucun script n'y est exécuté avant le clic.
   try {
     if (HTMLScriptElement.supports?.("speculationrules")) {
-      const base = new URL("../", document.querySelector('script[src*="js/compte.js?v=direct-1"]').src).pathname;
+      const base = new URL("../", document.querySelector('script[src*="js/compte.js"]').src).pathname;
       const regles = document.createElement("script");
       regles.type = "speculationrules";
       regles.textContent = JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: base + "*" }, { not: { href_matches: "*\\?*" } }] }, eagerness: "moderate" }] });

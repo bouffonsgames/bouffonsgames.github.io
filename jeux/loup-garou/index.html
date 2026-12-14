@@ -13,7 +13,7 @@
 <script>try{var t=localStorage.getItem("bg_theme");if(/^(dark|minuit|neon|arcade|foret|volcan)$/.test(t)){var d=document.documentElement;d.dataset.theme="dark";d.dataset.sombre="";var c=localStorage.getItem("bg_sombre_css:"+location.pathname);if(c){var s=document.createElement("style");s.id="bg-sombre";s.textContent=c;document.head.appendChild(s)}}}catch(e){}</script>
 <link rel="stylesheet" href="../../css/chaine.css?v=202612040135">
 <link rel="stylesheet" href="../../css/jeux-commun.css?v=or-2">
-<link rel="stylesheet" href="loup-garou.css?v=1">
+<link rel="stylesheet" href="loup-garou.css?v=plus-1">
 </head>
 <body data-compte-requis data-ambiance="loup-garou">
 
@@ -65,6 +65,11 @@
       <div class="reglages">
         <div class="reglage"><span>🔮 Voyante</span><div class="pastilles" id="reglage-voyante"></div></div>
         <div class="reglage"><span>🧪 Sorcière <small>(dès 5 joueurs)</small></span><div class="pastilles" id="reglage-sorciere"></div></div>
+        <div class="reglage"><span>🏹 Chasseur <small>(dès 5 joueurs)</small></span><div class="pastilles" id="reglage-chasseur"></div></div>
+        <div class="reglage"><span>🛡️ Salvateur <small>(dès 6 joueurs)</small></span><div class="pastilles" id="reglage-salvateur"></div></div>
+        <div class="reglage"><span>👧 Petite fille <small>(dès 6 joueurs)</small></span><div class="pastilles" id="reglage-petite_fille"></div></div>
+        <div class="reglage"><span>🎖️ Maire <small>(voix double)</small></span><div class="pastilles" id="reglage-maire"></div></div>
+        <div class="reglage"><span>Vote du village</span><div class="pastilles" id="reglage-vote"></div></div>
         <div class="reglage"><span>Durée du jour</span><div class="pastilles" id="reglage-secondes"></div></div>
       </div>
       <div class="regles" id="compo"></div>
@@ -90,6 +95,11 @@
       <aside class="colonne-cote">
         <div class="bloc carte-role" id="carte-role"></div>
         <div class="bloc"><div class="petit-titre">Dans la partie</div><div class="compo-jeu" id="compo-jeu"></div></div>
+        <div class="bloc chat-lg" id="chat-lg">
+          <div class="chat-onglets" id="chat-onglets"></div>
+          <div class="chat-liste" id="chat-liste"></div>
+          <form class="chat-form" id="chat-form" autocomplete="off"><input id="chat-champ" maxlength="200" placeholder="…"><button type="submit" id="chat-envoyer" aria-label="Envoyer">➤</button></form>
+        </div>
         <div class="bloc"><div class="petit-titre">Journal</div><div class="journal" id="journal"></div></div>
       </aside>
     </div>
@@ -130,6 +140,6 @@
 <script src="../../js/bandeau-session.js?v=direct-1"></script>
 <script src="../../js/podium.js?v=3"></script>
 <script src="../../js/partie-commune.js?v=direct-1"></script>
-<script src="loup-garou.js?v=pp-1"></script>
+<script src="loup-garou.js?v=plus-1"></script>
 </body>
 </html>

@@ -72,3 +72,34 @@ body[data-ciel="nuit"] .minuteur .barre { background: var(--lg-lune); }
 .role-fin.loups { --c: var(--lg-sang); } .role-fin.village { --c: var(--lg-village); }
 .role-fin span { font-size: 28px; } .role-fin b { font-size: 14px; } .role-fin small { font-size: 12px; color: var(--gris-texte); }
 .role-fin.mort { opacity: .6; }
+
+/* ---------- Maire, votants en photo ---------- */
+.maire-hab { position: absolute; top: 6px; left: 8px; font-size: 18px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+.votants i.votant { width: 22px; height: 22px; background: none; }
+.votants i.votant .initiale { width: 22px; height: 22px; min-width: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 800;
+  background: var(--lg-sang); color: #fff; background-size: cover; background-position: center; box-shadow: 0 0 0 1.5px rgba(255,255,255,.7); }
+.info-vote { display: block; margin-top: 4px; font-size: 12.5px; color: var(--gris-texte); }
+
+/* ---------- Chats ---------- */
+.chat-lg { display: flex; flex-direction: column; gap: 10px; }
+.chat-onglets { display: flex; gap: 6px; }
+.chat-onglets button { flex: 1; height: 34px; border: 0; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  background: rgba(127,127,140,.14); color: inherit; }
+.chat-onglets button.actif { background: var(--lg-sang); color: #fff; }
+.chat-onglets button[data-canal="village"].actif { background: var(--lg-village); }
+.chat-onglets i { font-style: normal; display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 4px; border-radius: 999px;
+  background: #fff; color: var(--lg-sang); font-size: 11px; }
+.chat-liste { display: flex; flex-direction: column; gap: 8px; height: 220px; overflow-y: auto; padding-right: 2px; }
+.msg-lg { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; }
+.msg-lg .initiale { width: 26px; height: 26px; min-width: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800;
+  background: #3B3560; color: #fff; background-size: cover; background-position: center; }
+.msg-lg b { font-size: 12px; }
+.msg-lg p { margin: 1px 0 0; line-height: 1.35; word-break: break-word; }
+.msg-lg.moi b { color: var(--lg-village); }
+.msg-lg.anonyme b { color: var(--lg-sang); font-style: italic; }
+.chat-form { display: flex; gap: 6px; }
+.chat-form input { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid rgba(127,127,140,.3); background: transparent; color: inherit; font: inherit; font-size: 14px; }
+.chat-form input:disabled { opacity: .55; }
+.chat-form button { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--lg-sang); color: #fff; font-size: 15px; cursor: pointer; }
+.chat-form button:disabled { opacity: .4; cursor: default; }
+body[data-ciel="nuit"] .chat-form input { border-color: rgba(255,255,255,.14); }
