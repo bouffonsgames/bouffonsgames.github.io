@@ -193,6 +193,8 @@
   function cleFeuille() { return `pb:${partie.id}:${partie.manche}`; }
   function mesReponses() { return [...document.querySelectorAll("#feuille input")].map((i) => i.value); }
 
+  // Pendant la roue, la lettre de la manche ne doit se voir nulle part.
+  const tirageEnCours = () => partie?.statut === "ecriture" && partie.debut && maintenant() < new Date(partie.debut).getTime();
   function preparerFeuille() {
     const cle = cleFeuille();
     if (feuilleDe === cle) return;
@@ -201,7 +203,7 @@
     try { gardees = JSON.parse(sessionStorage.getItem(cle) || "[]"); } catch {}
     $("#feuille").innerHTML = partie.categories.map((c, i) =>
       `<label class="case" style="--c:${TEINTES[i % TEINTES.length]}"><span class="nom-cat"><b>${i + 1}</b>${echapper(c)}</span>` +
-      `<input data-i="${i}" maxlength="40" spellcheck="false" autocapitalize="words" placeholder="${echapper(partie.lettre || "")}…" value="${echapper(gardees[i] || "")}"><i class="ok" aria-hidden="true"></i></label>`).join("");
+      `<input data-i="${i}" maxlength="40" spellcheck="false" autocapitalize="words" placeholder="${echapper(tirageEnCours() ? "?" : (partie.lettre || ""))}…" value="${echapper(gardees[i] || "")}"><i class="ok" aria-hidden="true"></i></label>`).join("");
     marquerCases();
   }
 
@@ -446,6 +448,9 @@
 
     if (p.statut === "ecriture" && t < debut) {
       lancerRoue(p, debut);
+      $("#lettre span").textContent = "?";
+      $("#alerte-stop").textContent = ""; $("#alerte-stop").classList.remove("visible");
+      document.querySelectorAll("#feuille input").forEach((i) => { i.placeholder = "?…"; });
       $("#phase").textContent = "Tirage de la lettre…";
       $("#secondes").textContent = "";
       $("#barre").style.width = "100%";
@@ -457,6 +462,7 @@
     if (lettre.dataset.lettre !== p.lettre) {
       lettre.dataset.lettre = p.lettre || "";
       lettre.querySelector("span").textContent = p.lettre || "?";
+      document.querySelectorAll("#feuille input").forEach((i) => { i.placeholder = `${p.lettre || ""}…`; });
       lettre.classList.remove("tombe"); void lettre.offsetWidth; lettre.classList.add("tombe");
       const premier = document.querySelector("#feuille input");
       document.querySelectorAll("#feuille input").forEach((i) => { i.disabled = false; });
@@ -465,7 +471,7 @@
 
     const reste = Math.max(0, fin - t);
     const nbCat = (p.categories || []).length || 5;
-    const total = p.statut === "ecriture" ? (p.stop_par ? 3000 : (p.reglages?.secondes || 60) * 1000) : p.statut === "vote" ? Math.min(90, 25 + 4 * nbCat) * 1000 : 8000;
+    const total = p.statut === "ecriture" ? (p.stop_par ? 3000 : (p.reglages?.secondes || 60) * 1000) : p.statut === "vote" ? Math.min(180, 50 + 8 * nbCat) * 1000 : 8000;
     $("#barre").style.width = Math.min(100, (reste / total) * 100) + "%";
     $("#barre").classList.toggle("urgent", p.statut === "ecriture" && (reste < 10000 || !!p.stop_par));
     $("#secondes").textContent = Math.ceil(reste / 1000) + " s";
