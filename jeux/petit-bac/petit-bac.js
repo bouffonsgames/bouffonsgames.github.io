@@ -308,7 +308,8 @@
       }).join("") + `</div>`).join("");
     const fini = (p.ont_fini || []).includes(moi.id);
     $("#pret").disabled = fini;
-    $("#pret").textContent = fini ? "En attente des autres…" : "Valider";
+    const nbValides = (p.ont_fini || []).length, nbJoueurs = (p.joueurs || []).length;
+    $("#pret").textContent = fini ? `En attente des autres… (${nbValides}/${nbJoueurs})` : `Valider (${nbValides}/${nbJoueurs} ont validé)`;
   }
 
   $("#revue").addEventListener("click", async (e) => {
