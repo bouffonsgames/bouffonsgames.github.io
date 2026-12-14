@@ -224,3 +224,118 @@
 .mini-grilles.nombreux .mini-grille { padding: 6px; gap: 2px; border-radius: 10px; }
 .mini-grilles.nombreux .mini-ligne { gap: 2px; }
 .mini-grilles.nombreux .mini-ligne span { width: 11px; height: 11px; border-radius: 3px; }
+
+/* ================= Règles, thèmes, sabotage, grilles de fin de manche ================= */
+.reglage-mo[hidden] { display: none; }
+.reglage-mo span small { display: block; font-size: 12px; font-weight: 500; color: var(--gris-texte); }
+.bloc-regle { flex-direction: column; align-items: stretch; }
+.bloc-regle .pastilles { justify-content: flex-start; }
+.aide-regle { margin: 0; font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--gris-texte); text-align: left; }
+.choix-mode button:disabled:not(.actif) { opacity: .4; }
+
+/* Sabotage */
+.bloc-sabotage[hidden] { display: none; }
+.bloc-sabotage { box-shadow: inset 0 0 0 2px var(--mo-rouge); animation: sab-pulse 2s ease-in-out infinite; }
+@keyframes sab-pulse { 50% { box-shadow: inset 0 0 0 2px var(--mo-rouge), 0 0 0 5px rgba(229,48,59,.15); } }
+.aide-sabotage { margin: 6px 0 10px; font-size: 13px; color: var(--gris-texte); text-align: left; }
+.choix-sabotage { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.choix-sabotage button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 4px; border-radius: 12px; cursor: pointer;
+  border: 1.5px solid var(--gris-trait); background: #fff; font: inherit; font-size: 12px; font-weight: 700; color: var(--noir); transition: border-color .15s, background .15s; }
+.choix-sabotage button span { font-size: 20px; line-height: 1; }
+.choix-sabotage button.actif { border-color: var(--noir); background: #F3F3F6; }
+.cibles-sabotage { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.cibles-sabotage .vide { font-size: 13px; color: var(--gris-texte); }
+.cible-sab { border: 0; border-radius: 999px; padding: 8px 13px; background: var(--mo-rouge); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 3px 0 #A11E27; transition: transform .1s; }
+.cible-sab:hover { transform: translateY(-1px); }
+.cible-sab:active { transform: translateY(2px); box-shadow: none; }
+
+/* Clavier gelé */
+.zone-clavier { position: relative; }
+.gel[hidden] { display: none; }
+.gel { position: absolute; inset: -6px; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 14px;
+  background: linear-gradient(135deg, rgba(170,225,255,.82), rgba(110,180,255,.72)); color: #08305E; font-weight: 800; font-size: 20px;
+  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); box-shadow: inset 0 0 0 2px rgba(255,255,255,.8); animation: gel-entre .3s ease-out; }
+.gel span { font-family: var(--police-titre); font-size: 26px; }
+@keyframes gel-entre { from { opacity: 0; transform: scale(.96); } }
+
+/* Petit message en haut du plateau */
+.toast-mo { position: fixed; left: 50%; top: 84px; z-index: 60; transform: translate(-50%, -12px); max-width: min(92vw, 460px); padding: 11px 16px; border-radius: 14px;
+  background: #0A0A0A; color: #fff; font-size: 14.5px; font-weight: 700; text-align: center; box-shadow: 0 14px 30px -14px rgba(0,0,0,.6);
+  opacity: 0; pointer-events: none; transition: opacity .25s, transform .3s cubic-bezier(.2,.8,.2,1); }
+.toast-mo.visible { opacity: 1; transform: translate(-50%, 0); }
+.toast-mo.fort { background: var(--mo-rouge); }
+
+/* Essais retirés, jaunes cachés */
+.ligne.barree .case { background: repeating-linear-gradient(135deg, #0E1D52 0 6px, #13286B 6px 12px); border-color: #0E1D52; opacity: .55; }
+.ligne .effet { position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); font-size: 18px; }
+.mini-ligne.barree span { background: repeating-linear-gradient(135deg, #0E1D52 0 3px, #13286B 3px 6px); }
+.mini.regarde { opacity: .5; }
+.mini-nom .effets { font-size: 12px; }
+.ligne-score.elimine { opacity: .5; }
+.ligne-score.elimine .nom { text-decoration: line-through; }
+.ligne-score b small { font-size: 11px; font-weight: 600; color: var(--gris-texte); }
+.etat-royale { font-size: 16px !important; }
+@media (max-width: 760px) { .ligne .effet { left: auto; right: -4px; top: -8px; transform: none; font-size: 14px; } }
+
+/* Quand on regarde (éliminé ou auteur du mot) */
+#vue-jeu.spectateur .zone-clavier { display: none; }
+.vue-spectateur { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; width: 100%; }
+.vue-spectateur:empty::before { content: "Chargement des grilles…"; color: rgba(255,255,255,.6); font-size: 14px; }
+
+/* Annonce : grilles de tout le monde */
+.annonce.visible { pointer-events: auto; }
+.annonce-boite { position: relative; max-height: 92vh; overflow-y: auto; scrollbar-width: thin; }
+.annonce.avec-grilles .annonce-boite { width: min(96vw, 980px); padding: 26px 18px; }
+.annonce-fermer { position: absolute; top: 8px; right: 10px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(255,255,255,.12);
+  color: #fff; font-size: 22px; line-height: 1; cursor: pointer; }
+.annonce-fermer:hover { background: rgba(255,255,255,.22); }
+.annonce.avec-grilles .annonce-titre { margin-bottom: 14px; }
+.annonce-grilles { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 20px; }
+.annonce-grilles:empty { display: none; }
+.grille-rev { background: rgba(7,15,46,.85); border-radius: 14px; padding: 10px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.annonce.visible .grille-rev { animation: lettre-annonce .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.5s + var(--r) * 60ms); }
+.grille-rev.moi { box-shadow: inset 0 0 0 2px var(--mo-jaune); }
+.grille-rev.elimine { box-shadow: inset 0 0 0 2px var(--mo-rouge); }
+.gr-nom { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 13px; font-weight: 700; color: #fff; max-width: calc(var(--n) * 25px); }
+.gr-badge { flex: none; }
+.gr-pseudo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gr-gain { margin-left: auto; flex: none; padding: 2px 7px; border-radius: 999px; background: var(--mo-jaune); color: var(--mo-fond); font-size: 12px; font-weight: 800; }
+.gr-gain.negatif { background: var(--mo-rouge); color: #fff; }
+.gr-elim { margin-left: auto; flex: none; font-size: 11px; color: #FF8A8A; }
+.gr-lignes { display: flex; flex-direction: column; gap: 3px; }
+.gr-ligne { display: flex; gap: 3px; }
+.gr-ligne span { position: relative; width: 22px; height: 22px; border-radius: 5px; background: var(--mo-case); display: grid; place-items: center;
+  font-family: var(--police-titre); font-weight: 800; font-size: 12px; line-height: 1; color: #fff; }
+.gr-ligne span.bien { background: var(--mo-rouge); }
+.gr-ligne span.mal { background: var(--mo-case); color: var(--mo-fond); }
+.gr-ligne span.mal::before { content: ""; position: absolute; inset: 1px; border-radius: 50%; background: var(--mo-jaune); z-index: 0; }
+.gr-ligne span.rate { background: #0E1D52; color: rgba(255,255,255,.7); }
+.gr-ligne span b { position: relative; z-index: 1; font-weight: inherit; }
+.gr-ligne.barree span { background: repeating-linear-gradient(135deg, #0E1D52 0 3px, #13286B 3px 6px); }
+/* Les lignes jouées apparaissent une à une, sur toutes les grilles en même temps. */
+.annonce.visible .gr-ligne.anime span { animation: gr-case .42s cubic-bezier(.45,0,.25,1) both; animation-delay: calc(.9s + var(--l) * .55s); }
+@keyframes gr-case { 0% { transform: rotateX(90deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.vue-spectateur .grille-rev { animation: none; }
+.vue-spectateur .gr-ligne span { width: 28px; height: 28px; font-size: 15px; border-radius: 6px; }
+.vue-spectateur .gr-nom { max-width: calc(var(--n) * 31px); }
+@media (max-width: 760px) {
+  .annonce.avec-grilles .annonce-boite { padding: 22px 10px; }
+  .annonce-grilles { gap: 8px; }
+  .grille-rev { padding: 7px; border-radius: 11px; }
+  .gr-ligne span { width: 16px; height: 16px; font-size: 9.5px; border-radius: 4px; }
+  .gr-nom { font-size: 11.5px; max-width: calc(var(--n) * 19px); }
+  .annonce-mot span { width: clamp(30px, 9vw, 46px); }
+}
+
+/* Choix du mot imposé */
+.form-imposer[hidden] { display: none; }
+.form-imposer { margin: 18px auto 0; max-width: 420px; text-align: left; }
+.form-imposer label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px; color: var(--mo-jaune); text-align: center; }
+.ligne-imposer { display: flex; gap: 8px; }
+.ligne-imposer input { flex: 1; min-width: 0; font: inherit; font-family: var(--police-titre); font-size: 22px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+  padding: 10px 14px; border-radius: 14px; border: 2px solid rgba(255,255,255,.3); background: rgba(255,255,255,.08); color: #fff; outline: none; }
+.ligne-imposer input:focus { border-color: var(--mo-jaune); }
+.form-imposer .erreur { color: #FF8A8A; text-align: center; margin-top: 6px; min-height: 18px; }
+@media (prefers-reduced-motion: reduce) { .annonce.visible .gr-ligne.anime span, .annonce.visible .grille-rev { animation-duration: .01s !important; animation-delay: 0s !important; } }
+.ligne-imposer input::placeholder { font-family: var(--police); font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none; color: rgba(255,255,255,.45); }

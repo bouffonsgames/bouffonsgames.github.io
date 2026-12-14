@@ -3,6 +3,15 @@
 (function () {
   const ESSAIS = 6;
   const RANGEES = ["AZERTYUIOP", "QSDFGHJKLM", "WXCVBN"];
+  const REGLES = {
+    classique: ["Classique", "Le premier qui trouve gagne la manche."],
+    points: ["Points", "1er 10 pts, 2e 8, 3e 6, 4e 5… + 1 pt par ligne pas utilisée. Après le premier, les autres ont 45 s."],
+    royale: ["Battle royale", "À chaque manche, le moins bon est éliminé. Le dernier en vie gagne."],
+    impose: ["Mot imposé", "Le premier qui trouve choisit le mot suivant et regarde la manche : il marque si les autres galèrent, perd 5 pts si personne ne trouve."],
+  };
+  const THEMES = [["tous", "Tous"], ["bouffe", "Bouffe"], ["animaux", "Animaux"], ["foot", "Foot"], ["sport", "Sport"], ["pays", "Pays et villes"], ["metiers", "Métiers"], ["maison", "Maison"]];
+  const SABOTAGES = { gel: ["🧊"], essai: ["✂️"], jaune: ["🙈"] };
+  const regle = () => partie?.reglages?.regle || "classique";
 
   const $ = (s) => document.querySelector(s);
   const echapper = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -16,7 +25,7 @@
   let dico = null;
 
   // Dictionnaire des mots acceptés (5 à 8 lettres, sans accents), chargé une fois.
-  const dicoPret = fetch("mots.txt?v=2").then((r) => r.text()).then((t) => { dico = new Set(t.split("\n")); }).catch(() => { dico = null; });
+  const dicoPret = fetch("mots.txt?v=3").then((r) => r.text()).then((t) => { dico = new Set(t.split("\n")); }).catch(() => { dico = null; });
 
   // ------------------------------------------------------------ Serveur
 
@@ -40,7 +49,7 @@
     if (partie && nouvelle.id === partie.id && nouvelle.version < partie.version) return;
     const avant = partie;
     partie = nouvelle;
-    if (!avant || avant.manche !== partie.manche) { saisie = ""; mesEssais = []; grilleDe = null; }
+    if (!avant || avant.manche !== partie.manche) { saisie = ""; mesEssais = []; grilleDe = null; toutesGrilles = null; grillesCle = null; }
     rendu();
     chargerMaGrille();
   }
@@ -79,7 +88,7 @@
   // Lettres de ma grille : relues quand mon équipe a un essai de plus.
   async function chargerMaGrille() {
     const p = partie, eq = monEquipe();
-    if (!p || eq < 0 || !["jeu", "fin_manche"].includes(p.statut)) return;
+    if (!p || eq < 0 || !["jeu", "fin_manche", "choix_mot"].includes(p.statut)) return;
     const cle = `${p.id}:${p.manche}:${p.equipes[eq].couleurs.length}`;
     if (grilleDe === cle) return;
     const { data } = await BG.sb.from("mo_grilles").select("essais").eq("partie_id", p.id).eq("manche", p.manche).eq("equipe", eq).maybeSingle();
@@ -99,11 +108,12 @@
     return e ? e.joueurs.map(pseudo).join(" & ") : "";
   };
   function aQuiLeTour(e) { return e.joueurs[e.tour % e.joueurs.length]; }
+  const gele = (e) => !!e?.gel && new Date(e.gel).getTime() > maintenant();
   function peuxJouer() {
     const p = partie, i = monEquipe();
     if (!p || p.statut !== "jeu" || i < 0) return false;
     const e = p.equipes[i];
-    return !e.trouve && !e.fini && aQuiLeTour(e) === moi.id && maintenant() >= new Date(p.debut).getTime() && maintenant() < new Date(p.fin_phase).getTime();
+    return !e.spectateur && !e.trouve && !e.fini && !gele(e) && aQuiLeTour(e) === moi.id && maintenant() >= new Date(p.debut).getTime() && maintenant() < new Date(p.fin_phase).getTime();
   }
 
   // Lettres bien placées connues : on les montre en fond sur la ligne en cours, comme au vrai Motus.
@@ -157,10 +167,25 @@
     }
     BG.amis?.blocInviter($("#inviter-amis"), partie.code);
 
-    $("#reglage-longueur").innerHTML = [[5, "5 lettres"], [6, "6 lettres"], [0, "Aléatoire"]].map(([v, t]) =>
-      `<button type="button" class="pastille${(r.longueur ?? 0) === v ? " actif" : ""}" data-longueur="${v}" ${hote ? "" : "disabled"}>${t}</button>`).join("");
-    $("#reglage-objectif").innerHTML = [1, 2, 3].map((v) =>
-      `<button type="button" class="pastille${(r.objectif ?? 3) === v ? " actif" : ""}" data-objectif="${v}" ${hote ? "" : "disabled"}>${v}</button>`).join("");
+    const pastille = (attr, v, t, actif) => `<button type="button" class="pastille${actif ? " actif" : ""}" data-${attr}="${v}" ${hote ? "" : "disabled"}>${t}</button>`;
+    const rg = r.regle || "classique";
+    $("#reglage-regle").innerHTML = Object.entries(REGLES).map(([v, [t]]) => pastille("regle", v, t, rg === v)).join("");
+    $("#aide-regle").textContent = REGLES[rg][1];
+    $("#reglage-theme").innerHTML = THEMES.map(([v, t]) => pastille("theme", v, t, (r.theme || "tous") === v)).join("");
+    $("#reglage-longueur").innerHTML = [[5, "5 lettres"], [6, "6 lettres"], [0, (r.theme || "tous") === "tous" ? "Aléatoire" : "Toutes"]].map(([v, t]) =>
+      pastille("longueur", v, t, (r.longueur ?? 0) === v)).join("");
+    $("#ligne-objectif").hidden = rg === "royale";
+    if (rg === "classique") {
+      $("#titre-objectif").textContent = "Manches à gagner";
+      $("#reglage-objectif").innerHTML = [1, 2, 3].map((v) => pastille("objectif", v, v, (r.objectif ?? 3) === v)).join("");
+    } else {
+      $("#titre-objectif").textContent = "Nombre de manches";
+      $("#reglage-objectif").innerHTML = [3, 5, 7].map((v) => pastille("manches", v, v, (r.manches ?? 5) === v)).join("");
+    }
+    $("#ligne-sabotage").hidden = rg === "impose";
+    $("#reglage-sabotage").innerHTML = [[1, "Oui"], [0, "Non"]].map(([v, t]) => pastille("sabotage", v, t, (r.sabotage !== false) === !!v)).join("");
+    // Battle royale et mot imposé : chacun sa grille.
+    document.querySelectorAll("#choix-mode button").forEach((b) => { if (b.dataset.mode === "duo" && (rg === "royale" || rg === "impose")) b.disabled = true; });
 
     const n = partie.joueurs.length;
     const tailles = {};
@@ -168,7 +193,7 @@
     const equipesOk = n >= 4 && Object.values(tailles).every((t) => t === 2);
     $("#salon-info").textContent = duo
       ? (equipesOk ? (hote ? `${n / 2} équipes de 2` : "En attente de l'hôte…") : n < 4 ? `4 joueurs minimum (${n}/${MAX_EQUIPES * 2})` : "Chaque équipe doit avoir 2 joueurs")
-      : (!hote ? "En attente de l'hôte…" : n === 1 ? "Seul : mode entraînement" : `${n} joueurs (${MAX_SOLO} max)`);
+      : (!hote ? "En attente de l'hôte…" : n === 1 ? (["royale", "impose"].includes(r.regle) ? "Il faut au moins 2 joueurs pour ce mode" : "Seul : mode entraînement") : `${n} joueurs (${MAX_SOLO} max)`);
     $("#lancer").style.display = hote ? "" : "none";
   }
 
@@ -179,7 +204,13 @@
   }
   $("#choix-mode").addEventListener("click", (e) => { const b = e.target.closest("[data-mode]"); if (b && !b.disabled) configurer({ mode: b.dataset.mode }); });
   $("#reglage-longueur").addEventListener("click", (e) => { const b = e.target.closest("[data-longueur]"); if (b && !b.disabled) configurer({ longueur: Number(b.dataset.longueur) }); });
-  $("#reglage-objectif").addEventListener("click", (e) => { const b = e.target.closest("[data-objectif]"); if (b && !b.disabled) configurer({ objectif: Number(b.dataset.objectif) }); });
+  $("#reglage-objectif").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-objectif], [data-manches]"); if (!b || b.disabled) return;
+    configurer(b.dataset.manches ? { manches: Number(b.dataset.manches) } : { objectif: Number(b.dataset.objectif) });
+  });
+  $("#reglage-regle").addEventListener("click", (e) => { const b = e.target.closest("[data-regle]"); if (b && !b.disabled) configurer({ regle: b.dataset.regle }); });
+  $("#reglage-theme").addEventListener("click", (e) => { const b = e.target.closest("[data-theme]"); if (b && !b.disabled) configurer({ theme: b.dataset.theme }); });
+  $("#reglage-sabotage").addEventListener("click", (e) => { const b = e.target.closest("[data-sabotage]"); if (b && !b.disabled) configurer({ sabotage: b.dataset.sabotage === "1" }); });
   $("#equipes-salon").addEventListener("click", async (e) => {
     const b = e.target.closest("button"); if (!b) return;
     $("#erreur-salon").textContent = "";
@@ -193,14 +224,72 @@
   function poser(sel, html) { const el = $(sel); if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; } }
 
   function renduJeu() {
-    if (!partie || !["jeu", "fin_manche"].includes(partie.statut)) return;
+    if (!partie || !["jeu", "fin_manche", "choix_mot"].includes(partie.statut)) return;
     montrer("jeu");
     const p = partie, eqI = monEquipe(), e = p.equipes[eqI];
+    const rg = regle();
     const objectif = p.reglages?.objectif || 3;
-    $("#titre-manche").textContent = `Manche ${p.manche} · ${p.longueur} lettres · premier à ${objectif}`;
+    const vivants = p.joueurs.filter((j) => !j.elimine).length;
+    $("#titre-manche").textContent = rg === "classique" ? `Manche ${p.manche} · ${p.longueur} lettres · premier à ${objectif}`
+      : rg === "royale" ? `Battle royale · manche ${p.manche} · ${vivants} en vie`
+      : `Manche ${p.manche}/${p.reglages?.manches || 5} · ${p.longueur} lettres`;
 
-    // Ma grille
+    const spectateur = e?.spectateur && p.statut === "jeu";
+    $("#vue-jeu").classList.toggle("spectateur", !!spectateur);
+    if (spectateur) {
+      // Éliminé ou auteur du mot : on regarde toutes les grilles, lettres comprises.
+      chargerToutesGrilles();
+      poser("#grille", `<div class="vue-spectateur">${toutesGrilles?.manche === p.manche ? htmlGrilles(toutesGrilles.liste, false) : ""}</div>`);
+    } else {
+      renduMaGrille(p, e);
+    }
+
+    // À qui de jouer
+    const tour = $("#tour");
+    if (e?.spectateur && p.statut === "jeu") tour.textContent = e.spectateur === "elimine" ? "💀 Éliminé : tu regardes" : "👀 Ton mot : tu regardes";
+    else if (p.statut !== "jeu" || !e) tour.textContent = "";
+    else if (e.trouve) tour.textContent = rg === "classique" ? "Trouvé !" : `Trouvé ! (${e.rang}${e.rang === 1 ? "er" : "e"})`;
+    else if (e.fini) tour.textContent = "Plus d'essais…";
+    else if (e.joueurs.length > 1) {
+      const quiJoue = aQuiLeTour(e);
+      tour.textContent = quiJoue === moi.id ? "À toi !" : `Au tour de ${pseudo(quiJoue)}`;
+    } else tour.textContent = "";
+    tour.classList.toggle("a-moi", p.statut === "jeu" && e && !e.spectateur && !e.trouve && !e.fini && aQuiLeTour(e) === moi.id);
+
+    renduClavier();
+
+    // Scores
+    const ordre = p.equipes.map((_, i) => i);
+    if (rg !== "classique") ordre.sort((a, b) => (p.scores[b] || 0) - (p.scores[a] || 0));
+    $("#scores").innerHTML = ordre.map((i) => {
+      const elimine = rg === "royale" && p.equipes[i].spectateur === "elimine" || rg === "royale" && p.joueurs.find((j) => j.id === p.equipes[i].joueurs[0])?.elimine;
+      const valeur = rg === "classique"
+        ? `<span class="points">${Array.from({ length: objectif }, (_, k) => `<i class="${k < (p.scores[i] || 0) ? "plein" : ""}"></i>`).join("")}</span>`
+        : rg === "royale" ? `<b class="etat-royale">${elimine ? "💀" : "❤️"}</b>` : `<b>${p.scores[i] || 0}<small> pts</small></b>`;
+      return `<div class="ligne-score${i === eqI ? " moi" : ""}${elimine ? " elimine" : ""}"><span class="nom">${echapper(nomEquipe(i))}${i === eqI ? " <small>toi</small>" : ""}</span>${valeur}</div>`;
+    }).join("");
+
+    // Grilles des adversaires : juste les couleurs (+ les sabotages en cours)
+    $("#adversaires").classList.toggle("nombreux", p.equipes.length > 3);
+    $("#adversaires").innerHTML = p.equipes.map((x, i) => {
+      if (i === eqI) return "";
+      const etat = x.spectateur === "elimine" ? " · 💀" : x.spectateur === "impose" ? " · 👀 son mot" : x.trouve ? (rg === "classique" ? " · trouvé !" : ` · ${x.rang}${x.rang === 1 ? "er" : "e"}`) : x.fini ? " · perdu" : "";
+      const effets = (gele(x) ? "🧊" : "") + ((x.max || ESSAIS) < ESSAIS ? "✂️" : "") + (x.brouille > 0 ? "🙈" : "");
+      return `<div class="mini${x.spectateur ? " regarde" : ""}"><div class="mini-nom">${echapper(nomEquipe(i))}${etat}${effets ? ` <span class="effets">${effets}</span>` : ""}</div><div class="mini-grille">` +
+        Array.from({ length: ESSAIS }, (_, l) => `<div class="mini-ligne${l >= (x.max || ESSAIS) ? " barree" : ""}">` + Array.from({ length: p.longueur }, (_, k) => {
+          const c = x.couleurs[l]?.[k];
+          return `<span class="${c === "R" ? "bien" : c === "J" ? "mal" : c ? "rate" : ""}"></span>`;
+        }).join("") + `</div>`).join("") + `</div></div>`;
+    }).join("") || `<div class="vide">Tu joues seul.</div>`;
+
+    renduSabotage(p, eqI);
+    toastSabotage(p, eqI);
+    renduAnnonce(p, eqI);
+  }
+
+  function renduMaGrille(p, e) {
     const connues = lettresConnues();
+    const max = e?.max || ESSAIS, brouillees = e?.brouillees || [];
     const lignes = [];
     for (let l = 0; l < ESSAIS; l++) {
       const couleurs = e?.couleurs[l];
@@ -213,7 +302,7 @@
           const lettre = mesEssais[l]?.[k] ?? "";
           const c = couleurs[k] === "R" ? "bien" : couleurs[k] === "J" ? "mal" : "rate";
           cases += `<span class="case ${c}${retourner ? " revele" : ""}" style="--i:${k}"><b>${lettre}</b></span>`;
-        } else if (l === e?.couleurs.length && p.statut === "jeu" && !e.trouve && !e.fini) {
+        } else if (l === e?.couleurs.length && l < max && p.statut === "jeu" && !e.trouve && !e.fini) {
           const tape = saisie[k];
           cases += `<span class="case active${tape ? " tapee" : ""}"><b>${tape || ""}</b>${!tape && connues[k] ? `<i>${connues[k]}</i>` : ""}</span>`;
         } else {
@@ -221,52 +310,170 @@
         }
       }
       const qui = e?.essayeurs[l] && e.joueurs.length > 1 ? `<span class="auteur">${echapper(pseudo(e.essayeurs[l]))}</span>` : "";
-      lignes.push(`<div class="ligne" style="--n:${p.longueur}">${cases}${qui}</div>`);
+      const effet = brouillees.includes(l) ? `<span class="effet" title="Jaunes cachés par un sabotage">🙈</span>` : l >= max ? `<span class="effet" title="Essai retiré par un sabotage">✂️</span>` : "";
+      lignes.push(`<div class="ligne${l >= max ? " barree" : ""}" style="--n:${p.longueur}">${cases}${qui}${effet}</div>`);
     }
-    // Une ligne qui vient d'être retournée garde son animation jusqu'au bout : on ne réécrit la grille que si elle a changé.
     const html = lignes.join("");
     const grille = $("#grille");
     if (grille.dataset.html !== html.replace(/ revele/g, "")) { grille.innerHTML = html; grille.dataset.html = html.replace(/ revele/g, ""); }
-
-    // À qui de jouer
-    const tour = $("#tour");
-    if (p.statut !== "jeu" || !e) tour.textContent = "";
-    else if (e.trouve) tour.textContent = "Trouvé !";
-    else if (e.fini) tour.textContent = "Plus d'essais…";
-    else if (e.joueurs.length > 1) {
-      const quiJoue = aQuiLeTour(e);
-      tour.textContent = quiJoue === moi.id ? "À toi !" : `Au tour de ${pseudo(quiJoue)}`;
-    } else tour.textContent = "";
-    tour.classList.toggle("a-moi", p.statut === "jeu" && e && !e.trouve && !e.fini && aQuiLeTour(e) === moi.id);
-
-    renduClavier();
-
-    // Scores
-    const meilleurScore = Math.max(...(p.scores || [0]));
-    $("#scores").innerHTML = p.equipes.map((x, i) =>
-      `<div class="ligne-score${i === eqI ? " moi" : ""}"><span class="nom">${echapper(nomEquipe(i))}${i === eqI ? " <small>toi</small>" : ""}</span>` +
-      `<span class="points">${Array.from({ length: objectif }, (_, k) => `<i class="${k < (p.scores[i] || 0) ? "plein" : ""}"></i>`).join("")}</span></div>`).join("");
-
-    // Grilles des adversaires : juste les couleurs
-    $("#adversaires").classList.toggle("nombreux", p.equipes.length > 3);   // 4 adversaires et plus : petites grilles côte à côte
-    $("#adversaires").innerHTML = p.equipes.map((x, i) => i === eqI ? "" :
-      `<div class="mini"><div class="mini-nom">${echapper(nomEquipe(i))}${x.trouve ? " · trouvé !" : x.fini ? " · perdu" : ""}</div><div class="mini-grille">` +
-      Array.from({ length: ESSAIS }, (_, l) => `<div class="mini-ligne">` + Array.from({ length: p.longueur }, (_, k) => {
-        const c = x.couleurs[l]?.[k];
-        return `<span class="${c === "R" ? "bien" : c === "J" ? "mal" : c ? "rate" : ""}"></span>`;
-      }).join("") + `</div>`).join("") + `</div></div>`).join("") || `<div class="vide">Tu joues seul.</div>`;
-
-    // Fin de manche : on annonce le mot
-    const annonce = $("#annonce");
-    if (p.statut === "fin_manche") {
-      const gagnant = p.gagnant;
-      $("#annonce-titre").textContent = gagnant === null ? "Personne n'a trouvé" : gagnant === eqI ? "Bien joué !" : `${nomEquipe(gagnant)} gagne la manche`;
-      poser("#annonce-mot", [...(p.mot_revele || "")].map((l, k) => `<span style="--i:${k}">${l}</span>`).join(""));
-      $("#annonce-detail").textContent = p.scores.map((s, i) => `${nomEquipe(i)} ${s}`).join(" · ");
-      annonce.classList.toggle("victoire", gagnant !== null && gagnant === eqI);
-      annonce.classList.add("visible");
-    } else annonce.classList.remove("visible");
   }
+
+  // ---------- Toutes les grilles (fin de manche, ou quand on regarde)
+  let toutesGrilles = null, grillesCle = null;
+  async function chargerToutesGrilles() {
+    const p = partie;
+    if (!p) return;
+    const cle = `${p.id}:${p.manche}:${p.statut === "jeu" ? p.equipes.reduce((n, x) => n + x.couleurs.length, 0) : "fin"}`;
+    if (grillesCle === cle) return;
+    grillesCle = cle;
+    const { data, error } = await BG.sb.rpc("motus_grilles", { p_code: p.code, p_manche: p.manche });
+    if (error || partie !== p && partie?.manche !== p.manche) { if (error) grillesCle = null; return; }
+    const liste = [];
+    (data || []).forEach((g) => { liste[g.equipe] = g.essais || []; });
+    toutesGrilles = { manche: p.manche, liste };
+    renduJeu();
+  }
+
+  function htmlGrilles(liste, animer) {
+    const p = partie, eqI = monEquipe(), rg = regle();
+    const h = (p.historique || []).at(-1);
+    const gains = p.statut !== "jeu" && h?.manche === p.manche ? h.gains || [] : [];
+    const ordre = p.equipes.map((_, i) => i).filter((i) => p.equipes[i].spectateur !== "elimine" || (p.equipes[i].couleurs || []).length);
+    ordre.sort((a, b) => {
+      const A = p.equipes[a], B = p.equipes[b];
+      const ra = A.trouve ? A.rang : A.spectateur ? 99 : 50, rb = B.trouve ? B.rang : B.spectateur ? 99 : 50;
+      return ra - rb;
+    });
+    return ordre.map((i, n) => {
+      const x = p.equipes[i], mots = liste[i] || [];
+      const max = x.max || ESSAIS;
+      const lignes = Array.from({ length: ESSAIS }, (_, l) => {
+        const c = x.couleurs[l];
+        const cases = Array.from({ length: p.longueur }, (_, k) => {
+          const v = c?.[k];
+          return `<span class="${v === "R" ? "bien" : v === "J" ? "mal" : v ? "rate" : ""}"><b>${c ? echapper(mots[l]?.[k] || "") : ""}</b></span>`;
+        }).join("");
+        return `<div class="gr-ligne${c && animer ? " anime" : ""}${l >= max ? " barree" : ""}" style="--l:${l}">${cases}</div>`;
+      }).join("");
+      const badge = x.spectateur === "impose" ? "🎯" : x.spectateur ? "👀" : x.trouve ? (x.rang === 1 ? "🥇" : x.rang === 2 ? "🥈" : x.rang === 3 ? "🥉" : `${x.rang}e`) : x.fini || p.statut !== "jeu" ? "✗" : "⏳";
+      const g = gains[i];
+      const gain = rg === "classique" || rg === "royale" || g == null || (g === 0 && !x.trouve) ? "" : `<span class="gr-gain${g < 0 ? " negatif" : ""}">${g > 0 ? "+" : ""}${g}</span>`;
+      const elimine = rg === "royale" && (h?.elimines || []).includes(i) && p.statut !== "jeu";
+      return `<div class="grille-rev${i === eqI ? " moi" : ""}${elimine ? " elimine" : ""}" style="--n:${p.longueur}; --r:${n}">` +
+        `<div class="gr-nom"><span class="gr-badge">${badge}</span><span class="gr-pseudo">${echapper(nomEquipe(i))}</span>${gain}${elimine ? `<span class="gr-elim">💀 éliminé</span>` : ""}</div>` +
+        `<div class="gr-lignes">${lignes}</div></div>`;
+    }).join("");
+  }
+
+  // ---------- Sabotage
+  let sabChoisi = "gel";
+  function sabotageDispo(p, eqI) {
+    const s = p.sabotage;
+    return p.statut === "jeu" && s && s.manche === p.manche && !s.utilise && s.equipe === eqI;
+  }
+  function renduSabotage(p, eqI) {
+    const dispo = sabotageDispo(p, eqI);
+    $("#bloc-sabotage").hidden = !dispo;
+    if (!dispo) return;
+    document.querySelectorAll("#choix-sabotage [data-sab]").forEach((b) => b.classList.toggle("actif", b.dataset.sab === sabChoisi));
+    const cibles = p.equipes.map((x, i) => ({ x, i })).filter(({ x, i }) => i !== eqI && !x.trouve && !x.fini && !x.spectateur);
+    $("#cibles-sabotage").innerHTML = cibles.length
+      ? cibles.map(({ i }) => `<button type="button" class="cible-sab" data-cible="${i}">${SABOTAGES[sabChoisi][0]} ${echapper(nomEquipe(i))}</button>`).join("")
+      : `<span class="vide">Plus personne à saboter.</span>`;
+  }
+  $("#choix-sabotage").addEventListener("click", (e) => { const b = e.target.closest("[data-sab]"); if (!b) return; sabChoisi = b.dataset.sab; renduSabotage(partie, monEquipe()); });
+  $("#cibles-sabotage").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-cible]"); if (!b) return;
+    b.disabled = true;
+    try { recevoir(await appel("saboter", { cible: Number(b.dataset.cible), type: sabChoisi })); }
+    catch (err) { toast(err.message.replace(/^.*?: /, "")); b.disabled = false; }
+  });
+
+  let toastVu = null, toastSabDispo = null, minuteurToast = null;
+  function toast(texte, fort = false) {
+    const t = $("#toast-mo");
+    t.textContent = texte; t.classList.toggle("fort", fort);
+    t.classList.remove("visible"); void t.offsetWidth; t.classList.add("visible");
+    clearTimeout(minuteurToast); minuteurToast = setTimeout(() => t.classList.remove("visible"), 4200);
+  }
+  function toastSabotage(p, eqI) {
+    const s = p.sabotage;
+    if (!s || s.manche !== p.manche || p.statut !== "jeu") return;
+    if (!s.utilise && s.equipe === eqI && toastSabDispo !== p.id + ":" + p.manche) {
+      toastSabDispo = p.id + ":" + p.manche;
+      toast("💣 Tu as un sabotage pour cette manche !", true);
+    }
+    if (s.utilise && toastVu !== p.id + ":" + s.quand) {
+      toastVu = p.id + ":" + s.quand;
+      const moiCible = s.cible === eqI, cible = nomEquipe(s.cible);
+      const par = s.par === moi.id ? null : pseudo(s.par);
+      const textes = {
+        gel: [`🧊 ${par} t'a gelé pendant 10 s !`, `🧊 ${par ? par + " a" : "Tu as"} gelé ${cible} pendant 10 s`],
+        essai: [`✂️ ${par} t'a retiré un essai !`, `✂️ ${par ? par + " a" : "Tu as"} retiré un essai à ${cible}`],
+        jaune: [`🙈 ${par} cache tes lettres jaunes pour 2 essais !`, `🙈 ${par || "Tu"} ${par ? "cache" : "caches"} les jaunes de ${cible} pour 2 essais`],
+      }[s.type] || ["💣 Tu es saboté !", `💣 ${cible} est saboté`];
+      toast(moiCible ? textes[0] : textes[1], moiCible);
+      if (moiCible) BG.son?.(220, 0.12, "square", 0.04);
+    }
+  }
+
+  // ---------- Annonce de fin de manche : le mot, le classement et toutes les grilles en même temps
+  let annonceFermee = null;
+  function renduAnnonce(p, eqI) {
+    const annonce = $("#annonce");
+    const cle = `${p.id}:${p.manche}:${p.statut}`;
+    if (!["fin_manche", "choix_mot"].includes(p.statut) || annonceFermee === cle) { annonce.classList.remove("visible"); return; }
+    const rg = regle(), gagnant = p.gagnant;
+    const h = (p.historique || []).at(-1) || {};
+    const elimines = (h.elimines || []).map((i) => nomEquipe(i));
+    $("#annonce-titre").textContent =
+      rg === "royale" ? (elimines.length ? `💀 ${elimines.join(" et ")} ${elimines.length > 1 ? "sont éliminés" : "est éliminé"}` : "Personne n'est éliminé")
+      : gagnant === null || gagnant === undefined ? "Personne n'a trouvé"
+      : gagnant === eqI ? (rg === "classique" ? "Bien joué !" : "Premier ! 🥇")
+      : rg === "classique" ? `${nomEquipe(gagnant)} gagne la manche` : `${nomEquipe(gagnant)} trouve en premier`;
+    poser("#annonce-mot", [...(p.mot_revele || "")].map((l, k) => `<span style="--i:${k}">${l}</span>`).join(""));
+    const imposeur = p.statut === "choix_mot" ? p.imposeur : null;
+    $("#annonce-detail").textContent = imposeur
+      ? (imposeur === moi.id ? "Tu choisis le mot de la prochaine manche !" : `${pseudo(imposeur)} choisit le mot de la prochaine manche…`)
+      : rg === "classique" ? p.scores.map((s, i) => `${nomEquipe(i)} ${s}`).join(" · ") : "";
+    const form = $("#form-imposer");
+    const montrerForm = imposeur === moi.id;
+    if (form.hidden === montrerForm) {
+      form.hidden = !montrerForm;
+      if (montrerForm) { $("#champ-imposer").value = ""; $("#erreur-imposer").textContent = ""; setTimeout(() => $("#champ-imposer").focus(), 300); }
+    }
+    const fixe = p.reglages?.longueur || 0;
+    $("#champ-imposer").maxLength = fixe || 8;
+    $("#champ-imposer").placeholder = fixe ? `Un mot de ${fixe} lettres` : "Un mot de 5 à 8 lettres";
+    // Grilles de tout le monde, animées ligne par ligne en même temps.
+    if (p.equipes.length > 1) {
+      chargerToutesGrilles();
+      const html = toutesGrilles?.manche === p.manche ? htmlGrilles(toutesGrilles.liste, true) : "";
+      poser("#annonce-grilles", html);
+    } else poser("#annonce-grilles", "");
+    annonce.classList.toggle("victoire", gagnant !== null && gagnant === eqI);
+    annonce.classList.toggle("avec-grilles", p.equipes.length > 1);
+    annonce.classList.add("visible");
+  }
+  $("#annonce-fermer").addEventListener("click", () => {
+    if (!partie) return;
+    annonceFermee = `${partie.id}:${partie.manche}:${partie.statut}`;
+    $("#annonce").classList.remove("visible");
+  });
+  $("#form-imposer").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const champ = $("#champ-imposer"), err = $("#erreur-imposer");
+    const mot = champ.value.trim().normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
+    const fixe = partie?.reglages?.longueur || 0;
+    err.textContent = "";
+    if (!/^[A-Z]+$/.test(mot)) return (err.textContent = "Que des lettres, sans espace.");
+    if (fixe ? mot.length !== fixe : mot.length < 5 || mot.length > 8) return (err.textContent = fixe ? `Il faut ${fixe} lettres.` : "Entre 5 et 8 lettres.");
+    await dicoPret;
+    if (dico && !dico.has(mot)) return (err.textContent = "Ce mot n'est pas dans le dictionnaire.");
+    try { recevoir(await appel("imposer", { mot })); }
+    catch (er) { err.textContent = er.message; }
+  });
+  $("#champ-imposer").addEventListener("input", (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-ZÀ-Ÿ]/g, ""); });
 
   // Les touches prennent leur couleur une fois la ligne retournée, pas avant.
   let revelation = { ligne: -1, fin: 0 }, minuteurClavier = null;
@@ -357,13 +564,14 @@
     const meilleurScore = Math.max(...(p.scores || [0]));
     const gagnantes = (p.equipes || []).map((_, i) => i).filter((i) => p.scores[i] === meilleurScore);
     const nb = p.joueurs.length;
-    $("#fin-titre").textContent = nb === 1 ? `${meilleurScore} mot${meilleurScore > 1 ? "s" : ""} trouvé${meilleurScore > 1 ? "s" : ""}`
-      : gagnantes.length === 1 ? `${nomEquipe(gagnantes[0])} gagne${p.equipes[gagnantes[0]].joueurs.length > 1 ? "nt" : ""} !` : "Égalité !";
+    const rg = regle();
+    $("#fin-titre").textContent = nb === 1 ? (rg === "classique" ? `${meilleurScore} mot${meilleurScore > 1 ? "s" : ""} trouvé${meilleurScore > 1 ? "s" : ""}` : `${meilleurScore} points`)
+      : gagnantes.length === 1 ? (rg === "royale" ? `${nomEquipe(gagnantes[0])} survit ! 👑` : `${nomEquipe(gagnantes[0])} gagne${p.equipes[gagnantes[0]].joueurs.length > 1 ? "nt" : ""} !`) : "Égalité !";
     $("#fin-detail").textContent = `${p.manche} manche${p.manche > 1 ? "s" : ""} jouée${p.manche > 1 ? "s" : ""}`;
     BG.classementFin($("#fin-scores"), (p.equipes || []).map((x, i) => ({
       id: i, nom: nomEquipe(i), score: p.scores[i] || 0, moi: x.joueurs.includes(moi.id),
       detail: x.joueurs.length > 1 ? x.joueurs.map((id) => pseudo(id)).join(" & ") : "",
-    })), { unite: "mot" + ((p.scores || []).some((s) => s > 1) ? "s" : "") });
+    })), { unite: rg === "classique" ? "mot" + ((p.scores || []).some((s) => s > 1) ? "s" : "") : rg === "royale" ? "manches" : "pt" });
     $("#fin-mots").innerHTML = (p.historique || []).length
       ? `<div class="petit-titre">Les mots</div><div class="liste-mots">` + p.historique.map((h) =>
         `<span class="${h.gagnant === null ? "personne" : ""}" title="${h.gagnant === null ? "Personne n'a trouvé" : "Trouvé par " + echapper(nomEquipe(h.gagnant))}">${echapper(h.mot)}</span>`).join("") + `</div>` : "";
@@ -416,7 +624,7 @@
   }
   function renduChat() {
     const p = partie;
-    const actif = p && p.reglages?.mode === "duo" && ["jeu", "fin_manche"].includes(p.statut) && monEquipe() >= 0;
+    const actif = p && p.reglages?.mode === "duo" && ["jeu", "fin_manche", "choix_mot"].includes(p.statut) && monEquipe() >= 0;
     $("#chat-equipe").hidden = !actif;
     if (!actif) return;
     const eq = p.equipes[monEquipe()];
@@ -438,25 +646,31 @@
 
   setInterval(() => {
     const p = partie;
-    if (!p || !["jeu", "fin_manche"].includes(p.statut) || !p.fin_phase) return;
+    if (!p || !["jeu", "fin_manche", "choix_mot"].includes(p.statut) || !p.fin_phase) return;
     const t = maintenant(), fin = new Date(p.fin_phase).getTime();
     const reste = Math.max(0, fin - t);
     const illimite = p.statut === "jeu" && fin - t > 86400000;   // plus de limite de temps pour trouver le mot
     document.querySelector("#vue-jeu .minuteur").classList.toggle("cache", illimite);
     if (p.statut === "jeu") {
       const debut = new Date(p.debut).getTime();
-      const total = 180000;
+      const total = regle() === "classique" ? 180000 : 45000;
       $("#barre").style.width = (t < debut ? 100 : Math.min(100, (reste / total) * 100)) + "%";
       $("#barre").classList.toggle("urgent", reste < 20000);
-      $("#phase").textContent = t < debut ? "Prêts ?" : "À vous !";
+      const e = p.equipes[monEquipe()];
+      $("#phase").textContent = t < debut ? "Prêts ?" : e?.spectateur ? "Ils cherchent…" : illimite ? "À vous !" : "Vite, le temps file !";
+      const gel = $("#gel"), resteGel = e?.gel ? new Date(e.gel).getTime() - t : 0;
+      if (gel.hidden !== !(resteGel > 0)) gel.hidden = !(resteGel > 0);
+      if (resteGel > 0) BG.texte("#gel-secondes", Math.ceil(resteGel / 1000) + " s");
       const sec = Math.ceil(reste / 1000);
       $("#secondes").textContent = t < debut || illimite ? "" : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
       const actif = peuxJouer();
       if ($("#clavier").classList.contains("inactif") === actif) renduJeu();
     } else {
-      $("#phase").textContent = "Manche suivante…";
+      const choix = p.statut === "choix_mot";
+      $("#phase").textContent = choix ? (p.imposeur === moi.id ? "Choisis ton mot !" : `${pseudo(p.imposeur)} choisit le mot…`) : "Manche suivante…";
       $("#secondes").textContent = Math.ceil(reste / 1000) + " s";
-      $("#barre").style.width = Math.min(100, (reste / 6000) * 100) + "%";
+      $("#barre").style.width = Math.min(100, (reste / (choix ? 40000 : p.equipes.length > 1 ? 11000 : 6000)) * 100) + "%";
+      if (!$("#gel").hidden) $("#gel").hidden = true;
     }
     const cle = `${p.id}:${p.statut}:${p.manche}:${p.version}`;
     // L'hôte prévient le serveur en premier ; en cas d'échec, on réessaie de moins en moins souvent (2 s, 4 s, 8 s).
