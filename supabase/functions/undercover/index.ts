@@ -130,8 +130,13 @@ async function resoudreVote(p: any) {
   }
   const max = Math.max(0, ...Object.values(compte));
   const enTete = Object.keys(compte).filter((id) => compte[id] === max);
-  const resultat = p.joueurs.filter((j: Joueur) => compte[j.id]).map((j: Joueur) => ({ pseudo: j.pseudo, voix: compte[j.id] }))
+  const publicVote = p.reglages?.vote === "public";
+  const votantsDe = (id: string) => Object.entries(s.votes ?? {})
+    .filter(([cle, cible]) => cle.startsWith(`${p.manche}:`) && cible === id).map(([cle]) => cle.slice(cle.indexOf(":") + 1));
+  const resultat = p.joueurs.filter((j: Joueur) => compte[j.id]).map((j: Joueur) =>
+    ({ id: j.id, pseudo: j.pseudo, voix: compte[j.id], ...(publicVote ? { votants: votantsDe(j.id) } : {}) }))
     .sort((a: any, b: any) => b.voix - a.voix);
+  const detail = publicVote ? { detail: resultat.map((r: any) => ({ id: r.id, pseudo: r.pseudo, votants: r.votants })) } : {};
 
   if (max === 0 || enTete.length > 1) {
     return {
@@ -139,7 +144,7 @@ async function resoudreVote(p: any) {
       dernier_vote: { resultat, elimine: null },
       ...annonce(p, max === 0
         ? { type: "neutre", titre: "Personne n'a voté", texte: "Personne n'est éliminé. Nouvelle manche !" }
-        : { type: "neutre", titre: "Égalité !", texte: `${enTete.map((id) => p.joueurs.find((j: Joueur) => j.id === id)?.pseudo).join(" et ")} à ${max} voix : personne n'est éliminé.` }),
+        : { type: "neutre", ...detail, titre: "Égalité !", texte: `${enTete.map((id) => p.joueurs.find((j: Joueur) => j.id === id)?.pseudo).join(" et ")} à ${max} voix : personne n'est éliminé.` }),
     };
   }
   const joueurs: Joueur[] = structuredClone(p.joueurs);
@@ -152,14 +157,14 @@ async function resoudreVote(p: any) {
     return {
       joueurs, statut: "devine", tour: joueurs.indexOf(elimine), fin_phase: dansSecondes(DEVINE_SECONDES), dernier_vote: vote,
       dernier_evenement: `${elimine.pseudo} était Mr White ! Il a ${DEVINE_SECONDES} secondes pour deviner le mot des civils.`,
-      ...annonce(p, { type: "elimine", pseudo: elimine.pseudo, role: "mrwhite", titre: `${elimine.pseudo} est éliminé`, voix,
+      ...annonce(p, { type: "elimine", ...detail, pseudo: elimine.pseudo, role: "mrwhite", titre: `${elimine.pseudo} est éliminé`, voix,
         texte: `C'était Mr White ! Il a ${DEVINE_SECONDES} secondes pour deviner le mot des civils.` }),
     };
   }
   const res: any = suite(p, joueurs, s, `${elimine.pseudo} est éliminé : il était ${NOMS_ROLE[elimine.role!]}.`);
   return {
     ...res, dernier_vote: vote,
-    ...annonce(p, { type: "elimine", pseudo: elimine.pseudo, role: elimine.role, titre: `${elimine.pseudo} est éliminé`, voix,
+    ...annonce(p, { type: "elimine", ...detail, pseudo: elimine.pseudo, role: elimine.role, titre: `${elimine.pseudo} est éliminé`, voix,
       texte: C_ETAIT[elimine.role!], fin: res.statut === "finie" ? TEXTE_VAINQUEUR[res.vainqueur] : undefined }),
   };
 }
@@ -292,7 +297,8 @@ async function traiter(action: string, corps: any, moi: Joueur) {
           if (x.hote !== moi.id) refuser("Seul l'hôte change les réglages.");
           if (x.statut !== "salon") refuser("La partie a déjà commencé.");
           const undercovers = Math.min(3, Math.max(1, Number(corps.undercovers ?? x.reglages.undercovers) || 1));
-          return { reglages: { undercovers, mrWhite: !!(corps.mrWhite ?? x.reglages.mrWhite) } };
+          const vote = (corps.vote ?? x.reglages.vote) === "public" ? "public" : "anonyme";
+          return { reglages: { undercovers, mrWhite: !!(corps.mrWhite ?? x.reglages.mrWhite), vote } };
         }),
       };
     }
@@ -371,7 +377,9 @@ async function traiter(action: string, corps: any, moi: Joueur) {
           const ontVote = [...new Set<string>([...x.ont_vote, moi.id])];
           const inactifs = { ...(x.inactifs ?? {}), [moi.id]: 0 };
           if (vivants(x.joueurs).every((j) => ontVote.includes(j.id))) return { ...(await resoudreVote(x)), ont_vote: ontVote, inactifs };
-          return { ont_vote: ontVote, inactifs, dernier_evenement: `${moi.pseudo} a voté.` };
+          // Vote public : on montre en direct qui vote contre qui (rangé dans « choix », vide pendant le vote).
+          const visibles = x.reglages?.vote === "public" ? { choix: { ...(x.choix ?? {}), [moi.id]: cible.id } } : {};
+          return { ont_vote: ontVote, inactifs, ...visibles, dernier_evenement: `${moi.pseudo} a voté.` };
         }),
       };
     }

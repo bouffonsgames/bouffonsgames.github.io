@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../../css/commun.css?v=or-2">
 <script>try{var t=localStorage.getItem("bg_theme");if(/^(dark|minuit|neon|arcade|foret|volcan)$/.test(t)){var d=document.documentElement;d.dataset.theme="dark";d.dataset.sombre="";var c=localStorage.getItem("bg_sombre_css:"+location.pathname);if(c){var s=document.createElement("style");s.id="bg-sombre";s.textContent=c;document.head.appendChild(s)}}}catch(e){}</script>
 <link rel="stylesheet" href="../../css/chaine.css?v=202612040135">
-<link rel="stylesheet" href="undercover.css?v=nuit-2">
+<link rel="stylesheet" href="undercover.css?v=vote-1">
 </head>
 <body data-compte-requis data-ambiance="undercover">
 
@@ -85,6 +85,13 @@
             <button type="button" data-mw="1">Oui</button>
           </div>
         </div>
+        <div class="reglage">
+          <span>Vote</span>
+          <div class="choix-mode petit" id="choix-vote">
+            <button type="button" data-vote="anonyme">Anonyme</button>
+            <button type="button" data-vote="public">Public</button>
+          </div>
+        </div>
       </div>
       <p class="sous-titre" id="salon-info"></p>
       <button class="bouton plein grand" id="lancer">Lancer la partie</button>
@@ -133,6 +140,7 @@
             <div class="cibles" id="cibles"></div>
             <div class="suivi-vote">
               <progress id="progression-vote" value="0" max="1" aria-label="Votes enregistrés"></progress>
+              <div class="vote-mode" id="vote-mode"></div>
               <div class="vote-info" id="vote-info" role="status"></div>
             </div>
           </div>
@@ -220,10 +228,11 @@
     <div class="annonce-role" id="annonce-role"></div>
     <div class="annonce-texte" id="annonce-texte"></div>
     <div class="annonce-voix" id="annonce-voix"></div>
+    <div class="annonce-detail" id="annonce-detail"></div>
     <div class="annonce-fin" id="annonce-fin"></div>
   </div>
 </div>
 <script src="musique.js?v=nuit-1"></script>
-<script src="undercover.js?v=direct-1"></script>
+<script src="undercover.js?v=vote-1"></script>
 </body>
 </html>

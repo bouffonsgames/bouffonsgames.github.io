@@ -146,6 +146,7 @@
     BG.amis?.blocInviter($("#inviter-amis"), partie.code);
     document.querySelectorAll("[data-uc]").forEach((b) => { b.classList.toggle("actif", Number(b.dataset.uc) === r.undercovers); b.disabled = !hote; });
     document.querySelectorAll("[data-mw]").forEach((b) => { b.classList.toggle("actif", (b.dataset.mw === "1") === !!r.mrWhite); b.disabled = !hote; });
+    document.querySelectorAll("[data-vote]").forEach((b) => { b.classList.toggle("actif", b.dataset.vote === (r.vote === "public" ? "public" : "anonyme")); b.disabled = !hote; });
     const n = partie.joueurs.length;
     const imposteurs = r.undercovers + (r.mrWhite ? 1 : 0);
     const ok = n >= 3 && n - imposteurs >= 2 && n - imposteurs > imposteurs;
@@ -260,6 +261,7 @@
     $("#zone-vote").classList.toggle("visible", enVote);
     if (enVote) {
       const choix = monVote[p.manche];
+      const votePublic = p.reglages?.vote === "public";
       const dejaVote = p.ont_vote.includes(moi.id);
       const derniersIndices = new Map();
       for (const indice of p.indices || []) {
@@ -271,12 +273,14 @@
         const indice = derniersIndices.get(j.id) ?? derniersIndices.get(j.pseudo);
         return `<button class="cible${choix === j.id ? " choisie" : ""}" data-cible="${j.id}" data-joueur="${j.id}" aria-pressed="${choix === j.id}" ${!vivant || dejaVote ? "disabled" : ""}>` +
           `<span class="initiale" aria-hidden="true">${initiale(j.pseudo)}</span><span class="candidat"><strong>${echapper(j.pseudo)}</strong>` +
-          `<span class="indice-du-candidat">${indice ? "« " + echapper(indice) + " »" : "Aucun indice"}</span></span></button>`;
+          `<span class="indice-du-candidat">${indice ? "« " + echapper(indice) + " »" : "Aucun indice"}</span></span>` +
+          (votePublic ? pastillesVotants(Object.keys(p.choix || {}).filter((v) => p.choix[v] === j.id)) : "") + `</button>`;
       }).join("");
       const vivants = p.joueurs.filter((j) => !j.elimine).length;
       const progression = $("#progression-vote");
       progression.max = Math.max(1, vivants);
       progression.value = p.ont_vote.length;
+      $("#vote-mode").textContent = votePublic ? "Vote public : tout le monde voit qui vote contre qui." : "Vote anonyme : personne ne voit ton choix.";
       $("#vote-info").textContent = !vivant ? `Éliminé (${p.ont_vote.length}/${vivants})`
         : dejaVote ? `Ton vote est enregistré (${p.ont_vote.length}/${vivants})` : `${p.ont_vote.length}/${vivants} ont voté`;
     }
@@ -332,6 +336,15 @@
   // ------------------------------------------------------------ Annonces en grand
 
   // Chaque décision (élimination, égalité, nouveau tour, exclusion…) s'affiche quelques secondes au milieu de l'écran.
+  // Petites photos des votants (vote public).
+  function pastillesVotants(ids) {
+    if (!ids.length) return "";
+    return `<span class="votants-uc">` + ids.map((id) => {
+      const j = partie.joueurs.find((x) => x.id === id);
+      return j ? `<i class="votant-uc" data-joueur="${j.id}" title="${echapper(j.pseudo)}"><span class="initiale">${initiale(j.pseudo)}</span></i>` : "";
+    }).join("") + `</span>`;
+  }
+
   let annonceVue = null, minuterieAnnonce = null;
   function montrerAnnonce() {
     const a = partie?.annonce;
@@ -353,6 +366,8 @@
     $("#annonce-texte").textContent = a.texte || "";
     $("#annonce-voix").textContent = a.voix || "";
     $("#annonce-fin").textContent = a.fin || "";
+    $("#annonce-detail").innerHTML = (a.detail || []).map((d) =>
+      `<div class="ligne-detail"><b>${echapper(d.pseudo)}</b>${pastillesVotants(d.votants || [])}</div>`).join("");
     const fond = $("#annonce");
     fond.classList.remove("visible");
     void fond.offsetWidth;   // relance l'animation
@@ -467,6 +482,7 @@
   }
   document.querySelectorAll("[data-uc]").forEach((b) => b.addEventListener("click", () => reglage({ undercovers: Number(b.dataset.uc) })));
   document.querySelectorAll("[data-mw]").forEach((b) => b.addEventListener("click", () => reglage({ mrWhite: b.dataset.mw === "1" })));
+  document.querySelectorAll("[data-vote]").forEach((b) => b.addEventListener("click", () => reglage({ vote: b.dataset.vote })));
 
   $("#form-rejoindre").addEventListener("submit", async (e) => {
     e.preventDefault(); $("#erreur-accueil").textContent = "";
