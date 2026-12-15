@@ -30,12 +30,13 @@
     return m[2] ? Math.round(atk * Number(m[1]) / 100) : Math.round(Number(m[1]));
   }
   function decrireEffet(e, atk) {
-    const cib = e.cible || (["soin", "bouclier", "renfort"].includes(e.type) ? "soi" : "ennemi");
+    const cib = e.cible || (["soin", "bouclier", "renfort", "energie"].includes(e.type) ? "soi" : "ennemi");
     const v = valeur(e.valeur, atk), sur = CIBLES[cib] || cib;
     switch (e.type) {
-      case "degats": return `${v} dégâts à ${sur}`;
+      case "degats": return e.coups > 1 ? `${e.coups} × ${v} dégâts${cib === "aleatoire" ? ", chaque coup sur un ennemi au hasard" : ` à ${sur}`}` : `${v} dégâts à ${sur}`;
       case "soin": return `soigne ${v} PV (${sur})`;
-      case "bouclier": return `bouclier de ${v} (${sur})`;
+      case "bouclier": return `bouclier sur ${cib === "allie" ? "une de tes cartes (au choix)" : sur} : annule la prochaine attaque reçue pendant 1 tour`;
+      case "energie": return `+${v} Bouff'Power pour l'équipe (chaque Bouff'Power = +10 % de dégâts)`;
       case "poison": return `poison ${v}/tour pendant ${e.tours || 2} tours (${sur})`;
       case "etourdir": return `étourdit ${sur} ${e.tours || 1} tour${(e.tours || 1) > 1 ? "s" : ""}`;
       case "renfort": return `+${String(e.valeur ?? "").replace("%", "")} % de dégâts (${sur}, ${e.tours || 1} tour${(e.tours || 1) > 1 ? "s" : ""})`;
@@ -46,7 +47,7 @@
   const decrireCap = (cap, atk) => cap.description || (cap.effets || []).map((e) => decrireEffet(e, atk)).join(", ");
   const besoin = (cap) => {
     if (passive(cap)) return null;
-    const cibles = (cap.effets || []).map((e) => e.cible || (["soin", "bouclier", "renfort"].includes(e.type) ? "soi" : "ennemi"));
+    const cibles = (cap.effets || []).map((e) => e.cible || (["soin", "bouclier", "renfort", "energie"].includes(e.type) ? "soi" : "ennemi"));
     return cibles.includes("ennemi") ? "ennemi" : cibles.includes("allie") ? "allie" : null;
   };
 
@@ -209,7 +210,8 @@
     const entete = (place) => {
       const j = joueurPlace(p, place), vivants = (p.plateau[place] || []).filter((c) => c.pv > 0).length;
       return `<span class="initiale" data-joueur="${j.id || ""}">${esc((j.pseudo || "?")[0].toUpperCase())}</span><b>${esc(j.pseudo || "?")}</b>` +
-        `<small>${j.id === jeu.moi.id ? "Toi · " : ""}${vivants} carte${vivants > 1 ? "s" : ""} debout</small>${p.tour === place ? `<span class="bc-a-lui">à son tour</span>` : ""}`;
+        `<small>${j.id === jeu.moi.id ? "Toi · " : ""}${vivants} carte${vivants > 1 ? "s" : ""} debout</small>` +
+        (j.energie > 0 ? `<span class="bc-energie" title="Bouff'Power : +${j.energie * 10} % de dégâts">⚡ ${j.energie} · +${j.energie * 10} %</span>` : "") + `${p.tour === place ? `<span class="bc-a-lui">à son tour</span>` : ""}`;
     };
     jeu.poser("#bc-joueur-haut", entete(haut));
     jeu.poser("#bc-joueur-bas", entete(bas));
@@ -236,7 +238,7 @@
     const ko = s.pv <= 0, etourdi = s.etourdi > 0, handi = !!s.handicap;
     const pct = Math.max(0, Math.round((s.pv / s.pvmax) * 100));
     const statuts = [
-      s.bouclier > 0 ? `<span title="Bouclier">🛡 ${s.bouclier}</span>` : "",
+      s.bouclier > 0 ? `<span title="Bouclier : la prochaine attaque est annulée">🛡 Bouclier</span>` : "",
       s.poison ? `<span title="Poison : ${s.poison.v} par tour, ${s.poison.t} tour(s)">☠ ${s.poison.v}</span>` : "",
       etourdi ? `<span title="Étourdi">💫</span>` : "",
       handi ? `<span class="handi" title="Handicapé : ne peut rien faire, 21 PV max. Celui qui le tue devient handicapé.">⛓ Handicap</span>` : "",
@@ -301,9 +303,10 @@
   function ligneJournal(p, e) {
     switch (e.type) {
       case "capacite": return `<b>${nomCarte(p, e.src)}</b> lance « ${esc(e.nom)} »`;
-      case "degats": return `${nomCarte(p, e.cible)} perd <b>${e.montant}</b> PV${e.bloque ? ` (🛡 ${e.bloque} bloqués)` : ""}${e.ko ? " · <b>K.O.</b>" : ""}`;
+      case "degats": return e.bloque && !e.montant ? `🛡 Le bouclier de ${nomCarte(p, e.cible)} annule l'attaque` : `${nomCarte(p, e.cible)} perd <b>${e.montant}</b> PV${e.ko ? " · <b>K.O.</b>" : ""}`;
       case "soin": return `${nomCarte(p, e.cible)} récupère <b>${e.montant}</b> PV`;
-      case "bouclier": return `${nomCarte(p, e.cible)} gagne un bouclier de ${e.montant}`;
+      case "bouclier": return `🛡 ${nomCarte(p, e.cible)} reçoit un bouclier`;
+      case "energie": return `⚡ ${esc(joueurPlace(p, e.cote).pseudo || "?")} gagne <b>${e.montant}</b> Bouff'Power (total ${e.total})`;
       case "poison_pose": return `${nomCarte(p, e.cible)} est empoisonné (${e.montant}/tour)`;
       case "poison": return `☠ ${nomCarte(p, e.cible)} perd ${e.montant} PV${e.ko ? " · <b>K.O.</b>" : ""}`;
       case "etourdir": return `💫 ${nomCarte(p, e.cible)} est étourdi`;
@@ -326,7 +329,7 @@
       if (!e.cible) return;
       const u = document.querySelector(`.bc-unite[data-cote="${e.cible[0]}"][data-k="${e.cible[1]}"]`);
       const zone = u?.querySelector("[data-effets]"); if (!zone) return;
-      const txt = { degats: `−${e.montant}`, poison: `☠ −${e.montant}`, usure: `−${e.montant}`, soin: `+${e.montant}`, bouclier: `🛡 +${e.montant}`, etourdir: "💫", renfort: "🔥", poison_pose: "☠", handicap: "⛓ 21" }[e.type];
+      const txt = { degats: e.bloque && !e.montant ? "🛡 bloqué" : `−${e.montant}`, poison: `☠ −${e.montant}`, usure: `−${e.montant}`, soin: `+${e.montant}`, bouclier: "🛡", energie: `⚡ +${e.montant}`, etourdir: "💫", renfort: "🔥", poison_pose: "☠", handicap: "⛓ 21" }[e.type];
       if (!txt) return;
       setTimeout(() => {
         const s = document.createElement("span");

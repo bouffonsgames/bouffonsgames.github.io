@@ -11,7 +11,10 @@
 //     declencheur : pour une passive. "toujours" (pour l'instant le seul géré par le jeu)
 //     description : facultatif, phrase affichée sur la carte
 //   Un effet = { type, valeur, cible, tours }
-//     type   : "degats" | "soin" | "poison" | "etourdir" | "handicap"   (anciens : "bouclier", "renfort")
+//     type   : "degats" | "soin" | "poison" | "etourdir" | "handicap" | "bouclier" | "energie"   (ancien : "renfort")
+//              bouclier : annule la prochaine attaque reçue, jusqu'au début du prochain tour du lanceur.
+//              energie  : donne « valeur » Bouff'Power à l'équipe. Chaque Bouff'Power = +10 % de dégâts (dégâts et poison).
+//     coups  : facultatif, nombre de fois que l'effet est appliqué (ex. 6 coups au hasard : chaque coup tire une nouvelle cible).
 //              handicap : la carte ne peut plus rien faire, ses PV passent à 21 (21 max).
 //              Celui qui tue une carte handicapée (ou qui l'a empoisonnée) devient handicapé.
 //     valeur : un nombre (ex. 30) ou un pourcentage de l'attaque de la carte (ex. "150%").
@@ -51,7 +54,7 @@ BC.CARTES = [
   {"id": "cousin-baveux", "nom": "Cousin baveux", "image": "cartes/cousin-baveux.webp", "rarete": "secrete", "attaque": 139, "defense": 126, "pv": 21, "capacites": [{"nom": "Handicap", "type": "passive", "declencheur": "toujours", "effets": [{"type": "handicap", "cible": "soi"}]}]},
   {"id": "josue", "nom": "Josué Auschwitz", "image": "cartes/josue.webp", "rarete": "epique", "attaque": 75, "defense": 80},
   {"id": "yass-merguez", "nom": "Yass Merguez", "image": "cartes/yass-merguez.webp", "rarete": "rare", "attaque": 55, "defense": 49},
-  {"id": "krimi-jeu-des-memes", "nom": "Krimi Jeu des Mèmes", "image": "cartes/krimi-jeu-des-memes.webp", "rarete": "legendaire", "attaque": 114, "defense": 108},
+  {"id": "krimi-jeu-des-memes", "nom": "Krimi Jeu des Mèmes", "image": "cartes/krimi-jeu-des-memes.webp", "rarete": "legendaire", "attaque": 114, "defense": 108, "capacites": [{"nom": "Bombardement", "recharge": 3, "effets": [{"type": "degats", "valeur": 30, "coups": 6, "cible": "aleatoire"}]}, {"nom": "Protection judaïque", "recharge": 3, "effets": [{"type": "bouclier", "cible": "allie"}]}, {"nom": "Amassage", "recharge": 1, "effets": [{"type": "energie", "valeur": 2}]}]},
   {"id": "massy", "nom": "Massy", "image": "cartes/massy.webp", "rarete": "commune", "attaque": 16, "defense": 15},
   {"id": "quentin-bedo", "nom": "Quentin Bédo", "image": "cartes/quentin-bedo.webp", "rarete": "rare", "attaque": 46, "defense": 53},
   {"id": "tony-draou-bossu", "nom": "Tony Draou Bossu", "image": "cartes/tony-draou-bossu.webp", "rarete": "epique", "attaque": 82, "defense": 71},
