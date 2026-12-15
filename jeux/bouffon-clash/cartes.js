@@ -14,6 +14,7 @@
 //   Un effet = { type, valeur, cible, tours }
 //     type   : "degats" | "soin" | "poison" | "etourdir" | "handicap" | "bouclier" | "energie"   (ancien : "renfort")
 //              bouclier : annule la prochaine attaque reçue, jusqu'au début du prochain tour du lanceur.
+//              renvoi   : (passif degats_recus) ne prend que (100 − valeur) % des dégâts, valeur % renvoyés à l'attaquant.
 //              pvmax    : (passif degats_recus) gagne « valeur » % des dégâts reçus en PV max.
 //              energie  : donne « valeur » Bouff'Power à l'équipe. Chaque Bouff'Power = +10 % de dégâts (dégâts et poison).
 //     coups  : facultatif, nombre de fois que l'effet est appliqué (ex. 6 coups au hasard : chaque coup tire une nouvelle cible).
@@ -21,7 +22,7 @@
 //              Celui qui tue une carte handicapée (ou qui l'a empoisonnée) devient handicapé.
 //     valeur : un nombre (ex. 30) ou un pourcentage de l'attaque de la carte (ex. "150%").
 //              Pour « renfort », c'est le bonus de dégâts en % (ex. 50 = +50 % de dégâts).
-//     cible  : "ennemi" (on choisit) | "ennemis" (tous) | "aleatoire" (un ennemi au hasard)
+//     cible  : "ennemi" (on choisit) | "ennemis2" (deux au choix) | "ennemis" (tous) | "aleatoire" (un ennemi au hasard)
 //              "soi" | "allie" (on choisit) | "allies" (toutes nos cartes)
 //              Par défaut : "ennemi" pour degats, poison, etourdir ; "soi" pour soin, bouclier, renfort.
 //     tours  : durée pour poison (2 par défaut), etourdir (1) et renfort (1).
@@ -72,7 +73,7 @@ BC.CARTES = [
   {"id": "ismael", "nom": "Ismael", "image": "cartes/ismael.webp", "rarete": "commune", "attaque": 22, "defense": 18},
   {"id": "evan-linkedin", "nom": "Evan Linkedin", "image": "cartes/evan-linkedin.webp", "rarete": "rare", "attaque": 49, "defense": 63},
   {"id": "zuzurl", "nom": "ZuzuRL", "image": "cartes/zuzurl.webp", "rarete": "rare", "attaque": 65, "defense": 48},
-  {"id": "gp-vouille-gp-zennadi", "nom": "GP Zennadi x GP Vouille", "image": "cartes/gp-vouille-gp-zennadi.webp", "rarete": "legendaire", "attaque": 113, "defense": 122},
+  {"id": "gp-vouille-gp-zennadi", "nom": "GP Zennadi x GP Vouille", "image": "cartes/gp-vouille-gp-zennadi.webp", "rarete": "legendaire", "attaque": 113, "defense": 122, "capacites": [{"nom": "Double baffe des grands-pères", "recharge": 1, "effets": [{"type": "degats", "valeur": 20, "cible": "ennemis2"}]}, {"nom": "Alliance familiale", "recharge": 5, "effets": [{"type": "etourdir", "cible": "ennemis", "tours": 1}, {"type": "bouclier", "cible": "soi"}, {"type": "energie", "valeur": 2}, {"type": "soin", "valeur": 50, "cible": "allies"}]}, {"nom": "Respect des anciens", "type": "passive", "declencheur": "degats_recus", "effets": [{"type": "renvoi", "valeur": 50}]}]},
   {"id": "solane-aviateur", "nom": "Solane aviateur", "image": "cartes/solane-aviateur.webp", "rarete": "rare", "attaque": 59, "defense": 52},
   {"id": "bat", "nom": "Bat", "image": "cartes/bat.webp", "rarete": "commune", "attaque": 19, "defense": 17},
   {"id": "cerfio", "nom": "Cerfion", "image": "cartes/cerfio.webp", "rarete": "epique", "attaque": 82, "defense": 78},

@@ -25,7 +25,7 @@
   const joueurPlace = (p, place) => p.joueurs.find((j) => j.place === place) || {};
 
   // ------------------------------------------------------------ Description des capacités
-  const CIBLES = { ennemi: "un ennemi", ennemis: "tous les ennemis", aleatoire: "un ennemi au hasard", soi: "lui-même", allie: "un allié", allies: "toute l'équipe" };
+  const CIBLES = { ennemi: "un ennemi", ennemis2: "deux ennemis au choix", ennemis: "tous les ennemis", aleatoire: "un ennemi au hasard", soi: "lui-même", allie: "un allié", allies: "toute l'équipe" };
   function valeur(v, atk) {
     if (typeof v === "number") return v;
     const m = String(v ?? "").match(/^\s*(-?\d+(?:\.\d+)?)\s*(%?)\s*$/);
@@ -39,6 +39,7 @@
       case "degats": return e.coups > 1 ? `${e.coups} × ${v} dégâts${cib === "aleatoire" ? ", chaque coup sur un ennemi au hasard" : ` à ${sur}`}` : `${v} dégâts à ${sur}`;
       case "soin": return `soigne ${v} PV (${sur})`;
       case "bouclier": return `bouclier sur ${cib === "allie" ? "une de tes cartes (au choix)" : sur} : annule la prochaine attaque reçue pendant 1 tour`;
+      case "renvoi": return `ne prend que ${100 - v} % des dégâts : les ${v} % restants sont renvoyés à l'attaquant`;
       case "pvmax": return `gagne ${v} % des dégâts reçus en PV max (il prend quand même les dégâts)`;
       case "energie": return `+${v} Bouff'Power pour l'équipe (chaque Bouff'Power = +10 % de dégâts)`;
       case "poison": return `poison ${v}/tour pendant ${e.tours || 2} tours (${sur})`;
@@ -52,7 +53,7 @@
   const besoin = (cap) => {
     if (passive(cap)) return null;
     const cibles = (cap.effets || []).map((e) => e.cible || (["soin", "bouclier", "renfort", "energie"].includes(e.type) ? "soi" : "ennemi"));
-    return cibles.includes("ennemi") ? "ennemi" : cibles.includes("allie") ? "allie" : null;
+    return cibles.includes("ennemis2") ? "ennemi2" : cibles.includes("ennemi") ? "ennemi" : cibles.includes("allie") ? "allie" : null;
   };
 
   // ------------------------------------------------------------ Carte (design Bouffons Masters)
@@ -229,7 +230,7 @@
 
     const etat = $("#bc-etat");
     etat.classList.toggle("a-toi", monTour);
-    jeu.poser(etat, visee ? `🎯 Choisis ${visee.besoin === "ennemi" ? "une carte adverse" : "une de tes cartes"} · <button type="button" class="bc-annuler" id="annuler-visee">annuler</button>`
+    jeu.poser(etat, visee ? `🎯 Choisis ${visee.nb > 1 ? `2 cartes adverses (${visee.choix.length}/2)` : visee.besoin === "ennemi" ? "une carte adverse" : "une de tes cartes"} · <button type="button" class="bc-annuler" id="annuler-visee">annuler</button>`
       : `${monTour ? "<b>À toi de jouer</b>" : `Au tour de <b>${esc(joueurPlace(p, p.tour).pseudo || "?")}</b>`} · manche ${p.manche}${p.manche >= 20 ? " · ⚠️ usure" : ""} <span class="bc-secondes" id="secondes"></span>`);
     $("#fin-tour").hidden = !monTour;
     $("#abandonner").hidden = !joue;
@@ -255,8 +256,9 @@
       return `<button type="button" class="bc-cap${prete ? " prete" : ""}${pas ? " passif" : ""}${choisie ? " choisie" : ""}" data-k="${k}" data-c="${ci}" ${jouable && prete ? "" : "disabled"} title="${esc(decrireCap(cap, s.atk))}">` +
         `<b>${esc(cap.nom)}</b><small>${ko ? "K.O." : pas ? "passif" : handi ? "⛓ handicapé" : etourdi ? "💫 étourdi" : cd > 0 ? `⏳ ${cd} tour${cd > 1 ? "s" : ""}` : esc(decrireCap(cap, s.atk))}</small></button>`;
     }).join("") : "";
-    return `<div class="bc-unite${ko ? " ko" : ""}${handi ? " handi" : ""}${ciblable ? " ciblable" : ""}" data-cote="${cote}" data-k="${k}">` +
-      `<div class="bc-carte-zone">${carteHTML({ ...c, pv: s.pvmax })}<div class="bc-statuts">${statuts}</div>` +
+    const pique = visee && visee.nb > 1 && cote !== moi().place && visee.choix.includes(k);
+    return `<div class="bc-unite${ko ? " ko" : ""}${handi ? " handi" : ""}${pique ? " piquee" : ""}${ciblable ? " ciblable" : ""}" data-cote="${cote}" data-k="${k}">` +
+      `<div class="bc-carte-zone">${carteHTML({ ...c, pv: s.pvmax })}${pique ? `<div class="bc-pique">🎯 Choisie</div>` : ""}<div class="bc-statuts">${statuts}</div>` +
       `<div class="bc-pv"><i style="width:${pct}%" class="${pct < 30 ? "bas" : pct < 60 ? "moyen" : ""}"></i><span>${Math.max(0, s.pv)} / ${s.pvmax}</span></div>` +
       `${ko ? `<div class="bc-ko">K.O.</div>` : ""}<div class="bc-effets" data-effets></div></div>` +
       (caps ? `<div class="bc-caps">${caps}</div>` : "") + `</div>`;
@@ -272,12 +274,21 @@
       const b = besoin(def);
       if (visee && visee.k === k && visee.c === c) { visee = null; return renduJeu(p); }
       if (!b) return lancer({ carte: k, capacite: c });
-      visee = { k, c, besoin: b };
+      visee = b === "ennemi2" ? { k, c, besoin: "ennemi", nb: 2, choix: [] } : { k, c, besoin: b, nb: 1, choix: [] };
       return renduJeu(p);
     }
     const u = e.target.closest(".bc-unite.ciblable");
     if (u && visee) {
       const cible = Number(u.dataset.k);
+      if (visee.nb > 1) {   // deux ennemis au choix
+        const i = visee.choix.indexOf(cible);
+        if (i >= 0) visee.choix.splice(i, 1); else visee.choix.push(cible);
+        const besoinNb = Math.min(visee.nb, (p.plateau[1 - moi().place] || []).filter((x) => x.pv > 0).length);
+        if (visee.choix.length < besoinNb) return renduJeu(p);
+        const opt = { carte: visee.k, capacite: visee.c, cibles: visee.choix.slice() };
+        visee = null;
+        return lancer(opt);
+      }
       const opt = { carte: visee.k, capacite: visee.c, [visee.besoin === "ennemi" ? "cible" : "cible_allie"]: cible };
       visee = null;
       return lancer(opt);
@@ -310,6 +321,7 @@
       case "degats": return e.bloque && !e.montant ? `🛡 Le bouclier de ${nomCarte(p, e.cible)} annule l'attaque` : `${nomCarte(p, e.cible)} perd <b>${e.montant}</b> PV${e.ko ? " · <b>K.O.</b>" : ""}`;
       case "soin": return `${nomCarte(p, e.cible)} récupère <b>${e.montant}</b> PV`;
       case "bouclier": return `🛡 ${nomCarte(p, e.cible)} reçoit un bouclier`;
+      case "renvoi": return `↩️ ${nomCarte(p, e.src)} renvoie <b>${e.montant}</b> dégâts à ${nomCarte(p, e.cible)}${e.ko ? " · <b>K.O.</b>" : ""}`;
       case "pvmax": return `💪 ${nomCarte(p, e.cible)} gagne <b>+${e.montant}</b> PV max`;
       case "energie": return `⚡ ${esc(joueurPlace(p, e.cote).pseudo || "?")} gagne <b>${e.montant}</b> Bouff'Power (total ${e.total})`;
       case "poison_pose": return `${nomCarte(p, e.cible)} est empoisonné (${e.montant}/tour)`;
@@ -334,13 +346,13 @@
       if (!e.cible) return;
       const u = document.querySelector(`.bc-unite[data-cote="${e.cible[0]}"][data-k="${e.cible[1]}"]`);
       const zone = u?.querySelector("[data-effets]"); if (!zone) return;
-      const txt = { degats: e.bloque && !e.montant ? "🛡 bloqué" : `−${e.montant}`, poison: `☠ −${e.montant}`, usure: `−${e.montant}`, soin: `+${e.montant}`, bouclier: "🛡", energie: `⚡ +${e.montant}`, pvmax: `💪 +${e.montant} max`, etourdir: "💫", renfort: "🔥", poison_pose: "☠", handicap: "⛓ 21" }[e.type];
+      const txt = { degats: e.bloque && !e.montant ? "🛡 bloqué" : `−${e.montant}`, poison: `☠ −${e.montant}`, usure: `−${e.montant}`, soin: `+${e.montant}`, bouclier: "🛡", energie: `⚡ +${e.montant}`, pvmax: `💪 +${e.montant} max`, renvoi: `↩ −${e.montant}`, etourdir: "💫", renfort: "🔥", poison_pose: "☠", handicap: "⛓ 21" }[e.type];
       if (!txt) return;
       setTimeout(() => {
         const s = document.createElement("span");
         s.className = "bc-flottant " + e.type; s.textContent = txt;
         zone.appendChild(s); setTimeout(() => s.remove(), 1400);
-        if (["degats", "poison", "usure"].includes(e.type) && e.montant > 0) { u.classList.remove("touche"); void u.offsetWidth; u.classList.add("touche"); BG.son?.(180, 0.08, "square", 0.03); }
+        if (["degats", "poison", "usure", "renvoi"].includes(e.type) && e.montant > 0) { u.classList.remove("touche"); void u.offsetWidth; u.classList.add("touche"); BG.son?.(180, 0.08, "square", 0.03); }
         if (e.type === "soin") BG.son?.(660, 0.1, "sine", 0.04);
       }, i * 160);
     });
