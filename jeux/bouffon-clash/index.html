@@ -35,8 +35,15 @@
     document.querySelector("#badge-joueur .pseudo").textContent = j.pseudo; } } catch (e) {}
 </script>
 
-<main class="scene">
-  <!-- Bouffon Clash : jeu en préparation (branche bouffon-clash, pas encore sur le site). -->
+<section class="scene bc-maintenance-page" data-maintenance-page="bc_acces" hidden>
+  <div class="panneau centre">
+    <h1>Désolé, Bouffon Clash est en maintenance.</h1>
+    <p>Le jeu sera disponible quand il sera prêt.</p>
+    <a class="bouton lien" href="../../">Retour aux jeux</a>
+  </div>
+</section>
+<main class="scene" data-maintenance-jeu hidden>
+  <!-- Bouffon Clash : en ligne mais en maintenance (seuls les comptes de bc_acces_maintenance peuvent jouer). -->
 
   <!-- ---------- Accueil du jeu ---------- -->
   <section class="vue" id="vue-accueil">
@@ -155,6 +162,7 @@
 <script src="../../js/compte.js?v=direct-1"></script>
 <script src="../../js/perso.js?v=degrades-1"></script>
 <script src="../../js/amis.js?v=direct-4"></script>
+<script src="../../js/maintenance-jeu.js?v=1"></script>
 <script src="cartes.js?v=6"></script>
 <script src="../../js/partie-commune.js?v=direct-1"></script>
 <script src="bouffon-clash.js?v=9"></script>

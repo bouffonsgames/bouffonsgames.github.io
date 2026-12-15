@@ -318,6 +318,8 @@
 .ba-ami[data-joueur] { cursor: pointer; }
 
 [data-jeu="ile-de-fortune"] { --illu: url(../img/jeux/ile-de-fortune.webp?v=5); }
+[data-jeu="bouffon-clash"] { --illu: url(../img/jeux/bouffon-clash.webp?v=1); }
+.carte[data-jeu="bouffon-clash"] { --jeu: #6B4DFF; --jeu-rgb: 107 77 255; --jeu-texte: #fff; }
 
 [data-jeu="fausse-note"] { --illu:url(../img/jeux/fausse-note.webp?v=3); }
 
@@ -374,3 +376,7 @@ html[data-sombre] .carte.dispo[data-jeu]:hover .fleche { background: var(--jeu);
   border-radius: 20px; background: var(--papier, #fff); color: var(--noir);
 }
 .fortune-maintenance-message::backdrop { background: #0008; }
+.fortune-maintenance-message[open] { position: fixed; inset: 0; margin: auto; height: fit-content; text-align: center; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+.fortune-maintenance-message h2 { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-size: 22px; line-height: 1.2; margin: 0 0 8px; }
+.fortune-maintenance-message p { margin: 0 0 18px; color: #6b6b75; font-size: 15px; }
+.fortune-maintenance-message button { appearance: none; border: 0; border-radius: 999px; background: #111; color: #fff; padding: 11px 26px; font: inherit; font-weight: 700; cursor: pointer; }
