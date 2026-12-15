@@ -13,7 +13,9 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
   const couleurs = { Marron:"#8b553b", "Bleu clair":"#83c8e8", Rose:"#da72a7", Orange:"#ed773e",
     Rouge:"#d94246", Jaune:"#dfba47", Vert:"#449162", "Bleu foncé":"#4268aa" };
   const joueursCouleurs = ["#E5484D","#2E6BFF","#E0A800","#12A594","#8E4EC6","#FF6A2B"];
-  const icones = { depart:"🏁", visite:"🚓", planque:"💰", prison:"👮", chance:"?", communaute:"📦", taxe:"💸", gare:"🚆", compagnie:"⚡" };
+  const icones = { depart:"➜", visite:"▥", planque:"M", prison:"▥", chance:"?", communaute:"", taxe:"◆", gare:"", compagnie:"ϟ" };
+
+  let exploration=false;
   const actionsPhase = { ordre:"tire l’ordre…", avant:"lance les dés…", achat:"choisit une propriété…",
     deplacement:"avance…", revelation:"révèle les cartes…", "choix-carte":"choisit une carte…", dette:"règle une dette…", offre:"négocie un échange…", enchere:"participe à une enchère…", gestion:"gère ses propriétés…" };
   const rotations = ["rotateY(0deg)","rotateY(90deg)","rotateX(-90deg)","rotateX(90deg)","rotateY(-90deg)","rotateY(180deg)"];
@@ -26,13 +28,14 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
   let lectureEnCours = false;
   let dernierRendu;
   let cleAmis;
-  let cleDes;
+  let cleDes, masquerDes;
   let cleCosmetiques;
   let mouvement;
   let relireApres = false;   // un changement est arrivé pendant un appel : on relit dès qu'il se termine
   let panneauCarte;
   const soldes = new Map();
   const mouvementReduit = matchMedia("(prefers-reduced-motion: reduce)");
+  const camera = cameraFortune($("table"),$("plateau"),mouvementReduit);
   let signal;
   let cleAnnonce;
   let dialogue;
@@ -165,18 +168,18 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
         n.type = "button";
         n.addEventListener("click", () => fiche(i));
       }
-      if (c.type === "prison") n.append(el("span", null, "fortune-prison"));
-      else if (icones[c.type]) n.append(el("span", icones[c.type], "fortune-icone"));
+      if (c.type in icones) n.append(el("span", icones[c.type], "fortune-icone"));
       n.append(el("span", c.type === "depart" ? "Départ" : c.type === "visite" ? "Simple visite" : c.type === "prison" ? "Prison" : c.nom, "fortune-nom"));
       if (c.type === "depart") n.append(el("small", "+200 M en passant"));
       else if (c.prix) n.append(el("small", argent(c.prix)));
       const proprio = el("span", null, "fortune-proprio");
       const batiments = el("span", null, "fortune-batiments");
-      const pions = el("span", null, "fortune-pions-case");
-      n.append(proprio, batiments, pions);
+      const impression = el("span",null,"impression");
+      impression.append(...n.childNodes);
+      n.append(impression,proprio,batiments);
       n.title = c.nom;
       $("plateau").append(n);
-      casesDom.push({n, proprio, batiments, pions});
+      casesDom.push({n, proprio, batiments});
     });
   }
 
@@ -231,11 +234,8 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
   }
   function dessinerJoueurs(positionAnimee, precedent, garderSoldes = false) {
     const ids = ordonner();
-    const emplacements = {
-      2:["gauche","droite"],3:["haut","gauche","droite"],4:["haut","droite","gauche","bas"],
-      5:["haut","haut","gauche","droite","bas"],6:["haut","haut","gauche","droite","bas","bas"],
-    }[ids.length] ?? ["haut"];
-    const groupes = Object.fromEntries(["haut","gauche","droite","bas"].map(k => [k,el("div",null,"fortune-groupe "+k)]));
+    const cartes = [];
+    camera.nettoyer();
     soldes.clear();
     for (const [i,id] of ids.entries()) {
       const j = etat.joueurs[id];
@@ -290,22 +290,29 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
       actualiserPile(pile, j.elimine ? 0 : montant);
       soldes.set(id, {solde,pile});
       carte.append(jeton, qui, pile, solde);
-      if (actif) carte.append(el("span",
-        etat.signal === "construire" ? "construit…" : actionsPhase[etat.phase] ?? "joue…","fortune-bulle"));
-      groupes[emplacements[i]].append(carte);
+      carte.prepend(pion(m.pion));
+      carte.setAttribute("title",infos.join(" · "));
+      if (j.elimine || j.prison || deconnecte) carte.append(el("small",j.elimine ? "Éliminé" : deconnecte ? "Hors ligne" : "En prison","etat-pion"));
+      cartes.push(carte);
     }
     const menuOuvert = $("joueurs").querySelector(".fortune-menu-joueur[open]")?.closest("[data-joueur]")?.dataset.joueur;
-    $("joueurs").replaceChildren(...Object.values(groupes));
+    $("joueurs").replaceChildren(...cartes);
     if (menuOuvert) { const m = $("joueurs").querySelector(`[data-joueur="${menuOuvert}"] .fortune-menu-joueur`); if (m) m.open = true; }
     const iciCase = etat.phase === "enchere" ? etat.enchere?.case : etat.phase === "achat" ? etat.case : etat.joueurs[statutActif()]?.position;
     casesDom.forEach((caseDom, i) => {
-      const {n, proprio, batiments, pions} = caseDom;
+      const {n, proprio, batiments} = caseDom;
       const bien = etat.biens[i];
       const nouveau = Boolean(bien && precedent && bien.proprio !== precedent.biens[i]?.proprio);
       const ici = i === iciCase && !positionAnimee;
       const presents = ids.filter(id => id !== positionAnimee && etat.joueurs[id].position === i && !etat.joueurs[id].elimine);
       const signature = [bien?.proprio, bien?.niveau, bien?.hypotheque, ici, nouveau, etat.chantier === i && etat.signal,
         ids.indexOf(bien?.proprio), presents.map(id => etat.membres[id].pion).join()].join("|");
+      presents.forEach((id,index)=>{
+        const piece=pion(etat.membres[id].pion);
+        piece.style.setProperty("--joueur",joueursCouleurs[ids.indexOf(id)]);
+        piece.classList.toggle("en-jeu",id===etat.actif);
+        camera.placer(piece,i,index-(presents.length-1)/2);
+      });
       if (caseDom.signature === signature) return;
       caseDom.signature = signature;
       n.classList.toggle("ici", ici);
@@ -322,17 +329,18 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
       batiments.replaceChildren(...Array.from({length:bien?.niveau === 5 ? 1 : bien?.niveau ?? 0}, () =>
         el("span",null,"fortune-maison" + (bien.niveau === 5 ? " hotel" : ""))));
       if (bien && !bien.niveau && !bien.hypotheque) batiments.append(el("span",null,"fortune-marque-proprio"));
-      pions.replaceChildren(...presents.map(id => pion(etat.membres[id].pion)));
+
     });
   }
 
   function dessinerDes(rouler, forcer = false) {
     const d = etat.des;
     const cle = etat.id + ":" + etat.animation + ":" + etat.lanceur + ":" + d;
-    if (!d || (!forcer && cle === cleDes)) return;
+    if (!d) { $("des").hidden=true; cleDes=null; return; }
+    if (!forcer && cle === cleDes) return;
     cleDes = cle;
     const skin = BG.perso?.skin(etat.lanceur, "des") ?? "classique";
-    const cubes = d.map((valeur) => {
+    const cubes = d.map((valeur,index) => {
       const cube = el("div", null, "fortune-cube");
       cube.setAttribute("role","img");
       cube.setAttribute("aria-label","Dé : " + valeur);
@@ -344,24 +352,32 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
         cube.append(face);
       }
       const [x,y] = finales[valeur-1];
-      cube.style.setProperty("--rotation", "rotateX(" + (x + (rouler ? 360 : 0)) + "deg) rotateY(" + (y + (rouler ? -360 : 0)) + "deg)");
+      const sens=index ? 1 : -1;
+      const arrivee = "rotateX(-21deg) rotateY("+sens*19+"deg) rotateX("+x+"deg) rotateY("+y+"deg)";
+      cube.style.setProperty("--rotation",arrivee);
       if (rouler) {
-        const derive = Math.round((Math.random() - .5) * 140);
-        cube.animate([{translate: derive + "px -75px"},{translate: (-derive * .4) + "px 14px",offset:.65},
-          {translate:"0 -12px",offset:.85},{translate:"0 0"}], {duration:1250,easing:"ease-out"});
-        cube.classList.add("roule");
-        requestAnimationFrame(() => requestAnimationFrame(() => cube.classList.remove("roule")));
+        const ecart = 65+Math.random()*90;
+        const arc = 40+Math.random()*60;
+        const poses = [[0,ecart,-arc,160],[.34,ecart*.55,35,0],[.54,34,-arc*.4,48],[.72,14,15,0],[.84,8,-9,12],[1,0,0,0]];
+        cube.animate(poses.map(([offset,dx,dy,z])=>({
+          offset, transform:"translate3d("+sens*dx+"px,"+dy+"px,"+z+"px) rotateX("+((1-offset)*720)+"deg) rotateZ("+sens*((1-offset)*360)+"deg) "+arrivee
+        })),{duration:1150,easing:"ease-out"});
       }
       return cube;
     });
     $("des").replaceChildren(...cubes);
+    if (rouler || !forcer) {
+      $("des").hidden=false;
+      clearTimeout(masquerDes);
+      masquerDes=setTimeout(()=>$("des").hidden=true,etat.phase==="ordre" ? 2800 : 1510);
+    }
   }
 
   function jouerTrajet(trajet, id, terminer) {
     const cle = trajet && etat.id + ":" + id + ":" + trajet.debut + ":" + trajet.cible;
     if (mouvement?.cle === cle) return;
     if (mouvement) {
-      mouvement.marque.remove();
+      camera.retirer(mouvement.marque);
       mouvement.total.remove();
       mouvement.destination.classList.remove("arrivee");
       mouvement = null;
@@ -372,12 +388,12 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
     const roulant = ["voiture","metro","trottinette"].includes(type);
     const destination = casesDom[trajet.fin].n;
     const total = el("span", etat.total, "fortune-arrivee-total");
-    marque.classList.add("fortune-pion-animation");
-    $("plateau").append(marque);
+    marque.classList.add("en-route","en-jeu");
+    marque.style.setProperty("--joueur",joueursCouleurs[ordonner().indexOf(id)]);
     mouvement = {cle,marque,total,destination};
     const debut = Date.parse(trajet.debut);
     const dureePas = trajet.dureePas ?? 145;
-    marque.style.setProperty("--pas", dureePas + "ms");
+
     let ancien;
     function avancer() {
       if (mouvement?.cle !== cle) return;
@@ -385,15 +401,15 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
       const pas = Math.max(0, Math.min(trajet.pas, Math.floor((ecoule - trajet.attente) / dureePas) + 1));
       const arrive = ecoule >= trajet.attente + trajet.pas * dureePas;
       const position = arrive ? trajet.cible : (trajet.origine + pas * trajet.sens + 40) % 40;
+      const progression=Math.max(0,Math.min(trajet.pas,(ecoule-trajet.attente)/dureePas));
+      camera.placer(marque,arrive ? trajet.cible : trajet.origine+trajet.sens*progression);
       if (position !== ancien) {
-        const c = casesDom[position].n;
-        if (ancien == null) marque.style.transition = "none";   // première pose : pas de glissade depuis le coin
-        marque.style.translate = (c.offsetLeft + c.offsetWidth / 2) + "px " + (c.offsetTop + c.offsetHeight / 2) + "px";
-        if (ancien == null) { void marque.offsetWidth; marque.style.transition = ""; }
+        mouvement.position=position;
+        if (!exploration) camera.cadrer("suivi",position);
         if (ancien != null) {
           son("pas");
           if (!roulant && !mouvementReduit.matches) {
-            marque.animate([{top:"0px"},{top:"-8px"},{top:"0px"}],{duration:dureePas});
+            marque.animate([{translate:"0 0"},{translate:"0 -12px"},{translate:"0 0"}],{duration:dureePas});
           }
         }
         ancien = position;
@@ -462,18 +478,36 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
     }
   }
 
-  function maquette(c) {
-    const scene = el("div",null,"fortune-maquette");
-    scene.style.setProperty("--toit", couleurs[c.groupe] ?? "#637d6c");
-    scene.append(el("div",null,"fortune-maquette-maison"));
-    scene.setAttribute("aria-hidden","true");
-    return scene;
+  function loyers(c) {
+    const tableau=el("table",null,"fortune-loyers");
+    const lignes=c.loyers ? [["Loyer",argent(c.loyers[0])],["Groupe complet",argent(c.loyers[0]*2)],
+      ...["1 maison","2 maisons","3 maisons","4 maisons","Hôtel"].map((nom,k)=>[nom,argent(c.loyers[k+1])])] :
+      c.type==="gare" ? [25,50,100,200].map((n,k)=>[(k+1)+(k ? " gares" : " gare"),argent(n)]) :
+        [["1 compagnie","Total des dés ×4"],["2 compagnies","Total des dés ×10"]];
+    if(c.cout) lignes.push(["Construction",argent(c.cout)]);
+    lignes.push(["Hypothèque",argent(c.hypotheque)]);
+    for (const [label,montant] of lignes) {
+      const row=el("tr"), th=el("th",label);
+      th.scope="row";
+      row.append(th,el("td",montant));
+      tableau.append(row);
+    }
+    return tableau;
+  }
+
+  function couleurTitre(c) {
+    return couleurs[c.groupe] ?? (c.type==="gare" ? "#414456" : "#438ea4");
+  }
+  function bandeau(element,couleur) {
+    element.style.setProperty("--titre",couleur);
+    const clair=["#8b553b","#4268aa","#414456","#d94246"].includes(couleur);
+    element.style.setProperty("--texte-titre",clair ? "#fff" : "#16121c");
   }
 
   function ouvrir(titre, contenu, type = null, couleur = null) {
     texte("titre-dialogue",titre);
     $("dialogue").dataset.type = type?.type ?? "";
-    if (couleur) $("dialogue").style.setProperty("--titre", couleur); else $("dialogue").style.removeProperty("--titre");
+    if (couleur) bandeau($("dialogue"),couleur); else $("dialogue").style.removeProperty("--titre");
     texte("erreur-dialogue","");
     $("contenu-dialogue").replaceChildren(...contenu);
     dialogue = type;
@@ -487,29 +521,13 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
     const c = catalogue.cases[i];
     const b = etat.biens[i];
     if (achat && (etat.phase !== "achat" || etat.actif !== etat.moi || etat.case !== i)) return;
-    const items = [maquette(c), el("p","Achat " + argent(c.prix) + " · Hypothèque " + argent(c.hypotheque)),
-      el("p",b ? nom(b.proprio) + (b.hypotheque ? " · Hypothéqué" : "") : "Titre disponible")];
-    const tableau = el("table",null,"fortune-loyers");
-    const l = c.loyers ? ["Terrain seul","1 maison","2 maisons","3 maisons","4 maisons","Hôtel"].map((nom,k)=>[nom,argent(c.loyers[k])]) :
-      c.type === "gare" ? [25,50,100,200].map((n,k)=>[(k+1) + (k === 0 ? " gare" : " gares"),argent(n)]) :
-        [["1 compagnie","Total des dés ×4"],["2 compagnies","Total des dés ×10"]];
-    for (const [label,montant] of l) {
-      const row = el("tr");
-      const th = el("th",label);
-      th.scope = "row";
-      row.append(th,el("td",montant));
-      tableau.append(row);
-    }
-    if (c.loyers) items.push(el("p","Loyer de base " + argent(c.loyers[0])));
-    const details = el("details");
-    details.append(el("summary",achat ? "Infos et loyers" : "Voir les loyers"), tableau);
-    if (c.cout) details.append(el("p","Construction " + argent(c.cout) + " par maison ou hôtel"));
-    items.push(details);
+    const items = [loyers(c),el("p",b ? nom(b.proprio) + (b.hypotheque ? " · Hypothéqué" : "") : "Prix d’achat · "+argent(c.prix))];
     if (achat) {
-      items.push(el("p","Ton solde : " + argent(etat.joueurs[etat.moi].solde)));
+      const reste=etat.joueurs[etat.moi].solde-c.prix;
+      items.push(el("p",reste>=0 ? "Après achat · "+argent(reste) : "Il te manque "+argent(-reste)));
       items.push(groupe(
         bouton("Acheter","acheter",{},etat.joueurs[etat.moi].solde<c.prix),
-        bouton("Annuler","refuser",{},false,true)));
+        bouton("Enchères","refuser",{},false,true)));
     } else if (b?.proprio === etat.moi && statutActif() === etat.moi && ["avant","gestion","dette"].includes(etat.phase)) {
       const a = [];
       if (c.cout && !b.hypotheque) {
@@ -521,7 +539,7 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
       items.push(groupe(...a));
     }
     ouvrir(c.nom,items,{type:achat ? "achat" : "fiche",i},
-      couleurs[c.groupe] ?? (c.type === "gare" ? "#3a3f4b" : c.type === "compagnie" ? "#12A594" : null));
+      couleurTitre(c));
   }
   function groupe(...enfants) {
     const g = el("div",null,"fortune-actions");
@@ -652,8 +670,61 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
     ],{type:"offre"});
   }
 
+  function cadrage() {
+    const {phase,actif,moi}=etat;
+    $("table").dataset.phase=phase;
+    $("table").classList.toggle("plan",exploration);
+    const mise=phase==="enchere" && etat.enchere.mise;
+    const ancien=$("plateau").querySelector(".mise-table");
+    if (ancien && (!mise || ancien.textContent!==String(mise))) ancien.remove();
+    if (mise && !ancien?.isConnected) {
+      const i=etat.enchere.case;
+      casesDom[i].n.append(el("span",mise,"mise-table"+(Math.floor(i/10)%2 ? " verticale" : "")));
+    }
+    $("explorer").disabled=["choix-carte","revelation"].includes(phase);
+    $("explorer").setAttribute("aria-pressed",String(exploration));
+    texte("explorer",exploration ? "Retour au jeu" : "Exploration");
+    $("inventaire").disabled=!!mouvement || ["ordre","revelation","choix-carte"].includes(phase);
+    const position=phase==="enchere" ? etat.enchere.case : etat.joueurs[actif]?.position ?? 0;
+    const vue = exploration ? "plan" : mouvement ? "suivi" :
+      ["achat","gestion","enchere","dette"].includes(phase) ? "terrain" : "ensemble";
+    if(!mouvement || exploration) camera.cadrer(vue,position);
+    $("titre-terrain").replaceChildren();
+    $("ordre-jeu").replaceChildren();
+    if(phase==="ordre") {
+      const liste=el("ol",null,"classement-ordre");
+      liste.append(el("strong","Ordre de jeu"));
+      const score=id=>etat.jets[id]?.reduce((a,b)=>a+b,0);
+      for(const id of ordonner().slice().sort((a,b)=>(score(b)||0)-(score(a)||0))) {
+        const ligne=el("li",nom(id));
+        ligne.style.backgroundColor=joueursCouleurs[ordonner().indexOf(id)];
+        ligne.append(el("b",score(id) ?? (etat.tirage.includes(id) ? "…" : "✓")));
+        liste.append(ligne);
+      }
+      $("ordre-jeu").append(liste);
+    }
+    const tour=statutActif();
+    texte("etat-tour",phase==="ordre" ? (etat.jets[moi] ? "En attente des autres joueurs" : "Ordre de jeu") :
+      phase==="avant" ? (actif===moi ? "À toi de jouer !" : "Au tour de "+nom(actif)) :
+      phase==="enchere" ? (tour===moi ? "À toi d’enchérir !" : nom(tour)+" enchérit") :
+      nom(tour)+" "+(actionsPhase[phase] ?? "joue…"));
+    $("etat-tour").parentElement.style.setProperty("--joueur",joueursCouleurs[ordonner().indexOf(tour)]||"#986922");
+  }
+  $("explorer").onclick=()=>{
+    exploration=!exploration;
+    dessinerCommandes();
+    if(mouvement && !exploration) camera.cadrer("suivi",mouvement.position);
+  };
+  $("inventaire").onclick=()=>mesBiens();
+  document.addEventListener("keydown",ev=>{
+    if(ev.ctrlKey||ev.altKey||ev.metaKey||ev.repeat||$("dialogue").open||!$("vue-jeu").classList.contains("active")) return;
+    if(ev.key.toLowerCase()==="c") $("explorer").click();
+    if(ev.key.toLowerCase()==="i") $("inventaire").click();
+  });
+
   function dessinerCommandes() {
     const {phase,moi,actif,joueurs,bonus} = etat;
+    cadrage();
     const a = [];
     const moiActif = actif===moi;
     const bloque = Boolean(mouvement?.local) || ["deplacement","choix-carte","revelation"].includes(phase);
@@ -665,7 +736,7 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
       const doitJouer=etat.tirage.includes(moi)&&!etat.jets[moi]&&!joueurs[moi].elimine;
       if (doitJouer) a.push(bouton("Tirer l’ordre","ordre",{},bloque));
     } else if (!joueurs[moi].elimine) {
-      if (!bloque && phase !== "enchere") a.push(bouton("Mes propriétés",mesBiens,{},false,true));
+
       if (phase==="avant" && moiActif) {
         const lancer = bouton(bonus ? "Relancer les dés" : "Lancer les dés","lancer",{},bloque);
         lancer.classList.add("fortune-lancer");
@@ -692,25 +763,25 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
     if (phase==="enchere") {
       const e = etat.enchere;
       const c = catalogue.cases[e.case];
-      const panel = el("section",null,"fortune-enchere");
-      panel.append(el("h2","Vente aux enchères"), maquette(c), el("strong",c.nom),
-        el("p",e.meneur ? nom(e.meneur)+" mène à "+argent(e.mise) : "Mise de départ · 10 M"));
-      const reste = el("small"); reste.dataset.delai = "";
-      if (e.tour) panel.append(el("small","Au tour de "+nom(e.tour)),reste);
-      else panel.append(reste);
-      const inscrits = el("div",null,"fortune-encherisseurs");
-      for (const id of e.inscrits ?? e.joueurs) {
-        const [statut, classe] = id === e.tour ? ["À son tour","tour"] : id === e.meneur ? ["En tête","meneur"] :
-          e.joueurs.includes(id) ? ["En attente","attend"] : ["A passé","passe"];
-        inscrits.append(el("span",nom(id)+" · "+statut,"fortune-encherisseur "+classe));
+      const titre=el("article",null,"titre-enchere");
+      bandeau(titre,couleurTitre(c));
+      titre.append(el("h2",c.nom),loyers(c));
+      $("titre-terrain").replaceChildren(titre);
+      const panel = el("section",null,"offres");
+      const meneur=el("strong",e.meneur ? nom(e.meneur)+" · "+argent(e.mise) : "Mise de départ · 10 M");
+      if(e.meneur) meneur.style.color=joueursCouleurs[ordonner().indexOf(e.meneur)];
+      panel.append(el("small","Valeur · "+argent(c.prix)),el("span",e.meneur ? "Le plus offrant" : "Vente aux enchères"),meneur);
+      $("ordre-jeu").replaceChildren(panel);
+      for(const joueur of $("joueurs").children) {
+        const id=joueur.dataset.joueur;
+        joueur.classList.toggle("retire",!e.joueurs.includes(id) && e.meneur!==id);
       }
-      panel.append(inscrits);
       if (e.tour ? e.tour === moi : e.joueurs.includes(moi) && e.meneur !== moi) {
         const actions = (e.meneur ? [10,50,100] : [10]).map(increment =>
-          bouton("+"+argent(increment),"encherir",{increment},joueurs[moi].solde<e.mise+increment));
-        panel.append(groupe(...actions,bouton("Passer","passer-enchere",{},false,true)));
+          bouton("Ajouter "+argent(increment),"encherir",{increment},joueurs[moi].solde<e.mise+increment));
+        a.push(...actions,bouton("Se retirer","passer-enchere",{},false,true));
       }
-      a.push(panel);
+
     }
     const carte = dessinerPioche();
     if (carte) a.push(carte);
@@ -848,8 +919,9 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
       ["choix-carte","revelation"].includes(phase) && ["fiche","biens","formulaire-offre"].includes(dialogue?.type)) fermer();
     const avant = precedent?.id === etat.id ? precedent : null;
     const ageLancer = Date.now() + decalage - Date.parse(etat.animation);
-    const roule = Boolean(avant && etat.animation !== avant.animation && etat.des &&
-      ageLancer < 1100 && !mouvementReduit.matches && !document.hidden);
+    const roule = Boolean(avant && etat.des && !mouvementReduit.matches && !document.hidden &&
+      ((etat.animation !== avant.animation && ageLancer < 1100) ||
+       (avant.phase==="ordre" && (avant.lanceur!==etat.lanceur || !avant.jets?.[etat.lanceur]))));
     const trajetServeur = phase === "deplacement" ? etat.trajet : null;
     const lanceur = etat.lanceur;
     const origine = avant?.joueurs[lanceur]?.position;
@@ -859,6 +931,18 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
     const reconstituer = !trajetServeur && avant && avant.phase !== "deplacement" &&
       etat.animation !== avant.animation && !mouvementReduit.matches && !document.hidden &&
       origine != null && cible != null && origine !== cible && etat.total > 0;
+    if (avant?.phase!==phase) exploration=false;
+    if (avant?.phase==="ordre" && phase==="avant") {
+      const rang=el("ol",null,"classement-ordre ordre-final");
+      rang.append(el("strong","Ordre final"));
+      ordonner().forEach((id,index)=>{
+        const ligne=el("li",(index+1)+" · "+nom(id));
+        ligne.style.backgroundColor=joueursCouleurs[index];
+        rang.append(ligne);
+      });
+      $("sur-plateau").append(rang);
+      setTimeout(()=>rang.remove(),2800);
+    } else if (phase!=="avant") $("sur-plateau").querySelector(".ordre-final")?.remove();
     if (roule) son("des");
     dessinerDes(roule);
     if (reconstituer) {
@@ -882,7 +966,7 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
       jouerTrajet(trajetServeur, anime);
       animerSoldes(avant);
     }
-    texte("etat-tour",phase==="ordre" ? "Tirage de l’ordre" : nom(statutActif())+" "+(actionsPhase[phase] ?? "joue…"));
+
     if (!mouvement?.local) texte("planque",argent(etat.planque));
     texte("statut-centre",phase==="dette" ? nom(etat.dette.joueur)+" doit "+argent(etat.dette.montant)
       +" · manque "+argent(etat.dette.montant-etat.joueurs[etat.dette.joueur].solde)
@@ -931,6 +1015,7 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
     const s=delai(etat.fin);
     texte("chrono",Number.isFinite(s) ? Math.floor(s/60)+":"+String(s%60).padStart(2,"0") : "—");
     const d=delai(etat.limite);
+    $("etat-tour").dataset.temps=Number.isFinite(d) && !["deplacement","revelation"].includes(etat.phase) ? d+" s" : "";
     document.querySelectorAll("[data-delai]").forEach(n=>{n.textContent=Number.isFinite(d) ? d+" s restantes" : "";});
     const cle=etat.limite+":"+d;
     // Bip des dernières secondes seulement pour le joueur concerné par le minuteur
@@ -980,7 +1065,8 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
   setInterval(()=>{
     if (!etat || enCours) return;
     const maintenant = Date.now();
-    const rapide = ["deplacement","choix-carte","revelation"].includes(etat.phase);
+    // Un choix de carte peut arriver avant la limite, conserver la lecture de secours.
+    const rapide = ["deplacement","revelation"].includes(etat.phase);
     let delai = document.hidden ? 5000 : 1700;   // le temps réel prévient des changements ; ceci n'est qu'un filet
     if (rapide) {
       // Le serveur passe à la suite à l'échéance : inutile de le solliciter avant, mais on y est dès qu'elle tombe.

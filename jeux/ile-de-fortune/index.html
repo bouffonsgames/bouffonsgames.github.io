@@ -13,7 +13,8 @@
 <script>try{var t=localStorage.getItem("bg_theme");if(/^(dark|minuit|neon|arcade|foret|volcan)$/.test(t)){var d=document.documentElement;d.dataset.theme="dark";d.dataset.sombre="";var c=localStorage.getItem("bg_sombre_css:"+location.pathname);if(c){var s=document.createElement("style");s.id="bg-sombre";s.textContent=c;document.head.appendChild(s)}}}catch(e){}</script>
 <link rel="stylesheet" href="../../css/chaine.css?v=202612040135">
 <link rel="stylesheet" href="../../css/jeux-commun.css?v=or-2">
-<link rel="stylesheet" href="ile-de-fortune.css?v=maintenance-1">
+<link rel="stylesheet" href="ile-de-fortune.css?v=table-1">
+<link rel="stylesheet" href="table.css?v=1">
 </head>
 <body data-ambiance="ile-de-fortune">
 
@@ -82,15 +83,21 @@
     </div>
   </section>
   <section class="vue" id="vue-jeu">
-    <div class="fortune-jeu">
+    <div class="fortune-jeu" data-garder-couleurs>
       <div id="table" class="fortune-table">
         <div id="plateau-defilement" tabindex="0" aria-label="Plateau du Monopoly">
           <div class="fortune-tabletop">
             <div id="plateau" class="fortune-plateau" data-garder-couleurs>
-              <div class="fortune-parquet" aria-hidden="true"></div>
+              <div class="fortune-parquet" aria-hidden="true">
+                <div class="insigne">MONOPOLY</div>
+                <div class="paquet bleu">Caisse de communauté</div>
+                <div class="paquet orange">Chance</div>
+              </div>
             </div>
+            <div class="figurines" aria-hidden="true"></div>
             <div id="sur-plateau" class="fortune-centre" data-garder-couleurs>
-              <div class="fortune-logo"><strong>Île-de-Fortune</strong></div>
+              <div id="ordre-jeu"></div>
+              <div id="titre-terrain"></div>
               <div class="fortune-compteurs">
                 <div><small>Temps restant</small><strong id="chrono">—</strong></div>
                 <div class="planque"><small>La Planque</small><strong id="planque"></strong></div>
@@ -108,6 +115,8 @@
         <div class="fortune-barre">
           <div class="etiquette noire"><i></i><span id="etat-tour" role="status"></span></div>
           <div class="fortune-outils">
+            <button type="button" class="bouton leger petit" id="explorer" aria-pressed="false" aria-keyshortcuts="C">Exploration</button>
+            <button type="button" class="bouton leger petit" id="inventaire" aria-keyshortcuts="I">Inventaire</button>
             <button class="bouton leger petit" id="volume-bouton" aria-expanded="false" aria-label="Son">🔊</button>
             <button class="bouton leger petit" data-action="abandonner">Abandonner</button>
           </div>
@@ -152,7 +161,8 @@
 <script src="../../js/compte.js?v=direct-1"></script>
 <script src="../../js/perso.js?v=degrades-1"></script>
 <script src="../../js/amis.js?v=direct-4"></script>
+<script src="camera.js?v=1"></script>
+<script src="ile-de-fortune.js?v=table-1"></script>
 <script src="../../js/fortune-maintenance.js?v=1"></script>
-<script src="ile-de-fortune.js?v=direct-1"></script>
 </body>
 </html>

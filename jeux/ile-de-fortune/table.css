@@ -1,0 +1,276 @@
+/* Table et projection. La caméra partage le repère du plateau de 1230 unités. */
+body:has(#vue-jeu.active) {overflow:hidden}
+body:has(#vue-jeu.active) > header {display:none}
+.fortune-scene:has(#vue-jeu.active) {position:fixed;inset:0;max-width:none;width:100%;margin:0;padding:0;z-index:25}
+#vue-jeu.active,.fortune-jeu,.fortune-table,.fortune-tabletop {display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none;margin:0;padding:0;overflow:clip}
+.fortune-jeu {background:#d79671;font-family:var(--police);color:#24202a;isolation:isolate}
+.fortune-table {
+  container-type:inline-size;
+  background:radial-gradient(ellipse at 42% 52%,#fff5cd60,transparent 71%),linear-gradient(107deg,#99503660,transparent 22% 78%,#71352b54),url(bois.svg),#e2a07b;
+  background-blend-mode:normal,normal,soft-light,normal;
+}
+.fortune-table::before {content:"";position:absolute;inset:-4px -4px 84%;background:url(terrasse.webp) center bottom/cover;filter:blur(2px);opacity:.98}
+.fortune-table::after {content:"";position:absolute;inset:12% -20% auto;height:12%;border-radius:50% 50% 0 0;background:linear-gradient(#e0a37e,transparent);pointer-events:none;mask-image:linear-gradient(black 37%,transparent)}
+#plateau-defilement {position:absolute;inset:0;z-index:1;overflow:clip}
+#plateau {
+  position:absolute;top:50%;left:50%;width:1230px;height:1230px;
+  --grille:165px repeat(9,100px) 165px;
+  display:grid;grid-template:var(--grille) / var(--grille);
+  background:linear-gradient(135deg,#fcf8de66,transparent),#d3e6cf;
+  color:#1e2125;outline:9px solid #252028;
+  box-shadow:0 12px 0 9px #18141c,0 23px 17px 9px #3d170e80;
+}
+.fortune-parquet {grid-area:2/2/11/11;position:relative;outline:2px solid #252128;background:radial-gradient(#fff5d547,transparent)}
+.insigne,.paquet {position:absolute;transform:translate(-50%,-50%) rotate(-36deg);display:grid;place-items:center}
+.insigne {top:50%;left:50%;padding:6px 21px;background:#d81a32;color:#fff;letter-spacing:-3px;border:6px solid white;box-shadow:0 3px 6px #50251a64;font:950 100px/1.09 var(--police-titre);text-shadow:2px 4px #a41326}
+.paquet {height:133px;width:210px;border-radius:8px;color:white;font:900 14px/1 var(--police);text-transform:uppercase;align-content:center;gap:7px;border:4px solid #fff9eb;box-shadow:0 4px #e6decb,0 7px white,0 9px #d1c5ae,0 14px white,0 16px #bcae97,0 20px white,0 24px #a2917d,0 29px 0 7px #302820,0 35px 20px #0005}
+.orange {left:72%;top:73%;background:linear-gradient(135deg,#ffb541,#f36e27)}
+.bleu {left:28%;top:27%;background:linear-gradient(135deg,#69caec,#328ac2)}
+.orange:before {content:"?";font-size:82px}
+.bleu:before,.type-communaute .fortune-icone {content:"";width:85px;height:68px;background:url(coffre.svg) center/contain no-repeat}
+.fortune-case {position:relative;display:grid;place-items:center;min-width:0;min-height:0;padding:0;border:1.55px solid #26252a;border-radius:0;color:inherit;background:transparent;font:800 12px/1.12 var(--police);text-align:center;text-transform:uppercase}
+.impression {position:absolute;width:100px;height:165px;display:flex;align-items:center;flex-direction:column;gap:9px;padding:14px 5px 9px;justify-content:space-between}
+.gauche .impression {transform:rotate(90deg)}
+.haut .impression {transform:rotate(180deg)}
+.droite .impression {transform:rotate(-90deg)}
+.coins .impression {width:160px;height:160px;justify-content:center;transform:rotate(-45deg);font-size:20px}
+.type-visite .impression {transform:rotate(45deg)}
+.type-prison .impression {transform:rotate(-135deg)}
+.type-ville .impression {padding-top:47px}
+.type-ville .impression:before {content:"";position:absolute;top:0;left:1px;right:1px;height:33px;background:var(--couleur);border-bottom:3px solid #25242a}
+.fortune-nom {overflow-wrap:anywhere;hyphens:auto}
+.impression small {font-size:17px;font-weight:850}
+.fortune-icone {order:1;font:bold 56px/1 var(--police-titre)}
+.impression small {order:2}
+.type-chance .fortune-icone {color:#2378b9;font-size:92px;-webkit-text-stroke:2px #202024}
+.type-chance:nth-child(even) .fortune-icone {color:#dc4d32}
+.type-depart .fortune-icone {transform:scaleX(-1);color:#dc192b;order:3;line-height:.6}
+.type-depart small {font-size:12px}
+.type-visite .fortune-icone,.type-prison .fortune-icone {padding:0 9px;background:#faad50;border:3px solid}
+.type-planque .fortune-icone {border-radius:50%;padding:3px 12px;background:#ffc642;border:4px solid}
+.type-gare .fortune-icone {width:75px;height:53px;background:url(gare.svg) center/contain no-repeat}
+button.fortune-case {cursor:pointer}
+button.fortune-case:is(:hover,:focus-visible),.fortune-case.ici {background:#fff7c0;outline:4px solid #ffbd3e;outline-offset:-4px}
+.fortune-case.possede {box-shadow:inset 0 0 0 6px var(--proprio)}
+.fortune-case.hypotheque {background:repeating-linear-gradient(45deg,#d9d4ca 0 7px,#ece6d8 7px 14px)}
+.fortune-batiments {position:absolute;display:flex;gap:3px;top:6px}
+.gauche .fortune-batiments,.droite .fortune-batiments {top:auto;transform:rotate(90deg)}
+.gauche .fortune-batiments {right:0}
+.droite .fortune-batiments {left:0}
+.haut .fortune-batiments {top:auto;bottom:6px}
+.fortune-maison,.fortune-marque-proprio {width:18px;height:22px;clip-path:polygon(0 40%,50% 0,100% 40%,100% 100%,0 100%);background:linear-gradient(90deg,#fff5,transparent 48%,#0004 49%),var(--proprio)}
+.fortune-maison.hotel {width:38px;background:#d82538}
+.fortune-case:is(.nouveau-proprio,.chantier) .fortune-batiments {animation:batir .6s ease-out}
+@keyframes batir {from{translate:0 -40px;scale:.4;opacity:0}}
+.fortune-case.arrivee {animation:cible .36s alternate 10;background:#ffe696}
+@keyframes cible {to{background:#ffbc49;box-shadow:inset 0 0 0 6px white}}
+.fortune-arrivee-total {position:absolute;border-radius:50%;color:#222;background:white;border:4px solid #bc202e;padding:10px;font-size:28px;translate:0 -48px}
+.figurines {position:absolute;inset:0;z-index:1;pointer-events:none}
+.figurines .fortune-pion {position:absolute;left:50%;top:50%;filter:drop-shadow(3px 7px 3px #24160c60)}
+.figurines .fortune-pion:before {content:"";position:absolute;inset:71% 21% 9%;border-radius:50%;border:3px solid var(--joueur);box-shadow:0 0 0 1px #fff;z-index:-1}
+.figurines .en-jeu:after {content:"";position:absolute;bottom:93%;left:35%;width:30%;height:28%;clip-path:polygon(0 0,100% 0,50% 100%);background:var(--joueur)}
+
+/* Interface flottante, indépendante de l’angle de la table. */
+.fortune-centre,.fortune-cote {position:absolute;inset:0;pointer-events:none;z-index:2}
+.fortune-cote {z-index:4}
+.fortune-centre button,.fortune-cote button,#volume-panneau {pointer-events:auto}
+.fortune-barre > .etiquette,.offres,.classement-ordre,.fortune-tirage {
+  color:#29202b;background:#fffcf6f7;border:3px solid white;box-shadow:0 6px 20px #4e291c42,inset 0 0 0 1px #d1b982;
+  border-radius:14px;text-align:center
+}
+.fortune-barre > .etiquette {position:absolute;left:50%;top:3%;transform:translateX(-50%);margin:0;padding:12px 21px;font:850 clamp(14px,1.55vw,24px)/1.2 var(--police-titre);text-transform:none;letter-spacing:0;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.fortune-barre > .etiquette i {background:var(--joueur);height:12px;width:12px;border-radius:50%}
+#etat-tour:not([data-temps=""])::after {content:attr(data-temps);margin-left:10px;font:700 .74em var(--police);color:#82581c}
+.fortune-compteurs,.fortune-outils {position:absolute;top:3%;display:flex;gap:6px;align-items:center}
+.fortune-compteurs {left:2%}
+.fortune-compteurs > div,.fortune-outils .bouton,#statut-centre:not(:empty) {display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:24px;color:white;background:#312728de;font-size:14px;box-shadow:0 3px 6px #4b1f152e;border:1px solid #fff4}
+.fortune-compteurs small {font-weight:600;color:#f8e9da}
+.fortune-outils {right:2%;flex-wrap:wrap;justify-content:flex-end;max-width:28%}
+.fortune-outils .bouton {font-size:12px;font-weight:700;min-height:34px}
+.fortune-outils .bouton:is(:hover,[aria-pressed=true]) {background:#fff;color:#312728}
+#volume-panneau {position:absolute;right:2%;top:16%;width:auto;flex-wrap:wrap;max-width:90%}
+#statut-centre {position:absolute;top:14%;left:50%;transform:translateX(-50%);margin:0}
+#table[data-phase="enchere"] #statut-centre {display:none}
+#des {position:absolute;top:45%;left:50%;transform:translate(-50%,-50%);align-items:center;gap:5vw;z-index:3;filter:drop-shadow(0 20px 10px #38221960)}
+.fortune-cube {--taille:clamp(44px,6.8vw,95px)}
+.fortune-face .de {border-radius:12%;box-shadow:inset 0 -3px 5px #0001,inset 0 3px 5px #fff9}
+.fortune-face {background:var(--de-fond,#e7d8c8);border-radius:11%;backface-visibility:hidden}
+#commandes {position:absolute;left:5%;top:53%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:stretch;gap:7px;max-width:29vw}
+#commandes > .bouton,.fortune-dialogue[data-type="achat"] .bouton:not(.fortune-fermer) {font-size:clamp(14px,1.52vw,22px);font-weight:800;justify-content:flex-start;background:#fffdf9;color:#241e24;border:2px solid #fff;box-shadow:0 5px 10px #20131e42;border-radius:60px;padding:.44em 1.15em;line-height:1.15;transition:scale .18s}
+#commandes > .bouton:first-of-type,#commandes > .bouton:hover:not(:disabled),.fortune-dialogue[data-type="achat"] .bouton.plein {background:#cc1932;color:white}
+#commandes > .bouton:hover:not(:disabled) {scale:1.06}
+#commandes > .fortune-lancer:before {content:"⚄";font:1.38em/1 sans-serif;margin-right:.32em}
+#commandes > p {background:white;color:#392625;padding:10px;border-radius:10px;margin:0;font-size:14px}
+#commandes:has(.fortune-tirage,.fortune-pioche) {top:48%;left:50%;transform:translate(-50%,-50%);max-width:96vw}
+#table:has(.fortune-tirage) #statut-centre {display:none}
+.classement-ordre,.offres {display:grid;gap:5px;padding:10px;position:absolute;top:14%;margin:0}
+.classement-ordre {left:3%;width:clamp(150px,18vw,290px);list-style:none}
+.classement-ordre li {display:flex;justify-content:space-between;padding:4px 12px;color:white;gap:7px;border-radius:20px;font-weight:800;text-shadow:0 1px 3px #0008}
+.classement-ordre strong,.offres small {color:#895916;font-weight:800}
+#table[data-phase="ordre"] #commandes {top:67%}
+.offres {left:50%;transform:translateX(-50%);min-width:210px;padding:12px 23px;font-weight:750}
+.offres strong {font-size:1.35em}
+.titre-enchere,#dialogue:is([data-type="achat"],[data-type="fiche"]) {
+  width:clamp(225px,23vw,358px);max-width:96vw;border:6px solid #fffcf3;outline:2px solid #363138;
+  background:#fffcf3;color:#201f24;border-radius:2px;box-shadow:0 14px 28px #27171250;
+}
+.titre-enchere {position:absolute;right:6%;top:44%;transform:translateY(-50%) rotate(6deg);padding:4px}
+.titre-enchere h2,#dialogue:is([data-type="achat"],[data-type="fiche"]) h2 {border:2px solid #201f24;background:var(--titre);padding:16px 10px;margin:0;text-align:center;font:900 clamp(17px,1.65vw,26px)/1.1 var(--police);color:var(--texte-titre,#16121c);text-shadow:none;text-transform:uppercase;overflow-wrap:anywhere}
+#dialogue:is([data-type="achat"],[data-type="fiche"]) {width:360px;max-height:90dvh}
+#dialogue:is([data-type="achat"],[data-type="fiche"]) h2 {padding-inline:37px}
+#dialogue:is([data-type="achat"],[data-type="fiche"]) #contenu-dialogue {padding:9px 10px;text-align:center}
+#dialogue:is([data-type="achat"],[data-type="fiche"]) .fortune-fermer {top:6px;right:5px;color:#201f24;background:white}
+#dialogue[data-type="achat"]::backdrop {background:#20140d29;backdrop-filter:none}
+#dialogue[data-type="achat"] .bouton:not(.fortune-fermer) {font-size:16px}
+.fortune-loyers {font-size:clamp(12px,1.1vw,16px)}
+.fortune-loyers :is(th,td) {color:#25222a;padding:clamp(3px,.65vh,7px) 5px;border-bottom:1px solid #2b272524}
+.fortune-loyers tr:last-child {border-top:2px solid #29232c}
+.fortune-loyers tr:nth-child(n+3):nth-child(-n+7) th {padding-left:12%}
+.fortune-tirage {--dos-carte:#f08a2e;padding:15px}
+.fortune-tirage.communaute {--dos-carte:#489bcf}
+.fortune-tirage [data-delai] {color:#913428}
+.fortune-carte-tirage .fortune-carte-dos {color:white;background:linear-gradient(140deg,#ffffff38,transparent 65%),var(--dos-carte);border:4px solid white;box-shadow:0 3px 8px #27171242,inset 0 0 0 2px var(--dos-carte),inset 0 0 0 4px #fff9}
+.fortune-carte-tirage .fortune-carte-face {background:#fffdf5;border-color:var(--dos-carte)}
+.fortune-tirage h2 {color:#29232a}
+.fortune-joueurs {position:absolute;inset:auto 2% 3%;display:flex;justify-content:center;align-items:flex-end;gap:clamp(5px,2vw,34px);pointer-events:none}
+.fortune-joueur {position:relative;display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;min-width:0;width:min(17%,195px);color:#23202a}
+.fortune-joueur>.fortune-pion {grid-column:span 2;justify-self:center;width:clamp(38px,5.1vw,85px);height:clamp(36px,4.6vw,78px);filter:drop-shadow(3px 6px 4px #35160566)}
+.fortune-joueur.actif>.fortune-pion {filter:drop-shadow(0 0 9px var(--proprio))}
+.fortune-joueur .fortune-jeton {grid-row:2;grid-column:1;z-index:1;margin-left:4px;width:26px;height:26px;background:#fff;color:#222;font:bold 13px/1 var(--police);pointer-events:auto}
+.fortune-joueur .fortune-qui {grid-row:2;grid-column:1/3;background:#fffdf9;border:2px solid white;border-radius:60px;box-shadow:0 4px 9px #28141542;padding:6px 8px 6px 34px;text-align:center;color:color-mix(in srgb,var(--proprio),#291522 34%)}
+.fortune-joueur .fortune-qui strong {font-size:clamp(11px,1.34vw,21px);font-weight:850}
+.fortune-joueur.actif .fortune-qui {background:color-mix(in srgb,var(--proprio),#261d2a 18%);color:white;box-shadow:0 0 15px var(--proprio)}
+.fortune-joueur .fortune-qui small {display:none}
+.fortune-joueur .fortune-pile {grid-row:3;justify-self:end;scale:.76;align-self:end}
+.fortune-joueur .fortune-solde {grid-column:2;grid-row:3;justify-self:center;font-size:clamp(13px,1.38vw,22px);text-shadow:0 1px 3px #fff7}
+.fortune-joueur.elimine,.fortune-joueur.retire {opacity:.55;filter:grayscale(1)}
+.fortune-menu-actions {top:auto;bottom:110%;pointer-events:auto}
+
+.fortune-menu-joueur,.fortune-avatar-bouton {height:100%;width:100%}
+.fortune-menu-joueur .initiale {display:grid;place-items:center}
+.fortune-scene:has(#vue-jeu.active) #erreur:not(:empty) {position:absolute;bottom:22%;left:50%;transform:translateX(-50%);z-index:6;background:white;padding:10px;border-radius:10px}
+html:has(#vue-jeu.active) {overflow:hidden;scrollbar-gutter:auto}
+.fortune-joueur .initiale {display:grid;place-items:center}
+.fortune-joueur:has(details[open]) {z-index:5}
+.fortune-joueur .fortune-menu-actions {bottom:115%;top:auto;max-width:48vw}
+.fortune-joueur:last-child .fortune-menu-actions {right:-60px;left:auto}
+.fortune-joueur .fortune-avatar-bouton {display:block}
+.figurines .fortune-pion {background-size:95%;background-position:center 0}
+
+#etat-tour {max-width:38vw;overflow:hidden;text-overflow:ellipsis}
+body:has(#dialogue[data-type="achat"][open]) #commandes {visibility:hidden}
+#table[data-phase="avant"] #commandes {top:70%;left:2%}
+.type-gare .fortune-nom,.type-communaute .fortune-nom {letter-spacing:-.28px;font-size:10px}
+.type-ville .fortune-nom {letter-spacing:-.4px;font-size:11.5px}
+.fortune-case .fortune-nom {text-wrap:balance}
+.fortune-case.type-ville .fortune-nom {padding-top:3px}
+#plateau .impression small {white-space:nowrap}
+#table[data-phase="ordre"] .fortune-compteurs {display:none}
+#table[data-phase="ordre"] .classement-ordre {top:4%}
+@media (max-width:1100px) {
+  .fortune-outils {max-width:26%;gap:3px}
+  .fortune-outils .bouton {font-size:11px;padding:5px 9px;min-height:28px}
+  .fortune-compteurs {flex-direction:column;align-items:start}
+  .fortune-compteurs > div {font-size:12px;padding:5px 10px}
+  .fortune-joueur .fortune-pile {scale:.5}
+  .fortune-joueurs {gap:6px}
+  .fortune-barre > .etiquette {padding:8px 12px}
+}
+@media (max-aspect-ratio: 1/1) {
+  .fortune-outils {top:64px;right:0;width:100%;max-width:none;justify-content:center;gap:4px}
+  .fortune-compteurs {top:106px;left:50%;transform:translateX(-50%);flex-direction:row;white-space:nowrap}
+  .fortune-barre > .etiquette {top:12px;max-width:94vw}
+  #etat-tour {max-width:78vw}
+  #statut-centre {top:max(19%,140px);font-size:12px}
+  #volume-panneau {top:102px;right:5%;gap:3px}
+  .fortune-joueurs {display:grid;grid-template-columns:repeat(3,minmax(0,125px));bottom:1.6%;gap:4px 7px}
+  .fortune-joueurs:not(:has(>:nth-child(3))) {grid-template-columns:repeat(2,minmax(0,145px))}
+  .fortune-joueur {width:100%;grid-template-columns:24px minmax(0,1fr)}
+  .fortune-joueur>.fortune-pion {height:29px;width:33px}
+  .fortune-joueur .fortune-qui {padding:5px 4px 5px 25px}
+  .fortune-joueur .fortune-jeton {height:19px;width:19px}
+  .fortune-joueur .fortune-solde {font-size:12px}
+  .fortune-joueur .fortune-pile {height:18px}
+  .fortune-joueur:nth-child(3n) .fortune-menu-actions {left:auto;right:-60px}
+  .fortune-joueur:nth-child(3n+1) .fortune-menu-actions {right:auto;left:0}
+  .fortune-joueur:nth-child(3n+2) .fortune-menu-actions {right:auto;left:-48px}
+  #commandes:not(:has(.fortune-tirage,.fortune-pioche)),#table[data-phase="avant"] #commandes {
+    top:auto;bottom:max(23%,157px);left:2%;transform:none;width:96%;max-width:none;flex-flow:row wrap;justify-content:center;gap:4px
+  }
+  #commandes > .bouton {padding:8px 11px;font-size:13px}
+  #table[data-phase="enchere"] .fortune-compteurs {display:none}
+  .offres {top:103px;padding:7px;min-width:0;width:43%;left:4%;transform:none;font-size:12px}
+  .titre-enchere {width:45%;right:5%;top:105px;transform:rotate(3deg);border-width:3px}
+  .titre-enchere h2 {font-size:13px;padding:6px}
+  .titre-enchere .fortune-loyers {font-size:10px}
+  .titre-enchere .fortune-loyers :is(th,td) {padding:3px}
+  #table[data-phase="ordre"] .classement-ordre {top:13%;font-size:11px;gap:2px}
+  .fortune-tirage {width:96vw;padding:9px}
+  .fortune-carte-tirage .fortune-carte-face {font-size:10px}
+  .fortune-carte-tirage {min-height:164px}
+}
+@media (max-height:560px) and (orientation:landscape) {
+  .fortune-barre > .etiquette {top:2%;padding:5px 10px;font-size:12px}
+  .fortune-compteurs {top:2%;left:1%;gap:3px}
+  .fortune-compteurs > div {font-size:10px;padding:4px}
+  .fortune-outils {max-width:28%;top:2%;right:1%}
+  .fortune-outils .bouton {font-size:10px;padding:5px;min-height:25px}
+  .fortune-joueurs {bottom:1%}
+  .fortune-joueur>.fortune-pion {height:25px}
+  .fortune-joueur .fortune-qui {padding-block:3px}
+  .fortune-joueur .fortune-jeton {width:18px;height:18px}
+  .fortune-joueur .fortune-pile {height:15px}
+  .fortune-joueur .fortune-solde {font-size:11px}
+  .titre-enchere {top:49%;right:3%;width:24%;transform:translateY(-50%) rotate(4deg);border-width:2px}
+  .titre-enchere .fortune-loyers {font-size:10px}
+  .titre-enchere .fortune-loyers :is(th,td) {padding:1px}
+  .titre-enchere h2 {padding:4px;font-size:13px}
+  .offres {top:13%;font-size:11px;min-width:140px;padding:4px}
+  #commandes > .bouton {font-size:12px;padding:5px 10px}
+  #table[data-phase="ordre"] .classement-ordre {font-size:10px;gap:2px;padding:5px}
+  .fortune-tirage {width: min(94vw,125vh);padding:4px}
+  #volume-panneau {top:19%}
+}
+@media (prefers-reduced-motion: reduce) {
+  #plateau *,#commandes * {animation:none;transition:none}
+}
+.etat-pion {position:absolute;top:0;right:0;background:#40363b;color:white;padding:2px 6px;border-radius:20px;font-size:10px}
+.fortune-case .mise-table {position:absolute;z-index:2;display:grid;place-items:center;top:65%;left:50%;transform:translate(-50%,-50%);width:93px;height:46px;background:#d1bee5;color:#422e52;border:3px double #543660;outline:3px solid #fff9ec;box-shadow:0 6px #9b819c,0 11px #33212d3d;font-size:21px;font-weight:900;animation:depot .3s ease-out}
+.mise-table:before {content:"";position:absolute;inset:3px;border:1px solid #533a65;border-radius:9px}
+.mise-table:after {content:"";position:absolute;inset:1px 18px;border-radius:50%;background:#fff8;z-index:-1}
+@keyframes depot {from {scale:1.3;translate:0 -70px;opacity:0}}
+.fortune-case .mise-table.verticale {transform:translate(-50%,-50%) rotate(90deg)}
+.fortune-case.hypotheque:after {content:"H";position:absolute;border-radius:50%;background:#524751;color:white;padding:8px;font-size:18px}
+.fortune-dialogue:is([data-type="formulaire-offre"],[data-type="offre"],[data-type="biens"]) h2 {background:#bb202e;color:white}
+.fortune-dialogue:is([data-type="formulaire-offre"],[data-type="offre"],[data-type="biens"]) {background:#fffaf0;border-color:white}
+.fortune-titre-echange {border-color:#29242a;border-top-color:var(--famille);border-radius:1px;background:white}
+.fortune-table[data-phase="enchere"] .fortune-joueur.actif {translate:0 -6px}
+#plateau .type-depart .impression {transform:rotate(0)}
+#plateau .type-depart .fortune-nom {font-size:28px}
+#plateau .type-depart .fortune-icone {font-size:80px;color:#ce1a29}
+#plateau .type-visite {overflow:hidden;background:linear-gradient(45deg,transparent 45%,#efae5e 45%)}
+#plateau .type-visite .fortune-icone {order:-1}
+#table.plan #commandes,#table.plan .titre-enchere,#table.plan .offres,#table.plan .classement-ordre,#table.plan #statut-centre {display:none}
+#table.plan .figurines {opacity:.55}
+@media (max-width:440px) {
+  .fortune-menu-actions .bouton {font-size:11px;padding-inline:5px}
+  .fortune-outils .bouton {font-size:10px;padding:5px 7px}
+}
+.classement-ordre {font-size:clamp(11px,1.15vw,18px)}
+.classement-ordre li {overflow:hidden;white-space:nowrap;min-width:0}
+.classement-ordre.ordre-final {max-width:23vw;top:17%;left:2%}
+#table.plan .ordre-final {display:none}
+.fortune-case.gauche .mise-table,.fortune-case.droite .mise-table {top:50%}
+@media (max-aspect-ratio:1/1) {
+  .classement-ordre.ordre-final {max-width:44vw}
+  #table[data-phase="avant"] #commandes {bottom:max(21%,157px)}
+  .fortune-barre > .etiquette {font-size:14px}
+}
+@media (max-height:700px) and (orientation:portrait) {
+  .fortune-joueur>.fortune-pion {height:20px}
+  .fortune-joueur .fortune-qui {padding-block:3px}
+  #table[data-phase="avant"] #commandes,#commandes:not(:has(.fortune-tirage,.fortune-pioche)) {bottom:132px}
+  .titre-enchere .fortune-loyers :is(th,td) {padding:1px}
+  #table[data-phase="enchere"] .titre-enchere {top:98px}
+  #table[data-phase="enchere"] #commandes > .bouton {font-size:11px;padding:5px 7px}
+}

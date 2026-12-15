@@ -50,107 +50,6 @@
 .fortune-choix-pion:disabled { opacity: .3; cursor: not-allowed; }
 .fortune-choix-pion:focus-visible { outline: 3px solid var(--noir); outline-offset: 2px; }
 
-/* ---------- Partie : plateau à gauche, joueurs et actions à droite ---------- */
-.fortune-jeu { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; max-width: 1240px; margin: 0 auto; align-items: start; }
-.fortune-table { min-width: 0; }
-#plateau-defilement { overflow: auto; border-radius: 30px; scrollbar-width: thin; padding: 2px; }
-.fortune-plateau {
-  position: relative; container-type: inline-size;
-  /* 11 × 11 cases toutes carrées et de la même taille */
-  display: grid; grid-template: repeat(11, minmax(0, 1fr)) / repeat(11, minmax(0, 1fr)); gap: .55cqw;
-  width: min(100%, calc(100vh - 120px)); min-width: 600px; aspect-ratio: 1; margin: 0 auto; padding: 1.1cqw;
-  border-radius: 30px; color: var(--noir);
-  background: rgba(255,255,255,.62); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.9), 0 1px 2px rgba(16,16,20,.04), 0 24px 60px -28px rgba(16,16,20,.35);
-}
-
-/* Centre du plateau */
-.fortune-centre {
-  grid-area: 2 / 2 / 11 / 11; min-width: 0; position: relative; overflow: hidden;
-  display: grid; align-content: center; justify-items: center; gap: 2.4cqw; padding: 2cqw; text-align: center; border-radius: 20px;
-  background:
-    radial-gradient(60% 45% at 15% 10%, rgba(255,106,43,.16), transparent 70%),
-    radial-gradient(55% 45% at 90% 20%, rgba(142,78,198,.14), transparent 70%),
-    radial-gradient(60% 50% at 50% 110%, rgba(18,165,148,.14), transparent 70%),
-    #FBFAF7;
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,.05);
-}
-.fortune-logo { display: grid; justify-items: center; line-height: .9; }
-.fortune-logo span { font: 700 clamp(13px, 2.8cqw, 24px)/1 var(--police-titre); letter-spacing: -.02em; color: var(--gris-texte); }
-.fortune-logo strong { font: 800 clamp(34px, 8.6cqw, 72px)/.95 var(--police-titre); letter-spacing: -.055em;
-  background: linear-gradient(100deg, #FF7A3D, #E5484D 45%, #8E4EC6); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.fortune-compteurs { display: flex; gap: 1.6cqw; }
-.fortune-compteurs > div { min-width: 17cqw; padding: 1.2cqw 2.4cqw; border-radius: 2.2cqw; background: #fff;
-  box-shadow: 0 1px 2px rgba(16,16,20,.04), 0 10px 24px -16px rgba(16,16,20,.3); }
-.fortune-compteurs small { display: block; font-size: clamp(9px, 1.5cqw, 12.5px); font-weight: 650; color: var(--gris-texte); }
-.fortune-compteurs strong { display: block; font: 800 clamp(16px, 3.6cqw, 28px)/1.15 var(--police-titre); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.fortune-compteurs .planque strong { color: #B07A00; }
-#statut-centre { min-height: 1.3em; margin: 0; font-size: clamp(11px, 2cqw, 16px); font-weight: 650; color: var(--gris-texte); max-width: 46cqw; }
-
-/* Cases : carrés blancs arrondis, bande de couleur du groupe en haut */
-.fortune-case {
-  min-width: 0; min-height: 0; position: relative; overflow: hidden;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3cqw; padding: .6cqw .4cqw;
-  background: #fff; border: 0; border-radius: 1.1cqw;
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,.05), 0 1px 2px rgba(16,16,20,.05);
-  color: var(--noir); font: 700 clamp(6.5px, 1.05cqw, 10.5px)/1.1 var(--police); text-align: center;
-  overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto;
-  transition: background .2s, box-shadow .2s, transform .2s;
-}
-.fortune-case small { font-size: .9em; font-weight: 650; color: var(--gris-texte); font-variant-numeric: tabular-nums; }
-.fortune-nom { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.fortune-icone { font-size: clamp(12px, 2.3cqw, 22px); line-height: 1; }
-.fortune-case.type-ville { justify-content: flex-start; padding-top: 1.9cqw; }
-.fortune-case.type-ville::before { content: ""; position: absolute; left: .45cqw; right: .45cqw; top: .45cqw; height: 1.05cqw; min-height: 5px;
-  border-radius: .5cqw; background: var(--couleur); }
-.fortune-case.type-ville small { margin-top: auto; }
-/* Cases spéciales : teintes douces de la palette du site */
-.fortune-case.type-chance .fortune-icone { display: grid; place-items: center; width: 2.8cqw; height: 2.8cqw; border-radius: 50%; background: #FF6A2B; color: #fff;
-  font: 800 clamp(10px, 1.9cqw, 17px)/1 var(--police-titre); }
-.fortune-case.type-chance { background: #FFF2EA; }
-.fortune-case.type-communaute { background: #EEF3FF; }
-.fortune-case.type-taxe { background: #F6F4EF; }
-.fortune-case.type-gare { background: #F3F3F5; }
-.fortune-case.type-compagnie { background: #EAF7F4; }
-.fortune-case.coins { font-size: clamp(7px, 1.15cqw, 11.5px); }
-.fortune-case.coins .fortune-icone { font-size: clamp(16px, 3.4cqw, 30px); }
-.fortune-case.coins small { display: none; }
-.fortune-case.type-depart { background: linear-gradient(160deg, #E4F7EC, #C9EED8); }
-.fortune-case.type-prison { background: linear-gradient(160deg, #FFE9E5, #FFD3CB); }
-.fortune-case.type-visite { background: linear-gradient(160deg, #EEF3FF, #DCE6FF); }
-.fortune-case.type-planque { background: linear-gradient(160deg, #FFF7D9, #FFE9A3); }
-.fortune-case.type-planque .fortune-icone { filter: drop-shadow(0 0 6px rgba(245,197,66,.8)); }
-/* Titre possédé : contour et pastille du propriétaire */
-.fortune-case.possede { background: color-mix(in srgb, var(--proprio) 9%, #fff); box-shadow: inset 0 0 0 2px var(--proprio); }
-.fortune-proprio { position: absolute; right: .55cqw; bottom: .55cqw; width: 1.4cqw; height: 1.4cqw; min-width: 7px; min-height: 7px; border-radius: 50%;
-  background: var(--proprio); box-shadow: 0 0 0 1.5px #fff; }
-/* Hypothéqué : hachures grises */
-.fortune-case.hypotheque { background: repeating-linear-gradient(135deg, #F1F0EC 0 6px, #E6E4DE 6px 12px); color: #8B877D; }
-.fortune-case.hypotheque > :not(.fortune-proprio):not(.fortune-pions-case) { opacity: .45; }
-.fortune-case.hypotheque::after { content: "H"; position: absolute; left: 50%; top: 50%; width: 2.4cqw; height: 2.4cqw; min-width: 14px; min-height: 14px;
-  transform: translate(-50%, -50%); display: grid; place-items: center; border-radius: 50%; background: #6B675D; color: #fff;
-  font: 800 clamp(8px, 1.4cqw, 12px)/1 var(--police-titre); box-shadow: 0 0 0 2px #fff; }
-button.fortune-case { cursor: pointer; }
-button.fortune-case:hover, button.fortune-case:focus-visible { z-index: 2; transform: scale(1.08); outline: none;
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,.06), 0 12px 24px -10px rgba(16,16,20,.4); }
-/* Case du joueur qui joue */
-.fortune-case.ici { z-index: 1; box-shadow: 0 0 0 2.5px var(--noir), 0 10px 22px -8px rgba(16,16,20,.45); transform: scale(1.06); }
-
-/* Maisons et hôtels : petite rangée posée sur la bande de couleur */
-.fortune-batiments { position: absolute; left: 0; right: 0; top: .2cqw; display: flex; gap: 2px; justify-content: center; z-index: 1; }
-.fortune-maison { width: 1.2cqw; height: 1.2cqw; min-width: 7px; min-height: 7px; background: linear-gradient(135deg, #5FD38C 48%, #1E8A50 49%);
-  clip-path: polygon(0 42%, 50% 0, 100% 42%, 100% 100%, 0 100%); filter: drop-shadow(0 1px 0 rgba(0,0,0,.25)); }
-.fortune-maison.hotel { width: 2.3cqw; min-width: 13px; background: linear-gradient(135deg, #FF8A8E 48%, #C7303A 49%); }
-.fortune-case.chantier .fortune-batiments { animation: fortune-construit .6s cubic-bezier(.2,1.4,.4,1); }
-@keyframes fortune-construit { from { transform: translateY(-8px) scale(.6); opacity: 0; } }
-
-/* Pions sur le plateau */
-.fortune-pions-case { position: absolute; inset: auto 0 .3cqw; display: flex; justify-content: center; pointer-events: none; z-index: 3; }
-.fortune-pions-case .fortune-pion { width: 3.3cqw; height: 3.3cqw; min-width: 18px; min-height: 18px; margin-inline: -.5cqw;
-  filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)) drop-shadow(0 0 1px #fff); }
-.fortune-pion-animation { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; transform: translate(-50%, -60%); width: 4.4cqw; height: 4.4cqw;
-  filter: drop-shadow(0 6px 5px rgba(0,0,0,.35)); transition: translate .09s linear; will-change: translate; }
-
 /* Dés 3D */
 .fortune-des { display: flex; gap: 3cqw; min-height: 9cqw; align-items: center; perspective: 600px; }
 .fortune-cube { --taille: clamp(36px, 7.4cqw, 58px); width: var(--taille); height: var(--taille); position: relative;
@@ -163,44 +62,13 @@ button.fortune-case:hover, button.fortune-case:focus-visible { z-index: 2; trans
   background: var(--de-fond); border: 1px solid var(--de-bord); border-radius: 22%; box-shadow: inset 0 -4px 8px rgba(0,0,0,.12), inset 0 3px 4px rgba(255,255,255,.6); }
 .fortune-face .de i { display: block; align-self: center; justify-self: center; width: 70%; aspect-ratio: 1; border-radius: 50%; background: var(--de-point);
   box-shadow: inset 0 1px 2px rgba(0,0,0,.35); }
-
-/* ---------- Colonne de droite ---------- */
-.fortune-cote { position: sticky; top: 84px; display: grid; gap: 14px; }
-.fortune-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.fortune-barre > .etiquette { margin: 0; max-width: 100%; flex: 1 1 auto; min-width: 0; justify-content: flex-start; }
-.fortune-barre > .etiquette span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fortune-outils { display: flex; gap: 6px; margin-left: auto; }
 #volume-panneau { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 16px; background: #fff;
   box-shadow: var(--fortune-ombre); font-size: 13px; font-weight: 600; }
 #volume-panneau input { accent-color: var(--fortune-cadre-1); vertical-align: middle; }
-
-.fortune-joueurs { display: grid; gap: 8px; }
-.fortune-groupe { display: contents; }
-.fortune-joueur { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 20px;
-  background: rgba(255,255,255,.9); color: var(--noir); box-shadow: var(--fortune-ombre); transition: box-shadow .3s, transform .3s, opacity .3s; }
-.fortune-joueur .fortune-jeton { width: 46px; height: 46px; }
 .fortune-qui { flex: 1; min-width: 0; text-align: left; }
 .fortune-qui strong { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fortune-qui small { display: block; font-size: 12px; font-weight: 600; color: var(--gris-texte); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fortune-solde { font: 800 18px/1 var(--police-titre); letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.fortune-joueur.actif { box-shadow: 0 0 0 2.5px var(--proprio), 0 16px 30px -18px var(--proprio); transform: translateX(-4px); }
-.fortune-joueur.actif .fortune-jeton { animation: fortune-tour 1.6s ease-in-out infinite; }
-@keyframes fortune-tour { 50% { transform: translateY(-3px) rotate(-6deg); } }
-.fortune-joueur.elimine { opacity: .45; filter: grayscale(1); }
-.fortune-bulle { position: absolute; right: 12px; top: -9px; padding: 3px 9px; border-radius: 999px; background: var(--proprio); color: #fff;
-  font-size: 11px; font-weight: 700; box-shadow: 0 4px 10px -4px var(--proprio); }
-
-/* Actions du joueur */
-.fortune-commandes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; padding: 14px; border-radius: 24px; background: rgba(255,255,255,.9);
-  box-shadow: var(--fortune-ombre); }
-.fortune-commandes:empty { display: none; }
-.fortune-commandes > p { grid-column: 1 / -1; margin: 0 2px 4px; font-size: 13.5px; font-weight: 600; line-height: 1.4; color: #3B4643; text-align: left; }
-.fortune-commandes > .bouton { grid-column: span 3; width: 100%; margin: 0; padding: 12px 10px; font-size: 14px; }
-.fortune-commandes > .bouton.plein { grid-column: 1 / -1; padding: 14px; font-size: 15px; order: -1; }
-.fortune-commandes > .bouton.mise { grid-column: span 2; padding: 14px 6px; }
-.fortune-commandes > p { order: -2; }
-.fortune-commandes span[data-delai] { font-variant-numeric: tabular-nums; color: #C7303A; font-weight: 700; }
-
 /* ---------- Fenêtres (titre de propriété, cartes, échanges) ---------- */
 .fortune-dialogue { position: fixed; inset: 0; margin: auto; height: fit-content; max-width: min(94vw, 440px); width: 100%; max-height: 88vh; border: 0; padding: 0; overflow: auto; border-radius: 26px;
   background: var(--fortune-ivoire); color: var(--fortune-encre); box-shadow: 0 30px 80px -20px rgba(0,0,0,.5); }
@@ -245,121 +113,11 @@ button.fortune-case:hover, button.fortune-case:focus-visible { z-index: 2; trans
 @keyframes fortune-chute { to { transform: translateY(90vh) rotate(390deg); opacity: 0; } }
 @keyframes fortune-apparition { from { opacity: 0; transform: translateY(10px) scale(.95); } }
 
-/* ---------- Écrans plus petits ---------- */
-@media (max-width: 1100px) {
-  .fortune-jeu { grid-template-columns: 1fr; }
-  .fortune-cote { position: static; grid-template-columns: 1fr 1fr; align-items: start; }
-  .fortune-barre { grid-column: 1 / -1; }
-  .fortune-plateau { width: min(100%, 820px); }
-}
-@media (max-width: 760px) {
-  .fortune-plateau { min-width: 540px; }
-  .fortune-cote { grid-template-columns: 1fr; }
-  .fortune-joueurs { grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); overflow-x: auto; padding: 10px 2px 6px; margin: -10px 0 0; }
-  .fortune-joueur.actif { transform: none; }
-  /* Actions toujours à portée de pouce */
-  .fortune-commandes { position: sticky; bottom: 10px; z-index: 5; box-shadow: 0 -6px 30px -10px rgba(0,0,0,.35); }
-  .fortune-pions > div { grid-template-columns: repeat(3, 1fr); }
-}
 @media (prefers-reduced-motion: reduce) {
   .fortune-cube, .fortune-dialogue[open], .fortune-confettis span, .fortune-case.chantier .fortune-batiments, .fortune-joueur.actif .fortune-jeton, .fortune-trophee { transition: none; animation: none; }
 }
 
-/* Table en relief et commandes dans le plan de lecture. */
-.fortune-jeu {
-  --ivoire: #fff1d9;
-  display: block; position: relative; max-width: 1440px; isolation: isolate;
-  padding: clamp(8px,2vw,24px); border-radius: 30px;
-  background: linear-gradient(150deg,#14252de8,#192c34a8 40%,#13272ce8),url(ambiance.webp?v=2) center/cover,#20343b;
-  box-shadow: 0 28px 60px -30px #152022b8;
-}
-.fortune-table { position: relative; container-type: inline-size; }
-#plateau-defilement { overflow: clip; border-radius: 20px; }
-.fortune-tabletop {
-  --plateau: min(57cqw,710px);
-  position: relative; min-height: max(410px,calc(var(--plateau)*1.12)); display: grid; place-items: center;
-}
-.fortune-plateau {
-  width: var(--plateau); min-width: 0; margin: 0; padding: 5px;
-  transform: rotateX(47deg) rotateZ(45deg); overflow: visible; backdrop-filter: none;
-  background: #e9cfa9; border: 2px solid #e6bc84; border-radius: 14px;
-  box-shadow: 8px 8px 0 #75513d,15px 15px 0 #51372a,25px 32px 26px #0f191ca8;
-}
-.fortune-parquet {
-  grid-area: 2/2/11/11; border-radius: 12px; border: 1px solid #9fa495;
-  background: repeating-linear-gradient(45deg,#475e50 0 22px,#4b6254 22px 44px);
-  box-shadow: inset 0 0 48px #293e37ad;
-}
-.fortune-plateau .fortune-case {
-  color: #2b221c; background: #f1e4cb; font-size: clamp(6px,1.3cqw,12px); border-radius: 2px;
-}
-.fortune-plateau .fortune-case.coins { background: #d7bc94; }
-.fortune-plateau .fortune-case.hypotheque { background: #d3cdc4; }
-.fortune-plateau .fortune-case.ici { outline: 2px solid #ffbd55; outline-offset: -2px; }
-.fortune-plateau .fortune-case.arrivee {
-  outline: 3px solid #ffbf53; outline-offset: -2px; background: #ffe2a9;
-  box-shadow: 0 0 16px #fbbf51; z-index: 4; animation: fortune-lumiere .45s alternate 8;   /* quelques pulsations, pas à l'infini */
-}
-@keyframes fortune-lumiere { to { box-shadow: 0 0 3px #fbbf51; } }
-.fortune-arrivee-total {
-  position: absolute; z-index: 6; top: -25%; left: 50%; transform: translateX(-50%);
-  background: #fff3d4; color: #53311c; border: 2px solid #d28d45; border-radius: 30px;
-  padding: 2px 6px; font-size: max(11px,1.7cqw); font-weight: 850;
-}
-.fortune-plateau .fortune-pion { transform: rotate(-45deg) scale(1.15); }
-.fortune-plateau .fortune-pion-animation {
-  transform: translate(-50%,-55%) rotate(-45deg) scale(1.22);
-  transition: translate var(--pas,.145s) linear; z-index: 8;
-}
 .fortune-pion.chaussure { background-image: url(pions/chaussure.webp); }
-.fortune-prison {
-  display:block; width: 42%; aspect-ratio: 1.2; margin: 0 auto; border-radius: 4px 4px 2px 2px;
-  background: repeating-linear-gradient(90deg,#374542 0 12%,#998978 12% 23%) padding-box;
-  border: 3px solid #5d675e; box-shadow: 3px 4px #494f45;
-}
-.fortune-centre {
-  position: absolute; grid-area: auto; top: 50%; left: 50%; transform: translate(-50%,-50%); width: min(52%,480px);
-  gap: 6px; padding: 0; overflow: visible; background: transparent; color: var(--ivoire);
-  border: 0; box-shadow: none; pointer-events: none;
-}
-.fortune-centre button, .fortune-centre input { pointer-events: auto; }
-.fortune-centre .fortune-logo strong {
-  font: 800 clamp(20px,4cqw,48px)/1 var(--police-titre); color: var(--ivoire);
-  text-shadow: 0 3px 12px #192c26; letter-spacing: -.05em;
-}
-.fortune-centre .fortune-compteurs { margin: 2px 0; gap: 6px; }
-.fortune-centre .fortune-compteurs > div {
-  padding: 4px 8px; background: #263c36; color: var(--ivoire); border: 1px solid #e7bd7e72;
-}
-.fortune-centre .fortune-compteurs strong, .fortune-centre .fortune-compteurs small { color: inherit; }
-.fortune-centre #statut-centre { color: var(--ivoire); min-height: 0; font-size: clamp(10px,1.4cqw,15px); margin: 0; }
-.fortune-centre .fortune-des { min-height: 40px; }
-.fortune-centre .fortune-commandes {
-  display: flex; padding: 0; gap: 4px; background: transparent; box-shadow: none; border: 0; z-index: 2; position: static;
-}
-.fortune-centre .fortune-commandes > p { color: white; text-shadow: 0 1px 3px #000; margin: 0; font-size: 11px; }
-.fortune-centre .fortune-commandes .bouton { width: auto; padding: 5px 9px; font-size: clamp(9px,1.25cqw,14px); }
-.fortune-centre .fortune-commandes .plein { background: #192e2a; color: #fff0d6; border: 1px solid #e5ba79; }
-.fortune-centre .fortune-commandes .fortune-lancer {
-  background: #e7bd77; color: #242f2a; font-size: clamp(13px,1.9cqw,22px);
-  padding: .5em 1.15em; box-shadow: 0 4px 0 #876a46,0 4px 18px #131c22a8;
-}
-.fortune-cote { display: block; position: static; margin-top: 6px; }
-.fortune-cote .fortune-barre { background: #172b29a8; border-color: #c3a1735c; }
-.fortune-joueurs { position: absolute; inset: 5px 0; pointer-events: none; }
-.fortune-groupe { position: absolute; display: flex; flex-direction: column; gap: 7px; width: min(22%,220px); }
-.fortune-groupe.haut { top: 0; left: 0; }
-.fortune-groupe.droite { top: 0; right: 0; }
-.fortune-groupe.gauche { left: 0; bottom: 0; }
-.fortune-groupe.bas { right: 0; bottom: 0; }
-.fortune-joueur {
-  display: grid; grid-template-columns: auto minmax(0,1fr); align-content: center; gap: 2px 6px;
-  background: #fff1d9; border: 1px solid #eac280; border-left: 4px solid var(--proprio); color: #292521;
-  border-radius: 14px; padding: 6px 8px; box-shadow: 0 6px 18px #131c22a8; min-width: 0;
-}
-.fortune-joueur.actif { outline: 2px solid #facc83; box-shadow: 0 0 20px #ffc17578; }
-.fortune-joueur .fortune-qui strong, .fortune-joueur .fortune-qui small { color: #292521; }
-.fortune-joueur .fortune-solde { grid-column: 2; color: #24211d; font-size: clamp(12px,2cqw,21px); font-weight: 800; }
 .fortune-joueur .fortune-solde.gain { color: #167640; }
 .fortune-joueur .fortune-solde.perte { color: #bc302f; }
 .fortune-joueur .fortune-bulle { grid-column: 1/-1; color: #17362d; background: #e8dfcb; }
@@ -374,48 +132,6 @@ button.fortune-case:hover, button.fortune-case:focus-visible { z-index: 2; trans
 .fortune-effets { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 10; }
 .fortune-transfert { position: absolute; top: 0; left: 0; display: grid; gap: 3px; justify-items: center; color: #24352e; font-weight: 850; }
 .fortune-transfert span { padding: 2px 6px; border-radius: 8px; background: #fff7db; white-space: nowrap; }
-.fortune-marque-proprio {
-  display: inline-block; width: 18px; height: 16px; background: var(--proprio);
-  clip-path: polygon(0 42%,50% 0,100% 42%,88% 42%,88% 100%,12% 100%,12% 42%);
-}
-.fortune-case.nouveau-proprio .fortune-marque-proprio { animation: fortune-construit .7s ease-out; }
-.fortune-dialogue[data-type="fiche"],.fortune-dialogue[data-type="achat"] {
-  border: 2px solid #d6a86e; background: #fff0d7; color: #30231c; box-shadow: 0 18px 70px #100f10a0;
-}
-.fortune-dialogue[data-type="fiche"] h2,.fortune-dialogue[data-type="achat"] h2 {
-  background: var(--titre,#785039); color: #fff2db; font-size: clamp(25px,4vw,36px);
-}
-.fortune-maquette {
-  position: relative; display: grid; place-items: center; width: 100%; min-height: 94px;
-  border-radius: 13px; background: radial-gradient(ellipse at 50% 65%,#eedbbe,#a79379);
-}
-.fortune-maquette-maison {
-  position: relative; width: 63px; height: 52px; margin-top: 18px; background: #fff0d6;
-  box-shadow: 12px 0 #c6a981,15px 7px 10px #56402d80; transform: skewY(-6deg);
-}
-.fortune-maquette-maison::before {
-  content: ""; position: absolute; inset: -27px -10px auto; height: 33px; background: var(--toit,#88563c);
-  clip-path: polygon(0 100%,46% 0,60% 0,100% 100%);
-}
-.fortune-maquette-maison::after {
-  content: ""; position: absolute; right: 12px; bottom: 0; width: 15px; height: 25px;
-  background: #6f5741; box-shadow: -21px -9px 0 -3px #92846c;
-}
-.fortune-enchere {
-  pointer-events: auto; width: min(78vw,440px); max-width: 85cqw;
-  border: 2px solid #d8a76a; border-radius: 17px; overflow: hidden;
-  color: #36261e; background: #fff0d7; box-shadow: 0 12px 45px #18211bdd;
-}
-.fortune-enchere h2 { background: #213d34; color: #ffdfa4; margin: 0; padding: 8px; font: 800 clamp(13px,3cqw,29px) var(--police-titre); }
-.fortune-enchere p { margin: 4px 8px; font-size: clamp(10px,1.5cqw,15px); }
-.fortune-enchere .fortune-maquette { min-height: 76px; border-radius: 0; }
-.fortune-enchere .fortune-maquette-maison { transform: skewY(-6deg) scale(.8); }
-.fortune-encherisseurs { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; padding: 5px; }
-.fortune-encherisseur { padding: 3px 5px; border-radius: 7px; background: #eaddc1; color: #33261c; font-size: 10px; }
-.fortune-encherisseur.tour { background: #ffe2a0; box-shadow: inset 0 0 0 1px #bf8a43; }
-.fortune-encherisseur.meneur { background: #d5e0b7; }
-.fortune-encherisseur.passe { opacity: .58; }
-.fortune-enchere .fortune-actions { padding: 0 5px 6px; gap: 4px; }
 .fortune-pioche { display: grid; width: min(230px,48cqw); perspective: 700px; }
 .fortune-pioche > * { grid-area: 1/1; backface-visibility: hidden; transition: transform .48s ease; }
 .fortune-carte-dos {
@@ -430,27 +146,6 @@ button.fortune-case:hover, button.fortune-case:focus-visible { z-index: 2; trans
 .fortune-carte-illustration { font-size: 24px; }
 .fortune-pioche.face .fortune-carte-dos { transform: rotateY(180deg); }
 .fortune-pioche.face .fortune-carte-face { transform: rotateY(0); }
-@media (max-width: 650px) {
-  .fortune-jeu { padding: 6px; border-radius: 16px; }
-  .fortune-tabletop { --plateau: 68cqw; min-height: max(325px,94cqw); }
-  .fortune-centre { width: 74%; gap: 2px; }
-  .fortune-centre .fortune-des { transform: scale(.72); min-height: 28px; }
-  .fortune-centre .fortune-compteurs > div { padding: 1px 4px; font-size: 9px; }
-  .fortune-joueur { padding: 3px; gap: 0 3px; }
-  .fortune-joueur .fortune-jeton { width: 15px; height: 15px; }
-  .fortune-joueur .fortune-qui strong { font-size: 9px; }
-  .fortune-joueur .fortune-qui small,.fortune-joueur .fortune-bulle { font-size: 7px; }
-  .fortune-joueur .fortune-solde { font-size: 10px; }
-  .fortune-joueur .fortune-pile { transform: scale(.55); transform-origin: left center; height: 12px; min-width: 13px; }
-  .fortune-groupe { width: min(28%,140px); gap: 3px; }
-  .fortune-enchere .fortune-maquette { display: none; }
-  .fortune-plateau .fortune-case { font-size: max(5px,1.5cqw); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .fortune-plateau .fortune-case.arrivee,.fortune-plateau .fortune-pion-animation,
-  .fortune-case.nouveau-proprio .fortune-marque-proprio,.fortune-pioche > * { transition: none; animation:none; }
-}
-
 /* Menu du profil et table de négociation. */
 .fortune-joueurs { overflow: visible; z-index: 3; }
 .fortune-menu-joueur { position: relative; pointer-events: auto; }
@@ -462,8 +157,6 @@ button.fortune-case:hover, button.fortune-case:focus-visible { z-index: 2; trans
   display: grid; width: max-content; padding: 5px;
   background: #fff0d7; border: 1px solid #bd8f56; border-radius: 10px; box-shadow: 0 8px 26px #142323a0;
 }
-.fortune-groupe:is(.droite,.bas) .fortune-menu-actions { left: auto; right: 0; }
-.fortune-groupe:is(.gauche,.bas) .fortune-menu-actions { top: auto; bottom: calc(100% + 7px); }
 .fortune-menu-actions .bouton { text-align: left; font-size: 13px; padding: 6px 9px; }
 .fortune-dialogue:is([data-type="formulaire-offre"],[data-type="offre"],[data-type="biens"]) {
   max-width: min(94vw,800px); border: 2px solid #c89d60; background: #f4e7cd;
