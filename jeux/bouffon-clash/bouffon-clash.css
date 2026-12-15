@@ -356,3 +356,4 @@ html:not([data-theme-jeu]) .bc-fiche-cap p { margin: 5px 0 0; font-size: 13.5px;
   html:not([data-theme-jeu]) .bc-badges { justify-content: center; }
 }
 html:not([data-theme-jeu]) .bc-energie { font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(255,216,77,.14); color: #FFD84D; box-shadow: inset 0 0 0 1px rgba(255,216,77,.45); white-space: nowrap; }
+html:not([data-theme-jeu]) .bc-flottant.pvmax { color: #ffb347; }

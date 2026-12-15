@@ -39,6 +39,7 @@
       case "degats": return e.coups > 1 ? `${e.coups} × ${v} dégâts${cib === "aleatoire" ? ", chaque coup sur un ennemi au hasard" : ` à ${sur}`}` : `${v} dégâts à ${sur}`;
       case "soin": return `soigne ${v} PV (${sur})`;
       case "bouclier": return `bouclier sur ${cib === "allie" ? "une de tes cartes (au choix)" : sur} : annule la prochaine attaque reçue pendant 1 tour`;
+      case "pvmax": return `gagne ${v} % des dégâts reçus en PV max (il prend quand même les dégâts)`;
       case "energie": return `+${v} Bouff'Power pour l'équipe (chaque Bouff'Power = +10 % de dégâts)`;
       case "poison": return `poison ${v}/tour pendant ${e.tours || 2} tours (${sur})`;
       case "etourdir": return `étourdit ${sur} ${e.tours || 1} tour${(e.tours || 1) > 1 ? "s" : ""}`;
@@ -309,6 +310,7 @@
       case "degats": return e.bloque && !e.montant ? `🛡 Le bouclier de ${nomCarte(p, e.cible)} annule l'attaque` : `${nomCarte(p, e.cible)} perd <b>${e.montant}</b> PV${e.ko ? " · <b>K.O.</b>" : ""}`;
       case "soin": return `${nomCarte(p, e.cible)} récupère <b>${e.montant}</b> PV`;
       case "bouclier": return `🛡 ${nomCarte(p, e.cible)} reçoit un bouclier`;
+      case "pvmax": return `💪 ${nomCarte(p, e.cible)} gagne <b>+${e.montant}</b> PV max`;
       case "energie": return `⚡ ${esc(joueurPlace(p, e.cote).pseudo || "?")} gagne <b>${e.montant}</b> Bouff'Power (total ${e.total})`;
       case "poison_pose": return `${nomCarte(p, e.cible)} est empoisonné (${e.montant}/tour)`;
       case "poison": return `☠ ${nomCarte(p, e.cible)} perd ${e.montant} PV${e.ko ? " · <b>K.O.</b>" : ""}`;
@@ -332,7 +334,7 @@
       if (!e.cible) return;
       const u = document.querySelector(`.bc-unite[data-cote="${e.cible[0]}"][data-k="${e.cible[1]}"]`);
       const zone = u?.querySelector("[data-effets]"); if (!zone) return;
-      const txt = { degats: e.bloque && !e.montant ? "🛡 bloqué" : `−${e.montant}`, poison: `☠ −${e.montant}`, usure: `−${e.montant}`, soin: `+${e.montant}`, bouclier: "🛡", energie: `⚡ +${e.montant}`, etourdir: "💫", renfort: "🔥", poison_pose: "☠", handicap: "⛓ 21" }[e.type];
+      const txt = { degats: e.bloque && !e.montant ? "🛡 bloqué" : `−${e.montant}`, poison: `☠ −${e.montant}`, usure: `−${e.montant}`, soin: `+${e.montant}`, bouclier: "🛡", energie: `⚡ +${e.montant}`, pvmax: `💪 +${e.montant} max`, etourdir: "💫", renfort: "🔥", poison_pose: "☠", handicap: "⛓ 21" }[e.type];
       if (!txt) return;
       setTimeout(() => {
         const s = document.createElement("span");

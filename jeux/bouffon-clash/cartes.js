@@ -9,11 +9,12 @@
 //   Une capacité = { nom, type, recharge, declencheur, effets: [ ... ], description }
 //     type        : "active" (par défaut : le joueur la lance) | "passive" (marche toute seule)
 //     recharge    : pour une active. 1 = utilisable à chaque tour, 2 = un tour sur deux…
-//     declencheur : pour une passive. "toujours" (pour l'instant le seul géré par le jeu)
+//     declencheur : pour une passive. "toujours" | "degats_recus" (dégâts directs et poison)
 //     description : facultatif, phrase affichée sur la carte
 //   Un effet = { type, valeur, cible, tours }
 //     type   : "degats" | "soin" | "poison" | "etourdir" | "handicap" | "bouclier" | "energie"   (ancien : "renfort")
 //              bouclier : annule la prochaine attaque reçue, jusqu'au début du prochain tour du lanceur.
+//              pvmax    : (passif degats_recus) gagne « valeur » % des dégâts reçus en PV max.
 //              energie  : donne « valeur » Bouff'Power à l'équipe. Chaque Bouff'Power = +10 % de dégâts (dégâts et poison).
 //     coups  : facultatif, nombre de fois que l'effet est appliqué (ex. 6 coups au hasard : chaque coup tire une nouvelle cible).
 //              handicap : la carte ne peut plus rien faire, ses PV passent à 21 (21 max).
@@ -92,7 +93,7 @@ BC.CARTES = [
   {"id": "ritchie", "nom": "Ritchie", "image": "cartes/ritchie.webp", "rarete": "commune", "attaque": 23, "defense": 16},
   {"id": "luna", "nom": "Luna", "image": "cartes/luna.webp", "rarete": "commune", "attaque": 16, "defense": 20},
   {"id": "mimi", "nom": "Mimi", "image": "cartes/mimi.webp", "rarete": "commune", "attaque": 14, "defense": 21},
-  {"id": "big-aubert", "nom": "Big Aubert", "image": "cartes/big-aubert.webp", "rarete": "legendaire", "attaque": 110, "defense": 118},
+  {"id": "big-aubert", "nom": "Big Aubert", "image": "cartes/big-aubert.webp", "rarete": "legendaire", "attaque": 110, "defense": 118, "capacites": [{"nom": "Écrasement", "recharge": 2, "effets": [{"type": "degats", "valeur": 50, "cible": "ennemis"}]}, {"nom": "Empiffrement", "recharge": 2, "effets": [{"type": "soin", "valeur": 50, "cible": "soi"}]}, {"nom": "Boss final", "type": "passive", "declencheur": "degats_recus", "effets": [{"type": "pvmax", "valeur": 50}]}]},
   {"id": "steven", "nom": "Steven", "image": "cartes/steven.webp", "rarete": "commune", "attaque": 15, "defense": 19},
   {"id": "bat-chez-legend-hair", "nom": "Bat chez Légend'Hair", "image": "cartes/bat-chez-legend-hair.webp", "rarete": "epique", "attaque": 80, "defense": 78},
   {"id": "krimi-petit", "nom": "Krimi Petit", "image": "cartes/krimi-petit.webp", "rarete": "rare", "attaque": 48, "defense": 49},

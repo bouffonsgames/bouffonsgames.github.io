@@ -1,0 +1,4 @@
+-- Bouffon Clash : passif « quand il reçoit des dégâts » (declencheur degats_recus) + effet « pvmax ».
+-- Appliqué en base le 15/12/2026 (migration bouffon_clash_passif_pvmax) : voir le texte exact dans l'historique Supabase.
+-- bc_gain_pvmax(d, montant) = somme des N % des dégâts reçus (passifs degats_recus / pvmax), 0 si K.O. ou handicapé.
+-- Branché après les dégâts directs (bouffon_clash, action capacite) et après le poison (bc_debut_tour).
