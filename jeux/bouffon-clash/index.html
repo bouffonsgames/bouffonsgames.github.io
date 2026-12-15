@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
+<title>Bouffon Clash · Bouffons Games</title>
+<link rel="preload" href="../../fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://khepekzyzomkglswfnky.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="../../css/commun.css?v=or-2">
+<script>try{var t=localStorage.getItem("bg_theme");if(/^(dark|minuit|neon|arcade|foret|volcan)$/.test(t)){var d=document.documentElement;d.dataset.theme="dark";d.dataset.sombre="";var c=localStorage.getItem("bg_sombre_css:"+location.pathname);if(c){var s=document.createElement("style");s.id="bg-sombre";s.textContent=c;document.head.appendChild(s)}}}catch(e){}</script>
+<link rel="stylesheet" href="../../css/chaine.css?v=202612040135">
+<link rel="stylesheet" href="../../css/jeux-commun.css?v=or-2">
+<link rel="stylesheet" href="bouffon-clash.css?v=8">
+</head>
+<body data-compte-requis data-ambiance="bouffon-clash">
+
+<header>
+  <a href="../../" class="logo"><span class="pastille">B</span><span class="logo-nom">Bouffons<span> Games</span></span></a>
+  <nav>
+    <span class="nav-onglets"><a href="../../" aria-current="page"><svg class="ico" width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="5" height="5" rx="1.6" stroke="currentColor" stroke-width="1.6"/><rect x="9" y="2" width="5" height="5" rx="1.6" stroke="currentColor" stroke-width="1.6"/><rect x="2" y="9" width="5" height="5" rx="1.6" stroke="currentColor" stroke-width="1.6"/><rect x="9" y="9" width="5" height="5" rx="1.6" stroke="currentColor" stroke-width="1.6"/></svg><span>Jeux</span></a>
+    <a href="../../classement/"><svg class="ico" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M5 2.5h6v3.2a3 3 0 0 1-6 0zM5 3.6H2.8c0 2 .9 3 2.4 3.2M11 3.6h2.2c0 2-.9 3-2.4 3.2M8 8.7v2.6M5.5 13.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Classement</span></a>
+    <a href="../../amis/" data-nav="amis"><svg class="ico" width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="6" cy="5" r="2.6" stroke="currentColor" stroke-width="1.6"/><path d="M1.5 13.5c.5-2.6 2.3-4 4.5-4s4 1.4 4.5 4M11 2.8a2.4 2.4 0 0 1 0 4.6M12.5 9.7c1.2.6 1.9 1.9 2.1 3.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Amis</span></a></span>
+    <a href="#" class="connexion" id="bouton-connexion">Connexion</a>
+    <span class="badge" id="badge-joueur"><span class="initiale"></span><span class="pseudo"></span></span>
+  </nav>
+</header>
+<script>
+  // Pseudo déjà connu : affiché avant tout le reste, pour que l'en-tête ne bouge pas.
+  try { const j = JSON.parse(localStorage.getItem("bg_joueur") || "null"); if (j && j.pseudo) {
+    document.body.classList.add("connecte");
+    document.querySelector("#badge-joueur .initiale").textContent = j.pseudo[0].toUpperCase();
+    document.querySelector("#badge-joueur .pseudo").textContent = j.pseudo; } } catch (e) {}
+</script>
+
+<main class="scene">
+  <!-- Bouffon Clash : jeu en préparation (branche bouffon-clash, pas encore sur le site). -->
+
+  <!-- ---------- Accueil du jeu ---------- -->
+  <section class="vue" id="vue-accueil">
+    <div class="panneau centre">
+      <div class="etiquette noire"><i></i>Duel de cartes</div>
+      <div class="bc-logo" aria-hidden="true" id="bc-logo"></div>
+      <h1>Bouffon Clash</h1>
+      <p class="sous-titre">Un contre un, 4 cartes chacun. Lance les capacités de tes cartes à chaque tour : le premier qui met K.O. les 4 cartes de l'autre gagne.</p>
+      <button class="bouton plein grand" id="creer">Créer une partie</button>
+      <div class="ou"><span>ou rejoins avec un code</span></div>
+      <form class="rejoindre" id="form-rejoindre" autocomplete="off">
+        <input id="champ-code" maxlength="4" placeholder="CODE" spellcheck="false">
+        <button class="bouton plein" type="submit">Rejoindre</button>
+      </form>
+      <div class="erreur" id="erreur-accueil"></div>
+      <button class="bouton lien" id="voir-cartes" type="button">Voir toutes les cartes</button>
+    </div>
+    <section class="bc-collection" id="bc-collection" hidden>
+      <div class="bc-tete">
+        <div><h2>Les cartes</h2><p id="bc-compte"></p></div>
+        <div class="bc-filtres" id="bc-filtres"></div>
+      </div>
+      <div class="bc-grille" id="bc-grille"></div>
+    </section>
+  </section>
+
+  <!-- ---------- Salon ---------- -->
+  <section class="vue" id="vue-salon">
+    <div class="panneau centre large">
+      <div class="etiquette">Code de la partie</div>
+      <div class="code" id="salon-code"></div>
+      <button class="bouton leger petit" id="copier-lien">Copier le lien d'invitation</button>
+      <div class="liste-joueurs" id="salon-joueurs"></div>
+      <div class="inviter-amis" id="inviter-amis"></div>
+      <div class="bc-duel-salon" id="bc-duel-salon"></div>
+      <div class="bc-modes" id="bc-modes">
+        <button type="button" data-mode="libre"><b>Libre</b><span>Chacun choisit ses 4 cartes parmi toutes</span></button>
+        <button type="button" data-mode="draft"><b>Draft</b><span>4 fois de suite, 1 carte parmi 3 au hasard</span></button>
+      </div>
+      <div class="regles">
+        <div><strong>4</strong> cartes chacun</div>
+        <div><strong>🎲</strong> premier joueur tiré au sort</div>
+        <div><strong>K.O.</strong> des 4 cartes adverses pour gagner</div>
+      </div>
+      <p class="sous-titre" id="salon-info"></p>
+      <button class="bouton plein grand" id="lancer">Lancer la partie</button>
+      <button class="bouton lien" id="quitter">Quitter</button>
+      <div class="erreur" id="erreur-salon"></div>
+    </div>
+  </section>
+
+  <!-- ---------- Partie ---------- -->
+  <section class="vue" id="vue-jeu">
+    <!-- Choix des cartes -->
+    <div class="bc-choix" id="bc-choix">
+      <div class="bc-choix-tete">
+        <div><h2 id="choix-titre"></h2><p id="choix-aide"></p></div>
+        <span class="bc-secondes" id="choix-secondes"></span>
+      </div>
+      <div class="bc-deck" id="bc-deck"></div>
+      <div class="bc-choix-actions">
+        <button class="bouton plein grand" id="valider-deck" type="button">Valider mes 4 cartes</button>
+        <p class="sous-titre" id="choix-attente"></p>
+      </div>
+      <div class="bc-filtres" id="choix-filtres"></div>
+      <div class="bc-grille bc-grille-choix" id="choix-grille"></div>
+    </div>
+
+    <!-- Combat -->
+    <div class="bc-combat" id="bc-combat">
+      <div class="bc-joueur haut" id="bc-joueur-haut"></div>
+      <div class="bc-camp" id="camp-haut"></div>
+      <div class="bc-milieu">
+        <div class="bc-etat" id="bc-etat"></div>
+        <button class="bouton plein" id="fin-tour" type="button">Finir mon tour</button>
+      </div>
+      <div class="bc-camp" id="camp-bas"></div>
+      <div class="bc-joueur bas" id="bc-joueur-bas"></div>
+      <div class="bc-bas">
+        <ol class="bc-journal" id="bc-journal"></ol>
+        <button class="bouton lien" id="abandonner" type="button">Abandonner</button>
+      </div>
+    </div>
+    <div class="erreur" id="erreur-jeu"></div>
+  </section>
+
+  <!-- ---------- Fin ---------- -->
+  <section class="vue" id="vue-fin">
+    <div class="panneau centre large">
+      <div class="etiquette noire"><i></i>Partie terminée</div>
+      <h1 id="fin-titre"></h1>
+      <p class="sous-titre" id="fin-detail"></p>
+      <div class="bc-fin-decks" id="fin-decks"></div>
+      <button class="bouton plein grand" id="rejouer">Rejouer</button>
+      <a class="bouton lien" href="../../">Retour aux jeux</a>
+      <div class="erreur" id="erreur-fin"></div>
+    </div>
+  </section>
+</main>
+
+</main>
+
+<div class="fenetre" id="fenetre-pseudo">
+  <form class="boite" id="form-pseudo" autocomplete="off">
+    <button type="button" class="fermer" id="fermer-pseudo" aria-label="Fermer">×</button>
+    <h2>Choisis ton pseudo</h2>
+    <p>Lié à cet appareil, modifiable dans ton profil.</p>
+    <input id="champ-pseudo" maxlength="20" placeholder="Ton pseudo" required>
+    <div class="erreur" id="erreur-pseudo"></div>
+    <button type="submit" id="valider-pseudo">C'est parti</button>
+  </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="../../js/config.js?v=mobile-1"></script>
+<script src="../../js/compte.js?v=direct-1"></script>
+<script src="../../js/perso.js?v=degrades-1"></script>
+<script src="../../js/amis.js?v=direct-4"></script>
+<script src="cartes.js?v=6"></script>
+<script src="../../js/partie-commune.js?v=direct-1"></script>
+<script src="bouffon-clash.js?v=9"></script>
+</body>
+</html>
