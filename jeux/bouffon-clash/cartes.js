@@ -5,10 +5,15 @@
 // ---------- Combat ----------
 // pv          : facultatif. Par défaut 2 × défense + 40.
 // capacites   : facultatif. Par défaut, les deux capacités de BC.CAPACITES_PAR_DEFAUT ci-dessous.
-//   Une capacité = { nom, recharge, effets: [ ... ] }
-//     recharge : 1 = utilisable à chaque tour, 2 = un tour sur deux, 3 = un tour sur trois…
+//   Une capacité = { nom, type, recharge, declencheur, effets: [ ... ], description }
+//     type        : "active" (par défaut : le joueur la lance) | "passive" (marche toute seule)
+//     recharge    : pour une active. 1 = utilisable à chaque tour, 2 = un tour sur deux…
+//     declencheur : pour une passive. "toujours" (pour l'instant le seul géré par le jeu)
+//     description : facultatif, phrase affichée sur la carte
 //   Un effet = { type, valeur, cible, tours }
-//     type   : "degats" | "soin" | "bouclier" | "poison" | "etourdir" | "renfort"
+//     type   : "degats" | "soin" | "poison" | "etourdir" | "handicap"   (anciens : "bouclier", "renfort")
+//              handicap : la carte ne peut plus rien faire, ses PV passent à 21 (21 max).
+//              Celui qui tue une carte handicapée (ou qui l'a empoisonnée) devient handicapé.
 //     valeur : un nombre (ex. 30) ou un pourcentage de l'attaque de la carte (ex. "150%").
 //              Pour « renfort », c'est le bonus de dégâts en % (ex. 50 = +50 % de dégâts).
 //     cible  : "ennemi" (on choisit) | "ennemis" (tous) | "aleatoire" (un ennemi au hasard)
@@ -43,7 +48,7 @@ BC.CARTES = [
   {"id": "mikha-albinos", "nom": "Mikha Albinos", "image": "cartes/mikha-albinos.webp", "rarete": "rare", "attaque": 49, "defense": 47},
   {"id": "monsieur-kouaye", "nom": "Monsieur Kouaye", "image": "cartes/monsieur-kouaye.webp", "rarete": "epique", "attaque": 80, "defense": 90},
   {"id": "petit-nael-gilles-verdez", "nom": "Naël x Gilles Verdez", "image": "cartes/petit-nael-gilles-verdez.webp", "rarete": "epique", "attaque": 84, "defense": 84},
-  {"id": "cousin-baveux", "nom": "Cousin baveux", "image": "cartes/cousin-baveux.webp", "rarete": "secrete", "attaque": 139, "defense": 126},
+  {"id": "cousin-baveux", "nom": "Cousin baveux", "image": "cartes/cousin-baveux.webp", "rarete": "secrete", "attaque": 139, "defense": 126, "pv": 21, "capacites": [{"nom": "Handicap", "type": "passive", "declencheur": "toujours", "effets": [{"type": "handicap", "cible": "soi"}]}]},
   {"id": "josue", "nom": "Josué Auschwitz", "image": "cartes/josue.webp", "rarete": "epique", "attaque": 75, "defense": 80},
   {"id": "yass-merguez", "nom": "Yass Merguez", "image": "cartes/yass-merguez.webp", "rarete": "rare", "attaque": 55, "defense": 49},
   {"id": "krimi-jeu-des-memes", "nom": "Krimi Jeu des Mèmes", "image": "cartes/krimi-jeu-des-memes.webp", "rarete": "legendaire", "attaque": 114, "defense": 108},

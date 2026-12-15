@@ -7,7 +7,10 @@
   const rarete = (id) => RARETES.find((r) => r.id === id) || RARETES[0];
   const capsDe = (c) => c.capacites || BC.CAPACITES_PAR_DEFAUT;
   const pvDe = (c) => c.pv || 2 * c.defense + 40;
-  const trier = (liste) => liste.slice().sort((a, b) => rang[b.rarete] - rang[a.rarete] || (b.attaque + b.defense) - (a.attaque + a.defense));
+  const trier = (liste) => liste.slice().sort((a, b) => rang[b.rarete] - rang[a.rarete] || pvDe(b) - pvDe(a));
+  const passive = (cap) => cap.type === "passive";
+  const DECLENCHEURS = { toujours: "toujours actif", debut_tour: "au début de mon tour", degats_recus: "quand il reçoit des dégâts", ko: "quand il est K.O." };
+  const typeCap = (cap) => passive(cap) ? `Passif · ${DECLENCHEURS[cap.declencheur] || cap.declencheur || ""}` : `Active · recharge ${cap.recharge || 1}`;
 
   const jeu = BG.partieCommune({
     rpc: "bouffon_clash", table: "bc_parties", minJoueurs: 2, salonJoueursPerso: true,
@@ -36,11 +39,13 @@
       case "poison": return `poison ${v}/tour pendant ${e.tours || 2} tours (${sur})`;
       case "etourdir": return `étourdit ${sur} ${e.tours || 1} tour${(e.tours || 1) > 1 ? "s" : ""}`;
       case "renfort": return `+${String(e.valeur ?? "").replace("%", "")} % de dégâts (${sur}, ${e.tours || 1} tour${(e.tours || 1) > 1 ? "s" : ""})`;
+      case "handicap": return cib === "soi" ? "ne peut rien faire, PV bloqués à 21. Celui qui le tue devient handicapé à son tour" : `handicape ${sur} (plus rien, 21 PV max)`;
       default: return e.type;
     }
   }
-  const decrireCap = (cap, atk) => (cap.effets || []).map((e) => decrireEffet(e, atk)).join(", ");
+  const decrireCap = (cap, atk) => cap.description || (cap.effets || []).map((e) => decrireEffet(e, atk)).join(", ");
   const besoin = (cap) => {
+    if (passive(cap)) return null;
     const cibles = (cap.effets || []).map((e) => e.cible || (["soin", "bouclier", "renfort"].includes(e.type) ? "soi" : "ennemi"));
     return cibles.includes("ennemi") ? "ennemi" : cibles.includes("allie") ? "allie" : null;
   };
@@ -54,19 +59,21 @@
         <div class="card-art"><img src="${esc(c.image)}" alt="" loading="lazy" decoding="async"></div>
         <div class="card-foot">
           <span class="card-rarity">${esc(r.nom)}</span>
-          <span class="card-stats"><b title="Attaque">⚔ ${c.attaque}</b><b title="PV">❤ ${pvDe(c)}</b></span>
+          <span class="card-stats"><b title="PV">❤ ${pvDe(c)}</b></span>
         </div>
       </div>
     </div>`;
   }
-  const infoCapacites = (c) => capsDe(c).map((cap) => `${cap.nom} (recharge ${cap.recharge || 1}) : ${decrireCap(cap, c.attaque)}`).join("\n");
+  const infoCapacites = (c) => capsDe(c).map((cap) => `${cap.nom} (${typeCap(cap)}) : ${decrireCap(cap, c.attaque)}`).join("\n");
+  const capsDetail = (c) => `<div class="bc-caps-detail">${capsDe(c).map((cap) =>
+    `<div class="bc-cap-info${passive(cap) ? " passif" : ""}"><b>${esc(cap.nom)}</b><em>${esc(typeCap(cap))}</em><span>${esc(decrireCap(cap, c.attaque))}</span></div>`).join("")}</div>`;
 
   // ------------------------------------------------------------ Accueil : logo + collection
   $("#bc-logo").innerHTML = trier(CARTES).slice(0, 3).map((c, i) => `<div class="bc-logo-carte" style="--i:${i}">${carteHTML(c)}</div>`).join("");
   let filtreCollection = "toutes";
   function renduCollection() {
     const liste = trier(CARTES.filter((c) => filtreCollection === "toutes" || c.rarete === filtreCollection));
-    $("#bc-grille").innerHTML = liste.map((c) => `<div class="bc-avec-info" title="${esc(infoCapacites(c))}">${carteHTML(c)}<div class="bc-caps-mini">${capsDe(c).map((cap) => `<span>${esc(cap.nom)}</span>`).join("")}</div></div>`).join("");
+    $("#bc-grille").innerHTML = liste.map((c) => `<div class="bc-avec-info" title="${esc(infoCapacites(c))}">${carteHTML(c)}${capsDetail(c)}</div>`).join("");
     $("#bc-compte").textContent = `${CARTES.length} cartes, reprises de Bouffons Masters`;
     $("#bc-filtres").innerHTML = filtresHTML(filtreCollection);
   }
@@ -199,23 +206,24 @@
 
   function uniteHTML(p, s, cote, k, jouable) {
     const c = PAR_ID[s.id] || { id: s.id, nom: s.nom, rarete: s.rarete, attaque: s.atk, defense: 0, image: "" };
-    const ko = s.pv <= 0, etourdi = s.etourdi > 0;
+    const ko = s.pv <= 0, etourdi = s.etourdi > 0, handi = !!s.handicap;
     const pct = Math.max(0, Math.round((s.pv / s.pvmax) * 100));
     const statuts = [
       s.bouclier > 0 ? `<span title="Bouclier">🛡 ${s.bouclier}</span>` : "",
       s.poison ? `<span title="Poison : ${s.poison.v} par tour, ${s.poison.t} tour(s)">☠ ${s.poison.v}</span>` : "",
       etourdi ? `<span title="Étourdi">💫</span>` : "",
+      handi ? `<span class="handi" title="Handicapé : ne peut rien faire, 21 PV max. Celui qui le tue devient handicapé.">⛓ Handicap</span>` : "",
       s.renfort ? `<span title="Renfort">🔥 +${s.renfort.v}%</span>` : "",
     ].join("");
     const ciblable = visee && !ko && ((visee.besoin === "ennemi" && cote !== moi().place) || (visee.besoin === "allie" && cote === moi().place));
     const caps = cote === moi().place || moi().place == null ? (s.caps || []).map((cap, ci) => {
-      const cd = s.cd?.[ci] || 0, prete = !ko && !etourdi && cd === 0;
+      const cd = s.cd?.[ci] || 0, pas = passive(cap), prete = !ko && !etourdi && !handi && !pas && cd === 0;
       const choisie = visee && visee.k === k && visee.c === ci;
-      return `<button type="button" class="bc-cap${prete ? " prete" : ""}${choisie ? " choisie" : ""}" data-k="${k}" data-c="${ci}" ${jouable && prete ? "" : "disabled"} title="${esc(decrireCap(cap, s.atk))}">` +
-        `<b>${esc(cap.nom)}</b><small>${ko ? "K.O." : etourdi ? "💫 étourdi" : cd > 0 ? `⏳ ${cd} tour${cd > 1 ? "s" : ""}` : esc(decrireCap(cap, s.atk))}</small></button>`;
+      return `<button type="button" class="bc-cap${prete ? " prete" : ""}${pas ? " passif" : ""}${choisie ? " choisie" : ""}" data-k="${k}" data-c="${ci}" ${jouable && prete ? "" : "disabled"} title="${esc(decrireCap(cap, s.atk))}">` +
+        `<b>${esc(cap.nom)}</b><small>${ko ? "K.O." : pas ? "passif" : handi ? "⛓ handicapé" : etourdi ? "💫 étourdi" : cd > 0 ? `⏳ ${cd} tour${cd > 1 ? "s" : ""}` : esc(decrireCap(cap, s.atk))}</small></button>`;
     }).join("") : "";
-    return `<div class="bc-unite${ko ? " ko" : ""}${ciblable ? " ciblable" : ""}" data-cote="${cote}" data-k="${k}">` +
-      `<div class="bc-carte-zone">${carteHTML(c)}<div class="bc-statuts">${statuts}</div>` +
+    return `<div class="bc-unite${ko ? " ko" : ""}${handi ? " handi" : ""}${ciblable ? " ciblable" : ""}" data-cote="${cote}" data-k="${k}">` +
+      `<div class="bc-carte-zone">${carteHTML({ ...c, pv: s.pvmax })}<div class="bc-statuts">${statuts}</div>` +
       `<div class="bc-pv"><i style="width:${pct}%" class="${pct < 30 ? "bas" : pct < 60 ? "moyen" : ""}"></i><span>${Math.max(0, s.pv)} / ${s.pvmax}</span></div>` +
       `${ko ? `<div class="bc-ko">K.O.</div>` : ""}<div class="bc-effets" data-effets></div></div>` +
       (caps ? `<div class="bc-caps">${caps}</div>` : "") + `</div>`;
@@ -273,6 +281,7 @@
       case "poison": return `☠ ${nomCarte(p, e.cible)} perd ${e.montant} PV${e.ko ? " · <b>K.O.</b>" : ""}`;
       case "etourdir": return `💫 ${nomCarte(p, e.cible)} est étourdi`;
       case "renfort": return `🔥 ${nomCarte(p, e.cible)} : +${e.montant} % de dégâts`;
+      case "handicap": return `⛓ <b>${nomCarte(p, e.cible)}</b> devient handicapé (21 PV max)`;
       case "usure": return `⚠️ ${nomCarte(p, e.cible)} s'use : −${e.montant} PV${e.ko ? " · <b>K.O.</b>" : ""}`;
       case "fin_tour": return `<span class="bc-sep">${e.auto ? "⏱ Temps écoulé · " : ""}fin du tour de ${esc(joueurPlace(p, e.cote).pseudo || "?")}</span>`;
       default: return "";
@@ -290,7 +299,7 @@
       if (!e.cible) return;
       const u = document.querySelector(`.bc-unite[data-cote="${e.cible[0]}"][data-k="${e.cible[1]}"]`);
       const zone = u?.querySelector("[data-effets]"); if (!zone) return;
-      const txt = { degats: `−${e.montant}`, poison: `☠ −${e.montant}`, usure: `−${e.montant}`, soin: `+${e.montant}`, bouclier: `🛡 +${e.montant}`, etourdir: "💫", renfort: "🔥", poison_pose: "☠" }[e.type];
+      const txt = { degats: `−${e.montant}`, poison: `☠ −${e.montant}`, usure: `−${e.montant}`, soin: `+${e.montant}`, bouclier: `🛡 +${e.montant}`, etourdir: "💫", renfort: "🔥", poison_pose: "☠", handicap: "⛓ 21" }[e.type];
       if (!txt) return;
       setTimeout(() => {
         const s = document.createElement("span");
