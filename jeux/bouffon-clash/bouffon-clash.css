@@ -1,0 +1,4 @@
+/* Bouffon Clash : styles du jeu (vide pour l'instant). */
+.bc-vide { text-align: center; padding: 48px 24px; }
+.bc-vide h1 { font-family: var(--police-titre); font-size: 40px; margin: 0 0 8px; }
+.bc-vide p { color: var(--gris-texte); margin: 0; }
