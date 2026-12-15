@@ -362,3 +362,7 @@ html:not([data-theme-jeu]) .bc-pique { position: absolute; inset: 40% 8% auto; z
 html:not([data-theme-jeu]) .bc-flottant.renvoi { color: #ff7a7a; }
 html:not([data-theme-jeu]) .bc-unite:not(.ciblable) .bc-carte-zone, html:not([data-theme-jeu]) .bc-fin-carte { cursor: zoom-in; }
 #vue-salon .bc-collection { margin-top: 34px; }
+/* Capacités de l'adversaire : lisibles, pas cliquables */
+html:not([data-theme-jeu]) .bc-cap.adverse { opacity: 1; cursor: default; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+html:not([data-theme-jeu]) .bc-cap.adverse.prete { background: rgba(255,90,90,.16); box-shadow: inset 0 0 0 1px rgba(255,120,120,.45); }
+html:not([data-theme-jeu]) .bc-cap.adverse small { color: rgba(255,255,255,.72); }
