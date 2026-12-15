@@ -1,20 +1,147 @@
 /* Bouffon Clash */
-.bc-vide { text-align: center; padding: 48px 24px; }
-.bc-vide h1 { font-family: var(--police-titre); font-size: 40px; margin: 0 0 8px; }
-.bc-vide p { color: var(--gris-texte); margin: 0; }
+[hidden] { display: none !important; }
 
-/* ---------- Collection ---------- */
-.bc-collection { max-width: 1180px; margin: 0 auto; padding: 8px 20px 48px; }
-.bc-tete { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
-.bc-tete h1 { font-family: var(--police-titre); font-size: clamp(30px, 5vw, 44px); letter-spacing: -0.03em; margin: 0; }
+/* ---------- Accueil ---------- */
+.bc-logo { position: relative; height: 150px; width: 220px; margin: 8px auto 6px; }
+.bc-logo-carte { position: absolute; left: 50%; top: 0; width: 98px; transform-origin: 50% 120%;
+  transform: translateX(-50%) rotate(calc((var(--i) - 1) * 14deg)); z-index: calc(3 - var(--i)); }
+.bc-logo-carte:nth-child(2) { z-index: 3; }
+.bc-collection { max-width: 1180px; margin: 28px auto 0; padding: 0 20px 48px; }
+.bc-tete { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+.bc-tete h2 { font-family: var(--police-titre); font-size: 28px; margin: 0; }
 .bc-tete p { margin: 4px 0 0; color: var(--gris-texte); }
 .bc-filtres { display: flex; flex-wrap: wrap; gap: 6px; }
 .bc-filtres button { border: 1.5px solid var(--gris-trait, #e3e3e8); background: #fff; border-radius: 999px; padding: 7px 13px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; color: var(--noir); }
 .bc-filtres button i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--c); }
 .bc-filtres button.actif { background: var(--noir); color: #fff; border-color: var(--noir); }
-.bc-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; padding: 22px; border-radius: 26px;
+html:not([data-theme-jeu]) .bc-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; padding: 22px; border-radius: 26px;
   background: radial-gradient(120% 80% at 50% 0%, #2a2350, #120f24 70%); }
-@media (max-width: 560px) { .bc-grille { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; padding: 14px; border-radius: 20px; } }
+html:not([data-theme-jeu]) .bc-caps-mini { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 8px; }
+html:not([data-theme-jeu]) .bc-caps-mini span { font-size: 11px; font-weight: 700; color: #d9d6f5; background: rgba(255,255,255,.08); border-radius: 999px; padding: 3px 8px; }
+@media (max-width: 560px) {html:not([data-theme-jeu]) .bc-grille { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; padding: 14px; border-radius: 20px; } }
+
+/* ---------- Salon ---------- */
+.bc-duel-salon { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; margin: 18px 0 10px; }
+.bc-duel-salon .vs { font-family: var(--police-titre); font-weight: 800; font-size: 22px; color: var(--gris-texte); }
+.bc-siege { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 130px; padding: 14px 16px; border-radius: 18px; background: #F4F3F8; }
+.bc-siege .initiale { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--noir); color: #fff; font-weight: 800; font-size: 20px; overflow: hidden; }
+.bc-siege.moi { box-shadow: inset 0 0 0 2px var(--noir); }
+.bc-siege.vide { opacity: .6; }
+.bc-siege small { color: var(--gris-texte); min-height: 1em; }
+.bc-spect { flex-basis: 100%; text-align: center; margin: 4px 0 0; color: var(--gris-texte); font-size: 14px; }
+.bc-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 16px; }
+.bc-modes button { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 14px 16px; border-radius: 16px; cursor: pointer;
+  border: 2px solid var(--gris-trait, #e3e3e8); background: #fff; font: inherit; color: var(--noir); }
+.bc-modes button b { font-size: 16px; }
+.bc-modes button span { font-size: 13px; color: var(--gris-texte); }
+.bc-modes button.actif { border-color: var(--noir); background: #F4F3F8; }
+.bc-modes button:disabled { cursor: default; }
+.bc-modes button:disabled:not(.actif) { opacity: .55; }
+
+/* ---------- Choix des cartes ---------- */
+#vue-jeu { width: 100%; }
+.bc-choix { max-width: 1180px; margin: 0 auto; padding: 0 20px 40px; }
+.bc-choix-tete { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin-bottom: 14px; }
+.bc-choix-tete h2 { font-family: var(--police-titre); font-size: clamp(24px, 4vw, 34px); margin: 0; letter-spacing: -0.02em; }
+.bc-choix-tete p { margin: 4px 0 0; color: var(--gris-texte); }
+.bc-secondes { font-family: var(--police-titre); font-weight: 800; font-size: 20px; font-variant-numeric: tabular-nums; }
+.bc-secondes.urgent { color: #E5303B; }
+.bc-deck { display: grid; grid-template-columns: repeat(4, minmax(0, 130px)); justify-content: center; gap: 12px; padding: 16px; border-radius: 22px; background: #F4F3F8; }
+.bc-place { aspect-ratio: 5 / 7; border-radius: 12px; border: 2px dashed #C9C6D8; display: grid; place-items: center; color: #A9A5BC; font-weight: 800; font-size: 22px; }
+.bc-place.pleine { border: 0; display: block; cursor: pointer; }
+.bc-choix-actions { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 16px 0; }
+.bc-choix-actions .sous-titre:empty { display: none; }
+#choix-filtres { justify-content: center; margin-bottom: 12px; }
+html:not([data-theme-jeu]) .bc-grille-choix.draft { grid-template-columns: repeat(3, minmax(0, 210px)); justify-content: center; padding: 28px; }
+.bc-choisir { display: block; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; border-radius: 14px; transition: transform .15s; }
+.bc-choisir:hover { transform: translateY(-4px); }
+.bc-choisir.pris .card { outline: 3px solid #fff; outline-offset: 4px; border-radius: 12px; }
+.bc-choisir.pris { opacity: .55; }
+@media (max-width: 560px) {
+.bc-deck { gap: 7px; padding: 10px; }
+html:not([data-theme-jeu]) .bc-grille-choix.draft { grid-template-columns: repeat(3, 1fr); padding: 12px; gap: 8px; }
+}
+
+/* ---------- Combat ---------- */
+.bc-combat { max-width: 1080px; margin: 0 auto; padding: 18px; border-radius: 28px; color: #fff;
+  background: radial-gradient(120% 70% at 50% 0%, #2c2457, #141128 55%, #0c0a1a); box-shadow: 0 30px 60px -30px rgba(0,0,0,.6); }
+html:not([data-theme-jeu]) .bc-joueur { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 16px; transition: background .2s; }
+html:not([data-theme-jeu]) .bc-joueur .initiale { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.15); font-weight: 800; overflow: hidden; }
+html:not([data-theme-jeu]) .bc-joueur small { color: rgba(255,255,255,.6); }
+html:not([data-theme-jeu]) .bc-joueur.actif { background: rgba(255,255,255,.08); }
+html:not([data-theme-jeu]) .bc-a-lui { margin-left: auto; font-size: 12px; font-weight: 800; color: #14112a; background: #FFD84D; padding: 4px 10px; border-radius: 999px; }
+html:not([data-theme-jeu]) .bc-camp { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 10px 0; }
+html:not([data-theme-jeu]) .bc-unite { display: flex; flex-direction: column; gap: 8px; min-width: 0; transition: transform .2s, filter .2s; }
+html:not([data-theme-jeu]) .bc-carte-zone { position: relative; max-width: 190px; width: 100%; margin: 0 auto; }
+html:not([data-theme-jeu]) .bc-unite.ko .card { filter: grayscale(1) brightness(.45); }
+html:not([data-theme-jeu]) .bc-unite.ko .card-inner { animation: none !important; }
+html:not([data-theme-jeu]) .bc-ko { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--police-titre); font-weight: 900; font-size: 28px; color: #fff;
+  text-shadow: 0 3px 12px rgba(0,0,0,.8); letter-spacing: .05em; transform: rotate(-12deg); pointer-events: none; }
+html:not([data-theme-jeu]) .bc-pv { position: relative; height: 18px; margin-top: 6px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; }
+html:not([data-theme-jeu]) .bc-pv i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #2BD47A, #6CF0A8); border-radius: 999px; transition: width .5s cubic-bezier(.2,.8,.2,1); }
+html:not([data-theme-jeu]) .bc-pv i.moyen { background: linear-gradient(90deg, #F5B524, #FFD45E); }
+html:not([data-theme-jeu]) .bc-pv i.bas { background: linear-gradient(90deg, #E5303B, #FF6B6B); }
+html:not([data-theme-jeu]) .bc-pv span { position: relative; display: block; text-align: center; font-size: 11.5px; font-weight: 800; line-height: 18px; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+html:not([data-theme-jeu]) .bc-statuts { position: absolute; top: -8px; left: 0; right: 0; display: flex; justify-content: center; gap: 4px; flex-wrap: wrap; pointer-events: none; z-index: 5; }
+html:not([data-theme-jeu]) .bc-statuts span { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #0c0a1a; box-shadow: 0 0 0 1.5px rgba(255,255,255,.25); white-space: nowrap; }
+html:not([data-theme-jeu]) .bc-caps { display: flex; flex-direction: column; gap: 5px; }
+html:not([data-theme-jeu]) .bc-cap { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; padding: 7px 10px; border-radius: 12px; border: 0; cursor: pointer;
+  background: rgba(255,255,255,.08); color: #fff; font: inherit; transition: background .15s, transform .1s; }
+html:not([data-theme-jeu]) .bc-cap b { font-size: 13px; }
+html:not([data-theme-jeu]) .bc-cap small { font-size: 11px; color: rgba(255,255,255,.62); line-height: 1.25; }
+html:not([data-theme-jeu]) .bc-cap.prete:not(:disabled) { background: linear-gradient(135deg, #6B4DFF, #9B5CFF); box-shadow: 0 3px 0 #3E2A9E; }
+html:not([data-theme-jeu]) .bc-cap.prete:not(:disabled):hover { transform: translateY(-1px); }
+html:not([data-theme-jeu]) .bc-cap.prete:not(:disabled) small { color: rgba(255,255,255,.85); }
+html:not([data-theme-jeu]) .bc-cap.choisie { background: #FFD84D !important; color: #14112a; box-shadow: 0 3px 0 #B8941A !important; }
+html:not([data-theme-jeu]) .bc-cap.choisie small { color: rgba(20,17,42,.7) !important; }
+html:not([data-theme-jeu]) .bc-cap:disabled { cursor: default; opacity: .7; }
+html:not([data-theme-jeu]) .bc-unite.ciblable { cursor: crosshair; }
+html:not([data-theme-jeu]) .bc-unite.ciblable .bc-carte-zone { animation: bc-cible 1s ease-in-out infinite; }
+html:not([data-theme-jeu]) .bc-unite.ciblable .card { outline: 3px solid #FFD84D; outline-offset: 4px; border-radius: 12px; }
+@keyframes bc-cible { 50% { transform: translateY(-5px); } }
+html:not([data-theme-jeu]) .bc-unite.touche .bc-carte-zone { animation: bc-touche .4s ease-out; }
+@keyframes bc-touche { 20% { transform: translateX(-6px) rotate(-2deg); } 40% { transform: translateX(6px) rotate(2deg); } 60% { transform: translateX(-3px); } }
+html:not([data-theme-jeu]) .bc-effets { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+html:not([data-theme-jeu]) .bc-flottant { position: absolute; left: 50%; top: 38%; transform: translateX(-50%); font-family: var(--police-titre); font-weight: 900; font-size: 30px;
+  color: #FF5A5A; text-shadow: 0 3px 0 #000, 0 0 16px rgba(0,0,0,.7); animation: bc-monte 1.3s cubic-bezier(.2,.8,.2,1) forwards; white-space: nowrap; }
+html:not([data-theme-jeu]) .bc-flottant.soin { color: #5BF29A; }
+html:not([data-theme-jeu]) .bc-flottant.bouclier { color: #7CC8FF; }
+html:not([data-theme-jeu]) .bc-flottant.etourdir, html:not([data-theme-jeu]) .bc-flottant.renfort { color: #FFD84D; }
+html:not([data-theme-jeu]) .bc-flottant.poison, html:not([data-theme-jeu]) .bc-flottant.poison_pose { color: #B57CFF; }
+@keyframes bc-monte { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.7); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -60px) scale(1); } }
+html:not([data-theme-jeu]) .bc-milieu { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 6px; border-top: 1px solid rgba(255,255,255,.08); border-bottom: 1px solid rgba(255,255,255,.08); margin: 6px 0; }
+html:not([data-theme-jeu]) .bc-etat { font-size: 15px; color: rgba(255,255,255,.85); }
+html:not([data-theme-jeu]) .bc-etat.a-toi b { color: #FFD84D; }
+html:not([data-theme-jeu]) .bc-etat .bc-secondes { font-size: 15px; margin-left: 6px; color: #fff; }
+html:not([data-theme-jeu]) .bc-annuler { border: 0; background: rgba(255,255,255,.14); color: #fff; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+html:not([data-theme-jeu]) #fin-tour { background: #FFD84D; color: #14112a; border-color: #FFD84D; }
+html:not([data-theme-jeu]) .bc-bas { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 12px; }
+html:not([data-theme-jeu]) .bc-bas .bouton.lien { color: rgba(255,255,255,.6); }
+html:not([data-theme-jeu]) .bc-journal { list-style: none; margin: 0; padding: 0; max-height: 150px; overflow: auto; font-size: 13px; color: rgba(255,255,255,.75); flex: 1; scrollbar-width: thin; }
+html:not([data-theme-jeu]) .bc-journal li { padding: 2px 0; }
+html:not([data-theme-jeu]) .bc-journal b { color: #fff; }
+html:not([data-theme-jeu]) .bc-sep { color: rgba(255,255,255,.45); font-size: 12px; }
+#erreur-jeu { text-align: center; margin-top: 8px; }
+@media (max-width: 760px) {
+html:not([data-theme-jeu]) .bc-combat { padding: 10px; border-radius: 20px; }
+html:not([data-theme-jeu]) .bc-camp { gap: 6px; }
+html:not([data-theme-jeu]) .bc-pv { height: 15px; } .bc-pv span { font-size: 9.5px; line-height: 15px; }
+html:not([data-theme-jeu]) .bc-cap { padding: 5px 6px; border-radius: 9px; }
+html:not([data-theme-jeu]) .bc-cap b { font-size: 10.5px; }
+html:not([data-theme-jeu]) .bc-cap small { display: none; }
+html:not([data-theme-jeu]) .bc-statuts span { font-size: 9px; padding: 1px 4px; }
+html:not([data-theme-jeu]) .bc-flottant { font-size: 20px; }
+html:not([data-theme-jeu]) .bc-milieu { flex-wrap: wrap; }
+html:not([data-theme-jeu]) .bc-etat { font-size: 13px; }
+}
+
+/* ---------- Fin ---------- */
+.bc-fin-decks { display: grid; gap: 14px; margin: 16px 0; }
+.bc-fin-deck { padding: 12px; border-radius: 18px; background: #F4F3F8; }
+.bc-fin-deck.gagnant { box-shadow: inset 0 0 0 2px #E0A800; }
+.bc-fin-deck > b { display: block; margin-bottom: 8px; }
+.bc-fin-cartes { display: grid; grid-template-columns: repeat(4, minmax(0, 96px)); justify-content: center; gap: 8px; }
+.bc-fin-carte.ko .card { filter: grayscale(1) brightness(.55); }
 
 /* ---------- Cartes (design repris de Bouffons Masters) ---------- */
 .card {
@@ -177,3 +304,6 @@
 .card.missing .card-art img { visibility: hidden; } /* rien ne doit transparaître de la photo */
 .card.missing .card-name { color: color-mix(in srgb, var(--rc) 60%, #8a86b5); }
 .card.missing .card-rarity { background: color-mix(in srgb, var(--rc) 80%, #100e22); color: #0e0c1d; }
+/* Le bouton Valider reste visible en bas pendant qu'on fait défiler les cartes. */
+.bc-choix-actions { position: sticky; bottom: 12px; z-index: 10; }
+.bc-carte-zone { max-width: 170px; }

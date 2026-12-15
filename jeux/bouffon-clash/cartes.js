@@ -1,6 +1,27 @@
 // Bouffon Clash : les cartes, reprises de Bouffons Masters (frostsuuuu/bouffons-masters, js/cards.js).
 // Pour ajouter une carte : copiez une ligne, changez l'id (unique, sans accent), le nom, l'image, la rareté et les stats.
+// Après un changement, le serveur doit être mis à jour : outils/bc_sync.py (ou demander à Claude de « synchroniser les cartes »).
+//
+// ---------- Combat ----------
+// pv          : facultatif. Par défaut 2 × défense + 40.
+// capacites   : facultatif. Par défaut, les deux capacités de BC.CAPACITES_PAR_DEFAUT ci-dessous.
+//   Une capacité = { nom, recharge, effets: [ ... ] }
+//     recharge : 1 = utilisable à chaque tour, 2 = un tour sur deux, 3 = un tour sur trois…
+//   Un effet = { type, valeur, cible, tours }
+//     type   : "degats" | "soin" | "bouclier" | "poison" | "etourdir" | "renfort"
+//     valeur : un nombre (ex. 30) ou un pourcentage de l'attaque de la carte (ex. "150%").
+//              Pour « renfort », c'est le bonus de dégâts en % (ex. 50 = +50 % de dégâts).
+//     cible  : "ennemi" (on choisit) | "ennemis" (tous) | "aleatoire" (un ennemi au hasard)
+//              "soi" | "allie" (on choisit) | "allies" (toutes nos cartes)
+//              Par défaut : "ennemi" pour degats, poison, etourdir ; "soi" pour soin, bouclier, renfort.
+//     tours  : durée pour poison (2 par défaut), etourdir (1) et renfort (1).
+//   Exemple : { nom: "Coup de boule", recharge: 2, effets: [{ type: "degats", valeur: "150%" }, { type: "etourdir", tours: 1 }] }
 window.BC = window.BC || {};
+
+BC.CAPACITES_PAR_DEFAUT = [
+  { nom: "Attaque", recharge: 1, effets: [{ type: "degats", valeur: "100%" }] },
+  { nom: "Coup spécial", recharge: 3, effets: [{ type: "degats", valeur: "200%" }] },
+];
 
 BC.RARETES = [
   { id: "commune",    nom: "Commune",    couleur: "#3ee08f" },

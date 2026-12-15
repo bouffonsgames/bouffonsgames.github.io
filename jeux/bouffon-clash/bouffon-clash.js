@@ -1,38 +1,328 @@
-// Bouffon Clash : pour l'instant, la collection de toutes les cartes (les règles du jeu viendront ensuite).
-(() => {
+// Bouffon Clash : affichage et actions. Règles, tours et combat : fonction SQL public.bouffon_clash().
+(function () {
   "use strict";
-  const $ = (s) => document.querySelector(s);
-  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const RARETES = BC.RARETES, CARTES = BC.CARTES;
+  const PAR_ID = Object.fromEntries(CARTES.map((c) => [c.id, c]));
   const rang = Object.fromEntries(RARETES.map((r, i) => [r.id, i]));
   const rarete = (id) => RARETES.find((r) => r.id === id) || RARETES[0];
-  let filtre = "toutes";
+  const capsDe = (c) => c.capacites || BC.CAPACITES_PAR_DEFAUT;
+  const pvDe = (c) => c.pv || 2 * c.defense + 40;
+  const trier = (liste) => liste.slice().sort((a, b) => rang[b.rarete] - rang[a.rarete] || (b.attaque + b.defense) - (a.attaque + a.defense));
 
-  function carteHTML(c) {
+  const jeu = BG.partieCommune({
+    rpc: "bouffon_clash", table: "bc_parties", minJoueurs: 2, salonJoueursPerso: true,
+    rendu: { salon: renduSalon, jeu: renduJeu, fin: renduFin },
+    tic,
+  });
+  const { $, echapper: esc } = jeu;
+  const moi = () => jeu.partie?.joueurs.find((j) => j.id === jeu.moi?.id) || {};
+  const joueurPlace = (p, place) => p.joueurs.find((j) => j.place === place) || {};
+
+  // ------------------------------------------------------------ Description des capacités
+  const CIBLES = { ennemi: "un ennemi", ennemis: "tous les ennemis", aleatoire: "un ennemi au hasard", soi: "lui-même", allie: "un allié", allies: "toute l'équipe" };
+  function valeur(v, atk) {
+    if (typeof v === "number") return v;
+    const m = String(v ?? "").match(/^\s*(-?\d+(?:\.\d+)?)\s*(%?)\s*$/);
+    if (!m) return 0;
+    return m[2] ? Math.round(atk * Number(m[1]) / 100) : Math.round(Number(m[1]));
+  }
+  function decrireEffet(e, atk) {
+    const cib = e.cible || (["soin", "bouclier", "renfort"].includes(e.type) ? "soi" : "ennemi");
+    const v = valeur(e.valeur, atk), sur = CIBLES[cib] || cib;
+    switch (e.type) {
+      case "degats": return `${v} dégâts à ${sur}`;
+      case "soin": return `soigne ${v} PV (${sur})`;
+      case "bouclier": return `bouclier de ${v} (${sur})`;
+      case "poison": return `poison ${v}/tour pendant ${e.tours || 2} tours (${sur})`;
+      case "etourdir": return `étourdit ${sur} ${e.tours || 1} tour${(e.tours || 1) > 1 ? "s" : ""}`;
+      case "renfort": return `+${String(e.valeur ?? "").replace("%", "")} % de dégâts (${sur}, ${e.tours || 1} tour${(e.tours || 1) > 1 ? "s" : ""})`;
+      default: return e.type;
+    }
+  }
+  const decrireCap = (cap, atk) => (cap.effets || []).map((e) => decrireEffet(e, atk)).join(", ");
+  const besoin = (cap) => {
+    const cibles = (cap.effets || []).map((e) => e.cible || (["soin", "bouclier", "renfort"].includes(e.type) ? "soi" : "ennemi"));
+    return cibles.includes("ennemi") ? "ennemi" : cibles.includes("allie") ? "allie" : null;
+  };
+
+  // ------------------------------------------------------------ Carte (design Bouffons Masters)
+  function carteHTML(c, o = {}) {
     const r = rarete(c.rarete);
-    return `<div class="card r-${r.id}" style="--rc:${r.couleur}" data-card="${esc(c.id)}">
+    return `<div class="card r-${r.id}${o.classe ? " " + o.classe : ""}" style="--rc:${r.couleur}" data-card="${esc(c.id)}"${o.attr || ""}>
       <div class="card-inner">
         <div class="card-head"><span class="card-name">${esc(c.nom)}</span></div>
-        <div class="card-art"><img src="${esc(c.image)}" alt="${esc(c.nom)}" loading="lazy" decoding="async"></div>
+        <div class="card-art"><img src="${esc(c.image)}" alt="" loading="lazy" decoding="async"></div>
         <div class="card-foot">
           <span class="card-rarity">${esc(r.nom)}</span>
-          <span class="card-stats"><b title="Attaque">⚔ ${c.attaque}</b><b title="Défense">🛡 ${c.defense}</b></span>
+          <span class="card-stats"><b title="Attaque">⚔ ${c.attaque}</b><b title="PV">❤ ${pvDe(c)}</b></span>
         </div>
       </div>
     </div>`;
   }
+  const infoCapacites = (c) => capsDe(c).map((cap) => `${cap.nom} (recharge ${cap.recharge || 1}) : ${decrireCap(cap, c.attaque)}`).join("\n");
 
-  function rendu() {
-    const liste = CARTES.filter((c) => filtre === "toutes" || c.rarete === filtre)
-      .sort((a, b) => rang[b.rarete] - rang[a.rarete] || (b.attaque + b.defense) - (a.attaque + a.defense));
-    $("#bc-grille").innerHTML = liste.map(carteHTML).join("");
+  // ------------------------------------------------------------ Accueil : logo + collection
+  $("#bc-logo").innerHTML = trier(CARTES).slice(0, 3).map((c, i) => `<div class="bc-logo-carte" style="--i:${i}">${carteHTML(c)}</div>`).join("");
+  let filtreCollection = "toutes";
+  function renduCollection() {
+    const liste = trier(CARTES.filter((c) => filtreCollection === "toutes" || c.rarete === filtreCollection));
+    $("#bc-grille").innerHTML = liste.map((c) => `<div class="bc-avec-info" title="${esc(infoCapacites(c))}">${carteHTML(c)}<div class="bc-caps-mini">${capsDe(c).map((cap) => `<span>${esc(cap.nom)}</span>`).join("")}</div></div>`).join("");
     $("#bc-compte").textContent = `${CARTES.length} cartes, reprises de Bouffons Masters`;
-    $("#bc-filtres").innerHTML = [`<button type="button" data-f="toutes" class="${filtre === "toutes" ? "actif" : ""}">Toutes · ${CARTES.length}</button>`]
+    $("#bc-filtres").innerHTML = filtresHTML(filtreCollection);
+  }
+  function filtresHTML(actif) {
+    return [`<button type="button" data-f="toutes" class="${actif === "toutes" ? "actif" : ""}">Toutes · ${CARTES.length}</button>`]
       .concat(RARETES.map((r) => {
         const n = CARTES.filter((c) => c.rarete === r.id).length;
-        return n ? `<button type="button" data-f="${r.id}" class="${filtre === r.id ? "actif" : ""}" style="--c:${r.couleur}"><i></i>${esc(r.nom)} · ${n}</button>` : "";
+        return n ? `<button type="button" data-f="${r.id}" class="${actif === r.id ? "actif" : ""}" style="--c:${r.couleur}"><i></i>${esc(r.nom)} · ${n}</button>` : "";
       })).join("");
   }
-  $("#bc-filtres").addEventListener("click", (e) => { const b = e.target.closest("[data-f]"); if (b) { filtre = b.dataset.f; rendu(); } });
-  rendu();
+  $("#voir-cartes").addEventListener("click", () => {
+    const col = $("#bc-collection"); col.hidden = !col.hidden;
+    $("#voir-cartes").textContent = col.hidden ? "Voir toutes les cartes" : "Cacher les cartes";
+    if (!col.hidden) { renduCollection(); col.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  });
+  $("#bc-filtres").addEventListener("click", (e) => { const b = e.target.closest("[data-f]"); if (b) { filtreCollection = b.dataset.f; renduCollection(); } });
+
+  // ------------------------------------------------------------ Salon
+  function renduSalon(p) {
+    const hote = p.hote === jeu.moi.id;
+    const [a, b] = p.joueurs;
+    const siege = (j) => j
+      ? `<div class="bc-siege${j.id === jeu.moi.id ? " moi" : ""}" data-joueur="${j.id}"><span class="initiale">${esc((j.pseudo || "?")[0].toUpperCase())}</span><b>${esc(j.pseudo)}</b><small>${j.id === jeu.moi.id ? "Toi" : ""}</small></div>`
+      : `<div class="bc-siege vide"><span class="initiale">?</span><b>En attente…</b><small>Invite un ami</small></div>`;
+    jeu.poser("#bc-duel-salon", siege(a) + `<span class="vs">VS</span>` + siege(b) +
+      (p.joueurs.length > 2 ? `<p class="bc-spect">👀 ${p.joueurs.slice(2).map((j) => esc(j.pseudo)).join(", ")} ${p.joueurs.length > 3 ? "regardent" : "regarde"}</p>` : ""));
+    const mode = p.reglages?.mode || "libre";
+    document.querySelectorAll("#bc-modes [data-mode]").forEach((bt) => { bt.classList.toggle("actif", bt.dataset.mode === mode); bt.disabled = !hote; });
+    if (p.joueurs.length < 2) $("#salon-info").textContent = "Il faut un adversaire pour lancer.";
+  }
+  $("#bc-modes").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-mode]"); if (!b || b.disabled) return;
+    try { jeu.recevoir(await jeu.appel("configurer", { mode: b.dataset.mode })); } catch (err) { $("#erreur-salon").textContent = err.message; }
+  });
+
+  // ------------------------------------------------------------ Choix des cartes
+  let selection = [], filtreChoix = "toutes", envoiChoix = false;
+  function renduChoix(p) {
+    const m = moi(), draft = p.reglages?.mode === "draft", joue = m.place === 0 || m.place === 1;
+    const adv = joueurPlace(p, joue ? 1 - m.place : 1);
+    const pret = !!m.pret;
+    const deck = joue ? (pret || draft ? (m.deck || []) : selection) : [];
+    $("#choix-titre").textContent = !joue ? "Les joueurs choisissent leurs cartes…"
+      : draft ? (pret ? "Ton deck est prêt !" : `Draft · choix ${(m.deck || []).length + 1} sur 4`) : "Choisis tes 4 cartes";
+    $("#choix-aide").textContent = !joue ? "" : draft ? (pret ? "" : "Prends une carte parmi les 3 proposées.") : (pret ? "" : "Touche une carte pour l'ajouter ou la retirer.");
+    jeu.poser("#bc-deck", Array.from({ length: 4 }, (_, i) => {
+      const c = PAR_ID[deck[i]];
+      return `<div class="bc-place${c ? " pleine" : ""}" data-i="${i}">${c ? carteHTML(c) : `<span>${i + 1}</span>`}</div>`;
+    }).join(""));
+    const attente = joue && pret ? (adv.pret ? "C'est parti !" : `En attente de ${esc(adv.pseudo || "l'adversaire")}…`) : "";
+    $("#choix-attente").innerHTML = attente;
+    $("#valider-deck").hidden = !joue || draft || pret;
+    $("#valider-deck").disabled = selection.length !== 4 || envoiChoix;
+    $("#valider-deck").textContent = selection.length === 4 ? "Valider mes 4 cartes" : `Encore ${4 - selection.length} carte${4 - selection.length > 1 ? "s" : ""}`;
+    $("#choix-filtres").hidden = !joue || draft || pret;
+    if (!draft && !pret) jeu.poser("#choix-filtres", filtresHTML(filtreChoix));
+    let liste = [];
+    if (joue && !pret) liste = draft ? (m.offre || []).map((id) => PAR_ID[id]).filter(Boolean) : trier(CARTES.filter((c) => filtreChoix === "toutes" || c.rarete === filtreChoix));
+    $("#choix-grille").classList.toggle("draft", draft);
+    jeu.poser("#choix-grille", liste.map((c) => `<button type="button" class="bc-choisir${selection.includes(c.id) && !draft ? " pris" : ""}" data-id="${esc(c.id)}" title="${esc(infoCapacites(c))}">` +
+      carteHTML(c) + `<div class="bc-caps-mini">${capsDe(c).map((cap) => `<span>${esc(cap.nom)}</span>`).join("")}</div></button>`).join(""));
+  }
+  $("#choix-grille").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-id]"); if (!b || envoiChoix) return;
+    const p = jeu.partie, id = b.dataset.id;
+    if (p.reglages?.mode === "draft") {
+      envoiChoix = true;
+      b.classList.add("pris");
+      try { jeu.recevoir(await jeu.appel("choisir", { carte: id })); } catch (err) { $("#erreur-jeu").textContent = err.message; }
+      envoiChoix = false;
+      return;
+    }
+    if (selection.includes(id)) selection = selection.filter((x) => x !== id);
+    else if (selection.length < 4) selection.push(id);
+    renduChoix(p);
+  });
+  $("#bc-deck").addEventListener("click", (e) => {
+    const b = e.target.closest(".bc-place.pleine"); const p = jeu.partie;
+    if (!b || !p || p.reglages?.mode === "draft" || moi().pret) return;
+    selection.splice(Number(b.dataset.i), 1); renduChoix(p);
+  });
+  $("#choix-filtres").addEventListener("click", (e) => { const b = e.target.closest("[data-f]"); if (b) { filtreChoix = b.dataset.f; renduChoix(jeu.partie); } });
+  $("#valider-deck").addEventListener("click", async () => {
+    if (selection.length !== 4) return;
+    envoiChoix = true; renduChoix(jeu.partie);
+    try { jeu.recevoir(await jeu.appel("deck", { cartes: selection })); } catch (err) { $("#erreur-jeu").textContent = err.message; }
+    envoiChoix = false; renduChoix(jeu.partie);
+  });
+
+  // ------------------------------------------------------------ Combat
+  let visee = null;          // capacité choisie qui attend une cible : {k, c, besoin}
+  let envoi = false;
+  let dernierLog = 0, partieLog = null;
+
+  function renduJeu(p) {
+    $("#vue-jeu").dataset.statut = p.statut;
+    $("#bc-choix").hidden = p.statut !== "choix";
+    $("#bc-combat").hidden = p.statut !== "jeu";
+    if (p.statut === "choix") return renduChoix(p);
+    selection = [];
+    const m = moi(), joue = m.place === 0 || m.place === 1;
+    const bas = joue ? m.place : 0, haut = 1 - bas;
+    const monTour = joue && p.tour === m.place;
+    if (!monTour) visee = null;
+
+    const entete = (place) => {
+      const j = joueurPlace(p, place), vivants = (p.plateau[place] || []).filter((c) => c.pv > 0).length;
+      return `<span class="initiale" data-joueur="${j.id || ""}">${esc((j.pseudo || "?")[0].toUpperCase())}</span><b>${esc(j.pseudo || "?")}</b>` +
+        `<small>${j.id === jeu.moi.id ? "Toi · " : ""}${vivants} carte${vivants > 1 ? "s" : ""} debout</small>${p.tour === place ? `<span class="bc-a-lui">à son tour</span>` : ""}`;
+    };
+    jeu.poser("#bc-joueur-haut", entete(haut));
+    jeu.poser("#bc-joueur-bas", entete(bas));
+    $("#bc-joueur-haut").classList.toggle("actif", p.tour === haut);
+    $("#bc-joueur-bas").classList.toggle("actif", p.tour === bas);
+
+    jeu.poser("#camp-haut", (p.plateau[haut] || []).map((c, k) => uniteHTML(p, c, haut, k, false)).join(""));
+    jeu.poser("#camp-bas", (p.plateau[bas] || []).map((c, k) => uniteHTML(p, c, bas, k, joue && monTour)).join(""));
+    $("#bc-combat").classList.toggle("vise-ennemi", visee?.besoin === "ennemi");
+    $("#bc-combat").classList.toggle("vise-allie", visee?.besoin === "allie");
+
+    const etat = $("#bc-etat");
+    etat.classList.toggle("a-toi", monTour);
+    jeu.poser(etat, visee ? `🎯 Choisis ${visee.besoin === "ennemi" ? "une carte adverse" : "une de tes cartes"} · <button type="button" class="bc-annuler" id="annuler-visee">annuler</button>`
+      : `${monTour ? "<b>À toi de jouer</b>" : `Au tour de <b>${esc(joueurPlace(p, p.tour).pseudo || "?")}</b>`} · manche ${p.manche}${p.manche >= 20 ? " · ⚠️ usure" : ""} <span class="bc-secondes" id="secondes"></span>`);
+    $("#fin-tour").hidden = !monTour;
+    $("#abandonner").hidden = !joue;
+    renduJournal(p);
+    animer(p);
+  }
+
+  function uniteHTML(p, s, cote, k, jouable) {
+    const c = PAR_ID[s.id] || { id: s.id, nom: s.nom, rarete: s.rarete, attaque: s.atk, defense: 0, image: "" };
+    const ko = s.pv <= 0, etourdi = s.etourdi > 0;
+    const pct = Math.max(0, Math.round((s.pv / s.pvmax) * 100));
+    const statuts = [
+      s.bouclier > 0 ? `<span title="Bouclier">🛡 ${s.bouclier}</span>` : "",
+      s.poison ? `<span title="Poison : ${s.poison.v} par tour, ${s.poison.t} tour(s)">☠ ${s.poison.v}</span>` : "",
+      etourdi ? `<span title="Étourdi">💫</span>` : "",
+      s.renfort ? `<span title="Renfort">🔥 +${s.renfort.v}%</span>` : "",
+    ].join("");
+    const ciblable = visee && !ko && ((visee.besoin === "ennemi" && cote !== moi().place) || (visee.besoin === "allie" && cote === moi().place));
+    const caps = cote === moi().place || moi().place == null ? (s.caps || []).map((cap, ci) => {
+      const cd = s.cd?.[ci] || 0, prete = !ko && !etourdi && cd === 0;
+      const choisie = visee && visee.k === k && visee.c === ci;
+      return `<button type="button" class="bc-cap${prete ? " prete" : ""}${choisie ? " choisie" : ""}" data-k="${k}" data-c="${ci}" ${jouable && prete ? "" : "disabled"} title="${esc(decrireCap(cap, s.atk))}">` +
+        `<b>${esc(cap.nom)}</b><small>${ko ? "K.O." : etourdi ? "💫 étourdi" : cd > 0 ? `⏳ ${cd} tour${cd > 1 ? "s" : ""}` : esc(decrireCap(cap, s.atk))}</small></button>`;
+    }).join("") : "";
+    return `<div class="bc-unite${ko ? " ko" : ""}${ciblable ? " ciblable" : ""}" data-cote="${cote}" data-k="${k}">` +
+      `<div class="bc-carte-zone">${carteHTML(c)}<div class="bc-statuts">${statuts}</div>` +
+      `<div class="bc-pv"><i style="width:${pct}%" class="${pct < 30 ? "bas" : pct < 60 ? "moyen" : ""}"></i><span>${Math.max(0, s.pv)} / ${s.pvmax}</span></div>` +
+      `${ko ? `<div class="bc-ko">K.O.</div>` : ""}<div class="bc-effets" data-effets></div></div>` +
+      (caps ? `<div class="bc-caps">${caps}</div>` : "") + `</div>`;
+  }
+
+  // Capacité choisie : on l'envoie, ou on attend la cible.
+  document.addEventListener("click", async (e) => {
+    if (e.target.closest("#annuler-visee")) { visee = null; return renduJeu(jeu.partie); }
+    const cap = e.target.closest(".bc-cap"); const p = jeu.partie;
+    if (cap && !cap.disabled && p?.statut === "jeu") {
+      const k = Number(cap.dataset.k), c = Number(cap.dataset.c);
+      const def = p.plateau[moi().place][k].caps[c];
+      const b = besoin(def);
+      if (visee && visee.k === k && visee.c === c) { visee = null; return renduJeu(p); }
+      if (!b) return lancer({ carte: k, capacite: c });
+      visee = { k, c, besoin: b };
+      return renduJeu(p);
+    }
+    const u = e.target.closest(".bc-unite.ciblable");
+    if (u && visee) {
+      const cible = Number(u.dataset.k);
+      const opt = { carte: visee.k, capacite: visee.c, [visee.besoin === "ennemi" ? "cible" : "cible_allie"]: cible };
+      visee = null;
+      return lancer(opt);
+    }
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && visee) { visee = null; renduJeu(jeu.partie); } });
+  async function lancer(opt) {
+    if (envoi) return;
+    envoi = true; $("#erreur-jeu").textContent = "";
+    try { jeu.recevoir(await jeu.appel("capacite", opt)); }
+    catch (err) { $("#erreur-jeu").textContent = err.message; renduJeu(jeu.partie); }
+    envoi = false;
+  }
+  $("#fin-tour").addEventListener("click", async () => {
+    if (envoi) return;
+    envoi = true; visee = null; $("#erreur-jeu").textContent = "";
+    try { jeu.recevoir(await jeu.appel("fin_tour")); } catch (err) { $("#erreur-jeu").textContent = err.message; }
+    envoi = false;
+  });
+  $("#abandonner").addEventListener("click", async () => {
+    if (!confirm("Abandonner la partie ?")) return;
+    try { jeu.recevoir(await jeu.appel("abandonner")); } catch (err) { $("#erreur-jeu").textContent = err.message; }
+  });
+
+  // ------------------------------------------------------------ Journal et animations
+  const nomCarte = (p, [cote, k]) => esc(p.plateau[cote]?.[k]?.nom || "?");
+  function ligneJournal(p, e) {
+    switch (e.type) {
+      case "capacite": return `<b>${nomCarte(p, e.src)}</b> lance « ${esc(e.nom)} »`;
+      case "degats": return `${nomCarte(p, e.cible)} perd <b>${e.montant}</b> PV${e.bloque ? ` (🛡 ${e.bloque} bloqués)` : ""}${e.ko ? " · <b>K.O.</b>" : ""}`;
+      case "soin": return `${nomCarte(p, e.cible)} récupère <b>${e.montant}</b> PV`;
+      case "bouclier": return `${nomCarte(p, e.cible)} gagne un bouclier de ${e.montant}`;
+      case "poison_pose": return `${nomCarte(p, e.cible)} est empoisonné (${e.montant}/tour)`;
+      case "poison": return `☠ ${nomCarte(p, e.cible)} perd ${e.montant} PV${e.ko ? " · <b>K.O.</b>" : ""}`;
+      case "etourdir": return `💫 ${nomCarte(p, e.cible)} est étourdi`;
+      case "renfort": return `🔥 ${nomCarte(p, e.cible)} : +${e.montant} % de dégâts`;
+      case "usure": return `⚠️ ${nomCarte(p, e.cible)} s'use : −${e.montant} PV${e.ko ? " · <b>K.O.</b>" : ""}`;
+      case "fin_tour": return `<span class="bc-sep">${e.auto ? "⏱ Temps écoulé · " : ""}fin du tour de ${esc(joueurPlace(p, e.cote).pseudo || "?")}</span>`;
+      default: return "";
+    }
+  }
+  function renduJournal(p) {
+    jeu.poser("#bc-journal", (p.journal || []).slice(-14).reverse().map((e) => `<li>${ligneJournal(p, e)}</li>`).join(""));
+  }
+  function animer(p) {
+    if (partieLog !== p.id + ":" + p.numero) { partieLog = p.id + ":" + p.numero; dernierLog = (p.journal || []).reduce((n, e) => Math.max(n, e.n), 0); return; }
+    const nouveaux = (p.journal || []).filter((e) => e.n > dernierLog);
+    if (!nouveaux.length) return;
+    dernierLog = Math.max(...nouveaux.map((e) => e.n));
+    nouveaux.forEach((e, i) => {
+      if (!e.cible) return;
+      const u = document.querySelector(`.bc-unite[data-cote="${e.cible[0]}"][data-k="${e.cible[1]}"]`);
+      const zone = u?.querySelector("[data-effets]"); if (!zone) return;
+      const txt = { degats: `−${e.montant}`, poison: `☠ −${e.montant}`, usure: `−${e.montant}`, soin: `+${e.montant}`, bouclier: `🛡 +${e.montant}`, etourdir: "💫", renfort: "🔥", poison_pose: "☠" }[e.type];
+      if (!txt) return;
+      setTimeout(() => {
+        const s = document.createElement("span");
+        s.className = "bc-flottant " + e.type; s.textContent = txt;
+        zone.appendChild(s); setTimeout(() => s.remove(), 1400);
+        if (["degats", "poison", "usure"].includes(e.type) && e.montant > 0) { u.classList.remove("touche"); void u.offsetWidth; u.classList.add("touche"); BG.son?.(180, 0.08, "square", 0.03); }
+        if (e.type === "soin") BG.son?.(660, 0.1, "sine", 0.04);
+      }, i * 160);
+    });
+  }
+
+  function tic(p, t) {
+    if (!p.fin_phase) return;
+    const reste = Math.max(0, new Date(p.fin_phase).getTime() - t);
+    const txt = Math.ceil(reste / 1000) + " s";
+    const s = p.statut === "choix" ? $("#choix-secondes") : $("#secondes");
+    if (s) { s.textContent = txt; s.classList.toggle("urgent", reste < 10000); }
+  }
+
+  // ------------------------------------------------------------ Fin
+  function renduFin(p) {
+    const m = moi(), g = p.joueurs.find((j) => j.id === p.gagnant);
+    $("#fin-titre").textContent = !g ? "Match nul !" : g.id === jeu.moi.id ? "Victoire ! 🏆" : `${g.pseudo} gagne !`;
+    $("#fin-detail").textContent = p.raison === "abandon" ? "Par abandon." : p.raison === "absent" ? "L'adversaire n'a plus joué." : `En ${p.manche} manche${p.manche > 1 ? "s" : ""}.`;
+    jeu.poser("#fin-decks", [0, 1].map((place) => {
+      const j = joueurPlace(p, place);
+      return `<div class="bc-fin-deck${j.id === p.gagnant ? " gagnant" : ""}"><b>${esc(j.pseudo || "?")}</b><div class="bc-fin-cartes">` +
+        (p.plateau[place] || []).map((s) => { const c = PAR_ID[s.id]; return c ? `<div class="bc-fin-carte${s.pv <= 0 ? " ko" : ""}">${carteHTML(c)}</div>` : ""; }).join("") + `</div></div>`;
+    }).join(""));
+    if (m.place == null) $("#rejouer").style.display = "none";
+  }
+
+  // Aperçu hors ligne (tests et captures) : BG.bouffonClash.apercu({ id, pseudo }, partie)
+  BG.bouffonClash = { apercu(joueur, partie) { jeu.moi = joueur; jeu.recevoir(partie); } };
 })();
