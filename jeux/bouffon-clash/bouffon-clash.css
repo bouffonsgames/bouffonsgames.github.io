@@ -366,3 +366,7 @@ html:not([data-theme-jeu]) .bc-unite:not(.ciblable) .bc-carte-zone, html:not([da
 html:not([data-theme-jeu]) .bc-cap.adverse { opacity: 1; cursor: default; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
 html:not([data-theme-jeu]) .bc-cap.adverse.prete { background: rgba(255,90,90,.16); box-shadow: inset 0 0 0 1px rgba(255,120,120,.45); }
 html:not([data-theme-jeu]) .bc-cap.adverse small { color: rgba(255,255,255,.72); }
+/* Carte K.O. : toujours grisée, quelle que soit sa rareté ou son état (handicap, effets animés des Secrètes…) */
+html:not([data-theme-jeu]) .bc-unite.ko .bc-carte-zone .card, .bc-fin-carte.ko .card { filter: grayscale(1) brightness(.45) !important; animation: none !important; }
+html:not([data-theme-jeu]) .bc-unite.ko .card *, html:not([data-theme-jeu]) .bc-unite.ko .card *::before, html:not([data-theme-jeu]) .bc-unite.ko .card *::after,
+.bc-fin-carte.ko .card *, .bc-fin-carte.ko .card *::before, .bc-fin-carte.ko .card *::after { animation: none !important; }

@@ -273,7 +273,7 @@
       const cd = s.cd?.[ci] || 0, pas = passive(cap), prete = !ko && !etourdi && !handi && !pas && cd === 0;
       const choisie = visee && visee.k === k && visee.c === ci;
       return `<button type="button" class="bc-cap${prete ? " prete" : ""}${adverse ? " adverse" : ""}${pas ? " passif" : ""}${choisie ? " choisie" : ""}" data-k="${k}" data-c="${ci}" ${jouable && prete ? "" : "disabled"} title="${esc(decrireCap(cap, s.atk))}">` +
-        `<b>${esc(cap.nom)}</b><small>${ko ? "K.O." : pas ? "passif · " + esc(decrireCap(cap, s.atk)) : handi ? "⛓ handicapé" : etourdi ? "💫 étourdi" : (cd > 0 ? `⏳ ${cd} tour${cd > 1 ? "s" : ""} · ` : adverse ? "✅ prête · " : "") + esc(decrireCap(cap, s.atk))}</small></button>`;
+        `<b>${esc(cap.nom)}</b><small>${ko ? "K.O." : handi ? "⛓ handicapé" : pas ? "passif · " + esc(decrireCap(cap, s.atk)) : etourdi ? "💫 étourdi" : (cd > 0 ? `⏳ ${cd} tour${cd > 1 ? "s" : ""} · ` : adverse ? "✅ prête · " : "") + esc(decrireCap(cap, s.atk))}</small></button>`;
     }).join("") : "";
     const pique = visee && visee.nb > 1 && cote !== moi().place && visee.choix.includes(k);
     return `<div class="bc-unite${ko ? " ko" : ""}${handi ? " handi" : ""}${pique ? " piquee" : ""}${ciblable ? " ciblable" : ""}" data-cote="${cote}" data-k="${k}">` +
