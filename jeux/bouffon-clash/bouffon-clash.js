@@ -74,13 +74,15 @@
 
   // ------------------------------------------------------------ Accueil : logo + collection
   $("#bc-logo").innerHTML = trier(CARTES).slice(0, 3).map((c, i) => `<div class="bc-logo-carte" style="--i:${i}">${carteHTML(c)}</div>`).join("");
-  let filtreCollection = "toutes";
-  function renduCollection() {
-    const liste = trier(CARTES.filter((c) => filtreCollection === "toutes" || c.rarete === filtreCollection));
-    $("#bc-grille").innerHTML = liste.map((c) => `<button type="button" class="bc-carte-bouton" data-voir="${esc(c.id)}" aria-label="${esc(c.nom)} : voir la carte">${carteHTML(c)}</button>`).join("");
-    $("#bc-compte").textContent = `${CARTES.length} cartes, reprises de Bouffons Masters`;
-    $("#bc-filtres").innerHTML = filtresHTML(filtreCollection);
+  // Bibliothèque des cartes (accueil et salon) : clic sur une carte = sa fiche.
+  function renduBiblio(sec) {
+    const f = sec.dataset.filtre || "toutes";
+    const liste = trier(CARTES.filter((c) => f === "toutes" || c.rarete === f));
+    sec.querySelector(".bc-grille").innerHTML = liste.map((c) => `<button type="button" class="bc-carte-bouton" data-voir="${esc(c.id)}" aria-label="${esc(c.nom)} : voir la carte">${carteHTML(c)}</button>`).join("");
+    sec.querySelector(".bc-compte").textContent = `${CARTES.length} cartes · clique sur une carte pour voir ce qu'elle fait`;
+    sec.querySelector(".bc-filtres").innerHTML = filtresHTML(f);
   }
+  const renduCollection = () => renduBiblio($("#bc-collection"));
   function filtresHTML(actif) {
     return [`<button type="button" data-f="toutes" class="${actif === "toutes" ? "actif" : ""}">Toutes · ${CARTES.length}</button>`]
       .concat(RARETES.map((r) => {
@@ -99,21 +101,32 @@
   fiche.innerHTML = `<div class="bc-modal-fond" data-fermer></div><div class="bc-modal-boite" role="dialog" aria-modal="true">` +
     `<button type="button" class="bc-modal-fermer" data-fermer aria-label="Fermer">✕</button><div class="bc-modal-contenu"></div></div>`;
   document.body.appendChild(fiche);
-  function ouvrirFiche(id) {
+  // s (facultatif) = la carte en combat : PV, états et recharges du moment.
+  function ouvrirFiche(id, s = null) {
     const c = PAR_ID[id]; if (!c) return;
-    const r = rarete(c.rarete), caps = capsDe(c);
+    const r = rarete(c.rarete), caps = s?.caps || capsDe(c);
+    const etats = s ? [
+      s.pv <= 0 ? "K.O." : "", s.handicap ? "⛓ Handicapé" : "", s.bouclier > 0 ? "🛡 Bouclier" : "",
+      s.poison ? `☠ Poison ${s.poison.v}/tour (${s.poison.t} tour${s.poison.t > 1 ? "s" : ""})` : "", s.etourdi > 0 ? "💫 Étourdi" : "",
+    ].filter(Boolean) : [];
+    const recharge = (ci, cap) => {
+      if (!s || passive(cap)) return "";
+      const cd = s.cd?.[ci] || 0;
+      return cd > 0 ? ` · ⏳ encore ${cd} tour${cd > 1 ? "s" : ""}` : " · prête";
+    };
     fiche.querySelector(".bc-modal-contenu").innerHTML = `<div class="bc-fiche">
-      <div class="bc-fiche-carte">${carteHTML(c)}</div>
+      <div class="bc-fiche-carte">${carteHTML(s ? { ...c, pv: s.pvmax } : c)}</div>
       <div class="bc-fiche-info">
         <h2>${esc(c.nom)}</h2>
         <div class="bc-badges"><span class="bc-badge" style="--rc:${r.couleur}">${esc(r.nom)}</span></div>
         <dl class="bc-faits">
-          <div><dt>Points de vie</dt><dd>❤ ${pvDe(c)}</dd></div>
+          <div><dt>Points de vie</dt><dd>❤ ${s ? `${Math.max(0, s.pv)} / ${s.pvmax}` : pvDe(c)}</dd></div>
           <div><dt>Capacités</dt><dd>${caps.filter((x) => !passive(x)).length} active${caps.filter((x) => !passive(x)).length > 1 ? "s" : ""} · ${caps.filter(passive).length} passif${caps.filter(passive).length > 1 ? "s" : ""}</dd></div>
         </dl>
+        ${etats.length ? `<div class="bc-badges">${etats.map((x) => `<span class="bc-badge" style="--rc:#FFD84D">${esc(x)}</span>`).join("")}</div>` : ""}
         <h3>Capacités</h3>
         <div class="bc-fiche-caps">${caps.map((cap) => `<div class="bc-fiche-cap${passive(cap) ? " passif" : ""}">
-          <div class="bc-fiche-cap-tete"><b>${esc(cap.nom)}</b><span>${esc(typeCap(cap))}</span></div>
+          <div class="bc-fiche-cap-tete"><b>${esc(cap.nom)}</b><span>${esc(typeCap(cap) + recharge(caps.indexOf(cap), cap))}</span></div>
           <p>${esc(decrireCap(cap, c.attaque))}</p></div>`).join("")}</div>
       </div></div>`;
     fiche.hidden = false; document.body.classList.add("bc-modal-ouvert");
@@ -121,8 +134,13 @@
   const fermerFiche = () => { fiche.hidden = true; document.body.classList.remove("bc-modal-ouvert"); };
   fiche.addEventListener("click", (e) => { if (e.target.closest("[data-fermer]")) fermerFiche(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !fiche.hidden) fermerFiche(); });
-  $("#bc-grille").addEventListener("click", (e) => { const b = e.target.closest("[data-voir]"); if (b) ouvrirFiche(b.dataset.voir); });
-  $("#bc-filtres").addEventListener("click", (e) => { const b = e.target.closest("[data-f]"); if (b) { filtreCollection = b.dataset.f; renduCollection(); } });
+  document.querySelectorAll("[data-biblio]").forEach((sec) => {
+    sec.addEventListener("click", (e) => {
+      const f = e.target.closest("[data-f]"); if (f) { sec.dataset.filtre = f.dataset.f; return renduBiblio(sec); }
+      const b = e.target.closest("[data-voir]"); if (b) ouvrirFiche(b.dataset.voir);
+    });
+  });
+  renduBiblio($("#bc-collection-salon"));
 
   // ------------------------------------------------------------ Salon
   function renduSalon(p) {
@@ -279,6 +297,7 @@
     }
     const u = e.target.closest(".bc-unite.ciblable");
     if (u && visee) {
+      e.bcCible = true;   // ce clic choisit une cible : pas de fiche
       const cible = Number(u.dataset.k);
       if (visee.nb > 1) {   // deux ennemis au choix
         const i = visee.choix.indexOf(cible);
@@ -293,6 +312,17 @@
       visee = null;
       return lancer(opt);
     }
+  });
+  // Clic sur une carte en combat (hors visée) ou à la fin : sa fiche avec son état du moment.
+  document.addEventListener("click", (e) => {
+    if (e.bcCible) return;
+    const z = e.target.closest(".bc-carte-zone, .bc-fin-carte"); const p = jeu.partie;
+    if (!z || !p) return;
+    const u = z.closest(".bc-unite");
+    if (u && visee && u.classList.contains("ciblable")) return;   // c'est un choix de cible
+    const id = z.querySelector("[data-card]")?.dataset.card;
+    const s = u ? p.plateau?.[Number(u.dataset.cote)]?.[Number(u.dataset.k)] : null;
+    if (id) ouvrirFiche(id, s);
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && visee) { visee = null; renduJeu(jeu.partie); } });
   async function lancer(opt) {
