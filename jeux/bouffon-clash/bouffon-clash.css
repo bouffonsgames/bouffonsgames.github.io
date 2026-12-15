@@ -308,15 +308,50 @@ html:not([data-theme-jeu]) .bc-etat { font-size: 13px; }
 .bc-choix-actions { position: sticky; bottom: 12px; z-index: 10; }
 .bc-carte-zone { max-width: 170px; }
 
-/* Capacités détaillées (bibliothèque) + passifs + handicap */
-html:not([data-theme-jeu]) .bc-caps-detail { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
-html:not([data-theme-jeu]) .bc-cap-info { display: flex; flex-direction: column; gap: 1px; text-align: left; padding: 6px 9px; border-radius: 10px; background: rgba(107,77,255,.22); border: 1px solid rgba(155,92,255,.35); }
-html:not([data-theme-jeu]) .bc-cap-info b { font-size: 12.5px; color: #fff; }
-html:not([data-theme-jeu]) .bc-cap-info em { font-style: normal; font-size: 10.5px; font-weight: 700; color: #b9a8ff; text-transform: uppercase; letter-spacing: .03em; }
-html:not([data-theme-jeu]) .bc-cap-info span { font-size: 11.5px; color: rgba(255,255,255,.75); line-height: 1.3; }
-html:not([data-theme-jeu]) .bc-cap-info.passif { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.18); }
-html:not([data-theme-jeu]) .bc-cap-info.passif em { color: #9ad7ff; }
+/* Passifs + handicap */
 html:not([data-theme-jeu]) .bc-cap.passif { background: rgba(255,255,255,.06); border: 1px dashed rgba(255,255,255,.25); }
 html:not([data-theme-jeu]) .bc-statuts .handi { background: #2a2540; color: #ffd84d; border: 1px solid #ffd84d; }
 html:not([data-theme-jeu]) .bc-unite.handi .bc-carte-zone .card { filter: grayscale(.55); }
 html:not([data-theme-jeu]) .bc-flottant.handicap { color: #FFD84D; }
+
+/* Bibliothèque : carte cliquable + fiche (comme Bouffons Masters) */
+html:not([data-theme-jeu]) .bc-carte-bouton { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 14px; transition: transform .15s; }
+html:not([data-theme-jeu]) .bc-carte-bouton:hover { transform: translateY(-4px); }
+html:not([data-theme-jeu]) .bc-carte-bouton:focus-visible { outline: 3px solid #FFD84D; outline-offset: 3px; }
+html:not([data-theme-jeu]) .bc-modal { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; }
+.bc-modal[hidden] { display: none !important; }
+html:not([data-theme-jeu]) .bc-modal-fond { position: absolute; inset: 0; background: rgba(5,4,14,.8); backdrop-filter: blur(6px); animation: bc-fondu .2s; }
+html:not([data-theme-jeu]) .bc-modal-boite { position: relative; width: min(820px, 100%); max-height: calc(100vh - 32px); overflow: auto; color: #eeedff;
+  background: linear-gradient(170deg, #1a1640, #0f0d24); border: 1px solid rgba(255,255,255,.1); border-radius: 22px; padding: 28px;
+  box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: bc-pop .3s cubic-bezier(.2,1.3,.4,1); }
+html:not([data-theme-jeu]) .bc-modal-fermer { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: #eeedff; cursor: pointer; font-size: 16px; z-index: 2; }
+html:not([data-theme-jeu]) .bc-modal-fermer:hover { background: rgba(255,255,255,.16); }
+body.bc-modal-ouvert { overflow: hidden; }
+@keyframes bc-fondu { from { opacity: 0; } }
+@keyframes bc-pop { from { opacity: 0; transform: scale(.92); } }
+html:not([data-theme-jeu]) .bc-fiche { display: grid; grid-template-columns: 290px 1fr; gap: 30px; align-items: start; }
+html:not([data-theme-jeu]) .bc-fiche-info h2 { font-family: "Arial Black", "Segoe UI Black", system-ui, sans-serif; font-size: 26px; line-height: 1.15; margin: 4px 40px 12px 0; color: #fff; }
+html:not([data-theme-jeu]) .bc-fiche-info h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #9b98c4; margin: 0 0 8px; }
+html:not([data-theme-jeu]) .bc-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+html:not([data-theme-jeu]) .bc-badge { padding: 5px 11px; border-radius: 8px; font-size: 13px; font-weight: 700; color: var(--rc);
+  background: color-mix(in srgb, var(--rc) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc) 50%, transparent); }
+html:not([data-theme-jeu]) .bc-faits { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 0 0 18px; }
+html:not([data-theme-jeu]) .bc-faits div { background: rgba(255,255,255,.04); border-radius: 10px; padding: 10px 12px; }
+html:not([data-theme-jeu]) .bc-faits dt { font-size: 12px; color: #9b98c4; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+html:not([data-theme-jeu]) .bc-faits dd { margin: 4px 0 0; font-size: 18px; font-weight: 800; color: #fff; }
+html:not([data-theme-jeu]) .bc-fiche-caps { display: flex; flex-direction: column; gap: 8px; }
+html:not([data-theme-jeu]) .bc-fiche-cap { padding: 11px 13px; border-radius: 12px; background: rgba(107,77,255,.2); border: 1px solid rgba(155,92,255,.35); }
+html:not([data-theme-jeu]) .bc-fiche-cap.passif { background: rgba(255,255,255,.05); border: 1px dashed rgba(255,255,255,.22); }
+html:not([data-theme-jeu]) .bc-fiche-cap-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+html:not([data-theme-jeu]) .bc-fiche-cap-tete b { font-size: 15px; color: #fff; }
+html:not([data-theme-jeu]) .bc-fiche-cap-tete span { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #b9a8ff; }
+html:not([data-theme-jeu]) .bc-fiche-cap.passif .bc-fiche-cap-tete span { color: #9ad7ff; }
+html:not([data-theme-jeu]) .bc-fiche-cap p { margin: 5px 0 0; font-size: 13.5px; line-height: 1.4; color: rgba(255,255,255,.78); }
+@media (max-width: 640px) {
+  html:not([data-theme-jeu]) .bc-modal { padding: 0; align-items: end; }
+  html:not([data-theme-jeu]) .bc-modal-boite { border-radius: 22px 22px 0 0; padding: 22px 16px 28px; max-height: 92vh; }
+  html:not([data-theme-jeu]) .bc-fiche { grid-template-columns: 1fr; gap: 18px; }
+  html:not([data-theme-jeu]) .bc-fiche-carte { width: min(230px, 66vw); margin: 0 auto; }
+  html:not([data-theme-jeu]) .bc-fiche-info h2 { font-size: 22px; margin-right: 0; text-align: center; }
+  html:not([data-theme-jeu]) .bc-badges { justify-content: center; }
+}

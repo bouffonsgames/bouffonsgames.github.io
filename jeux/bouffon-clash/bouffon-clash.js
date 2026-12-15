@@ -65,15 +65,13 @@
     </div>`;
   }
   const infoCapacites = (c) => capsDe(c).map((cap) => `${cap.nom} (${typeCap(cap)}) : ${decrireCap(cap, c.attaque)}`).join("\n");
-  const capsDetail = (c) => `<div class="bc-caps-detail">${capsDe(c).map((cap) =>
-    `<div class="bc-cap-info${passive(cap) ? " passif" : ""}"><b>${esc(cap.nom)}</b><em>${esc(typeCap(cap))}</em><span>${esc(decrireCap(cap, c.attaque))}</span></div>`).join("")}</div>`;
 
   // ------------------------------------------------------------ Accueil : logo + collection
   $("#bc-logo").innerHTML = trier(CARTES).slice(0, 3).map((c, i) => `<div class="bc-logo-carte" style="--i:${i}">${carteHTML(c)}</div>`).join("");
   let filtreCollection = "toutes";
   function renduCollection() {
     const liste = trier(CARTES.filter((c) => filtreCollection === "toutes" || c.rarete === filtreCollection));
-    $("#bc-grille").innerHTML = liste.map((c) => `<div class="bc-avec-info" title="${esc(infoCapacites(c))}">${carteHTML(c)}${capsDetail(c)}</div>`).join("");
+    $("#bc-grille").innerHTML = liste.map((c) => `<button type="button" class="bc-carte-bouton" data-voir="${esc(c.id)}" aria-label="${esc(c.nom)} : voir la carte">${carteHTML(c)}</button>`).join("");
     $("#bc-compte").textContent = `${CARTES.length} cartes, reprises de Bouffons Masters`;
     $("#bc-filtres").innerHTML = filtresHTML(filtreCollection);
   }
@@ -89,6 +87,35 @@
     $("#voir-cartes").textContent = col.hidden ? "Voir toutes les cartes" : "Cacher les cartes";
     if (!col.hidden) { renduCollection(); col.scrollIntoView({ behavior: "smooth", block: "start" }); }
   });
+  // Fiche d'une carte (comme dans Bouffons Masters) : clic sur une carte de la bibliothèque.
+  const fiche = document.createElement("div");
+  fiche.className = "bc-modal"; fiche.hidden = true;
+  fiche.innerHTML = `<div class="bc-modal-fond" data-fermer></div><div class="bc-modal-boite" role="dialog" aria-modal="true">` +
+    `<button type="button" class="bc-modal-fermer" data-fermer aria-label="Fermer">✕</button><div class="bc-modal-contenu"></div></div>`;
+  document.body.appendChild(fiche);
+  function ouvrirFiche(id) {
+    const c = PAR_ID[id]; if (!c) return;
+    const r = rarete(c.rarete), caps = capsDe(c);
+    fiche.querySelector(".bc-modal-contenu").innerHTML = `<div class="bc-fiche">
+      <div class="bc-fiche-carte">${carteHTML(c)}</div>
+      <div class="bc-fiche-info">
+        <h2>${esc(c.nom)}</h2>
+        <div class="bc-badges"><span class="bc-badge" style="--rc:${r.couleur}">${esc(r.nom)}</span></div>
+        <dl class="bc-faits">
+          <div><dt>Points de vie</dt><dd>❤ ${pvDe(c)}</dd></div>
+          <div><dt>Capacités</dt><dd>${caps.filter((x) => !passive(x)).length} active${caps.filter((x) => !passive(x)).length > 1 ? "s" : ""} · ${caps.filter(passive).length} passif${caps.filter(passive).length > 1 ? "s" : ""}</dd></div>
+        </dl>
+        <h3>Capacités</h3>
+        <div class="bc-fiche-caps">${caps.map((cap) => `<div class="bc-fiche-cap${passive(cap) ? " passif" : ""}">
+          <div class="bc-fiche-cap-tete"><b>${esc(cap.nom)}</b><span>${esc(typeCap(cap))}</span></div>
+          <p>${esc(decrireCap(cap, c.attaque))}</p></div>`).join("")}</div>
+      </div></div>`;
+    fiche.hidden = false; document.body.classList.add("bc-modal-ouvert");
+  }
+  const fermerFiche = () => { fiche.hidden = true; document.body.classList.remove("bc-modal-ouvert"); };
+  fiche.addEventListener("click", (e) => { if (e.target.closest("[data-fermer]")) fermerFiche(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !fiche.hidden) fermerFiche(); });
+  $("#bc-grille").addEventListener("click", (e) => { const b = e.target.closest("[data-voir]"); if (b) ouvrirFiche(b.dataset.voir); });
   $("#bc-filtres").addEventListener("click", (e) => { const b = e.target.closest("[data-f]"); if (b) { filtreCollection = b.dataset.f; renduCollection(); } });
 
   // ------------------------------------------------------------ Salon
@@ -333,5 +360,5 @@
   }
 
   // Aperçu hors ligne (tests et captures) : BG.bouffonClash.apercu({ id, pseudo }, partie)
-  BG.bouffonClash = { apercu(joueur, partie) { jeu.moi = joueur; jeu.recevoir(partie); } };
+  BG.bouffonClash = { ouvrirFiche, apercu(joueur, partie) { jeu.moi = joueur; jeu.recevoir(partie); } };
 })();
