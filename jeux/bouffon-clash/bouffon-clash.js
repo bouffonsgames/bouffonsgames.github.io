@@ -5,7 +5,10 @@
   const PAR_ID = Object.fromEntries(CARTES.map((c) => [c.id, c]));
   const rang = Object.fromEntries(RARETES.map((r, i) => [r.id, i]));
   const rarete = (id) => RARETES.find((r) => r.id === id) || RARETES[0];
-  const capsDe = (c) => c.capacites || BC.CAPACITES_PAR_DEFAUT;
+  // Ordre d'affichage : recharge la plus courte en haut, passifs à la fin (le serveur range pareil, voir outils/bc_sync.py).
+  const ordreCap = (cap) => (cap.type === "passive" ? 1000 : cap.recharge || 1);
+  const ranger = (caps) => caps.map((cap, i) => [cap, i]).sort((a, b) => ordreCap(a[0]) - ordreCap(b[0]) || a[1] - b[1]).map((x) => x[0]);
+  const capsDe = (c) => ranger(c.capacites || BC.CAPACITES_PAR_DEFAUT);
   const pvDe = (c) => c.pv || 2 * c.defense + 40;
   const trier = (liste) => liste.slice().sort((a, b) => rang[b.rarete] - rang[a.rarete] || pvDe(b) - pvDe(a));
   const passive = (cap) => cap.type === "passive";

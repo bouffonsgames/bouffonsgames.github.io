@@ -4,7 +4,8 @@
 //
 // ---------- Combat ----------
 // pv          : facultatif. Par défaut 2 × défense + 40.
-// capacites   : facultatif. Par défaut, les deux capacités de BC.CAPACITES_PAR_DEFAUT ci-dessous.
+// capacites   : facultatif. Rangées automatiquement : recharge la plus courte en haut, passifs à la fin.
+//               Par défaut, les deux capacités de BC.CAPACITES_PAR_DEFAUT ci-dessous.
 //   Une capacité = { nom, type, recharge, declencheur, effets: [ ... ], description }
 //     type        : "active" (par défaut : le joueur la lance) | "passive" (marche toute seule)
 //     recharge    : pour une active. 1 = utilisable à chaque tour, 2 = un tour sur deux…
@@ -54,7 +55,7 @@ BC.CARTES = [
   {"id": "cousin-baveux", "nom": "Cousin baveux", "image": "cartes/cousin-baveux.webp", "rarete": "secrete", "attaque": 139, "defense": 126, "pv": 21, "capacites": [{"nom": "Handicap", "type": "passive", "declencheur": "toujours", "effets": [{"type": "handicap", "cible": "soi"}]}]},
   {"id": "josue", "nom": "Josué Auschwitz", "image": "cartes/josue.webp", "rarete": "epique", "attaque": 75, "defense": 80},
   {"id": "yass-merguez", "nom": "Yass Merguez", "image": "cartes/yass-merguez.webp", "rarete": "rare", "attaque": 55, "defense": 49},
-  {"id": "krimi-jeu-des-memes", "nom": "Krimi Jeu des Mèmes", "image": "cartes/krimi-jeu-des-memes.webp", "rarete": "legendaire", "attaque": 114, "defense": 108, "capacites": [{"nom": "Bombardement", "recharge": 3, "effets": [{"type": "degats", "valeur": 30, "coups": 6, "cible": "aleatoire"}]}, {"nom": "Protection judaïque", "recharge": 3, "effets": [{"type": "bouclier", "cible": "allie"}]}, {"nom": "Amassage", "recharge": 1, "effets": [{"type": "energie", "valeur": 2}]}]},
+  {"id": "krimi-jeu-des-memes", "nom": "Krimi Jeu des Mèmes", "image": "cartes/krimi-jeu-des-memes.webp", "rarete": "legendaire", "attaque": 114, "defense": 108, "capacites": [{"nom": "Amassage", "recharge": 2, "effets": [{"type": "energie", "valeur": 1}]}, {"nom": "Bombardement", "recharge": 3, "effets": [{"type": "degats", "valeur": 30, "coups": 6, "cible": "aleatoire"}]}, {"nom": "Protection judaïque", "recharge": 3, "effets": [{"type": "bouclier", "cible": "allie"}]}]},
   {"id": "massy", "nom": "Massy", "image": "cartes/massy.webp", "rarete": "commune", "attaque": 16, "defense": 15},
   {"id": "quentin-bedo", "nom": "Quentin Bédo", "image": "cartes/quentin-bedo.webp", "rarete": "rare", "attaque": 46, "defense": 53},
   {"id": "tony-draou-bossu", "nom": "Tony Draou Bossu", "image": "cartes/tony-draou-bossu.webp", "rarete": "epique", "attaque": 82, "defense": 71},

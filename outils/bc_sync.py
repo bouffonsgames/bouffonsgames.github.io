@@ -28,6 +28,8 @@ for c in cartes:
     ids.add(c["id"])
     pv = c.get("pv") or 2 * c["defense"] + 40
     caps = c.get("capacites")   # null = capacités par défaut (rangées dans bc_config)
+    if caps:   # même ordre que le jeu : recharge la plus courte en haut, passifs à la fin
+        caps = sorted(caps, key=lambda x: 1000 if x.get("type") == "passive" else x.get("recharge", 1))
     q = lambda s: "'" + str(s).replace("'", "''") + "'"
     lignes.append(f"({q(c['id'])}, {q(c['nom'])}, {q(c['rarete'])}, {int(c['attaque'])}, {int(c['defense'])}, {int(pv)}, {(q(json.dumps(caps, ensure_ascii=False)) + '::jsonb') if caps else 'null'})")
 q = lambda s: "'" + str(s).replace("'", "''") + "'"
