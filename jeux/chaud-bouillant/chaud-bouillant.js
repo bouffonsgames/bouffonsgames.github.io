@@ -806,12 +806,12 @@
       if ($("#champ-mot").disabled === peuxJouer()) renduSaisie();
     } else {
       const reste = Math.max(0, fin - t);
-      $("#annonce-barre").style.transform = `scaleX(${Math.min(1, reste / 14000)})`;
+      $("#annonce-barre").style.transform = `scaleX(${Math.min(1, reste / 3000)})`;
       const txt = reste > 0 ? `Manche suivante dans ${Math.ceil(reste / 1000)} s` : "Manche suivante…";
       if ($("#annonce-suite").textContent !== txt) $("#annonce-suite").textContent = txt;
     }
     const cle = `${p.id}:${p.statut}:${p.manche}:${p.version}`;
-    if (t > fin + 1100 + (p.hote === moi?.id ? 0 : DECALAGE_CLIENT) && tempsEnvoye !== cle) {
+    if (t > fin + 250 + (p.hote === moi?.id ? 0 : DECALAGE_CLIENT) && tempsEnvoye !== cle) {
       tempsEnvoye = cle;
       appel("temps").then((r) => { essaisTemps = 0; recevoir(r); })
         .catch(() => setTimeout(() => { if (tempsEnvoye === cle) tempsEnvoye = null; }, Math.min(8000, 2000 * 2 ** essaisTemps++)));

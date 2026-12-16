@@ -127,7 +127,7 @@ begin
   p.manche := p.manche + 1;
   p.gagnant := null; p.revelation := null;
   p.statut := 'jeu';
-  p.debut := now() + interval '3 seconds';
+  p.debut := now() + interval '500 milliseconds';
   duree := coalesce((p.reglages->>'duree')::int, 0);
   p.fin_phase := case when duree > 0 then p.debut + make_interval(secs => duree) else p.debut + interval '100 years' end;
   p.dernier_evenement := 'Manche ' || p.manche || ' : à vous de trouver le mot !';
@@ -156,7 +156,7 @@ begin
   p.historique := p.historique || jsonb_build_object('manche', p.manche, 'mot', s.mot, 'gagnant', equipe,
     'essais', (select coalesce(jsonb_agg(coalesce((x->>'essais')::int, 0) order by o), '[]'::jsonb) from jsonb_array_elements(p.equipes) with ordinality t(x, o)));
   p.statut := 'fin_manche';
-  p.fin_phase := now() + interval '14 seconds';
+  p.fin_phase := now() + interval '3 seconds';   -- courte pause pour voir le mot (78)
   return p;
 end $$;
 
