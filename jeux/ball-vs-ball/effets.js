@@ -228,7 +228,7 @@
     const fx = {
       ps, eclairs, textes,
       // --- primitives
-      point(x, y, vx, vy, vie, taille, couleur, o = {}) { ajout({ k: "point", x, y, vx, vy, vie, max: vie, taille, couleur, frein: o.frein ?? 0.9, gravite: o.gravite ?? 0, add: o.add ?? true, retrecit: o.retrecit ?? true }); },
+      point(x, y, vx, vy, vie, taille, couleur, o = {}) { ajout({ k: "point", x, y, vx, vy, vie, max: vie, taille, couleur, frein: o.frein ?? 0.9, gravite: o.gravite ?? 0, add: o.add ?? true, retrecit: o.retrecit ?? true, coeur: o.coeur }); },
       trait(x, y, vx, vy, vie, larg, couleur) { ajout({ k: "trait", x, y, vx, vy, vie, max: vie, larg, couleur, frein: 0.88 }); },
       anneau(x, y, r0, r1, vie, larg, couleur, add = true) { ajout({ k: "anneau", x, y, r0, r1, vie, max: vie, larg, couleur, add }); },
       lueur(x, y, taille, vie, couleur) { ajout({ k: "lueur", x, y, taille, vie, max: vie, couleur }); },
@@ -359,7 +359,7 @@
             const t = (p.k === "point" && p.retrecit === false ? 1 : 0.35 + 0.65 * f) * p.taille;
             const h = halo(p.couleur); ctx.globalAlpha = Math.min(1, f * 1.6) * (p.doux ? 0.85 : 1);
             ctx.drawImage(h, p.x - t * 3, p.y - t * 3, t * 6, t * 6);
-            ctx.fillStyle = p.k === "goutte" ? p.couleur : "#fff"; ctx.beginPath(); ctx.arc(p.x, p.y, t * 0.55, 0, 6.283); ctx.fill();
+            ctx.fillStyle = p.coeur || (p.k === "goutte" ? p.couleur : "#fff"); ctx.beginPath(); ctx.arc(p.x, p.y, t * 0.55, 0, 6.283); ctx.fill();
           } else if (p.k === "trait") {
             ctx.globalAlpha = Math.min(1, f * 2); ctx.strokeStyle = p.couleur; ctx.lineWidth = p.larg; ctx.lineCap = "round";
             ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.035, p.y - p.vy * 0.035); ctx.stroke();

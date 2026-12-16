@@ -294,6 +294,7 @@
       if (b.poisonFin > n && R() < 30 * dt) fx.bulle(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.3) * b.r, "#58ff9e");
       const rg = rage(b);
       if (rg > 0 && R() < (4 + rg * 4) * dt) { const an = R() * 6.28; fx.feu(b.x + Math.cos(an) * b.r * 0.9, b.y + Math.sin(an) * b.r * 0.9, -ux * 55 + (R() - 0.5) * 35, -uy * 55 - 45, 0.4, 7 + rg * 1.8, ["#ffe066", "#ff7a2e", "#ff2e2e", "#6a0010"]); }
+      emettrePassifs(fx, b, dt, s.muet ? performance.now() / 1000 % 600 : (jeu.maintenant() % 600000) / 1000);
       if (a(b, "turbo") && R() < 45 * dt) fx.feu(b.x - ux * b.r * 0.9, b.y - uy * b.r * 0.9, -ux * 140 + (R() - 0.5) * 60, -uy * 140 + (R() - 0.5) * 60, 0.3, 11, ["#ffffff", "#9fe8ff", "#3fa9ff", "#2a3cff"]);
       if (b.boostFin > n && R() < 60 * dt) fx.trait(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.5) * b.r * 1.4, -ux * 600, -uy * 600, 0.18, 2.5, "#ffe066");
       if (b.attireFin > n && R() < 80 * dt) fx.spirale(i, R() * 6.28, 150 + R() * 140, 2.5, ["#b07bff", "#ff6ad5", "#7a5cff", "#ffffff"][Math.floor(R() * 4)]);
@@ -666,7 +667,32 @@
     ctx.restore();
   }
   const COULEUR_POUVOIR = { pics: "#3ee08f", eclair: "#6fd0ff", canon: "#ffb347", trou_noir: "#b07bff" };
+  // Pics de poison : 3 cristaux verts qui tournent autour de la boule (combat et menu).
+  function cristauxPics(b, temps) {
+    const e = b.r / 70;
+    for (let k = 0; k < 3; k++) {
+      const an = temps * 0.42 + k * 2.094, x = b.x + Math.cos(an) * (b.r + 4 * e), y = b.y + Math.sin(an) * (b.r + 4 * e);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(an); ctx.scale(e, e);
+      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; ctx.drawImage(BVB.halo("#3ee08f"), -10, -30, 60, 60); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+      const g = ctx.createLinearGradient(0, 0, 30, 0); g.addColorStop(0, "#0b6b3a"); g.addColorStop(0.6, "#3ee08f"); g.addColorStop(1, "#e4fff0");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(30, 0); ctx.lineTo(0, 9); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+  }
+  // Particules permanentes des cartes, identiques en combat et dans le menu.
+  function emettrePassifs(fx, b, dt, temps) {
+    const R = Math.random;
+    if (a(b, "pics") && R() < 3 * dt) {   // le poison goutte du bout des cristaux
+      const an = temps * 0.42 + Math.floor(R() * 3) * 2.094, d = b.r * 1.45;
+      fx.point(b.x + Math.cos(an) * d, b.y + Math.sin(an) * d, Math.cos(an) * 25, Math.sin(an) * 25, 0.8, 2.5 * b.r / 70 + 0.8, "#58ff9e");
+    }
+    if (a(b, "vampire") && R() < 6 * dt) {   // Vampire : des gouttes de sang tombent doucement de la boule
+      const an = 0.35 + R() * 2.45;
+      fx.point(b.x + Math.cos(an) * b.r * 0.92, b.y + Math.sin(an) * b.r * 0.92, (R() - 0.5) * 12, 20, 1.1, 2 + b.r / 32, "#e0213f", { gravite: 220, frein: 0.99, retrecit: false, coeur: "#ff4a66" });
+    }
+  }
   function derriere(s, b, i, n, temps) {
+    if (a(b, "pics") && vivant(b)) cristauxPics(b, temps);
     const rg = rage(b);
     ctx.save(); ctx.globalCompositeOperation = "lighter";
     const pulse = 0.5 + 0.5 * Math.sin(temps * 3);
@@ -768,14 +794,6 @@
   };
   function devant(s, b, i, n, temps) {
     if (a(b, "canon") && vivant(b) && s.canonAng) dessinerCanon(b, s.canonAng[i], s.recul[i], i);
-    if (a(b, "vampire") && vivant(b)) for (let k = 0; k < 4; k++) {   // Vampire : gouttes de sang qui tournent autour de la boule
-      const an = temps * 1.4 + k * Math.PI / 2, r = b.r + 12 + 3 * Math.sin(temps * 3 + k), x = b.x + Math.cos(an) * r, y = b.y + Math.sin(an) * r, e = b.r / RAYON;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(an + Math.PI); ctx.scale(e, e);   // la pointe suit le mouvement
-      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; ctx.drawImage(BVB.halo("#ff2846"), -13, -13, 26, 26); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
-      const g = ctx.createRadialGradient(-1.5, -1.5, 0.5, 0, 0, 6); g.addColorStop(0, "#ff8a9c"); g.addColorStop(0.5, "#e0213f"); g.addColorStop(1, "#8a0018");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 5, Math.PI * 0.5, Math.PI * 1.5, true); ctx.lineTo(-11, 0); ctx.closePath(); ctx.fill();
-      ctx.restore();
-    }
     ctx.save();
     if (b.poisonFin > n) {
       ctx.fillStyle = `rgba(62,224,143,${0.34 + 0.12 * Math.sin(temps * 8)})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 2, 0, 6.283); ctx.fill();
@@ -843,7 +861,7 @@
       if (Math.hypot(q.x - cx, q.y - cy) > 165) { fx.explosion(q.x, q.y, 0.45); q.fin = true; }
     }
     v.bombes = v.bombes.filter((q) => !q.fin);
-    if (a1("pics") && R0() < 3 * dt) { const a = v.rot[pl] * 0.7 + Math.floor(R0() * 3) * 2.094; const [x, y] = bord(a, 30); fx.point(x, y, Math.cos(a) * 25, Math.sin(a) * 25, 0.8, 2.5, "#58ff9e"); }
+    emettrePassifs(fx, b, dt, performance.now() / 1000 % 600);
     if (a1("carapace")) chaque("carapace", 2.2, () => { v.bouclier[pl] = 1; });
     v.bouclier[pl] = Math.max(0, v.bouclier[pl] - dt * 2.5);
     if (a1("rage")) { const rg = rage(b); if (R0() < (4 + rg * 4) * dt) { const a = R0() * 6.28; fx.feu(cx + Math.cos(a) * R * 0.9, cy + Math.sin(a) * R * 0.9, (R0() - 0.5) * 35, -45, 0.4, 7 + rg * 1.8, ["#ffe066", "#ff7a2e", "#ff2e2e", "#6a0010"]); } }   // mêmes flammes qu'en combat
@@ -862,14 +880,6 @@
       fx.dessinerFumee(ctx);
       if (a1("trou_noir")) dessinerTrou(s, b, v.n, temps);
       for (const q of v.bombes) dessinerBombe(q, temps);
-      if (a1("pics")) for (let i = 0; i < 3; i++) {   // 3 cristaux de poison qui tournent autour de la bille
-        const a = v.rot[pl] * 0.7 + i * 2.094, [x, y] = bord(a, 4);
-        ctx.save(); ctx.translate(x, y); ctx.rotate(a);
-        ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; ctx.drawImage(BVB.halo("#3ee08f"), -10, -30, 60, 60); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
-        const g = ctx.createLinearGradient(0, 0, 30, 0); g.addColorStop(0, "#0b6b3a"); g.addColorStop(0.6, "#3ee08f"); g.addColorStop(1, "#e4fff0");
-        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(30, 0); ctx.lineTo(0, 9); ctx.closePath(); ctx.fill();
-        ctx.restore();
-      }
       derriere(s, b, pl, v.n, temps);
       if (a1("turbo") || a1("rebond")) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.35; const t2 = R * 1.6; ctx.drawImage(BVB.halo(a1("rebond") ? "#ffd23d" : "#3fa9ff"), cx - t2, cy - t2, t2 * 2, t2 * 2); ctx.restore(); }
       dessinerBoule(cx, cy, m, pl, null, v.flash * 0.4, 0, R);
