@@ -375,3 +375,9 @@ html:not([data-theme-jeu]) .bc-unite.ko .card *, html:not([data-theme-jeu]) .bc-
 .bc-bulle { position: fixed; z-index: 400; max-width: 260px; padding: 9px 12px; border-radius: 10px; background: #14112a; color: #f2f0ff;
   font-size: 12.5px; line-height: 1.4; font-weight: 500; box-shadow: 0 10px 30px rgba(0,0,0,.45); border: 1px solid rgba(255,216,77,.45); pointer-events: none; }
 .bc-bulle[hidden] { display: none; }
+/* Jouer contre l'ordinateur */
+.bc-ia-salon { display: flex; justify-content: center; margin: 4px 0 16px; }
+.bc-ia-salon:empty { display: none; }
+html:not([data-theme-jeu]) .bc-bouton-ia { background: #1F1A3D; color: #fff; border: 0; border-radius: 999px; padding: 12px 22px; font-weight: 800; cursor: pointer; }
+html:not([data-theme-jeu]) .bc-bouton-ia:hover { background: #6B4DFF; }
+.bc-siege.ia .initiale { font-size: 22px; }

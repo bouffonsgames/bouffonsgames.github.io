@@ -168,14 +168,23 @@
     const hote = p.hote === jeu.moi.id;
     const [a, b] = p.joueurs;
     const siege = (j) => j
-      ? `<div class="bc-siege${j.id === jeu.moi.id ? " moi" : ""}" data-joueur="${j.id}"><span class="initiale">${esc((j.pseudo || "?")[0].toUpperCase())}</span><b>${esc(j.pseudo)}</b><small>${j.id === jeu.moi.id ? "Toi" : ""}</small></div>`
+      ? `<div class="bc-siege${j.id === jeu.moi.id ? " moi" : ""}${j.ia ? " ia" : ""}" data-joueur="${j.id}"><span class="initiale">${j.ia ? "🤖" : esc((j.pseudo || "?")[0].toUpperCase())}</span><b>${esc(j.pseudo)}</b><small>${j.id === jeu.moi.id ? "Toi" : j.ia ? "IA" : ""}</small></div>`
       : `<div class="bc-siege vide"><span class="initiale">?</span><b>En attente…</b><small>Invite un ami</small></div>`;
     jeu.poser("#bc-duel-salon", siege(a) + `<span class="vs">VS</span>` + siege(b) +
       (p.joueurs.length > 2 ? `<p class="bc-spect">👀 ${p.joueurs.slice(2).map((j) => esc(j.pseudo)).join(", ")} ${p.joueurs.length > 3 ? "regardent" : "regarde"}</p>` : ""));
     const mode = p.reglages?.mode || "libre";
     document.querySelectorAll("#bc-modes [data-mode]").forEach((bt) => { bt.classList.toggle("actif", bt.dataset.mode === mode); bt.disabled = !hote; });
-    if (p.joueurs.length < 2) $("#salon-info").textContent = "Il faut un adversaire pour lancer.";
+    if (p.joueurs.length < 2) $("#salon-info").textContent = "Invite un ami, ou joue contre l'ordinateur.";
+    const ia = p.joueurs.some((j) => j.ia);
+    jeu.poser("#bc-ia-salon", !hote ? "" : ia
+      ? `<button type="button" class="bouton lien" data-ia="retirer_ia">Retirer l'ordinateur</button>`
+      : p.joueurs.length < 2 ? `<button type="button" class="bouton bc-bouton-ia" data-ia="ajouter_ia">🤖 Jouer contre l'ordinateur</button>` : "");
   }
+  $("#bc-ia-salon").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-ia]"); if (!b) return;
+    b.disabled = true;
+    try { jeu.recevoir(await jeu.appel(b.dataset.ia)); } catch (err) { $("#erreur-salon").textContent = err.message; b.disabled = false; }
+  });
   $("#bc-modes").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-mode]"); if (!b || b.disabled) return;
     try { jeu.recevoir(await jeu.appel("configurer", { mode: b.dataset.mode })); } catch (err) { $("#erreur-salon").textContent = err.message; }
@@ -270,7 +279,7 @@
     const etat = $("#bc-etat");
     etat.classList.toggle("a-toi", monTour);
     jeu.poser(etat, visee ? `🎯 Choisis ${visee.nb > 1 ? `2 cartes adverses (${visee.choix.length}/2)` : visee.besoin === "tout" ? "une carte : adverse = dégâts, à toi = soin" : visee.besoin === "ennemi" ? "une carte adverse" : "une de tes cartes"} · <button type="button" class="bc-annuler" id="annuler-visee">annuler</button>`
-      : `${monTour ? "<b>À toi de jouer</b>" : `Au tour de <b>${esc(joueurPlace(p, p.tour).pseudo || "?")}</b>`} · manche ${p.manche}${p.manche >= 20 ? " · ⚠️ usure" : ""} <span class="bc-secondes" id="secondes"></span>`);
+      : `${monTour ? "<b>À toi de jouer</b>" : joueurPlace(p, p.tour).ia ? "🤖 <b>L'ordinateur</b> réfléchit…" : `Au tour de <b>${esc(joueurPlace(p, p.tour).pseudo || "?")}</b>`} · manche ${p.manche}${p.manche >= 20 ? " · ⚠️ usure" : ""} <span class="bc-secondes" id="secondes"></span>`);
     $("#fin-tour").hidden = !monTour;
     $("#abandonner").hidden = !joue;
     renduJournal(p);
@@ -433,7 +442,15 @@
     });
   }
 
+  // Contre l'ordinateur : pendant son tour, on lui demande de jouer un coup à peu près chaque seconde.
+  let iaEnvoi = false, iaDernier = 0;
+  function faireJouerIa(p) {
+    if (iaEnvoi || p.statut !== "jeu" || moi().place == null || !joueurPlace(p, p.tour).ia || Date.now() - iaDernier < 1100) return;
+    iaEnvoi = true; iaDernier = Date.now();
+    jeu.appel("ia").then((s) => jeu.recevoir(s)).catch(() => {}).finally(() => { iaEnvoi = false; iaDernier = Date.now(); });
+  }
   function tic(p, t) {
+    faireJouerIa(p);
     if (!p.fin_phase) return;
     const reste = Math.max(0, new Date(p.fin_phase).getTime() - t);
     const txt = Math.ceil(reste / 1000) + " s";

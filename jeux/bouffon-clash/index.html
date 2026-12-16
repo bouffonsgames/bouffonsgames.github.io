@@ -13,7 +13,7 @@
 <script>try{var t=localStorage.getItem("bg_theme");if(/^(dark|minuit|neon|arcade|foret|volcan)$/.test(t)){var d=document.documentElement;d.dataset.theme="dark";d.dataset.sombre="";var c=localStorage.getItem("bg_sombre_css:"+location.pathname);if(c){var s=document.createElement("style");s.id="bg-sombre";s.textContent=c;document.head.appendChild(s)}}}catch(e){}</script>
 <link rel="stylesheet" href="../../css/chaine.css?v=202612040135">
 <link rel="stylesheet" href="../../css/jeux-commun.css?v=or-2">
-<link rel="stylesheet" href="bouffon-clash.css?v=12">
+<link rel="stylesheet" href="bouffon-clash.css?v=13">
 </head>
 <body data-compte-requis data-ambiance="bouffon-clash">
 
@@ -79,6 +79,7 @@
       <div class="liste-joueurs" id="salon-joueurs"></div>
       <div class="inviter-amis" id="inviter-amis"></div>
       <div class="bc-duel-salon" id="bc-duel-salon"></div>
+      <div class="bc-ia-salon" id="bc-ia-salon"></div>
       <div class="bc-modes" id="bc-modes">
         <button type="button" data-mode="libre"><b>Libre</b><span>Chacun choisit ses 4 cartes parmi toutes</span></button>
         <button type="button" data-mode="draft"><b>Draft</b><span>4 fois de suite, 1 carte parmi 3 au hasard</span></button>
@@ -172,6 +173,6 @@
 <script src="../../js/maintenance-jeu.js?v=1"></script>
 <script src="cartes.js?v=8"></script>
 <script src="../../js/partie-commune.js?v=direct-1"></script>
-<script src="bouffon-clash.js?v=14"></script>
+<script src="bouffon-clash.js?v=15"></script>
 </body>
 </html>
