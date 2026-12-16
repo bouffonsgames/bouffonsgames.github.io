@@ -710,10 +710,22 @@
   }
   requestAnimationFrame(boucle);
 
-  const boutonSon = $("#bvb-son");
-  const majBoutonSon = () => { boutonSon.textContent = BVB.sonActif() ? "🔊" : "🔇"; boutonSon.title = BVB.sonActif() ? "Couper le son" : "Remettre le son"; };
-  boutonSon?.addEventListener("click", () => { BVB.basculerSon(); majBoutonSon(); });
-  if (boutonSon) majBoutonSon();
+  // Barre de son : bouton pour couper, curseur pour le volume (retenus d'une visite à l'autre)
+  const boutonSon = $("#bvb-son"), curseur = $("#bvb-volume");
+  const majBoutonSon = () => {
+    const on = BVB.sonActif(), v = BVB.volume();
+    boutonSon.textContent = !on ? "🔇" : v < 0.4 ? "🔈" : v < 0.75 ? "🔉" : "🔊";
+    boutonSon.title = on ? "Couper le son" : "Remettre le son";
+    curseur.value = on ? Math.round(v * 100) : 0;
+    curseur.style.setProperty("--v", `${curseur.value}%`);
+  };
+  boutonSon?.addEventListener("click", () => {
+    if (!BVB.sonActif() && BVB.volume() === 0) BVB.reglerVolume(0.6); else BVB.basculerSon();
+    majBoutonSon(); BVB.son("choc", 0.8);
+  });
+  curseur?.addEventListener("input", () => { BVB.reglerVolume(curseur.value / 100); majBoutonSon(); });
+  curseur?.addEventListener("change", () => BVB.son("choc", 0.8));   // petit son pour entendre le niveau
+  if (boutonSon && curseur) majBoutonSon();
 
   function tic() { /* l'affichage se fait dans la boucle d'animation */ }
 

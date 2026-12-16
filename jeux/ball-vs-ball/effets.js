@@ -7,7 +7,10 @@
   const CLE = "bvb-son";
   let actif = true;
   try { actif = localStorage.getItem(CLE) !== "0"; } catch { /* stockage indisponible */ }
+  let volume = 0.8;   // de 0 à 1, réglé par la barre de son
+  try { const v = parseFloat(localStorage.getItem("bvb-volume")); if (v >= 0 && v <= 1) volume = v; } catch { /* rien */ }
   let ac = null, maitre = null, bruitBuf = null, reverb = null;
+  const gainVoulu = () => 0.75 * volume * volume;   // courbe douce : la moitié de la barre = son vraiment moyen
 
   function audio() {
     if (!actif) return null;
@@ -17,7 +20,7 @@
       ac = new AC();
       const comp = ac.createDynamicsCompressor();
       comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 5; comp.attack.value = 0.003; comp.release.value = 0.2;
-      maitre = ac.createGain(); maitre.gain.value = 0.6;
+      maitre = ac.createGain(); maitre.gain.value = gainVoulu();
       maitre.connect(comp); comp.connect(ac.destination);
       // Bruit blanc réutilisé par tous les sons.
       bruitBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
@@ -161,7 +164,14 @@
     derniers[nom] = now;
     try { SONS[nom](force); } catch { /* son raté : pas grave */ }
   };
-  BVB.sonActif = () => actif;
+  BVB.volume = () => volume;
+  BVB.reglerVolume = (v) => {
+    volume = Math.max(0, Math.min(1, v));
+    try { localStorage.setItem("bvb-volume", String(volume)); } catch { /* rien */ }
+    if (maitre) maitre.gain.setTargetAtTime(gainVoulu(), ac.currentTime, 0.02);
+    if (volume > 0 && !actif) BVB.basculerSon();
+  };
+  BVB.sonActif = () => actif && volume > 0;
   BVB.basculerSon = () => {
     actif = !actif;
     try { localStorage.setItem(CLE, actif ? "1" : "0"); } catch { /* rien */ }

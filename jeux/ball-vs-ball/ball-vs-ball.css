@@ -108,9 +108,15 @@
 @media (max-width: 520px) { .bvb-offre { grid-template-columns: 1fr; } .bvb-offre .bvb-carte { min-height: 0; } }
 
 /* Bouton son, en haut à droite de l'arène */
-.bvb-son { position: absolute; top: 10px; right: 10px; z-index: 2; width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer;
-  background: rgba(10,14,40,.55); color: #fff; font-size: 18px; line-height: 40px; backdrop-filter: blur(4px); transition: transform .15s, background .15s; }
-.bvb-son:hover { transform: scale(1.08); background: rgba(10,14,40,.8); }
+.bvb-son-barre { position: absolute; top: 10px; right: 10px; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px;
+  border-radius: 999px; background: rgba(10,14,40,.6); backdrop-filter: blur(4px); }
+.bvb-son { width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer; background: transparent; color: #fff; font-size: 17px; line-height: 34px; padding: 0; transition: transform .15s; }
+.bvb-son:hover { transform: scale(1.12); }
+.bvb-son-barre input#bvb-volume { --v: 80%; -webkit-appearance: none; appearance: none; width: 96px; height: 6px; min-height: 0; border-radius: 6px; cursor: pointer; margin: 0; padding: 0; border: 0; outline: 0; box-shadow: none;
+  background: linear-gradient(90deg, #ffd23d var(--v), rgba(255,255,255,.25) var(--v)); }
+#bvb-volume::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+#bvb-volume::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+@media (max-width: 520px) { #bvb-volume { width: 70px; } }
 /* Les cartes du draft arrivent une par une */
 @keyframes bvb-arrivee { from { opacity: 0; transform: translateY(26px) rotate(-4deg) scale(.9); } to { opacity: 1; transform: none; } }
 .bvb-offre .bvb-carte { animation: bvb-arrivee .45s cubic-bezier(.2,1.4,.4,1) both; }

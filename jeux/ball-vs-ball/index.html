@@ -13,7 +13,7 @@
 <script>try{var t=localStorage.getItem("bg_theme");if(/^(dark|minuit|neon|arcade|foret|volcan)$/.test(t)){var d=document.documentElement;d.dataset.theme="dark";d.dataset.sombre="";var c=localStorage.getItem("bg_sombre_css:"+location.pathname);if(c){var s=document.createElement("style");s.id="bg-sombre";s.textContent=c;document.head.appendChild(s)}}}catch(e){}</script>
 <link rel="stylesheet" href="../../css/chaine.css?v=202612040135">
 <link rel="stylesheet" href="../../css/jeux-commun.css?v=cb-1">
-<link rel="stylesheet" href="ball-vs-ball.css?v=6">
+<link rel="stylesheet" href="ball-vs-ball.css?v=7">
 </head>
 <body data-compte-requis data-ambiance="ball-vs-ball">
 
@@ -91,7 +91,10 @@
       <div class="bvb-consigne" id="bvb-consigne"></div>
       <div class="bvb-draft" id="bvb-draft" hidden></div>
       <div class="bvb-arene">
-        <button type="button" class="bvb-son" id="bvb-son" title="Couper le son">🔊</button>
+        <div class="bvb-son-barre">
+          <button type="button" class="bvb-son" id="bvb-son" title="Couper le son">🔊</button>
+          <input type="range" id="bvb-volume" min="0" max="100" step="1" value="80" aria-label="Volume du son">
+        </div>
         <canvas id="bvb-canvas" width="640" height="640" aria-label="Arène"></canvas>
         <div class="bvb-message" id="bvb-message" hidden></div>
       </div>
@@ -131,7 +134,7 @@
 <script src="../../js/maintenance-jeu.js?v=2"></script>
 <script src="../../js/partie-commune.js?v=direct-1"></script>
 <script src="cartes.js?v=1"></script>
-<script src="effets.js?v=1"></script>
-<script src="ball-vs-ball.js?v=13"></script>
+<script src="effets.js?v=2"></script>
+<script src="ball-vs-ball.js?v=14"></script>
 </body>
 </html>
