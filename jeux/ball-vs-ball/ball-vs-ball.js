@@ -369,7 +369,12 @@
     $("#bvb-draft").hidden = !draft;
     document.querySelector(".bvb-arene").hidden = draft;
     if (draft) renduDraft(p);
-    if (p.statut === "placement") { sim = null; if (moi().depart) monDepart = null; majBarres(p); }
+    if (draft || p.statut === "placement") {   // nouvelle manche (ou revanche) : barres remises à neuf
+      sim = null;
+      const pv = places(p).map((place) => PV_DEPART + ((joueurPlace(p, place).cartes || []).includes("mini") ? -5 : 0));
+      majBarres(p, pv, pv);
+    }
+    if (p.statut === "placement" && moi().depart) monDepart = null;
     if (p.statut !== "placement") { visee = null; monDepart = null; }
     if (p.statut === "combat") preparerSim(p);
     $("#erreur-jeu").textContent = "";
@@ -386,12 +391,13 @@
     const m = moi(), mes = m.cartes || [], tour = mes.length;
     if (m.place != null && tour !== dernierTour) { dernierTour = tour; if (tour < 3) BVB.son("carte"); }
     const autres = p.joueurs.filter((j) => j.id !== m.id).map((j) => `<span>${pastille(j, j.place)} ${esc(j.pseudo)} · ${(j.cartes || []).length >= 3 ? "✅" : `${(j.cartes || []).length}/3`}</span>`).join("");
-    jeu.poser("#bvb-draft", m.place == null ? `<p>Les joueurs choisissent leurs cartes…</p>` :
-      (tour < 3
-        ? `<h2>Tour ${tour + 1} / 3 · Choisis ${BVB.TYPES[tour].choix}</h2><div class="bvb-offre">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`)).join("")}</div>`
-        : `<h2>✅ Tes 3 cartes sont prêtes</h2><p class="bvb-attente">En attente des autres joueurs…</p>`) +
-      `<div class="bvb-mes-cartes">${[0, 1, 2].map((i) => mes[i] ? carteHTML(mes[i], "disabled") : `<div class="bvb-carte vide"><span>${BVB.TYPES[i].nom}</span></div>`).join("")}</div>` +
-      `<div class="bvb-autres">${autres}</div>`);
+    const zone = $("#bvb-draft");
+    if (!zone.querySelector("#bvb-draft-haut")) zone.innerHTML = `<div id="bvb-draft-haut"></div><div id="bvb-draft-mes"></div><div id="bvb-draft-autres" class="bvb-autres"></div>`;
+    jeu.poser("#bvb-draft-haut", m.place == null ? `<p>Les joueurs choisissent leurs cartes…</p>` : tour < 3
+      ? `<h2>Tour ${tour + 1} / 3 · Choisis ${BVB.TYPES[tour].choix}</h2><div class="bvb-offre">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`)).join("")}</div>`
+      : `<h2>✅ Tes 3 cartes sont prêtes</h2><p class="bvb-attente">En attente des autres joueurs…</p>`);
+    jeu.poser("#bvb-draft-mes", m.place == null ? "" : `<div class="bvb-mes-cartes">${[0, 1, 2].map((i) => mes[i] ? carteHTML(mes[i], "disabled") : `<div class="bvb-carte vide"><span>${BVB.TYPES[i].nom}</span></div>`).join("")}</div>`);
+    jeu.poser("#bvb-draft-autres", autres);
   }
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-choisir]"); if (!b || envoiChoix) return;
