@@ -238,10 +238,10 @@
     ctx.restore();
     if (pv != null) {   // PV dans un petit onglet qui remonte de l'anneau, en bas de la boule (rien ne dépasse du cercle)
       ctx.save(); ctx.beginPath(); ctx.arc(0, 0, RAYON, 0, Math.PI * 2); ctx.clip();
-      ctx.fillStyle = c.bord; ctx.beginPath(); ctx.roundRect(-19, RAYON - ANNEAU - 14, 38, 30, [8, 8, 0, 0]); ctx.fill();
+      ctx.fillStyle = c.bord; ctx.beginPath(); ctx.roundRect(-22, RAYON - ANNEAU - 14, 44, 30, [9, 9, 0, 0]); ctx.fill();
       ctx.restore();
-      ctx.fillStyle = "#fff"; ctx.font = "900 14px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(String(pv), 0, RAYON - ANNEAU - 4);
+      ctx.fillStyle = "#fff"; ctx.font = "900 17px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(pv), 0, RAYON - ANNEAU - 1);
     }
     ctx.restore();
   }
