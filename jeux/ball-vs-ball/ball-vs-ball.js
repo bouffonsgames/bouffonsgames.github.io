@@ -68,46 +68,147 @@
   });
 
   // ------------------------------------------------------------ Simulation (identique sur tous les écrans)
+  // Tout se compte en pas de simulation (240 par seconde) : mêmes nombres, mêmes calculs, même ordre partout.
+  const S = (sec) => Math.round(sec * 240);
+  const REGLES = {
+    pics: { tous: S(4), max: 4, rayon: 12, poison: 3, duree: S(3) },
+    eclair: { tous: S(4.5), degats: 5, rebond: 2 },
+    canon: { tous: S(2), degats: 6, vitesse: 640, rayon: 8, vie: S(3.5), rebonds: 2 },
+    trou_noir: { tous: S(7), duree: S(2.5), force: 1500, bonus: 4 },
+  };
+  const a = (b, id) => b.cartes.includes(id);
   function departs(p) {
     return places(p).map((place) => {
-      const j = joueurPlace(p, place), d = j.depart || {};
-      return { place, x: +d.x, y: +d.y, vx: +d.dx * VITESSE, vy: +d.dy * VITESSE, pv: PV_DEPART };
+      const j = joueurPlace(p, place), d = j.depart || {}, cartes = j.cartes || [];
+      const b = { place, x: +d.x, y: +d.y, cartes, r: RAYON, vitesse: VITESSE, pvmax: PV_DEPART,
+        prochain: 0, picsPret: false, poisonFin: -1, poisonDebut: 0, boostFin: -1, attireFin: -1 };
+      if (cartes.includes("turbo")) b.vitesse *= 1.3;
+      if (cartes.includes("geante")) { b.r = Math.round(RAYON * 1.25); b.vitesse *= 0.75; }
+      if (cartes.includes("mini")) { b.r = Math.round(RAYON * 0.75); b.pvmax -= 5; b.vitesse *= 1.1; }
+      b.pv = b.pvmax;
+      b.vx = +d.dx * b.vitesse; b.vy = +d.dy * b.vitesse;
+      const pouvoir = cartes.find((c) => REGLES[c]);
+      b.prochain = pouvoir ? Math.round(REGLES[pouvoir].tous / 2) : Infinity;   // premier pouvoir à mi-délai
+      return b;
     });
   }
-  function normaliser(b) { const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1; b.vx = b.vx / v * VITESSE; b.vy = b.vy / v * VITESSE; }
-  // Un pas de simulation ; renvoie le point du choc s'il y en a eu un.
-  function pas(bs) {
-    for (const b of bs) {
-      if (b.pv <= 0) continue;
-      b.x += b.vx * PAS; b.y += b.vy * PAS;
-      if (b.x < RAYON) { b.x = RAYON; b.vx = Math.abs(b.vx); }
-      if (b.x > TAILLE - RAYON) { b.x = TAILLE - RAYON; b.vx = -Math.abs(b.vx); }
-      if (b.y < RAYON) { b.y = RAYON; b.vy = Math.abs(b.vy); }
-      if (b.y > TAILLE - RAYON) { b.y = TAILLE - RAYON; b.vy = -Math.abs(b.vy); }
-    }
-    const chocs = [];
-    bs.n = (bs.n || 0) + 1; bs.dernierChoc ||= {};
-    for (let i = 0; i < bs.length; i++) for (let k = i + 1; k < bs.length; k++) {   // toujours le même ordre : même résultat partout
-      const a = bs[i], b = bs[k];
-      if (a.pv <= 0 || b.pv <= 0) continue;
-      const dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy);
-      if (d >= RAYON * 2 || d === 0) continue;
-      const nx = dx / d, ny = dy / d, recouvre = RAYON * 2 - d;
-      a.x -= nx * recouvre / 2; a.y -= ny * recouvre / 2; b.x += nx * recouvre / 2; b.y += ny * recouvre / 2;
-      const va = a.vx * nx + a.vy * ny, vb = b.vx * nx + b.vy * ny;
-      if (va - vb <= 0) continue;
-      a.vx += (vb - va) * nx; a.vy += (vb - va) * ny; b.vx += (va - vb) * nx; b.vy += (va - vb) * ny;
-      normaliser(a); normaliser(b);
-      // Deux boules coincées contre un mur rebondissent l'une sur l'autre très vite : pas de dégâts deux fois en moins de 0,3 s.
-      const cle = i * 4 + k;
-      if (bs.n - (bs.dernierChoc[cle] ?? -1e9) < ATTENTE_CHOC) continue;
-      bs.dernierChoc[cle] = bs.n;
-      a.pv = Math.max(0, a.pv - DEGATS); b.pv = Math.max(0, b.pv - DEGATS);
-      chocs.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, i, k });
-    }
-    return chocs;
+  function vitesseVoulue(b, n) { return b.vitesse * (b.boostFin > n ? 2 : 1); }
+  function normaliser(b, n) { const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1, cible = vitesseVoulue(b, n); b.vx = b.vx / v * cible; b.vy = b.vy / v * cible; }
+  const vivant = (b) => b.pv > 0;
+  // Dégâts : « choc » et « attaque » passent par la Carapace, pas le poison.
+  function blesser(bs, cible, montant, type, ev) {
+    if (!vivant(cible)) return;
+    if (type !== "poison" && a(cible, "carapace")) montant = Math.max(1, montant - 2);
+    cible.pv = Math.max(0, cible.pv - montant);
+    ev.push({ quoi: "degats", place: cible.place, montant, type, x: cible.x, y: cible.y });
   }
-  const termine = (bs) => bs.filter((b) => b.pv > 0).length <= 1;
+  const rage = (b) => a(b, "rage") ? Math.min(5, Math.floor((b.pvmax - b.pv) / 12)) : 0;
+
+  // Un pas de simulation ; renvoie les événements (chocs, dégâts, éclairs…) pour les effets visuels.
+  function pas(bs) {
+    const n = bs.n = (bs.n || 0) + 1, ev = [];
+    bs.dernierChoc ||= {}; bs.pics ||= []; bs.balles ||= [];
+    // 1. Trous noirs actifs : les autres boules sont tirées vers leur propriétaire (la vitesse reste la même, seule la direction tourne).
+    for (const t of bs) if (vivant(t) && t.attireFin > n) for (const b of bs) {
+      if (b === t || !vivant(b)) continue;
+      const dx = t.x - b.x, dy = t.y - b.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+      b.vx += dx / d * REGLES.trou_noir.force * PAS; b.vy += dy / d * REGLES.trou_noir.force * PAS;
+    }
+    // 2. Déplacement et murs
+    for (const b of bs) {
+      if (!vivant(b)) continue;
+      normaliser(b, n);
+      b.x += b.vx * PAS; b.y += b.vy * PAS;
+      let mur = null;
+      if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx); mur = { x: 0, y: b.y }; }
+      if (b.x > TAILLE - b.r) { b.x = TAILLE - b.r; b.vx = -Math.abs(b.vx); mur = { x: TAILLE, y: b.y }; }
+      if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy); mur = { x: b.x, y: 0 }; }
+      if (b.y > TAILLE - b.r) { b.y = TAILLE - b.r; b.vy = -Math.abs(b.vy); mur = { x: b.x, y: TAILLE }; }
+      if (mur) {
+        if (a(b, "rebond")) b.boostFin = n + S(1);
+        if (b.picsPret) {
+          b.picsPret = false; b.prochain = n + REGLES.pics.tous;
+          bs.pics.push({ x: mur.x, y: mur.y, place: b.place, n });
+          const miens = bs.pics.filter((q) => q.place === b.place);
+          if (miens.length > REGLES.pics.max) bs.pics.splice(bs.pics.indexOf(miens[0]), 1);
+          ev.push({ quoi: "pic", x: mur.x, y: mur.y });
+        }
+      }
+    }
+    // 3. Pouvoirs prêts
+    for (const b of bs) {
+      if (!vivant(b) || n < b.prochain) continue;
+      if (a(b, "pics")) { b.picsPret = true; b.prochain = Infinity; }   // posé au prochain mur
+      else if (a(b, "eclair")) {
+        b.prochain = n + REGLES.eclair.tous;
+        const proche = (de, sauf) => bs.filter((x) => vivant(x) && x !== b && !sauf.includes(x))
+          .sort((u, v) => ((u.x - de.x) ** 2 + (u.y - de.y) ** 2) - ((v.x - de.x) ** 2 + (v.y - de.y) ** 2) || u.place - v.place)[0];
+        const c1 = proche(b, []);
+        if (c1) {
+          ev.push({ quoi: "eclair", de: [b.x, b.y], a: [c1.x, c1.y], place: b.place });
+          blesser(bs, c1, REGLES.eclair.degats, "attaque", ev);
+          const c2 = proche(c1, [c1]);
+          if (c2) { ev.push({ quoi: "eclair", de: [c1.x, c1.y], a: [c2.x, c2.y], place: b.place }); blesser(bs, c2, REGLES.eclair.rebond, "attaque", ev); }
+        }
+      } else if (a(b, "canon")) {
+        b.prochain = n + REGLES.canon.tous;
+        const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1, dx = b.vx / v, dy = b.vy / v;
+        bs.balles.push({ x: b.x + dx * (b.r + 10), y: b.y + dy * (b.r + 10), vx: dx * REGLES.canon.vitesse, vy: dy * REGLES.canon.vitesse, place: b.place, rebonds: 0, fin: n + REGLES.canon.vie });
+        ev.push({ quoi: "tir", place: b.place });
+      } else if (a(b, "trou_noir")) {
+        b.prochain = n + REGLES.trou_noir.tous; b.attireFin = n + REGLES.trou_noir.duree;
+        ev.push({ quoi: "trou", place: b.place });
+      } else b.prochain = Infinity;
+    }
+    // 4. Billes de canon
+    for (const q of bs.balles) {
+      q.x += q.vx * PAS; q.y += q.vy * PAS;
+      const rq = REGLES.canon.rayon;
+      if (q.x < rq || q.x > TAILLE - rq) { q.vx = -q.vx; q.x = Math.max(rq, Math.min(TAILLE - rq, q.x)); q.rebonds++; }
+      if (q.y < rq || q.y > TAILLE - rq) { q.vy = -q.vy; q.y = Math.max(rq, Math.min(TAILLE - rq, q.y)); q.rebonds++; }
+      if (q.rebonds > REGLES.canon.rebonds) q.fin = 0;
+      for (const b of bs) {
+        if (q.fin === 0 || b.place === q.place || !vivant(b)) continue;
+        const dx = b.x - q.x, dy = b.y - q.y;
+        if (dx * dx + dy * dy < (b.r + rq) ** 2) { blesser(bs, b, REGLES.canon.degats, "attaque", ev); q.fin = 0; }
+      }
+    }
+    bs.balles = bs.balles.filter((q) => q.fin > n);
+    // 5. Pics et poison
+    for (const q of bs.pics) for (const b of bs) {
+      if (b.place === q.place || !vivant(b)) continue;
+      const dx = b.x - q.x, dy = b.y - q.y;
+      if (dx * dx + dy * dy < (b.r + REGLES.pics.rayon) ** 2) {
+        if (b.poisonFin <= n) b.poisonDebut = n;
+        b.poisonFin = n + REGLES.pics.duree;
+      }
+    }
+    for (const b of bs) if (vivant(b) && b.poisonFin > n && (n - b.poisonDebut) % 240 === 239) blesser(bs, b, REGLES.pics.poison, "poison", ev);
+    // 6. Chocs entre boules (toujours dans le même ordre)
+    for (let i = 0; i < bs.length; i++) for (let k = i + 1; k < bs.length; k++) {
+      const u = bs[i], w = bs[k];
+      if (!vivant(u) || !vivant(w)) continue;
+      const dx = w.x - u.x, dy = w.y - u.y, d = Math.sqrt(dx * dx + dy * dy), somme = u.r + w.r;
+      if (d >= somme || d === 0) continue;
+      const nx = dx / d, ny = dy / d, recouvre = somme - d;
+      u.x -= nx * recouvre / 2; u.y -= ny * recouvre / 2; w.x += nx * recouvre / 2; w.y += ny * recouvre / 2;
+      const vu = u.vx * nx + u.vy * ny, vw = w.vx * nx + w.vy * ny;
+      if (vu - vw <= 0) continue;
+      u.vx += (vw - vu) * nx; u.vy += (vw - vu) * ny; w.vx += (vu - vw) * nx; w.vy += (vu - vw) * ny;
+      normaliser(u, n); normaliser(w, n);
+      // Deux boules coincées contre un mur rebondissent très vite l'une sur l'autre : pas de dégâts deux fois en moins de 0,3 s.
+      const cle = i * 4 + k;
+      if (n - (bs.dernierChoc[cle] ?? -1e9) < ATTENTE_CHOC) continue;
+      bs.dernierChoc[cle] = n;
+      const bonus = (b) => (a(b, "epines") ? 3 : 0) + rage(b) + (b.attireFin > n ? REGLES.trou_noir.bonus : 0);   // Trou noir actif : +4 aux chocs
+      const versW = DEGATS + bonus(u), versU = DEGATS + bonus(w);
+      ev.push({ quoi: "choc", x: (u.x + w.x) / 2, y: (u.y + w.y) / 2 });
+      blesser(bs, w, versW, "choc", ev); blesser(bs, u, versU, "choc", ev);
+      for (const b of [u, w]) if (a(b, "vampire") && vivant(b)) { const avant = b.pv; b.pv = Math.min(b.pvmax, b.pv + 3); if (b.pv > avant) ev.push({ quoi: "soin", place: b.place, montant: b.pv - avant, x: b.x, y: b.y }); }
+    }
+    return ev;
+  }
+  const termine = (bs) => bs.filter(vivant).length <= 1;
 
   // État affiché du combat en cours (rejoué depuis le départ si on arrive en retard).
   let sim = null;
@@ -115,34 +216,40 @@
     const cle = `${p.id}:${p.numero}`;
     if (sim?.cle === cle) return sim;
     const bs = departs(p);
-    sim = { cle, bs, n: 0, fini: false, envoye: false, textes: [], etincelles: [], secousse: 0, flash: bs.map(() => 0), mort: bs.map(() => 0) };
+    sim = { cle, bs, n: 0, fini: false, envoye: false, textes: [], etincelles: [], eclairs: [], secousse: 0, flash: bs.map(() => 0), mort: bs.map(() => 0) };
     return sim;
   }
   function avancerSim(p, maintenant) {
     const s = preparerSim(p);
     const cible = Math.floor(Math.max(0, maintenant - new Date(p.debut).getTime()) / 1000 / PAS);
     while (s.n < cible && !s.fini) {
-      const chocs = pas(s.bs); s.n++;
-      if (chocs.length) {
-        if (cible - s.n < 60) chocs.forEach((c) => effetChoc(s, c));   // arrivé en retard : pas d'effets pour les chocs déjà passés
-        if (termine(s.bs)) { s.fini = true; finir(s); }
-      }
+      const ev = pas(s.bs); s.n++;
+      if (ev.length && cible - s.n < 60) ev.forEach((e) => effet(s, e));   // arrivé en retard : pas d'effets pour ce qui est déjà passé
+      if (ev.length && termine(s.bs)) { s.fini = true; finir(s); }
     }
   }
-  function effetChoc(s, c) {
-    [c.i, c.k].forEach((i) => { const b = s.bs[i]; s.flash[i] = 1; s.textes.push({ x: b.x, y: b.y - RAYON - 8, txt: `−${DEGATS}`, couleur: COULEURS[i].fond, vie: 0.9 }); });
-    for (let k = 0; k < 14; k++) { const ang = (k / 14) * Math.PI * 2, v = 160 + (k % 3) * 80; s.etincelles.push({ x: c.x, y: c.y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, vie: 0.4 }); }
-    s.secousse = 6;
-    BG.son?.(230, 0.07, "square", 0.04);
+  function effet(s, e) {
+    if (e.quoi === "degats") {
+      s.flash[e.place] = 1;
+      s.textes.push({ x: e.x + (e.type === "poison" ? 18 : 0), y: e.y - s.bs[e.place].r - 8, txt: `−${e.montant}`, couleur: e.type === "poison" ? "#3ee08f" : COULEURS[e.place].fond, vie: 0.9 });
+    } else if (e.quoi === "soin") {
+      s.textes.push({ x: e.x - 18, y: e.y - s.bs[e.place].r - 8, txt: `+${e.montant}`, couleur: "#3ee08f", vie: 0.8 });
+    } else if (e.quoi === "choc") {
+      for (let k = 0; k < 14; k++) { const ang = (k / 14) * Math.PI * 2, v = 160 + (k % 3) * 80; s.etincelles.push({ x: e.x, y: e.y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, vie: 0.4 }); }
+      s.secousse = 6; BG.son?.(230, 0.07, "square", 0.04);
+    } else if (e.quoi === "eclair") {
+      s.eclairs.push({ ...e, vie: 0.3 }); BG.son?.(880, 0.06, "sawtooth", 0.03);
+    } else if (e.quoi === "tir") BG.son?.(420, 0.05, "triangle", 0.03);
+    else if (e.quoi === "trou") BG.son?.(110, 0.3, "sine", 0.05);
   }
   function finir(s) {
     if (s.envoye || moi().place == null) return;
     s.envoye = true;
-    const pv = s.bs.map((b) => b.pv), vivants = s.bs.filter((b) => b.pv > 0);
+    const pv = s.bs.map((b) => b.pv), vivants = s.bs.filter(vivant);
     const gagnant = vivants.length === 1 ? vivants[0].place : -1;   // 0 vivant = égalité
     // Laisse le temps de voir le dernier choc avant l'écran de fin.
     setTimeout(async () => {
-      try { jeu.recevoir(await jeu.appel("fin", { gagnant, pv, duree: Math.round(s.n * PAS) })); } catch { /* l'autre écran l'a déjà envoyé */ }
+      try { jeu.recevoir(await jeu.appel("fin", { gagnant, pv, duree: Math.round(s.n * PAS) })); } catch { /* un autre écran l'a déjà envoyé */ }
     }, 1600);
   }
 
@@ -181,21 +288,63 @@
   canvas.addEventListener("pointercancel", () => { visee = null; });
 
   // ------------------------------------------------------------ Rendu
-  function majBarres(p, pv) {
+  const petitesCartes = (ids = []) => ids.length ? `<span class="bvb-mini-cartes">${ids.map((id) => { const c = BVB.CARTES[id]; return c ? `<i title="${esc(c.nom)} : ${esc(c.desc)}">${c.emoji}</i>` : ""; }).join("")}</span>` : "";
+  function majBarres(p, pv, pvmax) {
     const el = jeu.poser("#bvb-barres", places(p).map((place) => {
       const j = joueurPlace(p, place), v = pv ? pv[place] : PV_DEPART;
       return `<div class="bvb-barre${v <= 0 ? " ko" : ""}" data-b="${place}">${pastille(j, place)}<div class="bvb-barre-infos"><b>${esc(j.pseudo || "?")}${j.id === jeu.moi.id ? " (toi)" : ""}</b>` +
-        `<div class="bvb-jauge"><i style="width:${v / PV_DEPART * 100}%"></i></div></div><span>${v}</span></div>`;
+        `<div class="bvb-jauge"><i style="width:${Math.min(100, v / (pvmax?.[place] || PV_DEPART) * 100)}%"></i></div>${petitesCartes(j.cartes)}</div><span>${v}</span></div>`;
     }).join(""));
     if (el) el.dataset.n = nbJoueurs(p);
   }
   function renduJeu(p) {
+    const draft = p.statut === "draft";
+    $("#bvb-draft").hidden = !draft;
+    document.querySelector(".bvb-arene").hidden = draft;
+    if (draft) renduDraft(p);
     if (p.statut === "placement") { sim = null; if (moi().depart) monDepart = null; majBarres(p); }
     if (p.statut !== "placement") { visee = null; monDepart = null; }
     if (p.statut === "combat") preparerSim(p);
     $("#erreur-jeu").textContent = "";
   }
+  // ------------------------------------------------------------ Draft : 3 tours, 1 carte parmi 3 à chaque tour
+  const carteHTML = (id, attrs = "") => {
+    const c = BVB.CARTES[id]; if (!c) return "";
+    const ty = BVB.TYPES[c.type];
+    return `<button type="button" class="bvb-carte" style="--t:${ty.couleur}" ${attrs}><span class="bvb-carte-emoji">${c.emoji}</span>` +
+      `<span class="bvb-carte-type">${ty.nom}</span><b>${esc(c.nom)}</b><span class="bvb-carte-desc">${esc(c.desc)}</span></button>`;
+  };
+  let envoiChoix = false;
+  function renduDraft(p) {
+    const m = moi(), mes = m.cartes || [], tour = mes.length;
+    const autres = p.joueurs.filter((j) => j.id !== m.id).map((j) => `<span>${pastille(j, j.place)} ${esc(j.pseudo)} · ${(j.cartes || []).length >= 3 ? "✅" : `${(j.cartes || []).length}/3`}</span>`).join("");
+    jeu.poser("#bvb-draft", m.place == null ? `<p>Les joueurs choisissent leurs cartes…</p>` :
+      (tour < 3
+        ? `<h2>Tour ${tour + 1} / 3 · Choisis ${BVB.TYPES[tour].choix}</h2><div class="bvb-offre">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`)).join("")}</div>`
+        : `<h2>✅ Tes 3 cartes sont prêtes</h2><p class="bvb-attente">En attente des autres joueurs…</p>`) +
+      `<div class="bvb-mes-cartes">${[0, 1, 2].map((i) => mes[i] ? carteHTML(mes[i], "disabled") : `<div class="bvb-carte vide"><span>${BVB.TYPES[i].nom}</span></div>`).join("")}</div>` +
+      `<div class="bvb-autres">${autres}</div>`);
+  }
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-choisir]"); if (!b || envoiChoix) return;
+    envoiChoix = true;
+    try { jeu.recevoir(await jeu.appel("choisir", { carte: b.dataset.choisir })); } catch (err) { $("#erreur-jeu").textContent = err.message; }
+    envoiChoix = false;
+  });
+  // Bibliothèque des cartes (accueil et salon)
+  function renduBiblio() {
+    document.querySelectorAll("[data-bvb-biblio]").forEach((el) => {
+      el.innerHTML = `<h2>Les cartes</h2><p class="bvb-biblio-aide">Avant chaque combat, chacun choisit 1 pouvoir, 1 passif et 1 amélioration (1 carte parmi 3 à chaque fois).</p>` +
+        BVB.TYPES.map((ty, i) => `<h3 style="color:${ty.couleur}">${ty.nom}s</h3><div class="bvb-biblio-grille">${Object.keys(BVB.CARTES).filter((id) => BVB.CARTES[id].type === i).map((id) => carteHTML(id, "disabled")).join("")}</div>`).join("");
+    });
+  }
+  renduBiblio();
+
   function consigne(p, t) {
+    if (p.statut === "draft") {
+      const reste = Math.max(0, Math.ceil((new Date(p.fin_phase).getTime() - t) / 1000));
+      return `Draft des cartes <span class="bvb-secondes${reste <= 5 ? " urgent" : ""}">${reste} s</span>`;
+    }
     const m = moi();
     if (p.statut === "placement") {
       const reste = Math.max(0, Math.ceil((new Date(p.fin_phase).getTime() - t) / 1000));
@@ -215,8 +364,9 @@
     return "";
   }
 
-  function dessinerBoule(x, y, j, place, pv, flash, mort) {
-    const c = COULEURS[place], ech = 1 - mort * 0.6, alpha = 1 - mort;
+  const rayonDe = (cartes = []) => cartes.includes("geante") ? Math.round(RAYON * 1.25) : cartes.includes("mini") ? Math.round(RAYON * 0.75) : RAYON;
+  function dessinerBoule(x, y, j, place, pv, flash, mort, R = RAYON) {
+    const c = COULEURS[place], ech = (1 - mort * 0.6) * R / RAYON, alpha = 1 - mort;
     if (alpha <= 0) return;
     ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.scale(ech, ech);
     ctx.shadowColor = c.lueur; ctx.shadowBlur = 24;
@@ -296,15 +446,38 @@
       if (d && m.place != null) {
         if (visee) { ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(visee.x, visee.y); ctx.lineTo(visee.tx, visee.ty); ctx.stroke(); }
         if (d.tire >= 24) fleche(+d.x, +d.y, +d.a, COULEURS[m.place].fond);
-        dessinerBoule(+d.x, +d.y, m, m.place, null, 0, 0);
+        dessinerBoule(+d.x, +d.y, m, m.place, null, 0, 0, rayonDe(m.cartes));
       }
     } else if (s) {
+      const n = s.bs.n || 0;
+      // Pics de poison sur les murs
+      for (const q of s.bs.pics || []) {
+        const ang = q.x <= 0 ? 0 : q.x >= TAILLE ? Math.PI : q.y <= 0 ? Math.PI / 2 : -Math.PI / 2;
+        ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(ang);
+        ctx.fillStyle = "#3ee08f"; ctx.strokeStyle = COULEURS[q.place].fond; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(24, 0); ctx.lineTo(0, 11); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      }
+      // Trous noirs actifs
+      for (const b of s.bs) if (vivant(b) && b.attireFin > n) {
+        const f = (b.attireFin - n) / REGLES.trou_noir.duree;
+        for (let k = 0; k < 3; k++) { ctx.strokeStyle = `rgba(155,92,255,${0.5 * f})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 18 + ((n / 3 + k * 20) % 60), 0, Math.PI * 2); ctx.stroke(); }
+      }
       for (const e of s.etincelles) { ctx.fillStyle = `rgba(255,230,140,${Math.min(1, e.vie * 3)})`; ctx.beginPath(); ctx.arc(e.x, e.y, 3.5, 0, Math.PI * 2); ctx.fill(); }
+      // Billes de canon
+      for (const q of s.bs.balles || []) { ctx.fillStyle = COULEURS[q.place].fond; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q.x, q.y, REGLES.canon.rayon, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
       const avant = new Date(p.debut).getTime() - t;
       s.bs.forEach((b, i) => {
-        dessinerBoule(b.x, b.y, joueurPlace(p, i), i, b.pv, s.flash[i], s.mort[i]);
+        if (vivant(b) && b.boostFin > n) { ctx.fillStyle = "rgba(255,200,61,.35)"; ctx.beginPath(); ctx.arc(b.x - b.vx * 0.03, b.y - b.vy * 0.03, b.r * 0.9, 0, Math.PI * 2); ctx.fill(); }
+        dessinerBoule(b.x, b.y, joueurPlace(p, i), i, b.pv, s.flash[i], s.mort[i], b.r);
+        if (vivant(b) && b.poisonFin > n) { ctx.fillStyle = "rgba(62,224,143,.28)"; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); }
         if (avant > 0) fleche(b.x, b.y, Math.atan2(b.vy, b.vx), COULEURS[i].fond);
       });
+      // Éclairs
+      for (const e of s.eclairs) {
+        ctx.strokeStyle = `rgba(255,240,120,${Math.min(1, e.vie * 4)})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(e.de[0], e.de[1]);
+        for (let k = 1; k < 6; k++) { const f = k / 6; ctx.lineTo(e.de[0] + (e.a[0] - e.de[0]) * f + ((k % 2) ? 12 : -12), e.de[1] + (e.a[1] - e.de[1]) * f + ((k % 2) ? -10 : 10)); }
+        ctx.lineTo(e.a[0], e.a[1]); ctx.stroke();
+      }
       ctx.textAlign = "center"; ctx.font = "900 24px 'Bricolage Grotesque', system-ui, sans-serif";
       for (const x of s.textes) { ctx.globalAlpha = Math.min(1, x.vie * 2); ctx.fillStyle = "#fff"; ctx.strokeStyle = x.couleur; ctx.lineWidth = 4; ctx.strokeText(x.txt, x.x, x.y); ctx.fillText(x.txt, x.x, x.y); }
       ctx.globalAlpha = 1;
@@ -320,6 +493,7 @@
   function boucle(now) {
     const dt = Math.min(0.05, (now - dernier) / 1000); dernier = now;
     const p = jeu.partie;
+    if (p && p.statut === "draft") jeu.poser("#bvb-consigne", consigne(p, jeu.maintenant()));
     if (p && (p.statut === "placement" || p.statut === "combat")) {
       const t = jeu.maintenant();
       if (p.statut === "combat") {
@@ -329,10 +503,12 @@
         s.textes = s.textes.filter((x) => x.vie > 0);
         for (const e of s.etincelles) { e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= 0.92; e.vy *= 0.92; e.vie -= dt; }
         s.etincelles = s.etincelles.filter((e) => e.vie > 0);
+        for (const e of s.eclairs) e.vie -= dt;
+        s.eclairs = s.eclairs.filter((e) => e.vie > 0);
         s.flash = s.flash.map((f) => Math.max(0, f - dt * 4));
         s.mort = s.bs.map((b, i) => b.pv <= 0 ? Math.min(1, s.mort[i] + dt * 2) : 0);
         s.secousse = Math.max(0, s.secousse - dt * 30);
-        majBarres(p, s.bs.map((b) => b.pv));
+        majBarres(p, s.bs.map((b) => b.pv), s.bs.map((b) => b.pvmax));
       }
       jeu.poser("#bvb-consigne", consigne(p, t));
       dessiner(p, t);
@@ -350,7 +526,7 @@
     $("#fin-detail").textContent = !g ? "Les dernières boules tombent en même temps." : `Il lui reste ${pv[g.place] ?? "?"} PV.`;
     jeu.poser("#fin-duel", places(p).map((place) => {
       const j = joueurPlace(p, place);
-      return `<div class="bvb-siege${j.id === p.gagnant ? " gagnant" : ""}" data-place="${place}">${pastille(j, place)}<b>${esc(j.pseudo || "?")}</b><small>${pv[place] ?? 0} PV</small></div>`;
+      return `<div class="bvb-siege${j.id === p.gagnant ? " gagnant" : ""}" data-place="${place}">${pastille(j, place)}<b>${esc(j.pseudo || "?")}</b><small>${pv[place] ?? 0} PV</small>${petitesCartes(j.cartes)}</div>`;
     }).join(`<span class="vs">VS</span>`));
     $("#rejouer").style.display = p.hote === jeu.moi.id && m.place != null ? "" : "none";
   }
