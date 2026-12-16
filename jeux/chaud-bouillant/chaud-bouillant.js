@@ -813,7 +813,12 @@
     const cle = `${p.id}:${p.statut}:${p.manche}:${p.version}`;
     if (t > fin + 400 + (p.hote === moi?.id ? 0 : DECALAGE_CLIENT) && tempsEnvoye !== cle) {
       tempsEnvoye = cle;
-      appel("temps").then((r) => { essaisTemps = 0; recevoir(r); })
+      appel("temps").then((r) => {
+        essaisTemps = 0;
+        // Trop tôt pour le serveur (horloges un peu décalées) : on redemande un peu plus tard.
+        if (r?.version === p.version) setTimeout(() => { if (tempsEnvoye === cle) tempsEnvoye = null; }, 600);
+        recevoir(r);
+      })
         .catch(() => setTimeout(() => { if (tempsEnvoye === cle) tempsEnvoye = null; }, Math.min(8000, 2000 * 2 ** essaisTemps++)));
     }
   }, 250);
