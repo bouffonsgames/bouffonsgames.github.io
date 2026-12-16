@@ -246,7 +246,7 @@
         else if (a(b, "carapace")) s.bouclier[e.place] = 1;
         break;
       }
-      case "soin": fx.texte(e.x + b.r * 0.9, e.y - b.r * 0.4, `+${e.montant}`, "rgba(255,120,145,.85)", { taille: 16, vy: -30, vie: 0.7 }); if (e.de) fx.soin(e.de, e.place, e.x, e.y); son("soin", 1, 80); break;
+      case "soin": fx.texte(e.x + b.r * 0.9, e.y - b.r * 0.4, `+${e.montant}`, "#ff7890", { taille: 19, vy: -35, vie: 0.8 }); if (e.de) fx.soin(e.de, e.place, e.x, e.y); son("soin", 1, 80); break;
       case "choc": {
         const f = e.force;
         fx.choc(e.x, e.y, e.nx, e.ny, C(e.p1), C(e.p2), f);
@@ -293,7 +293,8 @@
       s.rot[i] += v * dt / b.r;
       if (b.poisonFin > n && R() < 30 * dt) fx.bulle(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.3) * b.r, "#58ff9e");
       const rg = rage(b);
-      if (rg > 0 && R() < (1.5 + rg * 1.5) * dt) { const an = R() * 6.28; fx.feu(b.x + Math.cos(an) * b.r * 0.9, b.y + Math.sin(an) * b.r * 0.9, -ux * 40 + (R() - 0.5) * 30, -uy * 40 - 35, 0.35, 5 + rg, ["#ffe066", "#ff7a2e", "#ff2e2e", "#6a0010"]); }
+      if (rg > 0 && R() < (4 + rg * 4) * dt) { const an = R() * 6.28; fx.feu(b.x + Math.cos(an) * b.r * 0.9, b.y + Math.sin(an) * b.r * 0.9, -ux * 55 + (R() - 0.5) * 35, -uy * 55 - 45, 0.4, 7 + rg * 1.8, ["#ffe066", "#ff7a2e", "#ff2e2e", "#6a0010"]); }
+      if (a(b, "vampire") && R() < 1.6 * dt) { const an = 0.4 + R() * 2.3; fx.point(b.x + Math.cos(an) * b.r * 0.9, b.y + Math.sin(an) * b.r * 0.9, (R() - 0.5) * 20, 30, 0.8, 2.6, "#e0213f", { gravite: 260, frein: 0.99 }); }
       if (a(b, "turbo") && R() < 45 * dt) fx.feu(b.x - ux * b.r * 0.9, b.y - uy * b.r * 0.9, -ux * 140 + (R() - 0.5) * 60, -uy * 140 + (R() - 0.5) * 60, 0.3, 11, ["#ffffff", "#9fe8ff", "#3fa9ff", "#2a3cff"]);
       if (b.boostFin > n && R() < 60 * dt) fx.trait(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.5) * b.r * 1.4, -ux * 600, -uy * 600, 0.18, 2.5, "#ffe066");
       if (b.attireFin > n && R() < 80 * dt) fx.spirale(i, R() * 6.28, 150 + R() * 140, 2.5, ["#b07bff", "#ff6ad5", "#7a5cff", "#ffffff"][Math.floor(R() * 4)]);
@@ -669,7 +670,7 @@
   function derriere(s, b, i, n, temps) {
     const rg = rage(b);
     ctx.save(); ctx.globalCompositeOperation = "lighter";
-    if (rg > 0) { const t = b.r * (1.5 + rg * 0.05) * (1 + 0.04 * Math.sin(temps * 10)); ctx.globalAlpha = 0.1 + rg * 0.035; ctx.drawImage(BVB.halo("#ff3b2e"), b.x - t, b.y - t, t * 2, t * 2); }
+    if (rg > 0) { const t = b.r * (1.7 + rg * 0.08) * (1 + 0.05 * Math.sin(temps * 12)); ctx.globalAlpha = 0.22 + rg * 0.06; ctx.drawImage(BVB.halo("#ff3b2e"), b.x - t, b.y - t, t * 2, t * 2); }
     if (b.poisonFin > n) { const t = b.r * 1.8; ctx.globalAlpha = 0.4 + 0.15 * Math.sin(temps * 8); ctx.drawImage(BVB.halo("#3ee08f"), b.x - t, b.y - t, t * 2, t * 2); }
     if (s.elec[i] > 0) { const t = b.r * 2; ctx.globalAlpha = Math.min(1, s.elec[i] * 2); ctx.drawImage(BVB.halo("#6fd0ff"), b.x - t, b.y - t, t * 2, t * 2); }
     ctx.restore();
@@ -677,8 +678,8 @@
       ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(s.rot[i]);
       for (let k = 0; k < 12; k++) {
         ctx.rotate(Math.PI / 6);
-        ctx.fillStyle = "rgba(235,235,245,.5)";
-        ctx.beginPath(); ctx.moveTo(b.r - 2, -3.5); ctx.lineTo(b.r + 5, 0); ctx.lineTo(b.r - 2, 3.5); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "rgba(240,240,248,.9)"; ctx.strokeStyle = COULEURS[i].bord; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(b.r - 3, -5); ctx.lineTo(b.r + 8.5, 0); ctx.lineTo(b.r - 3, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
       }
       ctx.restore();
     }
@@ -686,6 +687,7 @@
   // Tourne un angle vers un autre par le plus court chemin.
   function tourner(de, vers, f) { let d = vers - de; d = Math.atan2(Math.sin(d), Math.cos(d)); return de + d * Math.min(1, f); }
   function dessinerCanon(b, ang, recul, place) {
+    if (BVB.styleCanon) return CANONS[BVB.styleCanon](b, ang, recul, place);
     const c = COULEURS[place], L = CANON_LONG, rc = recul > 0 ? Math.sin(recul * Math.PI) * 8 : 0;
     ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(ang);
     const x0 = b.r - 6 - rc, x1 = b.r + L - rc;
@@ -704,6 +706,65 @@
     ctx.fillStyle = "#c9cde4"; ctx.beginPath(); ctx.arc(b.r - 6, 0, 4.5, 0, 6.283); ctx.fill();
     ctx.restore();
   }
+  // Variantes de design du canon (essai : BVB.styleCanon = 1 à 5)
+  const metal = (y0, y1, clair, sombre) => { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, clair); g.addColorStop(0.35, sombre); g.addColorStop(1, "#08090f"); return g; };
+  const CANONS = {
+    1(b, ang, recul, place) {   // Tourelle néon : socle rond + double canon fin, bouts lumineux
+      const c = COULEURS[place], rc = Math.sin(Math.min(1, recul) * Math.PI) * 6, x0 = b.r - 4 - rc, x1 = b.r + 32 - rc;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(ang); ctx.strokeStyle = "#07080f"; ctx.lineWidth = 1.8;
+      for (const y of [-6, 6]) { ctx.fillStyle = metal(y - 3.5, y + 3.5, "#e6e9ff", "#5a6080"); ctx.beginPath(); ctx.roundRect(x0, y - 3.5, x1 - x0, 7, 3); ctx.fill(); ctx.stroke(); }
+      ctx.globalCompositeOperation = "lighter"; for (const y of [-6, 6]) ctx.drawImage(BVB.halo(c.fond), x1 - 9, y - 9, 18, 18); ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = c.fond; for (const y of [-6, 6]) { ctx.beginPath(); ctx.arc(x1, y, 2.5, 0, 6.283); ctx.fill(); }
+      const g = ctx.createRadialGradient(b.r - 9, -5, 2, b.r - 6, 0, 15); g.addColorStop(0, "#ffffff"); g.addColorStop(0.3, c.fond); g.addColorStop(1, c.bord);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.r - 6, 0, 15, 0, 6.283); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    },
+    2(b, ang, recul, place) {   // Canon pirate : fonte noire, bouche évasée, affût en bois
+      const rc = Math.sin(Math.min(1, recul) * Math.PI) * 8, x0 = b.r - 8 - rc, x1 = b.r + 30 - rc;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(ang); ctx.strokeStyle = "#050507"; ctx.lineWidth = 2;
+      ctx.fillStyle = "#8a5a2b"; ctx.beginPath(); ctx.roundRect(b.r - 16, -15, 22, 30, 4); ctx.fill(); ctx.stroke();   // affût
+      ctx.fillStyle = "#5e3a17"; ctx.beginPath(); ctx.arc(b.r - 6, 0, 7, 0, 6.283); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = metal(-12, 12, "#6b6f80", "#22242e");
+      ctx.beginPath(); ctx.moveTo(x0, -11); ctx.quadraticCurveTo(x0 - 7, 0, x0, 11); ctx.lineTo(x1 - 8, 7); ctx.lineTo(x1, 11); ctx.lineTo(x1, -11); ctx.lineTo(x1 - 8, -7); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#3a3d4a"; ctx.beginPath(); ctx.roundRect(x0 + 10, -10, 4, 20, 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#020203"; ctx.beginPath(); ctx.ellipse(x1 + 0.5, 0, 3, 8, 0, 0, 6.283); ctx.fill();
+      ctx.restore();
+    },
+    3(b, ang, recul, place) {   // Bazooka : gros tube, bande de danger, viseur
+      const c = COULEURS[place], rc = Math.sin(Math.min(1, recul) * Math.PI) * 9, x0 = b.r - 14 - rc, x1 = b.r + 30 - rc;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(ang); ctx.strokeStyle = "#07080f"; ctx.lineWidth = 2;
+      ctx.fillStyle = "#3b3f2a"; ctx.beginPath(); ctx.roundRect(x0 + 12, -19, 12, 8, 2); ctx.fill(); ctx.stroke();   // viseur
+      ctx.fillStyle = "#9fe8ff"; ctx.fillRect(x0 + 21, -17.5, 2.5, 5);
+      ctx.fillStyle = metal(-11, 11, "#a3ad77", "#4b5530"); ctx.beginPath(); ctx.roundRect(x0, -11, x1 - x0, 22, 6); ctx.fill(); ctx.stroke();
+      ctx.save(); ctx.beginPath(); ctx.rect(x1 - 14, -11, 8, 22); ctx.clip();
+      for (let k = -14; k < 14; k += 6) { ctx.fillStyle = (k / 6) % 2 ? "#ffd23d" : "#16161c"; ctx.beginPath(); ctx.moveTo(x1 - 14, k); ctx.lineTo(x1 - 6, k + 4); ctx.lineTo(x1 - 6, k + 7); ctx.lineTo(x1 - 14, k + 3); ctx.fill(); }
+      ctx.restore();
+      ctx.fillStyle = c.fond; ctx.beginPath(); ctx.roundRect(x1 - 4, -12.5, 6, 25, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#04050a"; ctx.beginPath(); ctx.ellipse(x1 + 1.5, 0, 3, 8.5, 0, 0, 6.283); ctx.fill();
+      ctx.restore();
+    },
+    4(b, ang, recul, place) {   // Canon jouet : arrondi, brillant, couleur du joueur, bouche dorée
+      const c = COULEURS[place], rc = Math.sin(Math.min(1, recul) * Math.PI) * 7, x0 = b.r - 8 - rc, x1 = b.r + 28 - rc, f = 1 + Math.sin(Math.min(1, recul) * Math.PI) * 0.15;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(ang); ctx.strokeStyle = "rgba(10,10,30,.7)"; ctx.lineWidth = 2.5;
+      const g = ctx.createLinearGradient(0, -13, 0, 13); g.addColorStop(0, "#ffffff"); g.addColorStop(0.25, c.fond); g.addColorStop(1, c.bord);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x0, -12 * f, x1 - x0, 24 * f, 12); ctx.fill(); ctx.stroke();
+      const o = ctx.createLinearGradient(0, -15, 0, 15); o.addColorStop(0, "#fff6c8"); o.addColorStop(0.4, "#ffc83d"); o.addColorStop(1, "#b07800");
+      ctx.fillStyle = o; ctx.beginPath(); ctx.roundRect(x1 - 6, -15 * f, 11, 30 * f, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.ellipse(x1 + 2, 0, 3, 8 * f, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.beginPath(); ctx.roundRect(x0 + 6, -9 * f, (x1 - x0) * 0.55, 3.5, 2); ctx.fill();
+      ctx.restore();
+    },
+    5(b, ang, recul, place) {   // Mini-tank : dôme blindé posé sur la boule + long canon fin
+      const c = COULEURS[place], rc = Math.sin(Math.min(1, recul) * Math.PI) * 7, x1 = b.r + 36 - rc;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(ang); ctx.strokeStyle = "#07080f"; ctx.lineWidth = 1.8;
+      ctx.fillStyle = metal(-4.5, 4.5, "#c9cde4", "#4a4f6c"); ctx.beginPath(); ctx.roundRect(b.r - 6 - rc, -4.5, x1 - b.r + 6, 9, 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#2b2f48"; ctx.beginPath(); ctx.roundRect(x1 - 9, -6.5, 10, 13, 2); ctx.fill(); ctx.stroke();
+      const g = ctx.createLinearGradient(0, -18, 0, 18); g.addColorStop(0, "#d5d9ee"); g.addColorStop(0.35, "#6a7090"); g.addColorStop(1, "#22253a");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(b.r - 10, 0, 13, 18, 0, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = c.fond; ctx.beginPath(); ctx.arc(b.r - 3, 0, 3.5, 0, 6.283); ctx.fill();
+      ctx.restore();
+    },
+  };
   function devant(s, b, i, n, temps) {
     if (a(b, "canon") && vivant(b) && s.canonAng) dessinerCanon(b, s.canonAng[i], s.recul[i], i);
     ctx.save();
@@ -714,9 +775,9 @@
     }
     if (a(b, "carapace")) {   // bouclier hexagonal, qui s'allume quand il encaisse
       const f = s.bouclier[i];
-      ctx.strokeStyle = `rgba(110,240,220,${0.14 + 0.36 * f})`; ctx.lineWidth = 1.5 + f * 1.5;
-      ctx.beginPath(); for (let k = 0; k <= 6; k++) { const an = k * Math.PI / 3 + Math.PI / 6, r = b.r + 5 + f * 2; ctx[k ? "lineTo" : "moveTo"](b.x + Math.cos(an) * r, b.y + Math.sin(an) * r); } ctx.stroke();
-      if (f > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = f * 0.18; const t = b.r * 1.9; ctx.drawImage(BVB.halo("#6ef0dc"), b.x - t, b.y - t, t * 2, t * 2); }
+      ctx.strokeStyle = `rgba(110,240,220,${0.32 + 0.5 * f})`; ctx.lineWidth = 2.2 + f * 2;
+      ctx.beginPath(); for (let k = 0; k <= 6; k++) { const an = k * Math.PI / 3 + Math.PI / 6, r = b.r + 6 + f * 4; ctx[k ? "lineTo" : "moveTo"](b.x + Math.cos(an) * r, b.y + Math.sin(an) * r); } ctx.stroke();
+      if (f > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = f * 0.35; const t = b.r * 1.9; ctx.drawImage(BVB.halo("#6ef0dc"), b.x - t, b.y - t, t * 2, t * 2); }
     }
     ctx.restore();
     // Jauge de chargement du pouvoir autour de la boule
@@ -774,10 +835,13 @@
     }
     v.bombes = v.bombes.filter((q) => !q.fin);
     if (a1("pics") && R0() < 3 * dt) { const a = v.rot[pl] * 0.7 + Math.floor(R0() * 3) * 2.094; const [x, y] = bord(a, 30); fx.point(x, y, Math.cos(a) * 25, Math.sin(a) * 25, 0.8, 2.5, "#58ff9e"); }
-    if (a1("vampire")) chaque("vampire", 1.6, () => { const a = R0() * 6.28; for (let k = 0; k < 3; k++) fx.goutte(cx + Math.cos(a) * 165, cy + Math.sin(a) * 165, (R0() - 0.5) * 120, (R0() - 0.5) * 120, 0, "#d8203c"); });
+    if (a1("vampire")) {
+      chaque("vampire", 1.1, () => { const a = R0() * 6.28; for (let k = 0; k < 6; k++) fx.goutte(cx + Math.cos(a) * 165, cy + Math.sin(a) * 165, (R0() - 0.5) * 160, (R0() - 0.5) * 160, 0, k % 2 ? "#ff3355" : "#c0102c"); fx.anneau(cx, cy, R, R + 26, 0.5, 3, "#ff3355"); });
+      if (R0() < 3 * dt) { const an = 0.4 + R0() * 2.3; fx.point(cx + Math.cos(an) * R * 0.9, cy + Math.sin(an) * R * 0.9, (R0() - 0.5) * 20, 30, 0.9, 3, "#e0213f", { gravite: 260, frein: 0.99 }); }
+    }
     if (a1("carapace")) chaque("carapace", 2.2, () => { v.bouclier[pl] = 1; });
     v.bouclier[pl] = Math.max(0, v.bouclier[pl] - dt * 2.5);
-    if (a1("rage") && R0() < 6 * dt) { const a = R0() * 6.28; fx.feu(cx + Math.cos(a) * R * 0.9, cy + Math.sin(a) * R * 0.9, (R0() - 0.5) * 30, -45, 0.45, 8, ["#ffe066", "#ff7a2e", "#ff2e2e", "#6a0010"]); }
+    if (a1("rage") && R0() < 40 * dt) { const a = R0() * 6.28; fx.feu(cx + Math.cos(a) * R * 0.92, cy + Math.sin(a) * R * 0.92, (R0() - 0.5) * 40, -60 - R0() * 30, 0.55, 14, ["#ffe066", "#ff7a2e", "#ff2e2e", "#6a0010"]); }
     if (a1("turbo") && R0() < 40 * dt) { const a = Math.PI * 0.8 + (R0() - 0.5) * 0.5; const [x, y] = bord(a, -6); fx.feu(x, y, Math.cos(a) * 120, Math.sin(a) * 120, 0.32, 12, ["#ffffff", "#9fe8ff", "#3fa9ff", "#2a3cff"]); }
     if (a1("rebond")) chaque("rebond", 1.7, () => { fx.anneau(cx, cy, R, R + 50, 0.4, 4, "#ffc83d"); for (let k = 0; k < 10; k++) { const a = R0() * 6.28; const [x, y] = bord(a, 2); fx.trait(x, y, Math.cos(a) * 300, Math.sin(a) * 300, 0.25, 2.5, "#ffe066"); } });
     fx.maj(dt, () => [cx, cy, R]);
@@ -801,10 +865,27 @@
         ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(30, 0); ctx.lineTo(0, 9); ctx.closePath(); ctx.fill();
         ctx.restore();
       }
+      // Dans le menu, les passifs sont un peu renforcés (halo derrière la bille) pour bien les reconnaître.
+      const pulse = 0.5 + 0.5 * Math.sin(temps * 3);
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      if (a1("rage")) { const t2 = R * (1.75 + 0.08 * pulse); ctx.globalAlpha = 0.45 + 0.2 * pulse; ctx.drawImage(BVB.halo("#ff3b2e"), cx - t2, cy - t2, t2 * 2, t2 * 2); }
+      if (a1("carapace")) { const t2 = R * 1.7; ctx.globalAlpha = 0.18 + 0.14 * pulse; ctx.drawImage(BVB.halo("#6ef0dc"), cx - t2, cy - t2, t2 * 2, t2 * 2); }
+      if (a1("vampire")) { const t2 = R * 1.6; ctx.globalAlpha = 0.18 + 0.12 * pulse; ctx.drawImage(BVB.halo("#ff2846"), cx - t2, cy - t2, t2 * 2, t2 * 2); }
+      ctx.restore();
+      if (a1("carapace")) v.bouclier[pl] = Math.max(v.bouclier[pl], 0.55 + 0.3 * pulse);
       derriere(s, b, pl, v.n, temps);
       if (a1("turbo") || a1("rebond")) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.35; const t2 = R * 1.6; ctx.drawImage(BVB.halo(a1("rebond") ? "#ffd23d" : "#3fa9ff"), cx - t2, cy - t2, t2 * 2, t2 * 2); ctx.restore(); }
       dessinerBoule(cx, cy, m, pl, null, v.flash * 0.4, 0, R);
       devant(s, b, pl, v.n, temps);
+      // Dans le menu, les passifs sont un peu renforcés pour bien les reconnaître.
+      if (a1("vampire")) for (let k = 0; k < 5; k++) {   // gouttes de sang qui tournent autour de la bille
+        const an = v.t * 1.4 + k * 1.2566, r = R + 18 + 4 * Math.sin(v.t * 3 + k), x = cx + Math.cos(an) * r, y = cy + Math.sin(an) * r;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(an + Math.PI);   // la pointe suit le mouvement
+        ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.6; ctx.drawImage(BVB.halo("#ff2846"), -18, -18, 36, 36); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+        const g = ctx.createRadialGradient(-2, -2, 0.5, 0, 0, 8); g.addColorStop(0, "#ff8a9c"); g.addColorStop(0.5, "#e0213f"); g.addColorStop(1, "#8a0018");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 7, Math.PI * 0.5, Math.PI * 1.5, true); ctx.lineTo(-15, 0); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
       fx.dessiner(ctx, () => [cx, cy, R]);
     } finally { canvas = canvasJeu; ctx = ctxJeu; }
   }
