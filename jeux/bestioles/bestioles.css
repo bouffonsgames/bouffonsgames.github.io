@@ -138,3 +138,7 @@
   .bs-autre { width: calc(50% - 7px); }
 }
 @media (prefers-reduced-motion: reduce) { .bs-accueil-bestiole, .bs-combattant .bs-bestiole, .bs-bulle { animation-duration: .01s !important; } }
+
+/* Robots */
+.bs-robot { margin-top: 8px; }
+.bs-retirer { margin-left: 4px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: #EDEBE6; cursor: pointer; font-size: 14px; line-height: 1; }

@@ -159,12 +159,13 @@
   // ---------- Salon
   function renduSalon() {
     montrer("salon");
-    const hote = partie.hote === moi.id;
+    const hote = partie.hote === moi.id, n = partie.joueurs.length;
     $("#salon-code").textContent = partie.code;
     $("#salon-joueurs").innerHTML = partie.joueurs.map((j, i) => `<div class="puce-joueur" data-joueur="${j.id}"><span class="initiale" style="background:${teinte(i)}">${initiale(j.pseudo)}</span>${echapper(j.pseudo)}` +
-      (j.id === partie.hote ? `<span class="hote">hôte</span>` : "") + `</div>`).join("");
+      (j.id === partie.hote ? `<span class="hote">hôte</span>` : "") +
+      (j.bot ? `<span class="hote">robot</span>` + (hote ? `<button type="button" class="bs-retirer" data-robot="${j.id}" aria-label="Retirer">×</button>` : "") : "") + `</div>`).join("");
+    $("#ajouter-robot").style.display = hote && n < 8 ? "" : "none";
     BG.amis?.blocInviter($("#inviter-amis"), partie.code);
-    const n = partie.joueurs.length;
     $("#salon-info").textContent = !hote ? "En attente de l'hôte…" : n === 1 ? "Seul : tu affronteras des bestioles sauvages" : `${n} joueurs (8 max)`;
     $("#lancer").style.display = hote ? "" : "none";
   }
@@ -380,6 +381,11 @@
   bouton("#lancer", "#erreur-salon", async () => recevoir(await appel("lancer")));
   bouton("#quitter", "#erreur-salon", async () => { await appel("quitter"); quitterVue(); });
   bouton("#rejouer", "#erreur-fin", async () => recevoir(await appel("rejouer")));
+  bouton("#ajouter-robot", "#erreur-salon", async () => recevoir(await appel("robot")));
+  $("#salon-joueurs").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-robot]"); if (!b) return;
+    try { recevoir(await appel("retirer_robot", { id: b.dataset.robot })); } catch (err) { $("#erreur-salon").textContent = err.message; }
+  });
   $("#form-rejoindre").addEventListener("submit", async (e) => {
     e.preventDefault(); $("#erreur-accueil").textContent = "";
     try { suivre(await appel("rejoindre", {}, $("#champ-code").value)); } catch (err) { $("#erreur-accueil").textContent = err.message; }

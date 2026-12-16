@@ -426,3 +426,6 @@ begin
     execute 'alter table public.invitations add constraint invitations_jeu_check check (' || substr(d, 7) || ' or jeu = ''bestioles'' or jeu = ''chaud-bouillant'')';
   end if;
 end $$;
+
+-- 80 : robots (action « robot » / « retirer_robot » dans le salon). Ils choisissent leur morceau dès le début de la greffe
+-- (une fusion s'ils peuvent) et une posture au hasard. Appliqué dans la base par les migrations 80_bestioles_robots et 80b.
