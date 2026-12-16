@@ -235,7 +235,7 @@
       feu(x, y, vx, vy, vie, taille, chaud = ["#ffffff", "#ffe066", "#ff9a3c", "#ff4d2e"]) { ajout({ k: "feu", x, y, vx, vy, vie, max: vie, taille, chaud, frein: 0.9 }); },
       fumee(x, y, vx, vy, vie, taille, gris = 70) { ajout({ k: "fumee", x, y, vx, vy, vie, max: vie, taille, gris, frein: 0.93 }); },
       eclat(x, y, vx, vy, vie, taille, couleur) { ajout({ k: "eclat", x, y, vx, vy, vie, max: vie, taille, couleur, rot: Math.random() * 6, vr: hasard(-12, 12), frein: 0.94 }); },
-      goutte(x, y, vx, vy, cible, couleur) { ajout({ k: "goutte", x, y, vx, vy, vie: 1.2, max: 1.2, cible, couleur, taille: hasard(3, 5.5) }); },
+      goutte(x, y, vx, vy, cible, couleur) { ajout({ k: "goutte", x, y, vx, vy, vie: 1.2, max: 1.2, cible, couleur, taille: hasard(1.8, 2.8), doux: true }); },
       spirale(centre, ang, rayon, vie, couleur) { ajout({ k: "spirale", centre, ang, rayon, r0: rayon, vie, max: vie, couleur, taille: hasard(2, 4.5) }); },
       bulle(x, y, couleur) { ajout({ k: "bulle", x, y, vx: hasard(-15, 15), vy: hasard(-60, -25), vie: hasard(0.5, 0.9), max: 0.9, taille: hasard(2.5, 6), couleur, frein: 0.98 }); },
       confetti(x, y) { const c = ["#ff4d5e", "#3fa9ff", "#3ee08f", "#ffc83d", "#b07bff", "#fff"][Math.floor(Math.random() * 6)]; ajout({ k: "confetti", x, y, vx: hasard(-260, 260), vy: hasard(-520, -180), vie: hasard(1.6, 2.6), max: 2.6, couleur: c, rot: Math.random() * 6, vr: hasard(-10, 10), taille: hasard(6, 11), frein: 0.985 }); },
@@ -274,8 +274,7 @@
         for (let k = 0; k < 14; k++) { const ang = Math.random() * 6.28, v = hasard(20, 120); fx.fumee(x, y, Math.cos(ang) * v, Math.sin(ang) * v - 20, hasard(1, 1.8), hasard(22, 40)); }
       },
       soin(de, cible, x, y) {   // gouttes de sang aspirées par le vampire
-        for (let k = 0; k < 9; k++) { const ang = Math.random() * 6.28, v = hasard(120, 260); fx.goutte(de[0], de[1], Math.cos(ang) * v, Math.sin(ang) * v, cible, k % 3 ? "#ff2846" : "#ff7a8c"); }
-        fx.anneau(x, y, 10, 60, 0.4, 3, "#ff3355");
+        for (let k = 0; k < 3; k++) { const ang = Math.random() * 6.28, v = hasard(80, 160); fx.goutte(de[0], de[1], Math.cos(ang) * v, Math.sin(ang) * v, cible, "#d8203c"); }
       },
       pic(x, y, couleur) {
         fx.lueur(x, y, 90, 0.3, "#3ee08f");
@@ -357,7 +356,7 @@
           const f = Math.max(0, p.vie / p.max);
           if (p.k === "point" || p.k === "spirale" || p.k === "goutte" || p.k === "bulle") {
             const t = (p.k === "point" && p.retrecit === false ? 1 : 0.35 + 0.65 * f) * p.taille;
-            const h = halo(p.couleur); ctx.globalAlpha = Math.min(1, f * 1.6);
+            const h = halo(p.couleur); ctx.globalAlpha = Math.min(1, f * 1.6) * (p.doux ? 0.5 : 1);
             ctx.drawImage(h, p.x - t * 3, p.y - t * 3, t * 6, t * 6);
             ctx.fillStyle = p.k === "goutte" ? p.couleur : "#fff"; ctx.beginPath(); ctx.arc(p.x, p.y, t * 0.55, 0, 6.283); ctx.fill();
           } else if (p.k === "trait") {

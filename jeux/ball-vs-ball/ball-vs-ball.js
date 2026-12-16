@@ -243,7 +243,7 @@
         else if (a(b, "carapace")) s.bouclier[e.place] = 1;
         break;
       }
-      case "soin": fx.texte(e.x + b.r * 0.9, e.y - b.r * 0.4, `+${e.montant}`, "#ff6b86", { taille: 20, vy: -40 }); if (e.de) fx.soin(e.de, e.place, e.x, e.y); BVB.son("soin", 1, 80); break;
+      case "soin": fx.texte(e.x + b.r * 0.9, e.y - b.r * 0.4, `+${e.montant}`, "rgba(255,120,145,.85)", { taille: 16, vy: -30, vie: 0.7 }); if (e.de) fx.soin(e.de, e.place, e.x, e.y); BVB.son("soin", 1, 80); break;
       case "choc": {
         const f = e.force;
         fx.choc(e.x, e.y, e.nx, e.ny, C(e.p1), C(e.p2), f);
@@ -283,7 +283,7 @@
       s.rot[i] += v * dt / b.r;
       if (b.poisonFin > n && R() < 30 * dt) fx.bulle(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.3) * b.r, "#58ff9e");
       const rg = rage(b);
-      if (rg > 0 && R() < (8 + rg * 8) * dt) { const an = R() * 6.28; fx.feu(b.x + Math.cos(an) * b.r * 0.85, b.y + Math.sin(an) * b.r * 0.85, -ux * 70 + (R() - 0.5) * 40, -uy * 70 - 50, 0.45, 9 + rg * 2.5, ["#ffe066", "#ff7a2e", "#ff2e2e", "#6a0010"]); }
+      if (rg > 0 && R() < (1.5 + rg * 1.5) * dt) { const an = R() * 6.28; fx.feu(b.x + Math.cos(an) * b.r * 0.9, b.y + Math.sin(an) * b.r * 0.9, -ux * 40 + (R() - 0.5) * 30, -uy * 40 - 35, 0.35, 5 + rg, ["#ffe066", "#ff7a2e", "#ff2e2e", "#6a0010"]); }
       if (a(b, "turbo") && R() < 45 * dt) fx.feu(b.x - ux * b.r * 0.9, b.y - uy * b.r * 0.9, -ux * 140 + (R() - 0.5) * 60, -uy * 140 + (R() - 0.5) * 60, 0.3, 11, ["#ffffff", "#9fe8ff", "#3fa9ff", "#2a3cff"]);
       if (b.boostFin > n && R() < 60 * dt) fx.trait(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.5) * b.r * 1.4, -ux * 600, -uy * 600, 0.18, 2.5, "#ffe066");
       if (b.attireFin > n && R() < 80 * dt) fx.spirale(i, R() * 6.28, 150 + R() * 140, 2.5, ["#b07bff", "#ff6ad5", "#7a5cff", "#ffffff"][Math.floor(R() * 4)]);
@@ -630,7 +630,7 @@
   function derriere(s, b, i, n, temps) {
     const rg = rage(b);
     ctx.save(); ctx.globalCompositeOperation = "lighter";
-    if (rg > 0) { const t = b.r * (1.9 + rg * 0.12) * (1 + 0.06 * Math.sin(temps * 14)); ctx.globalAlpha = 0.35 + rg * 0.08; ctx.drawImage(BVB.halo("#ff3b2e"), b.x - t, b.y - t, t * 2, t * 2); }
+    if (rg > 0) { const t = b.r * (1.5 + rg * 0.05) * (1 + 0.04 * Math.sin(temps * 10)); ctx.globalAlpha = 0.1 + rg * 0.035; ctx.drawImage(BVB.halo("#ff3b2e"), b.x - t, b.y - t, t * 2, t * 2); }
     if (b.poisonFin > n) { const t = b.r * 1.8; ctx.globalAlpha = 0.4 + 0.15 * Math.sin(temps * 8); ctx.drawImage(BVB.halo("#3ee08f"), b.x - t, b.y - t, t * 2, t * 2); }
     if (s.elec[i] > 0) { const t = b.r * 2; ctx.globalAlpha = Math.min(1, s.elec[i] * 2); ctx.drawImage(BVB.halo("#6fd0ff"), b.x - t, b.y - t, t * 2, t * 2); }
     ctx.restore();
@@ -638,8 +638,8 @@
       ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(s.rot[i]);
       for (let k = 0; k < 12; k++) {
         ctx.rotate(Math.PI / 6);
-        ctx.fillStyle = "#f2f2f7"; ctx.strokeStyle = COULEURS[i].bord; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(b.r - 4, -6); ctx.lineTo(b.r + 11, 0); ctx.lineTo(b.r - 4, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "rgba(235,235,245,.5)";
+        ctx.beginPath(); ctx.moveTo(b.r - 2, -3.5); ctx.lineTo(b.r + 5, 0); ctx.lineTo(b.r - 2, 3.5); ctx.closePath(); ctx.fill();
       }
       ctx.restore();
     }
@@ -653,15 +653,15 @@
     }
     if (a(b, "carapace")) {   // bouclier hexagonal, qui s'allume quand il encaisse
       const f = s.bouclier[i];
-      ctx.strokeStyle = `rgba(110,240,220,${0.3 + 0.7 * f})`; ctx.lineWidth = 2.5 + f * 3;
-      ctx.beginPath(); for (let k = 0; k <= 6; k++) { const an = k * Math.PI / 3 + Math.PI / 6, r = b.r + 6 + f * 6; ctx[k ? "lineTo" : "moveTo"](b.x + Math.cos(an) * r, b.y + Math.sin(an) * r); } ctx.stroke();
-      if (f > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = f * 0.6; const t = b.r * 1.9; ctx.drawImage(BVB.halo("#6ef0dc"), b.x - t, b.y - t, t * 2, t * 2); }
+      ctx.strokeStyle = `rgba(110,240,220,${0.14 + 0.36 * f})`; ctx.lineWidth = 1.5 + f * 1.5;
+      ctx.beginPath(); for (let k = 0; k <= 6; k++) { const an = k * Math.PI / 3 + Math.PI / 6, r = b.r + 5 + f * 2; ctx[k ? "lineTo" : "moveTo"](b.x + Math.cos(an) * r, b.y + Math.sin(an) * r); } ctx.stroke();
+      if (f > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = f * 0.18; const t = b.r * 1.9; ctx.drawImage(BVB.halo("#6ef0dc"), b.x - t, b.y - t, t * 2, t * 2); }
     }
     ctx.restore();
     // Jauge de chargement du pouvoir autour de la boule
     const id = b.cartes.find((c) => COULEUR_POUVOIR[c]), pr = id ? progres(b, n) : null;
     if (pr != null) {
-      const col = COULEUR_POUVOIR[id], r = b.r + (a(b, "carapace") ? 16 : 8);
+      const col = COULEUR_POUVOIR[id], r = b.r + (a(b, "carapace") ? 12 : 8);
       ctx.save(); ctx.lineCap = "round";
       ctx.strokeStyle = "rgba(255,255,255,.12)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, 6.283); ctx.stroke();
       ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.globalAlpha = pr >= 1 ? 0.6 + 0.4 * Math.sin(temps * 12) : 0.9;
