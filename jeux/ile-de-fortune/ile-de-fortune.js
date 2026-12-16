@@ -1,6 +1,4 @@
-document.addEventListener("fortune:acces", function demarrerFortune(event) {
-  if (!event.detail) return;
-  document.removeEventListener("fortune:acces", demarrerFortune);
+(function demarrerFortune() {
   const $ = (id) => document.getElementById(id);
   const el = (tag, contenu, classe) => {
     const n = document.createElement(tag);
@@ -146,7 +144,7 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
       }
     } catch (error) {
       afficherErreur(error.code === "PGRST202" ? "Le serveur du Monopoly reste à installer." :
-        error.code === "P0001" ? error.message : "Connexion au jeu interrompue.");
+        error.code === "P0001" || error.code === "42501" ? error.message : "Connexion au jeu interrompue.");
     } finally {
       enCours = null;
       lectureEnCours = false;
@@ -198,7 +196,7 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
       puce.dataset.joueur = id;
       const tete = el("span", null, "initiale fortune-tete");
       tete.append(pion(m.pion));
-      puce.append(tete, document.createTextNode(m.pseudo));
+      puce.append(tete, el("strong",m.pseudo,"nom-j"));
       if (id === etat.hote) puce.append(el("span", "hôte", "hote"));
       if (id === etat.moi) puce.append(el("span", "toi", "moi"));
       return puce;
@@ -279,7 +277,15 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
       const nombre = Object.values(etat.biens).filter(b => b.proprio === id).length;
       const deconnecte = Date.now() + decalage - Date.parse(m.vu) > 45000;
       const qui = el("div", null, "fortune-qui");
-      qui.append(el("strong", m.pseudo + (id === etat.moi ? " (toi)" : "")));
+      const pseudo = el("strong",m.pseudo,"nom-j");
+      if (m.pseudo.length > 12) pseudo.classList.add("pseudo-long");
+      qui.append(pseudo);
+      if (id === etat.moi) carte.append(el("span","Toi","repere-moi"));
+      const profil = jeton.querySelector("summary");
+      if (profil) {
+        qui.classList.add("interactif");
+        qui.onclick = () => profil.click();
+      }
       const infos = [nombre + (nombre > 1 ? " titres" : " titre"), j.liberte?.length && "🗝 " + j.liberte.length,
         j.prison && "En prison", deconnecte && "Déconnecté", j.afk === 1 && "Inactif", j.elimine && "Éliminé"].filter(Boolean);
       qui.append(el("small", infos.join(" · ")));
@@ -291,7 +297,7 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
       soldes.set(id, {solde,pile});
       carte.append(jeton, qui, pile, solde);
       carte.prepend(pion(m.pion));
-      carte.setAttribute("title",infos.join(" · "));
+      carte.title = [m.pseudo,...infos].join(" · ");
       if (j.elimine || j.prison || deconnecte) carte.append(el("small",j.elimine ? "Éliminé" : deconnecte ? "Hors ligne" : "En prison","etat-pion"));
       cartes.push(carte);
     }
@@ -1079,4 +1085,4 @@ document.addEventListener("fortune:acces", function demarrerFortune(event) {
     appeler("etat");
   },50);
   setInterval(horloge,300);
-});
+})();
