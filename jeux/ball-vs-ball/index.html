@@ -13,7 +13,7 @@
 <script>try{var t=localStorage.getItem("bg_theme");if(/^(dark|minuit|neon|arcade|foret|volcan)$/.test(t)){var d=document.documentElement;d.dataset.theme="dark";d.dataset.sombre="";var c=localStorage.getItem("bg_sombre_css:"+location.pathname);if(c){var s=document.createElement("style");s.id="bg-sombre";s.textContent=c;document.head.appendChild(s)}}}catch(e){}</script>
 <link rel="stylesheet" href="../../css/chaine.css?v=202612040135">
 <link rel="stylesheet" href="../../css/jeux-commun.css?v=or-2">
-<link rel="stylesheet" href="ball-vs-ball.css?v=1">
+<link rel="stylesheet" href="ball-vs-ball.css?v=3">
 </head>
 <body data-compte-requis data-ambiance="ball-vs-ball">
 
@@ -35,31 +35,76 @@
     document.querySelector("#badge-joueur .pseudo").textContent = j.pseudo; } } catch (e) {}
 </script>
 
-<section class="scene bvb-maintenance-page" data-maintenance-page="bvb_acces" hidden>
+<section class="scene bvb-maintenance-page" data-maintenance-page="bvb_acces" data-maintenance-code hidden>
   <div class="panneau centre">
     <h1>Désolé, Ball vs Ball est en maintenance.</h1>
     <p>Le jeu sera disponible quand il sera prêt.</p>
     <a class="bouton lien" href="../../">Retour aux jeux</a>
   </div>
 </section>
-<main class="scene bvb" data-maintenance-jeu hidden>
-  <!-- Ball vs Ball : en maintenance (seuls les comptes de bvb_acces_maintenance peuvent jouer). -->
-  <div class="bvb-tete">
-    <div><h1>Ball vs Ball</h1><p>Deux boules, une arène. Chaque choc fait 5 dégâts aux deux. La dernière debout gagne.</p></div>
-  </div>
-  <div class="bvb-barres">
-    <div class="bvb-barre" data-b="0"><b>Boule rouge</b><div class="bvb-jauge"><i></i></div><span>100</span></div>
-    <span class="bvb-vs">VS</span>
-    <div class="bvb-barre" data-b="1"><b>Boule bleue</b><div class="bvb-jauge"><i></i></div><span>100</span></div>
-  </div>
-  <div class="bvb-arene">
-    <canvas id="bvb-canvas" width="640" height="640" aria-label="Arène"></canvas>
-    <div class="bvb-message" id="bvb-message" hidden></div>
-  </div>
-  <div class="bvb-actions">
-    <button class="bouton plein grand" id="bvb-lancer">Lancer le combat</button>
-    <button class="bouton" id="bvb-vitesse">Vitesse ×1</button>
-  </div>
+<main class="scene" data-maintenance-jeu hidden>
+  <!-- Ball vs Ball : en maintenance (testeurs de bvb_acces_maintenance, ou invités d'un testeur). -->
+
+  <section class="vue" id="vue-accueil">
+    <div class="panneau centre">
+      <div class="etiquette noire"><i></i>Arène · 1 contre 1</div>
+      <div class="bvb-logo" aria-hidden="true"><span class="r"></span><span class="b"></span></div>
+      <h1>Ball vs Ball</h1>
+      <p class="sous-titre">Ta boule, c'est toi (avec ta photo de profil). Choisis d'où tu pars et dans quelle direction, puis regarde les boules se cogner : 5 dégâts à chaque choc, la dernière debout gagne.</p>
+      <button class="bouton plein grand" id="creer">Créer une partie</button>
+      <div class="ou"><span>ou rejoins avec un code</span></div>
+      <form class="rejoindre" id="form-rejoindre" autocomplete="off">
+        <input id="champ-code" maxlength="4" placeholder="CODE" spellcheck="false">
+        <button class="bouton plein" type="submit">Rejoindre</button>
+      </form>
+      <div class="erreur" id="erreur-accueil"></div>
+    </div>
+  </section>
+
+  <section class="vue" id="vue-salon">
+    <div class="panneau centre large">
+      <div class="etiquette">Code de la partie</div>
+      <div class="code" id="salon-code"></div>
+      <button class="bouton leger petit" id="copier-lien">Copier le lien d'invitation</button>
+      <div class="liste-joueurs" id="salon-joueurs"></div>
+      <div class="inviter-amis" id="inviter-amis"></div>
+      <div class="bvb-duel" id="bvb-duel"></div>
+      <div class="bvb-test" id="bvb-test"></div>
+      <div class="regles">
+        <div><strong>100</strong> PV chacun</div>
+        <div><strong>5</strong> dégâts par choc</div>
+        <div><strong>🎯</strong> tu choisis ton départ</div>
+      </div>
+      <p class="sous-titre" id="salon-info"></p>
+      <button class="bouton plein grand" id="lancer">Lancer le combat</button>
+      <button class="bouton lien" id="quitter">Quitter</button>
+      <div class="erreur" id="erreur-salon"></div>
+    </div>
+  </section>
+
+  <section class="vue" id="vue-jeu">
+    <div class="bvb">
+      <div class="bvb-barres" id="bvb-barres"></div>
+      <div class="bvb-consigne" id="bvb-consigne"></div>
+      <div class="bvb-arene">
+        <canvas id="bvb-canvas" width="640" height="640" aria-label="Arène"></canvas>
+        <div class="bvb-message" id="bvb-message" hidden></div>
+      </div>
+      <div class="erreur" id="erreur-jeu"></div>
+    </div>
+  </section>
+
+  <section class="vue" id="vue-fin">
+    <div class="panneau centre large">
+      <div class="etiquette noire"><i></i>Combat terminé</div>
+      <h1 id="fin-titre"></h1>
+      <p class="sous-titre" id="fin-detail"></p>
+      <div class="bvb-duel" id="fin-duel"></div>
+      <button class="bouton plein grand" id="rejouer">Revanche</button>
+      <a class="bouton lien" href="../../">Retour aux jeux</a>
+      <div class="erreur" id="erreur-fin"></div>
+    </div>
+  </section>
 </main>
 
 <div class="fenetre" id="fenetre-pseudo">
@@ -77,8 +122,9 @@
 <script src="../../js/config.js?v=mobile-1"></script>
 <script src="../../js/compte.js?v=direct-1"></script>
 <script src="../../js/perso.js?v=degrades-1"></script>
-<script src="../../js/amis.js?v=direct-4"></script>
-<script src="../../js/maintenance-jeu.js?v=1"></script>
-<script src="ball-vs-ball.js?v=1"></script>
+<script src="../../js/amis.js?v=direct-5"></script>
+<script src="../../js/maintenance-jeu.js?v=2"></script>
+<script src="../../js/partie-commune.js?v=direct-1"></script>
+<script src="ball-vs-ball.js?v=3"></script>
 </body>
 </html>

@@ -2,6 +2,7 @@
 // sauf pour les comptes autorisés (vérifiés par le serveur avec la fonction RPC indiquée).
 //   Accueil : <a class="carte dispo en-maintenance" data-maintenance="bc_acces" data-maintenance-href="jeux/x/" data-maintenance-nom="X">
 //   Page du jeu : <section data-maintenance-page="bc_acces" hidden> + <main data-maintenance-jeu hidden>
+//   (+ data-maintenance-code : la fonction reçoit aussi p_code, le code de l'URL, pour laisser entrer les invités)
 (() => {
   const BG = window.BG;
   const cartes = [...document.querySelectorAll(".carte[data-maintenance]")];
@@ -9,15 +10,18 @@
   const jeu = document.querySelector("[data-maintenance-jeu]");
   let revision = 0;
 
-  async function acces(rpc) {
+  async function acces(rpc, args) {
     if (!BG.joueur?.id) return false;
-    try { const { data, error } = await BG.sb.rpc(rpc); return !error && data === true; } catch { return false; }
+    try { const { data, error } = await BG.sb.rpc(rpc, args); return !error && data === true; } catch { return false; }
   }
+  // data-maintenance-code : un invité (lien ?code=XXXX) peut entrer dans la partie où on l'a invité.
+  const codePage = page?.hasAttribute("data-maintenance-code") ? new URLSearchParams(location.search).get("code") : null;
 
   async function verifier() {
     const version = ++revision;
     const rpcs = [...new Set(cartes.map((c) => c.dataset.maintenance).concat(page ? [page.dataset.maintenancePage] : []))];
     const ok = Object.fromEntries(await Promise.all(rpcs.map(async (r) => [r, await acces(r)])));
+    if (page && codePage && !ok[page.dataset.maintenancePage]) ok[page.dataset.maintenancePage] = await acces(page.dataset.maintenancePage, { p_code: codePage });
     if (version !== revision) return;
     cartes.forEach((carte) => {
       const autorise = ok[carte.dataset.maintenance];

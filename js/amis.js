@@ -4,7 +4,7 @@
   const sb = BG.sb;
   // Racine du site (dossier parent de /js/), pour construire les liens d'invitation.
   const RACINE = new URL("..", document.currentScript.src).href;
-  const NOMS_JEUX = { "point-barre": "Qui est le plus ?", "fausse-note": "Fausse Note", "morpion-foot": "Morpion Foot", "roland-gamos": "Roland Gamos", casting: "Casting", undercover: "Undercover", "blind-test": "Blind Test", "plus-ou-moins": "Plus ou moins", gribouille: "Gribouille", "chrono-mots": "Time's Up", "bombe-des-mots": "Jeu de la bombe", "puissance-4": "Puissance 4", "petit-bac": "Petit Bac Express", motus: "Motus", "nom-de-code": "Code Name", "loup-garou": "Loup-garou", telephone: "Gartic Phone", memes: "Jeu des mèmes", "ile-de-fortune": "Monopoly", "bouffon-clash": "Bouffon Clash", session: "une session" };
+  const NOMS_JEUX = { "point-barre": "Qui est le plus ?", "fausse-note": "Fausse Note", "morpion-foot": "Morpion Foot", "roland-gamos": "Roland Gamos", casting: "Casting", undercover: "Undercover", "blind-test": "Blind Test", "plus-ou-moins": "Plus ou moins", gribouille: "Gribouille", "chrono-mots": "Time's Up", "bombe-des-mots": "Jeu de la bombe", "puissance-4": "Puissance 4", "petit-bac": "Petit Bac Express", motus: "Motus", "nom-de-code": "Code Name", "loup-garou": "Loup-garou", telephone: "Gartic Phone", memes: "Jeu des mèmes", "ile-de-fortune": "Monopoly", "bouffon-clash": "Bouffon Clash", "ball-vs-ball": "Ball vs Ball", session: "une session" };
   const EN_LIGNE_MS = 2 * 60 * 1000;
 
   const echapper = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -126,7 +126,7 @@
   // ------------------------------------------------------------ Bloc « Inviter tes amis » des salons
 
   const invites = new Set();   // "code:amiId" déjà invités depuis cette page
-  const TABLE_JEU = { session: "sessions", "roland-gamos": "rg_parties", casting: "rg_parties", undercover: "uc_parties", "blind-test": "bt_parties",
+  const TABLE_JEU = { session: "sessions", "bouffon-clash": "bc_parties", "ball-vs-ball": "bvb_parties", "roland-gamos": "rg_parties", casting: "rg_parties", undercover: "uc_parties", "blind-test": "bt_parties",
     "morpion-foot": "mf_parties", "plus-ou-moins": "pm_parties", gribouille: "gb_parties", "petit-bac": "pb_parties", motus: "mo_parties",
     "nom-de-code": "nc_parties", "loup-garou": "lg_parties", telephone: "tl_parties", memes: "me_parties",
     "bombe-des-mots": "bb_parties", "puissance-4": "p4_parties" };
