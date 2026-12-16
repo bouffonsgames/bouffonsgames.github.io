@@ -73,10 +73,11 @@
   const REGLES = {
     pics: { tous: S(4), max: 4, rayon: 12, poison: 3, duree: S(3) },
     eclair: { tous: S(4.5), degats: 5, rebond: 2 },
-    canon: { tous: S(2), degats: 6, vitesse: 640, rayon: 8, vie: S(3.5), rebonds: 2 },
+    canon: { tous: S(3), degats: 5, vitesse: 640, rayon: 8, vie: S(3.5), rebonds: 2 },
     trou_noir: { tous: S(7), duree: S(2.5), force: 1500, bonus: 4 },
   };
   const a = (b, id) => b.cartes.includes(id);
+  const CANON_LONG = 30;   // longueur du canon qui dépasse de la boule
   function departs(p) {
     return places(p).map((place) => {
       const j = joueurPlace(p, place), d = j.depart || {}, cartes = j.cartes || [];
@@ -140,11 +141,11 @@
     // 3. Pouvoirs prêts
     for (const b of bs) {
       if (!vivant(b) || n < b.prochain) continue;
+      const proche = (de, sauf) => bs.filter((x) => vivant(x) && x !== b && !sauf.includes(x))
+        .sort((u, v) => ((u.x - de.x) ** 2 + (u.y - de.y) ** 2) - ((v.x - de.x) ** 2 + (v.y - de.y) ** 2) || u.place - v.place)[0];
       if (a(b, "pics")) { b.picsPret = true; b.prochain = Infinity; }   // posé au prochain mur
       else if (a(b, "eclair")) {
         b.prochain = n + REGLES.eclair.tous;
-        const proche = (de, sauf) => bs.filter((x) => vivant(x) && x !== b && !sauf.includes(x))
-          .sort((u, v) => ((u.x - de.x) ** 2 + (u.y - de.y) ** 2) - ((v.x - de.x) ** 2 + (v.y - de.y) ** 2) || u.place - v.place)[0];
         const c1 = proche(b, []);
         if (c1) {
           ev.push({ quoi: "eclair", dp: b.place, ap: c1.place, place: b.place });
@@ -154,9 +155,11 @@
         }
       } else if (a(b, "canon")) {
         b.prochain = n + REGLES.canon.tous;
-        const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1, dx = b.vx / v, dy = b.vy / v;
-        bs.balles.push({ x: b.x + dx * (b.r + 10), y: b.y + dy * (b.r + 10), vx: dx * REGLES.canon.vitesse, vy: dy * REGLES.canon.vitesse, place: b.place, rebonds: 0, fin: n + REGLES.canon.vie });
-        ev.push({ quoi: "tir", place: b.place, x: b.x + dx * b.r, y: b.y + dy * b.r, dx, dy });
+        // Le canon vise l'adversaire le plus proche ; le boulet sort du bout du canon.
+        const c = proche(b, []), ex = c ? c.x - b.x : b.vx, ey = c ? c.y - b.y : b.vy, d = Math.sqrt(ex * ex + ey * ey) || 1, dx = ex / d, dy = ey / d;
+        const bout = b.r + CANON_LONG;
+        bs.balles.push({ x: b.x + dx * bout, y: b.y + dy * bout, vx: dx * REGLES.canon.vitesse, vy: dy * REGLES.canon.vitesse, place: b.place, rebonds: 0, fin: n + REGLES.canon.vie });
+        ev.push({ quoi: "tir", place: b.place, x: b.x + dx * bout, y: b.y + dy * bout, dx, dy });
       } else if (a(b, "trou_noir")) {
         b.prochain = n + REGLES.trou_noir.tous; b.attireFin = n + REGLES.trou_noir.duree;
         ev.push({ quoi: "trou", place: b.place });
@@ -255,7 +258,7 @@
       }
       case "mur": if (e.boost) { fx.rebond(e.x, e.y); son("rebond", 1, 50); } else { fx.poussiere(e.x, e.y); son("mur", 1, 70); } break;
       case "eclair": fx.eclair(e.dp, e.ap, "#6fd0ff"); s.elec[e.ap] = 0.5; s.flashEcran = Math.max(s.flashEcran, 0.14); s.secousse = Math.max(s.secousse, 6); son("eclair", 1, 40); break;
-      case "tir": fx.tir(e.x, e.y, e.dx, e.dy, C(e.place)); s.ecrase[e.place] = { f: 0.7, a: Math.atan2(e.dy, e.dx) }; son("tir"); break;
+      case "tir": fx.tir(e.x, e.y, e.dx, e.dy, C(e.place)); if (s.recul) { s.recul[e.place] = 1; s.canonAng[e.place] = Math.atan2(e.dy, e.dx); } son("tir"); break;
       case "boom": fx.explosion(e.x, e.y, 0.8); s.secousse = Math.max(s.secousse, 9); son("boom", 0.8); break;
       case "pschit": fx.pschit(e.x, e.y); son("pschit", 1, 50); break;
       case "pic": fx.pic(e.x, e.y, C(e.place)); son("pic"); break;
@@ -273,6 +276,13 @@
   }
   function emettre(s, dt) {
     const fx = s.fx, R = Math.random, n = s.bs.n || 0;
+    s.canonAng ||= s.bs.map(() => 0); s.recul ||= s.bs.map(() => 0);
+    s.bs.forEach((b, i) => {
+      s.recul[i] = Math.max(0, s.recul[i] - dt * 5);
+      if (!a(b, "canon") || !vivant(b)) return;
+      const c = s.bs.filter((x) => x !== b && vivant(x)).sort((u, v) => ((u.x - b.x) ** 2 + (u.y - b.y) ** 2) - ((v.x - b.x) ** 2 + (v.y - b.y) ** 2))[0];
+      if (c) s.canonAng[i] = tourner(s.canonAng[i], Math.atan2(c.y - b.y, c.x - b.x), dt * 10);
+    });
     s.bs.forEach((b, i) => {
       const tr = s.traces[i];
       if (vivant(b)) { tr.push([b.x, b.y]); if (tr.length > 12) tr.shift(); } else if (tr.length) tr.shift();
@@ -673,7 +683,29 @@
       ctx.restore();
     }
   }
+  // Tourne un angle vers un autre par le plus court chemin.
+  function tourner(de, vers, f) { let d = vers - de; d = Math.atan2(Math.sin(d), Math.cos(d)); return de + d * Math.min(1, f); }
+  function dessinerCanon(b, ang, recul, place) {
+    const c = COULEURS[place], L = CANON_LONG, rc = recul > 0 ? Math.sin(recul * Math.PI) * 8 : 0;
+    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(ang);
+    const x0 = b.r - 6 - rc, x1 = b.r + L - rc;
+    // fût de canon : plus large au pied qu'à la bouche, métal sombre avec reflet
+    const g = ctx.createLinearGradient(0, -13, 0, 13); g.addColorStop(0, "#b8bdd8"); g.addColorStop(0.3, "#4a4f6c"); g.addColorStop(0.75, "#1c1f33"); g.addColorStop(1, "#0d0e1a");
+    ctx.fillStyle = g; ctx.strokeStyle = "#07080f"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x0, -13); ctx.lineTo(x1 - 6, -9); ctx.lineTo(x1 - 6, 9); ctx.lineTo(x0, 13); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // anneaux de renfort
+    ctx.fillStyle = "#2b2f48";
+    for (const f of [0.35, 0.65]) { const x = x0 + (x1 - x0) * f, h = 13 - 4 * f + 1.5; ctx.beginPath(); ctx.roundRect(x - 2.5, -h, 5, h * 2, 2); ctx.fill(); ctx.stroke(); }
+    // bouche à la couleur du joueur
+    ctx.fillStyle = c.fond; ctx.beginPath(); ctx.roundRect(x1 - 8, -12, 10, 24, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#04050a"; ctx.beginPath(); ctx.ellipse(x1 + 1, 0, 3, 7, 0, 0, 6.283); ctx.fill();
+    // pivot sur le bord de la boule
+    ctx.fillStyle = c.bord; ctx.beginPath(); ctx.arc(b.r - 6, 0, 14, 0, 6.283); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#c9cde4"; ctx.beginPath(); ctx.arc(b.r - 6, 0, 4.5, 0, 6.283); ctx.fill();
+    ctx.restore();
+  }
   function devant(s, b, i, n, temps) {
+    if (a(b, "canon") && vivant(b) && s.canonAng) dessinerCanon(b, s.canonAng[i], s.recul[i], i);
     ctx.save();
     if (b.poisonFin > n) {
       ctx.fillStyle = `rgba(62,224,143,${0.34 + 0.12 * Math.sin(temps * 8)})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 2, 0, 6.283); ctx.fill();
@@ -726,10 +758,14 @@
       if (R0() < 14 * dt) { const a = R0() * 6.28; fx.eclair(bord(a, -4), bord(a + 0.7, 14), "#9fe0ff", 0.09); }
       chaque("eclair", 1.8, () => { const a = R0() * 6.28; fx.eclair(bord(a), [cx + Math.cos(a) * 180, cy + Math.sin(a) * 180], "#6fd0ff", 0.3); v.flash = 0.5; });
     }
+    v.canonAng ??= [0, 0, 0, 0]; v.recul ??= [0, 0, 0, 0]; v.vise ??= -0.6;
+    v.recul[pl] = Math.max(0, v.recul[pl] - dt * 5);
+    v.canonAng[pl] = tourner(v.canonAng[pl], v.vise, dt * 6);
     if (a1("canon")) chaque("canon", 1.5, () => {
-      const a = R0() * 6.28, [x, y] = bord(a, 4);
+      const a = v.canonAng[pl], [x, y] = bord(a, CANON_LONG);
       v.bombes.push({ x, y, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, place: pl });
-      fx.tir(x, y, Math.cos(a), Math.sin(a), COULEURS[pl].fond);
+      fx.tir(x, y, Math.cos(a), Math.sin(a), COULEURS[pl].fond); v.recul[pl] = 1;
+      v.vise = a + 1.3 + R0() * 2.2;   // vise une autre direction pour le prochain tir
     });
     for (const q of v.bombes) {
       q.x += q.vx * dt; q.y += q.vy * dt;
@@ -753,7 +789,7 @@
     canvas = cv; ctx = c2;
     try {
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(k, 0, 0, k, 0, 0);
-      const temps = performance.now() / 1000 % 600, s = { bs: [b], elec: v.elec, rot: v.rot, bouclier: v.bouclier };
+      const temps = performance.now() / 1000 % 600, s = { bs: [b], elec: v.elec, rot: v.rot, bouclier: v.bouclier, canonAng: v.canonAng, recul: v.recul };
       fx.dessinerFumee(ctx);
       if (a1("trou_noir")) dessinerTrou(s, b, v.n, temps);
       for (const q of v.bombes) dessinerBombe(q, temps);
