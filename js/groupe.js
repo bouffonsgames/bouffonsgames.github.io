@@ -7,7 +7,7 @@
   const sb = BG.sb;
   const RACINE = BG.amis?.RACINE || new URL("..", document.currentScript.src).href;
   const NOMS_JEUX = { "morpion-foot": "Morpion Foot", "roland-gamos": "Roland Gamos", casting: "Casting", undercover: "Undercover", "blind-test": "Blind Test",
-    "plus-ou-moins": "Plus ou moins", gribouille: "Gribouille", "chrono-mots": "Time's Up", "petit-bac": "Petit Bac Express", motus: "Motus", "chaud-bouillant": "Chaud Bouillant", "nom-de-code": "Code Name", "loup-garou": "Loup-garou", telephone: "Gartic Phone", memes: "Jeu des mèmes", "bombe-des-mots": "Jeu de la bombe", "puissance-4": "Puissance 4", session: "une session" };
+    "plus-ou-moins": "Plus ou moins", gribouille: "Gribouille", "chrono-mots": "Time's Up", "petit-bac": "Petit Bac Express", motus: "Motus", bestioles: "Bestioles", "chaud-bouillant": "Chaud Bouillant", "nom-de-code": "Code Name", "loup-garou": "Loup-garou", telephone: "Gartic Phone", memes: "Jeu des mèmes", "bombe-des-mots": "Jeu de la bombe", "puissance-4": "Puissance 4", session: "une session" };
   const COULEURS = ["#FF6A2B", "#E5484D", "#8E4EC6", "#2E6BFF", "#12A594", "#D9822B", "#0A0A0A"];
 
   const echapper = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

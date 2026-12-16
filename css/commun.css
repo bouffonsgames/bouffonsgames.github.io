@@ -468,6 +468,7 @@ body > header { view-transition-name: entete; }
 [data-ambiance="gribouille"], .carte[data-jeu="gribouille"] { --jeu: #C125AC; --jeu-rgb: 193 37 172; --jeu-texte: #fff; }
 [data-ambiance="telephone"], .carte[data-jeu="telephone"] { --jeu: #D83190; --jeu-rgb: 216 49 144; --jeu-texte: #fff; }
 [data-ambiance="puissance-4"], .carte[data-jeu="puissance-4"] { --jeu: #D32251; --jeu-rgb: 211 34 81; --jeu-texte: #fff; }
+[data-ambiance="bestioles"], .carte[data-jeu="bestioles"] { --jeu: #FF8A3D; --jeu-rgb: 255 138 61; --jeu-texte: #17130A; }
 [data-ambiance="chaud-bouillant"], .carte[data-jeu="chaud-bouillant"] { --jeu: #EE4A1E; --jeu-rgb: 238 74 30; --jeu-texte: #fff; }
 /* Salons : lueurs du fond, code, réglage choisi et bouton Lancer dans la couleur du jeu.
    Les jeux qui ont leur propre thème (html[data-theme-jeu]) gardent le leur. */
