@@ -15,6 +15,7 @@
 //   Un effet = { type, valeur, cible, tours }
 //     type   : "degats" | "soin" | "poison" | "etourdir" | "handicap" | "bouclier" | "energie"   (ancien : "renfort")
 //              bouclier : annule la prochaine attaque reçue, jusqu'au début du prochain tour du lanceur.
+//              purge    : retire handicap (rend les PV max d'avant), poison et étourdissement.
 //              renvoi   : (passif degats_recus) ne prend que (100 − valeur) % des dégâts, valeur % renvoyés à l'attaquant.
 //              pvmax    : (passif degats_recus) gagne « valeur » % des dégâts reçus en PV max.
 //              energie  : donne « valeur » Bouff'Power à l'équipe. Chaque Bouff'Power = +10 % de dégâts (dégâts et poison).
@@ -23,7 +24,7 @@
 //              Celui qui tue une carte handicapée (ou qui l'a empoisonnée) devient handicapé.
 //     valeur : un nombre (ex. 30) ou un pourcentage de l'attaque de la carte (ex. "150%").
 //              Pour « renfort », c'est le bonus de dégâts en % (ex. 50 = +50 % de dégâts).
-//     cible  : "ennemi" (on choisit) | "ennemis2" (deux au choix) | "ennemis" (tous) | "aleatoire" (un ennemi au hasard)
+//     cible  : "ennemi" (on choisit) | "au_choix" (un ennemi = l'effet, un allié = les dégâts deviennent un soin) | "ennemis2" (deux au choix) | "ennemis" (tous) | "aleatoire" (un ennemi au hasard)
 //              "soi" | "allie" (on choisit) | "allies" (toutes nos cartes)
 //              Par défaut : "ennemi" pour degats, poison, etourdir ; "soi" pour soin, bouclier, renfort.
 //     tours  : durée pour poison (2 par défaut), etourdir (1) et renfort (1).
@@ -51,7 +52,7 @@ BC.CARTES = [
   {"id": "evan-calvitie", "nom": "Evan Calvitie", "image": "cartes/evan-calvitie.webp", "rarete": "epique", "attaque": 29, "defense": 72, "pv": 472},
   {"id": "seif", "nom": "Seif", "image": "cartes/seif.webp", "rarete": "rare", "attaque": 26, "defense": 46, "pv": 438},
   {"id": "ajmol", "nom": "Ajmol", "image": "cartes/ajmol.webp", "rarete": "rare", "attaque": 28, "defense": 54, "pv": 451},
-  {"id": "krimi-chatte", "nom": "Krimi Chatte", "image": "cartes/krimi-chatte.webp", "rarete": "legendaire", "attaque": 32, "defense": 104, "pv": 505},
+  {"id": "krimi-chatte", "nom": "Krimi Chatte", "image": "cartes/krimi-chatte.webp", "rarete": "legendaire", "attaque": 32, "defense": 104, "pv": 505, "capacites": [{"nom": "Jet de cyprine", "recharge": 1, "effets": [{"type": "degats", "valeur": 30, "cible": "au_choix"}]}, {"nom": "Chatte puante", "recharge": 2, "effets": [{"type": "degats", "valeur": 35}, {"type": "poison", "valeur": 15, "tours": 2}]}, {"nom": "Bénédiction au jus de chatte", "recharge": 3, "effets": [{"type": "purge", "cible": "allie"}, {"type": "soin", "valeur": 100, "cible": "allie"}]}]},
   {"id": "mikha-albinos", "nom": "Mikha Albinos", "image": "cartes/mikha-albinos.webp", "rarete": "rare", "attaque": 26, "defense": 47, "pv": 440},
   {"id": "monsieur-kouaye", "nom": "Monsieur Kouaye", "image": "cartes/monsieur-kouaye.webp", "rarete": "epique", "attaque": 30, "defense": 90, "pv": 500},
   {"id": "petit-nael-gilles-verdez", "nom": "Naël x Gilles Verdez", "image": "cartes/petit-nael-gilles-verdez.webp", "rarete": "epique", "attaque": 31, "defense": 84, "pv": 491},

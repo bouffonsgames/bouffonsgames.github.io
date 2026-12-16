@@ -370,3 +370,8 @@ html:not([data-theme-jeu]) .bc-cap.adverse small { color: rgba(255,255,255,.72);
 html:not([data-theme-jeu]) .bc-unite.ko .bc-carte-zone .card, .bc-fin-carte.ko .card { filter: grayscale(1) brightness(.45) !important; animation: none !important; }
 html:not([data-theme-jeu]) .bc-unite.ko .card *, html:not([data-theme-jeu]) .bc-unite.ko .card *::before, html:not([data-theme-jeu]) .bc-unite.ko .card *::after,
 .bc-fin-carte.ko .card *, .bc-fin-carte.ko .card *::before, .bc-fin-carte.ko .card *::after { animation: none !important; }
+/* Mots-clés expliqués au survol */
+.bc-mot { color: #FFD84D; font-weight: 800; text-decoration: underline dotted rgba(255,216,77,.6); text-underline-offset: 2px; cursor: help; }
+.bc-bulle { position: fixed; z-index: 400; max-width: 260px; padding: 9px 12px; border-radius: 10px; background: #14112a; color: #f2f0ff;
+  font-size: 12.5px; line-height: 1.4; font-weight: 500; box-shadow: 0 10px 30px rgba(0,0,0,.45); border: 1px solid rgba(255,216,77,.45); pointer-events: none; }
+.bc-bulle[hidden] { display: none; }
