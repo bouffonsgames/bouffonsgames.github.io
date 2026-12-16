@@ -119,9 +119,27 @@
 @media (max-width: 520px) { #bvb-volume { width: 70px; } }
 /* Les cartes du draft arrivent une par une */
 @keyframes bvb-arrivee { from { opacity: 0; transform: translateY(26px) rotate(-4deg) scale(.9); } to { opacity: 1; transform: none; } }
-.bvb-offre .bvb-carte { animation: bvb-arrivee .45s cubic-bezier(.2,1.4,.4,1) both; }
+.bvb-offre .bvb-carte { animation: bvb-arrivee .45s cubic-bezier(.2,1.4,.4,1) backwards; }
 .bvb-offre .bvb-carte:nth-child(2) { animation-delay: .08s; }
 .bvb-offre .bvb-carte:nth-child(3) { animation-delay: .16s; }
 @keyframes bvb-brille { 0%, 100% { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t) 45%, transparent), 0 8px 22px rgba(20,20,60,.08); } 50% { box-shadow: inset 0 0 0 3px var(--t), 0 0 26px color-mix(in srgb, var(--t) 45%, transparent); } }
 .bvb-offre .bvb-carte:hover .bvb-carte-emoji { animation: bvb-saut .5s ease; }
 @keyframes bvb-saut { 40% { transform: translateY(-8px) scale(1.15) rotate(-6deg); } }
+
+/* Draft : aperçu de ta bille + carte sélectionnée */
+.bvb-draft-bas { display: flex; align-items: center; justify-content: center; gap: 22px; margin: 4px auto 16px; max-width: 760px; }
+.bvb-draft-bas .bvb-mes-cartes { margin: 0; flex: 1; }
+.bvb-apercu { margin: 0; flex: none; text-align: center; }
+.bvb-apercu canvas { display: block; width: 240px; height: 240px; border-radius: 18px; box-shadow: 0 10px 26px rgba(10,14,40,.3); }
+.bvb-apercu figcaption { margin-top: 6px; font-size: 13px; font-weight: 800; color: #6b6b75; }
+.bvb-offre .bvb-carte.choisie { transform: translateY(-6px); box-shadow: inset 0 0 0 4px var(--t), 0 0 0 4px color-mix(in srgb, var(--t) 25%, transparent), 0 16px 34px rgba(20,20,60,.18); }
+.bvb-offre .bvb-carte.choisie::after { content: "✓"; position: absolute; top: 10px; right: 12px; width: 26px; height: 26px; border-radius: 50%; background: var(--t); color: #fff; font-weight: 900; line-height: 26px; }
+.bvb-draft-aide { margin: -12px 0 10px; font-size: 14px; color: #6b6b75; }
+#bvb-valider { margin: 0 auto 22px; min-width: 240px; }
+#bvb-valider[hidden] { display: none; }
+@media (max-width: 640px) {   /* sur téléphone, l'aperçu flotte en bas à droite pour rester visible pendant qu'on choisit */
+  .bvb-apercu { position: fixed; right: 10px; bottom: 10px; z-index: 30; }
+  .bvb-apercu canvas { width: 140px; height: 140px; border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+  .bvb-apercu figcaption { display: none; }
+  .bvb-draft { padding-bottom: 150px; }
+}

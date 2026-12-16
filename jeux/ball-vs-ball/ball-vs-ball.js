@@ -233,35 +233,35 @@
     }
   }
   function effet(s, e) {
-    const fx = s.fx, C = (i) => COULEURS[i].fond, b = s.bs[e.place];
+    const fx = s.fx, C = (i) => COULEURS[i].fond, b = s.bs[e.place], son = s.muet ? () => {} : BVB.son;
     switch (e.quoi) {
       case "degats": {
         s.flash[e.place] = 1;
         const gros = e.montant >= 9, poison = e.type === "poison";
         fx.texte(e.x, e.y - b.r - 16, `−${e.montant}`, poison ? "#58ff9e" : gros ? "#ffd23d" : "#ffffff", { taille: gros ? 36 : poison ? 22 : 28 });
-        if (poison) { BVB.son("poison", 1, 60); for (let k = 0; k < 6; k++) fx.bulle(e.x + (Math.random() - 0.5) * b.r, e.y + (Math.random() - 0.5) * b.r, "#58ff9e"); }
+        if (poison) { son("poison", 1, 60); for (let k = 0; k < 6; k++) fx.bulle(e.x + (Math.random() - 0.5) * b.r, e.y + (Math.random() - 0.5) * b.r, "#58ff9e"); }
         else if (a(b, "carapace")) s.bouclier[e.place] = 1;
         break;
       }
-      case "soin": fx.texte(e.x + b.r * 0.9, e.y - b.r * 0.4, `+${e.montant}`, "rgba(255,120,145,.85)", { taille: 16, vy: -30, vie: 0.7 }); if (e.de) fx.soin(e.de, e.place, e.x, e.y); BVB.son("soin", 1, 80); break;
+      case "soin": fx.texte(e.x + b.r * 0.9, e.y - b.r * 0.4, `+${e.montant}`, "rgba(255,120,145,.85)", { taille: 16, vy: -30, vie: 0.7 }); if (e.de) fx.soin(e.de, e.place, e.x, e.y); son("soin", 1, 80); break;
       case "choc": {
         const f = e.force;
         fx.choc(e.x, e.y, e.nx, e.ny, C(e.p1), C(e.p2), f);
         s.secousse = Math.max(s.secousse, 4 + f * 0.8);
         const ang = Math.atan2(e.ny, e.nx);
         s.ecrase[e.p1] = { f: 1, a: ang }; s.ecrase[e.p2] = { f: 1, a: ang };
-        BVB.son("choc", Math.min(1.6, 0.6 + f / 12));
+        son("choc", Math.min(1.6, 0.6 + f / 12));
         break;
       }
-      case "mur": if (e.boost) { fx.rebond(e.x, e.y); BVB.son("rebond", 1, 50); } else { fx.poussiere(e.x, e.y); BVB.son("mur", 1, 70); } break;
-      case "eclair": fx.eclair(e.dp, e.ap, "#6fd0ff"); s.elec[e.ap] = 0.5; s.flashEcran = Math.max(s.flashEcran, 0.14); s.secousse = Math.max(s.secousse, 6); BVB.son("eclair", 1, 40); break;
-      case "tir": fx.tir(e.x, e.y, e.dx, e.dy, C(e.place)); s.ecrase[e.place] = { f: 0.7, a: Math.atan2(e.dy, e.dx) }; BVB.son("tir"); break;
-      case "boom": fx.explosion(e.x, e.y, 0.8); s.secousse = Math.max(s.secousse, 9); BVB.son("boom", 0.8); break;
-      case "pschit": fx.pschit(e.x, e.y); BVB.son("pschit", 1, 50); break;
-      case "pic": fx.pic(e.x, e.y, C(e.place)); BVB.son("pic"); break;
-      case "empoisonne": fx.empoisonne(e.x, e.y); BVB.son("empoisonne", 1, 100); break;
-      case "trou": fx.ouvertureTrou(b.x, b.y); s.secousse = Math.max(s.secousse, 5); BVB.son("trou"); break;
-      case "mort": fx.mort(e.x, e.y, C(e.place), b.r); s.secousse = 22; s.flashEcran = 0.75; BVB.son("mort"); break;
+      case "mur": if (e.boost) { fx.rebond(e.x, e.y); son("rebond", 1, 50); } else { fx.poussiere(e.x, e.y); son("mur", 1, 70); } break;
+      case "eclair": fx.eclair(e.dp, e.ap, "#6fd0ff"); s.elec[e.ap] = 0.5; s.flashEcran = Math.max(s.flashEcran, 0.14); s.secousse = Math.max(s.secousse, 6); son("eclair", 1, 40); break;
+      case "tir": fx.tir(e.x, e.y, e.dx, e.dy, C(e.place)); s.ecrase[e.place] = { f: 0.7, a: Math.atan2(e.dy, e.dx) }; son("tir"); break;
+      case "boom": fx.explosion(e.x, e.y, 0.8); s.secousse = Math.max(s.secousse, 9); son("boom", 0.8); break;
+      case "pschit": fx.pschit(e.x, e.y); son("pschit", 1, 50); break;
+      case "pic": fx.pic(e.x, e.y, C(e.place)); son("pic"); break;
+      case "empoisonne": fx.empoisonne(e.x, e.y); son("empoisonne", 1, 100); break;
+      case "trou": fx.ouvertureTrou(b.x, b.y); s.secousse = Math.max(s.secousse, 5); son("trou"); break;
+      case "mort": fx.mort(e.x, e.y, C(e.place), b.r); s.secousse = 22; s.flashEcran = 0.75; son("mort"); break;
     }
   }
   // Effets continus, à chaque image : traînées, flammes, bulles de poison, spirales du trou noir, mèches des bombes…
@@ -321,7 +321,8 @@
   }
 
   // ------------------------------------------------------------ Placement (appuyer, tirer vers l'arrière, lâcher)
-  const canvas = $("#bvb-canvas"), ctx = canvas.getContext("2d");
+  const canvasJeu = $("#bvb-canvas"), ctxJeu = canvasJeu.getContext("2d");
+  let canvas = canvasJeu, ctx = ctxJeu;   // la démo du draft dessine sur sa propre toile avec les mêmes fonctions
   let visee = null;      // { x, y, tx, ty } pendant l'appui
   let monDepart = null;  // départ envoyé (en attendant la réponse)
   const zoneDe = (place) => { const z = zone(place, nbJoueurs(jeu.partie)); return { x0: z.x0 + RAYON, x1: z.x1 - RAYON, y0: z.y0 + RAYON, y1: z.y1 - RAYON }; };
@@ -386,24 +387,46 @@
     return `<button type="button" class="bvb-carte" style="--t:${ty.couleur}" ${attrs}><span class="bvb-carte-emoji">${c.emoji}</span>` +
       `<span class="bvb-carte-type">${ty.nom}</span><b>${esc(c.nom)}</b><span class="bvb-carte-desc">${esc(c.desc)}</span></button>`;
   };
-  let envoiChoix = false, dernierTour = null;
+  let envoiChoix = false, dernierTour = null, selection = null, survol = null;
   function renduDraft(p) {
     const m = moi(), mes = m.cartes || [], tour = mes.length;
-    if (m.place != null && tour !== dernierTour) { dernierTour = tour; if (tour < 3) BVB.son("carte"); }
+    if (m.place != null && tour !== dernierTour) { dernierTour = tour; selection = survol = null; if (tour < 3) BVB.son("carte"); }
     const autres = p.joueurs.filter((j) => j.id !== m.id).map((j) => `<span>${pastille(j, j.place)} ${esc(j.pseudo)} · ${(j.cartes || []).length >= 3 ? "✅" : `${(j.cartes || []).length}/3`}</span>`).join("");
     const zone = $("#bvb-draft");
-    if (!zone.querySelector("#bvb-draft-haut")) zone.innerHTML = `<div id="bvb-draft-haut"></div><div id="bvb-draft-mes"></div><div id="bvb-draft-autres" class="bvb-autres"></div>`;
+    if (!zone.querySelector("#bvb-draft-haut")) zone.innerHTML = `<div id="bvb-draft-haut"></div>` +
+      `<div class="bvb-draft-bas"><figure class="bvb-apercu"><canvas id="bvb-apercu" width="260" height="260"></canvas><figcaption id="bvb-apercu-titre">Ta bille en combat</figcaption></figure><div id="bvb-draft-mes"></div></div>` +
+      `<div id="bvb-draft-autres" class="bvb-autres"></div>`;
     jeu.poser("#bvb-draft-haut", m.place == null ? `<p>Les joueurs choisissent leurs cartes…</p>` : tour < 3
-      ? `<h2>Tour ${tour + 1} / 3 · Choisis ${BVB.TYPES[tour].choix}</h2><div class="bvb-offre">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`)).join("")}</div>`
+      ? `<h2>Tour ${tour + 1} / 3 · Choisis ${BVB.TYPES[tour].choix}</h2><div class="bvb-offre">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`)).join("")}</div>` +
+        `<p class="bvb-draft-aide">Clique sur une carte pour voir ta bille avec, puis valide.</p><button type="button" class="bouton plein" id="bvb-valider" hidden>Valider</button>`
       : `<h2>✅ Tes 3 cartes sont prêtes</h2><p class="bvb-attente">En attente des autres joueurs…</p>`);
     jeu.poser("#bvb-draft-mes", m.place == null ? "" : `<div class="bvb-mes-cartes">${[0, 1, 2].map((i) => mes[i] ? carteHTML(mes[i], "disabled") : `<div class="bvb-carte vide"><span>${BVB.TYPES[i].nom}</span></div>`).join("")}</div>`);
     jeu.poser("#bvb-draft-autres", autres);
+    majSelection();
   }
-  document.addEventListener("click", async (e) => {
-    const b = e.target.closest("[data-choisir]"); if (!b || envoiChoix) return;
+  // Carte sélectionnée : surlignée, bouton « Valider », et la bille de l'aperçu la porte.
+  function majSelection() {
+    document.querySelectorAll(".bvb-offre [data-choisir]").forEach((b) => b.classList.toggle("choisie", b.dataset.choisir === selection));
+    const v = $("#bvb-valider"), c = selection && BVB.CARTES[selection];
+    if (v) { v.hidden = !c; if (c) v.textContent = `Valider ${c.emoji} ${c.nom}`; }
+    const tt = $("#bvb-apercu-titre"), vu = (survol || selection) && BVB.CARTES[survol || selection];
+    if (tt) tt.textContent = vu ? `Aperçu : ${vu.emoji} ${vu.nom}` : "Ta bille en combat";
+  }
+  async function valider(id) {
+    if (!id || envoiChoix) return;
     envoiChoix = true; BVB.son("choix");
-    try { jeu.recevoir(await jeu.appel("choisir", { carte: b.dataset.choisir })); } catch (err) { $("#erreur-jeu").textContent = err.message; }
+    try { jeu.recevoir(await jeu.appel("choisir", { carte: id })); } catch (err) { $("#erreur-jeu").textContent = err.message; }
     envoiChoix = false;
+  }
+  document.addEventListener("mouseover", (e) => {
+    const b = e.target.closest?.(".bvb-offre [data-choisir]"), id = b ? b.dataset.choisir : null;
+    if (id !== survol) { survol = id; majSelection(); }
+  });
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#bvb-valider")) return valider(selection);
+    const b = e.target.closest("[data-choisir]"); if (!b) return;
+    if (selection === b.dataset.choisir) return valider(selection);   // 2ᵉ clic sur la même carte = valider
+    selection = b.dataset.choisir; BVB.son("choix"); majSelection();
   });
   // Bibliothèque des cartes (accueil et salon)
   function renduBiblio() {
@@ -480,9 +503,9 @@
     ctx.restore();
   }
 
-  let fondCache = null;
+  const fondCache = {};
   function fondArene(px) {   // décor de l'arène, dessiné une seule fois (un peu plus grand pour les secousses)
-    if (fondCache?.px === px) return fondCache.c;
+    if (fondCache[px]) return fondCache[px];
     const c = document.createElement("canvas"), k = px / TAILLE; c.width = c.height = Math.round((TAILLE + 24) * k);
     const g = c.getContext("2d"); g.scale(k, k); g.translate(12, 12);
     const d = g.createLinearGradient(0, 0, 0, TAILLE); d.addColorStop(0, "#1b2758"); d.addColorStop(1, "#10173a");
@@ -495,15 +518,21 @@
     g.fillStyle = v; g.fillRect(-12, -12, TAILLE + 24, TAILLE + 24);
     g.strokeStyle = "rgba(120,160,255,.35)"; g.lineWidth = 3; g.strokeRect(1.5, 1.5, TAILLE - 3, TAILLE - 3);
     g.strokeStyle = "rgba(120,160,255,.12)"; g.lineWidth = 10; g.strokeRect(5, 5, TAILLE - 10, TAILLE - 10);
-    fondCache = { px, c };
+    fondCache[px] = c;
     return c;
   }
-  function dessiner(p, t) {
+  function dessiner(p, t, sDemo = null) {
     const dpr = window.devicePixelRatio || 1, cote = canvas.clientWidth || TAILLE;
     if (canvas.width !== Math.round(cote * dpr)) canvas.width = canvas.height = Math.round(cote * dpr);
     const k = canvas.width / TAILLE;
     ctx.setTransform(k, 0, 0, k, 0, 0);
-    const s = p.statut === "combat" ? sim : null;
+    const s = sDemo || (p.statut === "combat" ? sim : null);
+    if (sDemo) {   // aperçu du draft : caméra zoomée qui suit ta bille (sans sortir de l'arène)
+      const z = 1.55, b = s.bs[s.p.joueurs[0].place], demi = TAILLE / 2 / z;
+      const cx = borne(b.x, demi, TAILLE - demi), cy = borne(b.y, demi, TAILLE - demi);
+      s.cam ||= { x: cx, y: cy }; s.cam.x += (cx - s.cam.x) * 0.1; s.cam.y += (cy - s.cam.y) * 0.1;
+      ctx.translate(MILIEU, MILIEU); ctx.scale(z, z); ctx.translate(-s.cam.x, -s.cam.y);
+    }
     if (s?.secousse > 0.3) { const sc = Math.min(12, s.secousse); ctx.translate((Math.random() - 0.5) * sc, (Math.random() - 0.5) * sc); }
     ctx.drawImage(fondArene(canvas.width), -12, -12, TAILLE + 24, TAILLE + 24);
 
@@ -670,12 +699,48 @@
     }
   }
 
+  // Démo du draft : un petit combat contre une cible, rejoué en boucle avec les cartes choisies + la carte regardée.
+  let demo = null;
+  function creerDemo(m, cartes, cle) {
+    const moiPlace = m.place === 1 ? 1 : 0, autre = 1 - moiPlace;
+    const p = { statut: "combat", debut: new Date(0).toISOString(), joueurs: [
+      { ...m, place: moiPlace, cartes, depart: { x: moiPlace ? 440 : 200, y: 400, dx: moiPlace ? -0.8 : 0.8, dy: -0.6 } },
+      { id: "demo", pseudo: "Cible", test: true, place: autre, cartes: [], depart: { x: autre ? 450 : 190, y: 230, dx: autre ? -0.55 : 0.55, dy: 0.83 } },
+    ] };
+    const bs = departs(p);
+    for (const b of bs) if (b.prochain !== Infinity) b.prochain = Math.min(b.prochain, S(0.7));   // le pouvoir part vite pour qu'on le voie
+    return { cle, p, bs, n: 0, t: 0, fini: false, muet: true, fx: BVB.effets(), secousse: 0, flashEcran: 0,
+      flash: bs.map(() => 0), mort: bs.map(() => 0), traces: bs.map(() => []), ecrase: bs.map(() => ({ f: 0, a: 0 })), rot: bs.map(() => 0), elec: bs.map(() => 0), bouclier: bs.map(() => 0) };
+  }
+  function majDemo(p, dt) {
+    const cv = $("#bvb-apercu"), m = moi();
+    if (!cv || m.place == null || !cv.offsetParent) return;
+    const mes = (m.cartes || []).slice(0, 3), vu = survol || selection;
+    const cartes = vu && mes.length < 3 && !mes.includes(vu) ? [...mes, vu] : mes, cle = `${m.id}:${cartes.join(",")}`;
+    if (!demo || demo.cle !== cle || demo.t > 9 || (demo.fini && demo.tFin && demo.t - demo.tFin > 1.2)) demo = creerDemo(m, cartes, cle);
+    const s = demo;
+    s.t += dt;
+    const cible = Math.floor(s.t / PAS);
+    while (s.n < cible && !s.fini) {
+      const ev = pas(s.bs); s.n++;
+      ev.forEach((e) => effet(s, e));
+      if (termine(s.bs)) { s.fini = true; s.tFin = s.t; }
+    }
+    s.bs.forEach((b) => { if (b.place !== s.p.joueurs[0].place && b.pv < 30) b.pv = 100; });   // la cible ne meurt jamais
+    emettre(s, dt);
+    s.fx.maj(dt, posDe(s));
+    s.flash = s.flash.map((f) => Math.max(0, f - dt * 4));
+    s.mort = s.bs.map((b, i) => b.pv <= 0 ? Math.min(1, s.mort[i] + dt * 5) : 0);
+    s.secousse = Math.max(0, s.secousse * Math.pow(0.004, dt) - dt * 4);
+    canvas = cv; ctx = cv.getContext("2d");
+    try { dessiner(s.p, performance.now(), s); } finally { canvas = canvasJeu; ctx = ctxJeu; }
+  }
   const posDe = (s) => (place) => { const b = s.bs[place]; return b ? [b.x, b.y, b.r] : null; };
   let dernier = performance.now();
   function boucle(now) {
     const dt = Math.min(0.05, (now - dernier) / 1000); dernier = now;
     const p = jeu.partie;
-    if (p && p.statut === "draft") jeu.poser("#bvb-consigne", consigne(p, jeu.maintenant()));
+    if (p && p.statut === "draft") { jeu.poser("#bvb-consigne", consigne(p, jeu.maintenant())); majDemo(p, dt); } else demo = null;
     if (p && (p.statut === "placement" || p.statut === "combat")) {
       const t = jeu.maintenant();
       if (p.statut === "combat") {
