@@ -55,7 +55,7 @@
       case "degats":
         if (cib === "au_choix") return `${v} dégâts à un ennemi ou ${mot("soin", `${v} de soin`)} à un allié (${mot("au_choix", "au choix")})`;
         return e.coups > 1 ? `${e.coups} × ${v} dégâts${cib === "aleatoire" ? `, chaque coup ${mot("hasard", "au hasard")}` : ` à ${sur}`}` : `${v} dégâts à ${sur}`;
-      case "soin": return `${mot("soin", "soigne")} ${v} PV (${sur})`;
+      case "soin": return cib === "soi" ? `se ${mot("soin", "soigne")} de ${v} PV` : `${mot("soin", "soigne")} ${sur} de ${v} PV`;
       case "bouclier": return `${mot("bouclier", "Bouclier")} sur ${cib === "allie" ? "une de tes cartes (au choix)" : sur}`;
       case "renvoi": return `${mot("renvoi", "Renvoi")} de ${v} % des dégâts à l'attaquant`;
       case "pvmax": return `gagne ${v} % des dégâts reçus en ${mot("pvmax", "PV max")}`;
@@ -199,7 +199,7 @@
     const deck = joue ? (pret || draft ? (m.deck || []) : selection) : [];
     $("#choix-titre").textContent = !joue ? "Les joueurs choisissent leurs cartes…"
       : draft ? (pret ? "Ton deck est prêt !" : `Draft · choix ${(m.deck || []).length + 1} sur 4`) : "Choisis tes 4 cartes";
-    $("#choix-aide").textContent = !joue ? "" : draft ? (pret ? "" : "Prends une carte parmi les 3 proposées.") : (pret ? "" : "Touche une carte pour l'ajouter ou la retirer.");
+    $("#choix-aide").textContent = !joue ? "" : (draft ? (pret ? "" : "Prends une carte parmi les 3 proposées.") : (pret ? "" : "Touche une carte pour l'ajouter ou la retirer.")) + (pret ? "" : " Clic droit (ou appui long) sur une carte pour voir ce qu'elle fait.");
     jeu.poser("#bc-deck", Array.from({ length: 4 }, (_, i) => {
       const c = PAR_ID[deck[i]];
       return `<div class="bc-place${c ? " pleine" : ""}" data-i="${i}">${c ? carteHTML(c) : `<span>${i + 1}</span>`}</div>`;
@@ -214,8 +214,7 @@
     let liste = [];
     if (joue && !pret) liste = draft ? (m.offre || []).map((id) => PAR_ID[id]).filter(Boolean) : trier(CARTES.filter((c) => filtreChoix === "toutes" || c.rarete === filtreChoix));
     $("#choix-grille").classList.toggle("draft", draft);
-    jeu.poser("#choix-grille", liste.map((c) => `<button type="button" class="bc-choisir${selection.includes(c.id) && !draft ? " pris" : ""}" data-id="${esc(c.id)}" title="${esc(infoCapacites(c))}">` +
-      carteHTML(c) + `<div class="bc-caps-mini">${capsDe(c).map((cap) => `<span>${esc(cap.nom)}</span>`).join("")}</div></button>`).join(""));
+    jeu.poser("#choix-grille", liste.map((c) => `<button type="button" class="bc-choisir${selection.includes(c.id) && !draft ? " pris" : ""}" data-id="${esc(c.id)}" title="Clic droit : voir ce que fait la carte">` + carteHTML(c) + `</button>`).join(""));
   }
   $("#choix-grille").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-id]"); if (!b || envoiChoix) return;
@@ -345,6 +344,26 @@
       return lancer(opt);
     }
   });
+  // Clic droit (ou appui long sur téléphone) sur n'importe quelle carte : sa fiche.
+  function ficheDe(el) {
+    const carte = el.closest?.("[data-card]"); if (!carte) return false;
+    const u = carte.closest(".bc-unite"), p = jeu.partie;
+    const s = u && p ? p.plateau?.[Number(u.dataset.cote)]?.[Number(u.dataset.k)] : null;
+    ouvrirFiche(carte.dataset.card, s);
+    return true;
+  }
+  document.addEventListener("contextmenu", (e) => { if (fiche.hidden && ficheDe(e.target)) e.preventDefault(); });
+  let appuiLong = null, ignorerClic = false;
+  document.addEventListener("touchstart", (e) => {
+    const cible = e.target;
+    if (!cible.closest?.("[data-card]") || e.touches.length > 1) return;
+    clearTimeout(appuiLong);
+    appuiLong = setTimeout(() => { appuiLong = null; if (ficheDe(cible)) { ignorerClic = true; setTimeout(() => { ignorerClic = false; }, 800); navigator.vibrate?.(15); } }, 480);
+  }, { passive: true });
+  const annulerAppui = () => { clearTimeout(appuiLong); appuiLong = null; };
+  document.addEventListener("touchmove", annulerAppui, { passive: true });
+  document.addEventListener("touchend", annulerAppui);
+  document.addEventListener("click", (e) => { if (ignorerClic) { ignorerClic = false; e.preventDefault(); e.stopPropagation(); } }, true);
   // Bulle des mots-clés (survol à la souris, appui sur téléphone).
   const bulle = document.createElement("div");
   bulle.className = "bc-bulle"; bulle.hidden = true; document.body.appendChild(bulle);
