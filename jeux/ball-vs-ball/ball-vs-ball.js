@@ -394,13 +394,12 @@
     const autres = p.joueurs.filter((j) => j.id !== m.id).map((j) => `<span>${pastille(j, j.place)} ${esc(j.pseudo)} · ${(j.cartes || []).length >= 3 ? "✅" : `${(j.cartes || []).length}/3`}</span>`).join("");
     const zone = $("#bvb-draft");
     if (!zone.querySelector("#bvb-draft-haut")) zone.innerHTML = `<div id="bvb-draft-haut"></div>` +
-      `<div class="bvb-draft-bas"><figure class="bvb-apercu"><canvas id="bvb-apercu" width="260" height="260"></canvas><figcaption id="bvb-apercu-titre">Ta bille en combat</figcaption></figure><div id="bvb-draft-mes"></div></div>` +
+      `<figure class="bvb-apercu"><canvas id="bvb-apercu" width="300" height="300"></canvas><figcaption id="bvb-apercu-titre"></figcaption></figure>` +
       `<div id="bvb-draft-autres" class="bvb-autres"></div>`;
     jeu.poser("#bvb-draft-haut", m.place == null ? `<p>Les joueurs choisissent leurs cartes…</p>` : tour < 3
       ? `<h2>Tour ${tour + 1} / 3 · Choisis ${BVB.TYPES[tour].choix}</h2><div class="bvb-offre">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`)).join("")}</div>` +
         `<p class="bvb-draft-aide">Clique sur une carte pour voir ta bille avec, puis valide.</p><button type="button" class="bouton plein" id="bvb-valider" hidden>Valider</button>`
       : `<h2>✅ Tes 3 cartes sont prêtes</h2><p class="bvb-attente">En attente des autres joueurs…</p>`);
-    jeu.poser("#bvb-draft-mes", m.place == null ? "" : `<div class="bvb-mes-cartes">${[0, 1, 2].map((i) => mes[i] ? carteHTML(mes[i], "disabled") : `<div class="bvb-carte vide"><span>${BVB.TYPES[i].nom}</span></div>`).join("")}</div>`);
     jeu.poser("#bvb-draft-autres", autres);
     majSelection();
   }
@@ -410,7 +409,8 @@
     const v = $("#bvb-valider"), c = selection && BVB.CARTES[selection];
     if (v) { v.hidden = !c; if (c) v.textContent = `Valider ${c.emoji} ${c.nom}`; }
     const tt = $("#bvb-apercu-titre"), vu = (survol || selection) && BVB.CARTES[survol || selection];
-    if (tt) tt.textContent = vu ? `Aperçu : ${vu.emoji} ${vu.nom}` : "Ta bille en combat";
+    const mes = (moi().cartes || []).map((id) => BVB.CARTES[id]).filter(Boolean);
+    if (tt) tt.textContent = [...mes.map((c) => `${c.emoji} ${c.nom}`), vu && !mes.includes(vu) ? `${vu.emoji} ${vu.nom} (aperçu)` : ""].filter(Boolean).join("  ·  ");
   }
   async function valider(id) {
     if (!id || envoiChoix) return;
@@ -699,48 +699,85 @@
     }
   }
 
-  // Démo du draft : un petit combat contre une cible, rejoué en boucle avec les cartes choisies + la carte regardée.
-  let demo = null;
-  function creerDemo(m, cartes, cle) {
-    const moiPlace = m.place === 1 ? 1 : 0, autre = 1 - moiPlace;
-    const p = { statut: "combat", debut: new Date(0).toISOString(), joueurs: [
-      { ...m, place: moiPlace, cartes, depart: { x: moiPlace ? 440 : 200, y: 400, dx: moiPlace ? -0.8 : 0.8, dy: -0.6 } },
-      { id: "demo", pseudo: "Cible", test: true, place: autre, cartes: [], depart: { x: autre ? 450 : 190, y: 230, dx: autre ? -0.55 : 0.55, dy: 0.83 } },
-    ] };
-    const bs = departs(p);
-    for (const b of bs) if (b.prochain !== Infinity) b.prochain = Math.min(b.prochain, S(0.7));   // le pouvoir part vite pour qu'on le voie
-    return { cle, p, bs, n: 0, t: 0, fini: false, muet: true, fx: BVB.effets(), secousse: 0, flashEcran: 0,
-      flash: bs.map(() => 0), mort: bs.map(() => 0), traces: bs.map(() => []), ecrase: bs.map(() => ({ f: 0, a: 0 })), rot: bs.map(() => 0), elec: bs.map(() => 0), bouclier: bs.map(() => 0) };
-  }
-  function majDemo(p, dt) {
+  // Vitrine du draft : ta bille en grand, immobile, avec l'effet de chaque carte (celles choisies + celle regardée).
+  const VT = 380, VC = VT / 2;   // la vitrine a ses propres unités : 320 × 320, bille au centre
+  let vitrine = null;
+  function majVitrine(dt) {
     const cv = $("#bvb-apercu"), m = moi();
     if (!cv || m.place == null || !cv.offsetParent) return;
     const mes = (m.cartes || []).slice(0, 3), vu = survol || selection;
     const cartes = vu && mes.length < 3 && !mes.includes(vu) ? [...mes, vu] : mes, cle = `${m.id}:${cartes.join(",")}`;
-    if (!demo || demo.cle !== cle || demo.t > 9 || (demo.fini && demo.tFin && demo.t - demo.tFin > 1.2)) demo = creerDemo(m, cartes, cle);
-    const s = demo;
-    s.t += dt;
-    const cible = Math.floor(s.t / PAS);
-    while (s.n < cible && !s.fini) {
-      const ev = pas(s.bs); s.n++;
-      ev.forEach((e) => effet(s, e));
-      if (termine(s.bs)) { s.fini = true; s.tFin = s.t; }
+    const pl = m.place;
+    if (!vitrine || vitrine.cle !== cle) vitrine = { cle, t: 0, n: 0, fx: BVB.effets(), bombes: [], minuteurs: {},
+      elec: [0, 0, 0, 0], rot: [0, 0, 0, 0], bouclier: [0, 0, 0, 0], flash: 0 };
+    const v = vitrine, fx = v.fx, R = Math.round(rayonDe(cartes) * 1.45), cx = VC, cy = VC, R0 = Math.random;
+    v.t += dt; v.n = Math.floor(v.t / PAS);
+    const a1 = (id) => cartes.includes(id);
+    const chaque = (cle2, sec, f) => { v.minuteurs[cle2] ??= sec * 0.35; v.minuteurs[cle2] -= dt; if (v.minuteurs[cle2] <= 0) { v.minuteurs[cle2] = sec; f(); } };
+    const bord = (ang, d = 0) => [cx + Math.cos(ang) * (R + d), cy + Math.sin(ang) * (R + d)];
+    // Fausse boule pour réutiliser les dessins du combat (Rage visible : on fait comme si elle avait perdu des PV).
+    const tous = a1("eclair") ? REGLES.eclair.tous : a1("canon") ? REGLES.canon.tous : a1("trou_noir") ? REGLES.trou_noir.tous : REGLES.pics.tous;
+    const b = { x: cx, y: cy, r: R, cartes, pv: 45, pvmax: 100, vx: 1, vy: -0.4, poisonFin: -1, picsPret: false,
+      prochain: v.n + (tous - (v.n % tous)), attireFin: a1("trou_noir") ? v.n + REGLES.trou_noir.duree / 2 : -1, boostFin: -1 };
+    v.rot[pl] += dt * 0.6;
+    // --- effets qui tournent en boucle
+    if (a1("trou_noir") && R0() < 70 * dt) fx.spirale(0, R0() * 6.28, R + 60 + R0() * 70, 2.5, ["#b07bff", "#ff6ad5", "#7a5cff", "#ffffff"][Math.floor(R0() * 4)]);
+    if (a1("eclair")) {
+      if (R0() < 14 * dt) { const a = R0() * 6.28; fx.eclair(bord(a, -4), bord(a + 0.7, 14), "#9fe0ff", 0.09); }
+      chaque("eclair", 1.8, () => { const a = R0() * 6.28; fx.eclair(bord(a), [cx + Math.cos(a) * 180, cy + Math.sin(a) * 180], "#6fd0ff", 0.3); v.flash = 0.5; });
     }
-    s.bs.forEach((b) => { if (b.place !== s.p.joueurs[0].place && b.pv < 30) b.pv = 100; });   // la cible ne meurt jamais
-    emettre(s, dt);
-    s.fx.maj(dt, posDe(s));
-    s.flash = s.flash.map((f) => Math.max(0, f - dt * 4));
-    s.mort = s.bs.map((b, i) => b.pv <= 0 ? Math.min(1, s.mort[i] + dt * 5) : 0);
-    s.secousse = Math.max(0, s.secousse * Math.pow(0.004, dt) - dt * 4);
-    canvas = cv; ctx = cv.getContext("2d");
-    try { dessiner(s.p, performance.now(), s); } finally { canvas = canvasJeu; ctx = ctxJeu; }
+    if (a1("canon")) chaque("canon", 1.5, () => {
+      const a = R0() * 6.28, [x, y] = bord(a, 4);
+      v.bombes.push({ x, y, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, place: pl });
+      fx.tir(x, y, Math.cos(a), Math.sin(a), COULEURS[pl].fond);
+    });
+    for (const q of v.bombes) {
+      q.x += q.vx * dt; q.y += q.vy * dt;
+      const ux = q.vx / 230, uy = q.vy / 230; fx.feu(q.x - ux * 14, q.y - uy * 14, -ux * 40, -uy * 40, 0.2, 5);
+      if (Math.hypot(q.x - cx, q.y - cy) > 165) { fx.explosion(q.x, q.y, 0.45); q.fin = true; }
+    }
+    v.bombes = v.bombes.filter((q) => !q.fin);
+    if (a1("pics") && R0() < 3 * dt) { const a = v.rot[pl] * 0.7 + Math.floor(R0() * 3) * 2.094; const [x, y] = bord(a, 30); fx.point(x, y, Math.cos(a) * 25, Math.sin(a) * 25, 0.8, 2.5, "#58ff9e"); }
+    if (a1("vampire")) chaque("vampire", 1.6, () => { const a = R0() * 6.28; for (let k = 0; k < 3; k++) fx.goutte(cx + Math.cos(a) * 165, cy + Math.sin(a) * 165, (R0() - 0.5) * 120, (R0() - 0.5) * 120, 0, "#d8203c"); });
+    if (a1("carapace")) chaque("carapace", 2.2, () => { v.bouclier[pl] = 1; });
+    v.bouclier[pl] = Math.max(0, v.bouclier[pl] - dt * 2.5);
+    if (a1("rage") && R0() < 6 * dt) { const a = R0() * 6.28; fx.feu(cx + Math.cos(a) * R * 0.9, cy + Math.sin(a) * R * 0.9, (R0() - 0.5) * 30, -45, 0.45, 8, ["#ffe066", "#ff7a2e", "#ff2e2e", "#6a0010"]); }
+    if (a1("turbo") && R0() < 40 * dt) { const a = Math.PI * 0.8 + (R0() - 0.5) * 0.5; const [x, y] = bord(a, -6); fx.feu(x, y, Math.cos(a) * 120, Math.sin(a) * 120, 0.32, 12, ["#ffffff", "#9fe8ff", "#3fa9ff", "#2a3cff"]); }
+    if (a1("rebond")) chaque("rebond", 1.7, () => { fx.anneau(cx, cy, R, R + 50, 0.4, 4, "#ffc83d"); for (let k = 0; k < 10; k++) { const a = R0() * 6.28; const [x, y] = bord(a, 2); fx.trait(x, y, Math.cos(a) * 300, Math.sin(a) * 300, 0.25, 2.5, "#ffe066"); } });
+    fx.maj(dt, () => [cx, cy, R]);
+    v.flash = Math.max(0, v.flash - dt * 3);
+    // --- dessin (fond transparent)
+    const dpr = window.devicePixelRatio || 1, cote = cv.clientWidth || 280;
+    if (cv.width !== Math.round(cote * dpr)) cv.width = cv.height = Math.round(cote * dpr);
+    const c2 = cv.getContext("2d"), k = cv.width / VT;
+    canvas = cv; ctx = c2;
+    try {
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(k, 0, 0, k, 0, 0);
+      const temps = performance.now() / 1000 % 600, s = { bs: [b], elec: v.elec, rot: v.rot, bouclier: v.bouclier };
+      fx.dessinerFumee(ctx);
+      if (a1("trou_noir")) dessinerTrou(s, b, v.n, temps);
+      for (const q of v.bombes) dessinerBombe(q, temps);
+      if (a1("pics")) for (let i = 0; i < 3; i++) {   // 3 cristaux de poison qui tournent autour de la bille
+        const a = v.rot[pl] * 0.7 + i * 2.094, [x, y] = bord(a, 4);
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+        ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; ctx.drawImage(BVB.halo("#3ee08f"), -10, -30, 60, 60); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+        const g = ctx.createLinearGradient(0, 0, 30, 0); g.addColorStop(0, "#0b6b3a"); g.addColorStop(0.6, "#3ee08f"); g.addColorStop(1, "#e4fff0");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(30, 0); ctx.lineTo(0, 9); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      derriere(s, b, pl, v.n, temps);
+      if (a1("turbo") || a1("rebond")) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.35; const t2 = R * 1.6; ctx.drawImage(BVB.halo(a1("rebond") ? "#ffd23d" : "#3fa9ff"), cx - t2, cy - t2, t2 * 2, t2 * 2); ctx.restore(); }
+      dessinerBoule(cx, cy, m, pl, null, v.flash * 0.4, 0, R);
+      devant(s, b, pl, v.n, temps);
+      fx.dessiner(ctx, () => [cx, cy, R]);
+    } finally { canvas = canvasJeu; ctx = ctxJeu; }
   }
   const posDe = (s) => (place) => { const b = s.bs[place]; return b ? [b.x, b.y, b.r] : null; };
   let dernier = performance.now();
   function boucle(now) {
     const dt = Math.min(0.05, (now - dernier) / 1000); dernier = now;
     const p = jeu.partie;
-    if (p && p.statut === "draft") { jeu.poser("#bvb-consigne", consigne(p, jeu.maintenant())); majDemo(p, dt); } else demo = null;
+    if (p && p.statut === "draft") { jeu.poser("#bvb-consigne", consigne(p, jeu.maintenant())); majVitrine(dt); } else vitrine = null;
     if (p && (p.statut === "placement" || p.statut === "combat")) {
       const t = jeu.maintenant();
       if (p.statut === "combat") {
