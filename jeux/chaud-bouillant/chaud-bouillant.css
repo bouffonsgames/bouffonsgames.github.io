@@ -4,15 +4,6 @@
 :root { --cb-froid: #4C7DFF; --cb-chaud: #FF7A1A; --cb-brulant: #D61E32; --cb-degrade: linear-gradient(90deg, #4C7DFF 0%, #4CAAE6 25%, #F2C94C 46%, #FF9628 62%, #F25028 78%, #D61E32 100%); }
 .panneau.large { max-width: 600px; }
 
-/* ---------- Accueil : petite frise de températures ---------- */
-.thermo-deco { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: -8px 0 26px; }
-.thermo-deco span { --c: color-mix(in srgb, #4C7DFF calc(100% - var(--t) * 1%), #D61E32); padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
-  background: #fff; color: var(--noir); box-shadow: inset 0 0 0 1.5px var(--c); opacity: 0; animation: deco .5s cubic-bezier(.2,.8,.2,1) forwards; }
-.thermo-deco span:nth-child(2) { animation-delay: .08s; } .thermo-deco span:nth-child(3) { animation-delay: .16s; }
-.thermo-deco span:nth-child(4) { animation-delay: .24s; } .thermo-deco span:nth-child(5) { animation-delay: .32s; }
-.thermo-deco span.pile { background: var(--cb-brulant); color: #fff; box-shadow: 0 8px 16px -10px rgba(214,30,50,.8); }
-@keyframes deco { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-
 /* ---------- Salon (mêmes équipes que Motus) ---------- */
 .choix-mode { margin-top: 18px; }
 .choix-mode button:disabled { cursor: default; }
@@ -212,7 +203,7 @@
   .course { display: grid; grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .annonce-cb.visible .voisin, .annonce-cb.visible .bilan-ligne, .annonce-cb.visible .annonce-mot, .essai.dernier.arrive, .thermo-deco span { animation-duration: .01s !important; animation-delay: 0s !important; }
+  .annonce-cb.visible .voisin, .annonce-cb.visible .bilan-ligne, .annonce-cb.visible .annonce-mot, .essai.dernier.arrive { animation-duration: .01s !important; animation-delay: 0s !important; }
 }
 #vue-jeu .grille-jeu > *, .course > *, .jauge-haut > * { min-width: 0; }
 @media (max-width: 760px) { .course { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .jauge-haut { flex-wrap: wrap; } }
