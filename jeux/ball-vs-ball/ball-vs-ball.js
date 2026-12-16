@@ -294,7 +294,6 @@
       if (b.poisonFin > n && R() < 30 * dt) fx.bulle(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.3) * b.r, "#58ff9e");
       const rg = rage(b);
       if (rg > 0 && R() < (4 + rg * 4) * dt) { const an = R() * 6.28; fx.feu(b.x + Math.cos(an) * b.r * 0.9, b.y + Math.sin(an) * b.r * 0.9, -ux * 55 + (R() - 0.5) * 35, -uy * 55 - 45, 0.4, 7 + rg * 1.8, ["#ffe066", "#ff7a2e", "#ff2e2e", "#6a0010"]); }
-      if (a(b, "vampire") && R() < 1.6 * dt) { const an = 0.4 + R() * 2.3; fx.point(b.x + Math.cos(an) * b.r * 0.9, b.y + Math.sin(an) * b.r * 0.9, (R() - 0.5) * 20, 30, 0.8, 2.6, "#e0213f", { gravite: 260, frein: 0.99 }); }
       if (a(b, "turbo") && R() < 45 * dt) fx.feu(b.x - ux * b.r * 0.9, b.y - uy * b.r * 0.9, -ux * 140 + (R() - 0.5) * 60, -uy * 140 + (R() - 0.5) * 60, 0.3, 11, ["#ffffff", "#9fe8ff", "#3fa9ff", "#2a3cff"]);
       if (b.boostFin > n && R() < 60 * dt) fx.trait(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.5) * b.r * 1.4, -ux * 600, -uy * 600, 0.18, 2.5, "#ffe066");
       if (b.attireFin > n && R() < 80 * dt) fx.spirale(i, R() * 6.28, 150 + R() * 140, 2.5, ["#b07bff", "#ff6ad5", "#7a5cff", "#ffffff"][Math.floor(R() * 4)]);
@@ -670,7 +669,9 @@
   function derriere(s, b, i, n, temps) {
     const rg = rage(b);
     ctx.save(); ctx.globalCompositeOperation = "lighter";
+    const pulse = 0.5 + 0.5 * Math.sin(temps * 3);
     if (rg > 0) { const t = b.r * (1.7 + rg * 0.08) * (1 + 0.05 * Math.sin(temps * 12)); ctx.globalAlpha = 0.22 + rg * 0.06; ctx.drawImage(BVB.halo("#ff3b2e"), b.x - t, b.y - t, t * 2, t * 2); }
+    if (a(b, "carapace")) { const t = b.r * 1.7; ctx.globalAlpha = 0.14 + 0.12 * pulse; ctx.drawImage(BVB.halo("#6ef0dc"), b.x - t, b.y - t, t * 2, t * 2); }
     if (b.poisonFin > n) { const t = b.r * 1.8; ctx.globalAlpha = 0.4 + 0.15 * Math.sin(temps * 8); ctx.drawImage(BVB.halo("#3ee08f"), b.x - t, b.y - t, t * 2, t * 2); }
     if (s.elec[i] > 0) { const t = b.r * 2; ctx.globalAlpha = Math.min(1, s.elec[i] * 2); ctx.drawImage(BVB.halo("#6fd0ff"), b.x - t, b.y - t, t * 2, t * 2); }
     ctx.restore();
@@ -767,14 +768,22 @@
   };
   function devant(s, b, i, n, temps) {
     if (a(b, "canon") && vivant(b) && s.canonAng) dessinerCanon(b, s.canonAng[i], s.recul[i], i);
+    if (a(b, "vampire") && vivant(b)) for (let k = 0; k < 4; k++) {   // Vampire : gouttes de sang qui tournent autour de la boule
+      const an = temps * 1.4 + k * Math.PI / 2, r = b.r + 12 + 3 * Math.sin(temps * 3 + k), x = b.x + Math.cos(an) * r, y = b.y + Math.sin(an) * r, e = b.r / RAYON;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(an + Math.PI); ctx.scale(e, e);   // la pointe suit le mouvement
+      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; ctx.drawImage(BVB.halo("#ff2846"), -13, -13, 26, 26); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+      const g = ctx.createRadialGradient(-1.5, -1.5, 0.5, 0, 0, 6); g.addColorStop(0, "#ff8a9c"); g.addColorStop(0.5, "#e0213f"); g.addColorStop(1, "#8a0018");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 5, Math.PI * 0.5, Math.PI * 1.5, true); ctx.lineTo(-11, 0); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
     ctx.save();
     if (b.poisonFin > n) {
       ctx.fillStyle = `rgba(62,224,143,${0.34 + 0.12 * Math.sin(temps * 8)})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 2, 0, 6.283); ctx.fill();
       ctx.strokeStyle = "#58ff9e"; ctx.lineWidth = 3; ctx.setLineDash([8, 7]); ctx.lineDashOffset = -temps * 30; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 4, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
       ctx.font = "20px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("☠️", b.x + b.r * 0.72, b.y - b.r * 0.72);
     }
-    if (a(b, "carapace")) {   // bouclier hexagonal, qui s'allume quand il encaisse
-      const f = s.bouclier[i];
+    if (a(b, "carapace")) {   // bouclier hexagonal, qui brille doucement et s'allume quand il encaisse
+      const f = Math.max(s.bouclier[i], 0.4 + 0.25 * (0.5 + 0.5 * Math.sin(temps * 3)));
       ctx.strokeStyle = `rgba(110,240,220,${0.32 + 0.5 * f})`; ctx.lineWidth = 2.2 + f * 2;
       ctx.beginPath(); for (let k = 0; k <= 6; k++) { const an = k * Math.PI / 3 + Math.PI / 6, r = b.r + 6 + f * 4; ctx[k ? "lineTo" : "moveTo"](b.x + Math.cos(an) * r, b.y + Math.sin(an) * r); } ctx.stroke();
       if (f > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = f * 0.35; const t = b.r * 1.9; ctx.drawImage(BVB.halo("#6ef0dc"), b.x - t, b.y - t, t * 2, t * 2); }
@@ -835,13 +844,9 @@
     }
     v.bombes = v.bombes.filter((q) => !q.fin);
     if (a1("pics") && R0() < 3 * dt) { const a = v.rot[pl] * 0.7 + Math.floor(R0() * 3) * 2.094; const [x, y] = bord(a, 30); fx.point(x, y, Math.cos(a) * 25, Math.sin(a) * 25, 0.8, 2.5, "#58ff9e"); }
-    if (a1("vampire")) {
-      chaque("vampire", 1.1, () => { const a = R0() * 6.28; for (let k = 0; k < 6; k++) fx.goutte(cx + Math.cos(a) * 165, cy + Math.sin(a) * 165, (R0() - 0.5) * 160, (R0() - 0.5) * 160, 0, k % 2 ? "#ff3355" : "#c0102c"); fx.anneau(cx, cy, R, R + 26, 0.5, 3, "#ff3355"); });
-      if (R0() < 3 * dt) { const an = 0.4 + R0() * 2.3; fx.point(cx + Math.cos(an) * R * 0.9, cy + Math.sin(an) * R * 0.9, (R0() - 0.5) * 20, 30, 0.9, 3, "#e0213f", { gravite: 260, frein: 0.99 }); }
-    }
     if (a1("carapace")) chaque("carapace", 2.2, () => { v.bouclier[pl] = 1; });
     v.bouclier[pl] = Math.max(0, v.bouclier[pl] - dt * 2.5);
-    if (a1("rage") && R0() < 40 * dt) { const a = R0() * 6.28; fx.feu(cx + Math.cos(a) * R * 0.92, cy + Math.sin(a) * R * 0.92, (R0() - 0.5) * 40, -60 - R0() * 30, 0.55, 14, ["#ffe066", "#ff7a2e", "#ff2e2e", "#6a0010"]); }
+    if (a1("rage")) { const rg = rage(b); if (R0() < (4 + rg * 4) * dt) { const a = R0() * 6.28; fx.feu(cx + Math.cos(a) * R * 0.9, cy + Math.sin(a) * R * 0.9, (R0() - 0.5) * 35, -45, 0.4, 7 + rg * 1.8, ["#ffe066", "#ff7a2e", "#ff2e2e", "#6a0010"]); } }   // mêmes flammes qu'en combat
     if (a1("turbo") && R0() < 40 * dt) { const a = Math.PI * 0.8 + (R0() - 0.5) * 0.5; const [x, y] = bord(a, -6); fx.feu(x, y, Math.cos(a) * 120, Math.sin(a) * 120, 0.32, 12, ["#ffffff", "#9fe8ff", "#3fa9ff", "#2a3cff"]); }
     if (a1("rebond")) chaque("rebond", 1.7, () => { fx.anneau(cx, cy, R, R + 50, 0.4, 4, "#ffc83d"); for (let k = 0; k < 10; k++) { const a = R0() * 6.28; const [x, y] = bord(a, 2); fx.trait(x, y, Math.cos(a) * 300, Math.sin(a) * 300, 0.25, 2.5, "#ffe066"); } });
     fx.maj(dt, () => [cx, cy, R]);
@@ -865,27 +870,10 @@
         ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(30, 0); ctx.lineTo(0, 9); ctx.closePath(); ctx.fill();
         ctx.restore();
       }
-      // Dans le menu, les passifs sont un peu renforcés (halo derrière la bille) pour bien les reconnaître.
-      const pulse = 0.5 + 0.5 * Math.sin(temps * 3);
-      ctx.save(); ctx.globalCompositeOperation = "lighter";
-      if (a1("rage")) { const t2 = R * (1.75 + 0.08 * pulse); ctx.globalAlpha = 0.45 + 0.2 * pulse; ctx.drawImage(BVB.halo("#ff3b2e"), cx - t2, cy - t2, t2 * 2, t2 * 2); }
-      if (a1("carapace")) { const t2 = R * 1.7; ctx.globalAlpha = 0.18 + 0.14 * pulse; ctx.drawImage(BVB.halo("#6ef0dc"), cx - t2, cy - t2, t2 * 2, t2 * 2); }
-      if (a1("vampire")) { const t2 = R * 1.6; ctx.globalAlpha = 0.18 + 0.12 * pulse; ctx.drawImage(BVB.halo("#ff2846"), cx - t2, cy - t2, t2 * 2, t2 * 2); }
-      ctx.restore();
-      if (a1("carapace")) v.bouclier[pl] = Math.max(v.bouclier[pl], 0.55 + 0.3 * pulse);
       derriere(s, b, pl, v.n, temps);
       if (a1("turbo") || a1("rebond")) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.35; const t2 = R * 1.6; ctx.drawImage(BVB.halo(a1("rebond") ? "#ffd23d" : "#3fa9ff"), cx - t2, cy - t2, t2 * 2, t2 * 2); ctx.restore(); }
       dessinerBoule(cx, cy, m, pl, null, v.flash * 0.4, 0, R);
       devant(s, b, pl, v.n, temps);
-      // Dans le menu, les passifs sont un peu renforcés pour bien les reconnaître.
-      if (a1("vampire")) for (let k = 0; k < 5; k++) {   // gouttes de sang qui tournent autour de la bille
-        const an = v.t * 1.4 + k * 1.2566, r = R + 18 + 4 * Math.sin(v.t * 3 + k), x = cx + Math.cos(an) * r, y = cy + Math.sin(an) * r;
-        ctx.save(); ctx.translate(x, y); ctx.rotate(an + Math.PI);   // la pointe suit le mouvement
-        ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.6; ctx.drawImage(BVB.halo("#ff2846"), -18, -18, 36, 36); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
-        const g = ctx.createRadialGradient(-2, -2, 0.5, 0, 0, 8); g.addColorStop(0, "#ff8a9c"); g.addColorStop(0.5, "#e0213f"); g.addColorStop(1, "#8a0018");
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 7, Math.PI * 0.5, Math.PI * 1.5, true); ctx.lineTo(-15, 0); ctx.closePath(); ctx.fill();
-        ctx.restore();
-      }
       fx.dessiner(ctx, () => [cx, cy, R]);
     } finally { canvas = canvasJeu; ctx = ctxJeu; }
   }
