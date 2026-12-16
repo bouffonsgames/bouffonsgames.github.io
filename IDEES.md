@@ -4,7 +4,8 @@ Les idées gardées pour plus tard. Quand on en lance une, on la coche.
 
 ## À faire
 
-- [ ] **Ball vs Ball** (idée de Batzizi, 16/12/2026, vue sur TikTok : « Conductor vs Poison spike », #ballvsball)
+- [ ] **Ball vs Ball** — commencé le 16/12/2026 (jeux/ball-vs-ball, en maintenance) : 2 boules, 5 dégâts par choc, 100 PV, pas encore de pouvoirs.
+  (idée de Batzizi, 16/12/2026, vue sur TikTok : « Conductor vs Poison spike », #ballvsball)
   - Le principe : des boules rebondissent toutes seules dans une arène fermée. Chaque boule a des PV (le nombre écrit dessus) et un pouvoir qui se déclenche quand elle touche un mur ou une autre boule. La dernière boule en vie gagne.
   - Exemples de pouvoirs : Poison spike (plante des pics verts sur les murs, qui empoisonnent au contact), Conductor (électricité qui saute d'une boule à l'autre), etc.
   - Pistes pour Bouffons Games :

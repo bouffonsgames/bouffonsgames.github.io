@@ -319,6 +319,8 @@
 
 [data-jeu="ile-de-fortune"] { --illu: url(../img/jeux/ile-de-fortune.webp?v=5); }
 [data-jeu="bouffon-clash"] { --illu: url(../img/jeux/bouffon-clash.webp?v=1); }
+[data-jeu="ball-vs-ball"] { --illu: url(../img/jeux/ball-vs-ball.webp?v=1); }
+.carte[data-jeu="ball-vs-ball"] { --jeu: #2E4BB8; --jeu-rgb: 46 75 184; --jeu-texte: #fff; }
 .carte[data-jeu="bouffon-clash"] { --jeu: #6B4DFF; --jeu-rgb: 107 77 255; --jeu-texte: #fff; }
 
 [data-jeu="fausse-note"] { --illu:url(../img/jeux/fausse-note.webp?v=3); }
