@@ -41,7 +41,7 @@
       case "bouclier": return `bouclier sur ${cib === "allie" ? "une de tes cartes (au choix)" : sur} : annule la prochaine attaque reçue pendant 1 tour`;
       case "renvoi": return `ne prend que ${100 - v} % des dégâts : les ${v} % restants sont renvoyés à l'attaquant`;
       case "pvmax": return `gagne ${v} % des dégâts reçus en PV max (il prend quand même les dégâts)`;
-      case "energie": return `+${v} Bouff'Power pour l'équipe (chaque Bouff'Power = +10 % de dégâts)`;
+      case "energie": return `+${v} Bouff'Power pour l'équipe (chaque Bouff'Power = +10 % de dégâts, 5 max)`;
       case "poison": return `poison ${v}/tour pendant ${e.tours || 2} tours (${sur})`;
       case "etourdir": return `étourdit ${sur} ${e.tours || 1} tour${(e.tours || 1) > 1 ? "s" : ""}`;
       case "renfort": return `+${String(e.valeur ?? "").replace("%", "")} % de dégâts (${sur}, ${e.tours || 1} tour${(e.tours || 1) > 1 ? "s" : ""})`;
