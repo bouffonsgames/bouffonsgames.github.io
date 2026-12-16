@@ -281,7 +281,7 @@
       if (!vivant(b)) return;
       const v = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / v, uy = b.vy / v;
       s.rot[i] += v * dt / b.r;
-      if (b.poisonFin > n && R() < 16 * dt) fx.bulle(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.3) * b.r, "#58ff9e");
+      if (b.poisonFin > n && R() < 30 * dt) fx.bulle(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.3) * b.r, "#58ff9e");
       const rg = rage(b);
       if (rg > 0 && R() < (8 + rg * 8) * dt) { const an = R() * 6.28; fx.feu(b.x + Math.cos(an) * b.r * 0.85, b.y + Math.sin(an) * b.r * 0.85, -ux * 70 + (R() - 0.5) * 40, -uy * 70 - 50, 0.45, 9 + rg * 2.5, ["#ffe066", "#ff7a2e", "#ff2e2e", "#6a0010"]); }
       if (a(b, "turbo") && R() < 45 * dt) fx.feu(b.x - ux * b.r * 0.9, b.y - uy * b.r * 0.9, -ux * 140 + (R() - 0.5) * 60, -uy * 140 + (R() - 0.5) * 60, 0.3, 11, ["#ffffff", "#9fe8ff", "#3fa9ff", "#2a3cff"]);
@@ -537,7 +537,7 @@
         dessinerBoule(+d.x, +d.y, m, m.place, null, 0, 0, rayonDe(m.cartes));
       }
     } else if (s) {
-      const n = s.bs.n || 0, temps = t / 1000, pos = posDe(s);
+      const n = s.bs.n || 0, temps = (t % 600000) / 1000, pos = posDe(s);   // petit nombre : les angles énormes cassent le dessin des arcs
       s.fx.dessinerFumee(ctx);
       for (const q of s.bs.pics || []) dessinerPic(q, n, temps);
       for (const b of s.bs) if (vivant(b) && b.attireFin > n) dessinerTrou(s, b, n, temps);
@@ -646,7 +646,11 @@
   }
   function devant(s, b, i, n, temps) {
     ctx.save();
-    if (b.poisonFin > n) { ctx.fillStyle = `rgba(62,224,143,${0.22 + 0.1 * Math.sin(temps * 8)})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 2, 0, 6.283); ctx.fill(); }
+    if (b.poisonFin > n) {
+      ctx.fillStyle = `rgba(62,224,143,${0.34 + 0.12 * Math.sin(temps * 8)})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 2, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = "#58ff9e"; ctx.lineWidth = 3; ctx.setLineDash([8, 7]); ctx.lineDashOffset = -temps * 30; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 4, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = "20px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("☠️", b.x + b.r * 0.72, b.y - b.r * 0.72);
+    }
     if (a(b, "carapace")) {   // bouclier hexagonal, qui s'allume quand il encaisse
       const f = s.bouclier[i];
       ctx.strokeStyle = `rgba(110,240,220,${0.3 + 0.7 * f})`; ctx.lineWidth = 2.5 + f * 3;
@@ -728,6 +732,10 @@
   // Tests hors ligne : BG.ballVsBall.apercu(joueur, partie) ; BG.ballVsBall.simuler(partie) = résultat du combat.
   BG.ballVsBall = {
     apercu(joueur, partie) { jeu.moi = joueur; jeu.recevoir(partie); },
+    // Liste des événements d'un combat (pour les captures d'écran de test) et position des boules à un instant donné.
+    evenements(p, sec = 30) { const bs = departs(p), out = []; for (let n = 1; n <= sec * 240 && !termine(bs); n++) for (const e of pas(bs)) out.push({ t: n * PAS, ...e }); return out; },
+    etat(p, sec) { const bs = departs(p); for (let n = 1; n <= sec * 240 && !termine(bs); n++) pas(bs); return bs.map((b) => ({ x: b.x, y: b.y, pv: b.pv, r: b.r })); },
+    sim: () => sim,
     simuler(p) { const bs = departs(p); let n = 0; while (n < 240 * 600 && !termine(bs)) { pas(bs); n++; } return { pv: bs.map((b) => b.pv), secondes: n * PAS }; },
   };
 })();
