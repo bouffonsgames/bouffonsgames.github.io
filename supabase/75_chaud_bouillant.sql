@@ -33,7 +33,7 @@ create table if not exists public.cb_parties (
   code text not null unique,
   hote uuid not null references public.joueurs(id) on delete cascade,
   statut text not null default 'salon' check (statut in ('salon', 'jeu', 'fin_manche', 'finie')),
-  reglages jsonb not null default '{"mode": "solo", "objectif": 2, "duree": 300}'::jsonb,
+  reglages jsonb not null default '{"mode": "solo", "objectif": 2, "duree": 0}'::jsonb,
   joueurs jsonb not null default '[]'::jsonb,        -- [{id, pseudo, equipe, gagne}]
   equipes jsonb not null default '[]'::jsonb,        -- manche : [{joueurs, essais, meilleur, meilleur_rang, trouve, indices}]
   scores int[] not null default '{}',
@@ -224,7 +224,7 @@ begin
     p.reglages := jsonb_build_object(
       'mode', case when options->>'mode' in ('solo', 'duo') then options->>'mode' else coalesce(p.reglages->>'mode', 'solo') end,
       'objectif', case when (options->>'objectif')::int in (1, 2, 3) then (options->>'objectif')::int else coalesce((p.reglages->>'objectif')::int, 2) end,
-      'duree', case when (options->>'duree')::int in (0, 120, 180, 300, 600) then (options->>'duree')::int else coalesce((p.reglages->>'duree')::int, 300) end);
+      'duree', 0);   -- pas de limite de temps : on cherche jusqu'à trouver
 
   elsif action = 'melanger' then
     if p.hote <> moi or p.statut <> 'salon' then raise exception 'Seul l''hôte fait les équipes.'; end if;

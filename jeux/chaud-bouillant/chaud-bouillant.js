@@ -208,8 +208,6 @@
 
     const pastille = (attr, v, t, actif) => `<button type="button" class="pastille${actif ? " actif" : ""}" data-${attr}="${v}" ${hote ? "" : "disabled"}>${t}</button>`;
     $("#reglage-objectif").innerHTML = [1, 2, 3].map((v) => pastille("objectif", v, v, (r.objectif ?? 2) === v)).join("");
-    $("#reglage-duree").innerHTML = [[120, "2 min"], [180, "3 min"], [300, "5 min"], [600, "10 min"], [0, "Illimité"]]
-      .map(([v, t]) => pastille("duree", v, t, (r.duree ?? 300) === v)).join("");
 
     const n = partie.joueurs.length;
     const tailles = {};
@@ -228,7 +226,6 @@
   }
   $("#choix-mode").addEventListener("click", (e) => { const b = e.target.closest("[data-mode]"); if (b && !b.disabled) configurer({ mode: b.dataset.mode }); });
   $("#reglage-objectif").addEventListener("click", (e) => { const b = e.target.closest("[data-objectif]"); if (b && !b.disabled) configurer({ objectif: Number(b.dataset.objectif) }); });
-  $("#reglage-duree").addEventListener("click", (e) => { const b = e.target.closest("[data-duree]"); if (b && !b.disabled) configurer({ duree: Number(b.dataset.duree) }); });
   $("#equipes-salon").addEventListener("click", async (e) => {
     const b = e.target.closest("button"); if (!b) return;
     $("#erreur-salon").textContent = "";
