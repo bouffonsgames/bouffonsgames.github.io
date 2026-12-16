@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-theme-jeu="chaud-bouillant">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,8 +11,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="../../css/commun.css?v=cb-1">
 <script>try{var t=localStorage.getItem("bg_theme");if(/^(dark|minuit|neon|arcade|foret|volcan)$/.test(t)){var d=document.documentElement;d.dataset.theme="dark";d.dataset.sombre="";var c=localStorage.getItem("bg_sombre_css:"+location.pathname);if(c){var s=document.createElement("style");s.id="bg-sombre";s.textContent=c;document.head.appendChild(s)}}}catch(e){}</script>
-<link rel="stylesheet" href="../../css/chaine.css?v=202612040135">
-<link rel="stylesheet" href="chaud-bouillant.css?v=2">
+<link rel="stylesheet" href="chaud-bouillant.css?v=refonte-1">
 </head>
 <body data-compte-requis data-ambiance="chaud-bouillant">
 
@@ -33,136 +32,214 @@
     document.querySelector("#badge-joueur .pseudo").textContent = j.pseudo; } } catch (e) {}
 </script>
 
-<main class="scene">
+<main class="scene cb">
 
-  <!-- ---------- Accueil du jeu ---------- -->
+  <!-- ================= Entrée : créer ou rejoindre ================= -->
   <section class="vue" id="vue-accueil">
-    <div class="panneau centre">
-      <div class="etiquette noire"><i></i>Course au mot secret</div>
-      <h1>Chaud Bouillant</h1>
-      <p class="sous-titre">Un mot secret, des propositions à l'infini. Chaque mot reçoit une température selon son sens : plus il est proche du mot secret, plus il chauffe. La première équipe qui tombe pile dessus gagne la manche.</p>
-      <button class="bouton plein grand" id="creer">Créer une partie</button>
-      <div class="ou"><span>ou rejoins avec un code</span></div>
-      <form class="rejoindre" id="form-rejoindre" autocomplete="off">
-        <input id="champ-code" maxlength="4" placeholder="CODE" spellcheck="false">
-        <button class="bouton plein" type="submit">Rejoindre</button>
-      </form>
-      <div class="erreur" id="erreur-accueil"></div>
-    </div>
-  </section>
-
-  <!-- ---------- Salon ---------- -->
-  <section class="vue" id="vue-salon">
-    <div class="panneau centre large">
-      <div class="etiquette">Code de la partie</div>
-      <div class="code" id="salon-code"></div>
-      <button class="bouton leger petit" id="copier-lien">Copier le lien d'invitation</button>
-
-      <div class="choix-mode" id="choix-mode">
-        <button type="button" data-mode="solo">Chacun pour soi</button>
-        <button type="button" data-mode="duo">Équipes de 2</button>
-      </div>
-      <div class="liste-joueurs" id="salon-joueurs"></div>
-      <div class="equipes-salon" id="equipes-salon"></div>
-      <div class="inviter-amis" id="inviter-amis"></div>
-
-      <div class="reglages-cb">
-        <div class="reglage-cb"><span>Manches à gagner</span><div class="pastilles" id="reglage-objectif"></div></div>
-      </div>
-      <p class="sous-titre" id="salon-info"></p>
-      <button class="bouton plein grand" id="lancer">Lancer la partie</button>
-      <button class="bouton lien" id="quitter">Quitter</button>
-      <div class="erreur" id="erreur-salon"></div>
-    </div>
-  </section>
-
-  <!-- ---------- Partie ---------- -->
-  <section class="vue" id="vue-jeu">
-    <div class="grille-jeu">
-      <div class="colonne-principale plateau-cb">
-        <div class="tete">
-          <span class="pilule" id="titre-manche"></span>
-          <span class="tour" id="tour"></span>
+    <div class="cb-entree">
+      <div class="cb-hero" id="hero" aria-hidden="true">
+        <div class="cb-hero-halo"></div>
+        <div class="cb-hero-thermo">
+          <div class="cb-hero-tube"><div class="cb-hero-liquide"></div></div>
+          <div class="cb-hero-bulbe"></div>
+          <span class="cb-hero-grad" style="--g:1"></span><span class="cb-hero-grad" style="--g:2"></span><span class="cb-hero-grad" style="--g:3"></span><span class="cb-hero-grad" style="--g:4"></span>
         </div>
+        <ol class="cb-hero-mots">
+          <li class="pile" style="--i:0; --c:#E0263A"><b>plage</b><span data-t="100">100</span></li>
+          <li style="--i:1; --c:#FF6A1F"><b>mer</b><span data-t="57">57</span></li>
+          <li class="tiede" style="--i:2; --c:#F4B83A"><b>soleil</b><span data-t="31">31</span></li>
+          <li style="--i:3; --c:#3B6CFF"><b>chien</b><span data-t="4">4</span></li>
+        </ol>
+      </div>
 
-        <div class="jauge" id="jauge">
-          <div class="jauge-haut">
-            <div class="jauge-mot" id="jauge-mot">À toi de jouer</div>
-            <div class="jauge-temp" id="jauge-temp">--</div>
-          </div>
-          <div class="jauge-tube"><div class="jauge-remplie" id="jauge-remplie"></div><div class="jauge-record" id="jauge-record"></div></div>
-          <div class="jauge-bas"><span>Glacial</span><span>Tiède</span><span>Chaud</span><span>Brûlant</span></div>
+      <div class="cb-entree-corps">
+        <div class="cb-entree-tete">
+          <span class="cb-badge"><i></i>Course au mot secret</span>
+          <h1>Chaud Bouillant</h1>
+          <p class="cb-intro">Un mot secret, des propositions à l'infini. Chaque mot reçoit une température selon son sens : plus il est proche du mot secret, plus il chauffe. La première équipe qui tombe pile dessus gagne la manche.</p>
         </div>
-
-        <form class="saisie-cb" id="form-mot" autocomplete="off">
-          <input id="champ-mot" maxlength="30" placeholder="Propose un mot…" spellcheck="false" autocapitalize="off" autocorrect="off">
-          <button type="submit" class="bouton plein" id="envoyer">Essayer</button>
+        <div class="cb-echelle" aria-hidden="true">
+          <div class="cb-echelle-barre"></div>
+          <div class="cb-echelle-noms"><span>Glacial</span><span>Tiède</span><span>Chaud</span><span>Brûlant</span></div>
+        </div>
+        <button class="cb-btn cb-btn-feu cb-btn-grand" id="creer"><span>Créer une partie</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg></button>
+        <div class="cb-ou"><span>ou rejoins avec un code</span></div>
+        <form class="cb-rejoindre" id="form-rejoindre" autocomplete="off">
+          <label class="cb-code-saisie" id="code-saisie">
+            <input id="champ-code" maxlength="4" spellcheck="false" autocapitalize="characters" aria-label="Code de la partie">
+            <span class="cb-cases" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          </label>
+          <button class="cb-btn cb-btn-contour" type="submit" id="bouton-rejoindre">Rejoindre</button>
         </form>
-        <div class="message" id="message"></div>
+        <div class="cb-erreur" id="erreur-accueil"></div>
+      </div>
+    </div>
+  </section>
 
-        <div class="liste-essais" id="liste-essais"></div>
-        <div class="bas-plateau">
-          <button type="button" class="bouton leger petit" id="indice" hidden>Coup de pouce</button>
+  <!-- ================= Salon ================= -->
+  <section class="vue" id="vue-salon">
+    <div class="cb-salon">
+      <div class="cb-salon-tete">
+        <div class="cb-salon-titre">
+          <span class="cb-surtitre">Salon</span>
+          <h1>Chaud Bouillant</h1>
         </div>
-
-        <div class="minuteur"><div class="barre" id="barre"></div></div>
-        <div class="statut-tour"><span id="phase"></span><span class="secondes" id="secondes"></span></div>
+        <div class="cb-code-bloc">
+          <span class="cb-surtitre">Code de la partie</span>
+          <div class="cb-code" id="salon-code"></div>
+          <button type="button" class="cb-copier" id="copier-lien"><svg class="cb-ico-copier" viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="9.5" height="9.5" rx="2.4"/><path d="M13 7V5.4A2.4 2.4 0 0 0 10.6 3H5.4A2.4 2.4 0 0 0 3 5.4v5.2A2.4 2.4 0 0 0 5.4 13H7"/></svg><svg class="cb-ico-ok" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.6 3.6 7.4-8"/></svg><span>Copier le lien</span></button>
+        </div>
       </div>
 
-      <aside class="colonne-cote">
-        <div class="bloc">
-          <div class="petit-titre">Score</div>
-          <div class="tableau-scores" id="scores"></div>
+      <div class="cb-salon-corps">
+        <div class="cb-segment cb-segment-mode" id="choix-mode" role="radiogroup" aria-label="Mode de jeu">
+          <span class="cb-segment-curseur"></span>
+          <button type="button" data-mode="solo" role="radio"><b>Chacun pour soi</b><small>1 à 8 joueurs</small></button>
+          <button type="button" data-mode="duo" role="radio"><b>Équipes de 2</b><small>2 à 5 équipes</small></button>
         </div>
-        <div class="bloc">
-          <div class="petit-titre">La course</div>
-          <div class="course" id="course"></div>
+
+        <div class="cb-section">
+          <div class="cb-section-tete"><h2 id="titre-joueurs">Joueurs</h2><span class="cb-compte" id="compte-joueurs"></span></div>
+          <div class="cb-joueurs" id="salon-joueurs"></div>
+          <div class="cb-equipes" id="equipes-salon"></div>
         </div>
-        <div class="bloc chat-equipe" id="chat-equipe" hidden>
-          <div class="petit-titre">Chat d'équipe <small id="chat-avec"></small></div>
-          <div class="chat-liste" id="chat-liste" aria-live="polite"></div>
-          <form class="chat-form" id="chat-form" autocomplete="off">
+
+        <div class="cb-section cb-section-inviter">
+          <div class="inviter-amis" id="inviter-amis"></div>
+        </div>
+
+        <div class="cb-section cb-reglage">
+          <div class="cb-reglage-texte"><h2>Manches à gagner</h2><p>La première équipe à ce nombre de manches remporte la partie.</p></div>
+          <div class="cb-segment cb-segment-nb" id="reglage-objectif" role="radiogroup" aria-label="Manches à gagner">
+            <span class="cb-segment-curseur"></span>
+            <button type="button" data-objectif="1" role="radio">1</button>
+            <button type="button" data-objectif="2" role="radio">2</button>
+            <button type="button" data-objectif="3" role="radio">3</button>
+          </div>
+        </div>
+
+        <div class="cb-salon-pied">
+          <p class="cb-info" id="salon-info"></p>
+          <button class="cb-btn cb-btn-feu cb-btn-grand" id="lancer"><span>Lancer la partie</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg></button>
+          <div class="cb-attente" id="attente-hote"><i></i><i></i><i></i><span>En attente de l'hôte</span></div>
+          <button class="cb-btn-lien" id="quitter">Quitter le salon</button>
+          <div class="cb-erreur" id="erreur-salon"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Partie ================= -->
+  <section class="vue" id="vue-jeu">
+    <div class="cb-jeu">
+      <div class="cb-principal">
+        <div class="cb-jeu-tete">
+          <span class="cb-manche" id="titre-manche"></span>
+          <span class="cb-jeu-etat" id="tour"></span>
+        </div>
+        <div class="cb-bandeau" id="bandeau"></div>
+
+        <div class="cb-lecture" id="lecture">
+          <div class="cb-vide" id="vide">
+            <svg class="cb-vide-thermo" viewBox="0 0 48 120" aria-hidden="true">
+              <rect class="tube" x="16" y="6" width="16" height="82" rx="8"/>
+              <rect class="niveau" x="21" y="62" width="6" height="34" rx="3"/>
+              <circle class="bulbe" cx="24" cy="98" r="15"/>
+              <circle class="coeur" cx="24" cy="98" r="9"/>
+              <path class="grad" d="M36 24h6M36 40h6M36 56h6M36 72h6"/>
+            </svg>
+            <div class="cb-vide-texte"><b>Propose ton premier mot</b><span>N'importe quel mot donne une première piste. Ensuite, suis la chaleur.</span></div>
+          </div>
+          <div class="cb-dernier" id="dernier">
+            <div class="cb-dernier-mot">
+              <span class="cb-surtitre" id="d-titre">Dernier mot</span>
+              <b id="d-mot"></b>
+              <div class="cb-dernier-infos"><span class="cb-niveau" id="d-niveau"></span><span class="cb-prox" id="d-prox"></span><span class="cb-prox cb-d-record" id="d-record"></span></div>
+            </div>
+            <div class="cb-dernier-temp"><b id="d-temp">0</b><span>°C</span></div>
+          </div>
+          <div class="cb-jauge" id="jauge">
+            <div class="cb-jauge-piste">
+              <div class="cb-jauge-plein"></div>
+              <div class="cb-jauge-record" id="jauge-record" title="Ton record"></div>
+              <div class="cb-jauge-curseur"><i></i></div>
+            </div>
+            <div class="cb-jauge-niveaux"><span data-n="glacial">Glacial</span><span data-n="tiede">Tiède</span><span data-n="chaud">Chaud</span><span data-n="brulant">Brûlant</span></div>
+          </div>
+          <div class="cb-record" id="record" aria-live="polite"></div>
+        </div>
+
+        <form class="cb-saisie" id="form-mot" autocomplete="off">
+          <svg class="cb-saisie-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 3.5a1.5 1.5 0 0 1 3 0v7.3a3.5 3.5 0 1 1-3 0z"/><path d="M10 9v4"/></svg>
+          <input id="champ-mot" maxlength="30" placeholder="Propose un mot…" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="send">
+          <button type="submit" class="cb-btn cb-btn-feu" id="envoyer"><span>Essayer</span><i class="cb-roue" aria-hidden="true"></i></button>
+        </form>
+        <div class="cb-message" id="message" aria-live="polite"></div>
+
+        <div class="cb-histo" id="histo">
+          <div class="cb-histo-tete"><h2>Tes mots</h2><span id="histo-compte"></span></div>
+          <div class="cb-histo-cols" aria-hidden="true"><span>#</span><span>Mot</span><span>Proximité</span><span>Température</span></div>
+          <ol class="cb-liste" id="liste-essais"></ol>
+        </div>
+      </div>
+
+      <aside class="cb-cote">
+        <section class="cb-panneau" id="panneau-score">
+          <div class="cb-panneau-tete"><h2>Score</h2><span id="score-objectif"></span></div>
+          <div class="cb-scores" id="scores"></div>
+        </section>
+        <section class="cb-panneau" id="panneau-course">
+          <div class="cb-panneau-tete"><h2>La course</h2><span>meilleure température</span></div>
+          <div class="cb-course" id="course"></div>
+        </section>
+        <section class="cb-panneau cb-chat" id="chat-equipe" hidden>
+          <div class="cb-panneau-tete"><h2>Chat d'équipe</h2><span id="chat-avec"></span></div>
+          <div class="cb-chat-liste" id="chat-liste" aria-live="polite"></div>
+          <form class="cb-chat-form" id="chat-form" autocomplete="off">
             <input id="chat-champ" maxlength="200" placeholder="Message à ton équipe…" spellcheck="false">
-            <button type="submit" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+            <button type="submit" aria-label="Envoyer"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg></button>
           </form>
-          <div class="chat-erreur" id="chat-erreur"></div>
-        </div>
+          <div class="cb-chat-erreur" id="chat-erreur"></div>
+        </section>
       </aside>
     </div>
 
-    <!-- Fin de manche : le mot, ses voisins, le bilan de chaque équipe -->
-    <div class="annonce-cb" id="annonce">
-      <div class="annonce-carte">
-        <button type="button" class="annonce-fermer" id="annonce-fermer" aria-label="Fermer">×</button>
-        <div class="annonce-titre" id="annonce-titre"></div>
-        <div class="annonce-sur">Le mot était</div>
-        <div class="annonce-mot" id="annonce-mot"></div>
-        <div class="annonce-cols">
-          <div>
-            <div class="petit-titre">Les mots les plus proches</div>
-            <div class="voisins" id="voisins"></div>
-          </div>
-          <div>
-            <div class="petit-titre">Les équipes</div>
-            <div class="bilan" id="bilan"></div>
-          </div>
+    <!-- Fin de manche : révélation du mot secret -->
+    <div class="cb-revel" id="annonce" role="dialog" aria-modal="true" aria-labelledby="annonce-titre">
+      <div class="cb-revel-carte">
+        <button type="button" class="cb-revel-fermer" id="annonce-fermer" aria-label="Fermer"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+        <div class="cb-revel-haut">
+          <div class="cb-revel-lueur"></div>
+          <p class="cb-revel-titre" id="annonce-titre"></p>
+          <p class="cb-revel-sous" id="annonce-sous"></p>
+          <span class="cb-revel-surtitre">Le mot secret</span>
+          <div class="cb-revel-mot" id="annonce-mot"></div>
+          <div class="cb-revel-chiffres" id="annonce-chiffres"></div>
         </div>
-        <div class="annonce-suite" id="annonce-suite"></div>
+        <div class="cb-revel-cols">
+          <section><h3>Les plus proches du mot</h3><ol class="cb-voisins" id="voisins"></ol></section>
+          <section><h3>Récap de la manche</h3><div class="cb-bilan" id="bilan"></div></section>
+        </div>
+        <div class="cb-revel-pied">
+          <span id="annonce-suite"></span>
+          <div class="cb-revel-compte"><i id="annonce-barre"></i></div>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- ---------- Fin ---------- -->
+  <!-- ================= Résultats ================= -->
   <section class="vue" id="vue-fin">
-    <div class="panneau centre large">
-      <div class="etiquette noire"><i></i>Partie terminée</div>
-      <h1 id="fin-titre"></h1>
-      <p class="sous-titre" id="fin-detail"></p>
-      <div id="fin-scores"></div>
-      <div class="mots-joues" id="fin-mots"></div>
-      <button class="bouton plein grand" id="rejouer">Rejouer avec les mêmes</button>
-      <a class="bouton lien" href="../../">Retour aux jeux</a>
-      <div class="erreur" id="erreur-fin"></div>
+    <div class="cb-fin">
+      <div class="cb-vainqueur" id="fin-vainqueur"></div>
+      <div class="cb-stats" id="fin-stats"></div>
+      <div class="cb-fin-bloc" id="fin-bloc-classement"><h2>Classement</h2><ol class="cb-classement" id="fin-classement"></ol></div>
+      <div class="cb-fin-bloc"><h2>Les mots secrets</h2><div class="cb-mots-secrets" id="fin-mots"></div></div>
+      <div class="cb-fin-actions">
+        <button class="cb-btn cb-btn-feu cb-btn-grand" id="rejouer"><span>Rejouer avec les mêmes</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 8A6 6 0 1 0 16 12"/><path d="M16 3.5V8h-4.5"/></svg></button>
+        <a class="cb-btn cb-btn-contour cb-btn-grand" href="../../">Retour aux jeux</a>
+        <div class="cb-erreur" id="erreur-fin"></div>
+      </div>
     </div>
   </section>
 
@@ -182,10 +259,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="../../js/config.js?v=mobile-1"></script>
 <script src="../../js/compte.js?v=direct-1"></script>
-<script src="../../js/perso.js?v=degrades-1"></script>
+<script src="../../js/perso.js?v=cb-sombre-1"></script>
 <script src="../../js/amis.js?v=cb-1"></script>
 <script src="../../js/bandeau-session.js?v=direct-1"></script>
-<script src="../../js/podium.js?v=3"></script>
-<script src="chaud-bouillant.js?v=2"></script>
+<script src="chaud-bouillant.js?v=refonte-1"></script>
 </body>
 </html>

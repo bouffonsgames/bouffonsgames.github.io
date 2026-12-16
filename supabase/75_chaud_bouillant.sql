@@ -35,7 +35,7 @@ create table if not exists public.cb_parties (
   statut text not null default 'salon' check (statut in ('salon', 'jeu', 'fin_manche', 'finie')),
   reglages jsonb not null default '{"mode": "solo", "objectif": 2, "duree": 0}'::jsonb,
   joueurs jsonb not null default '[]'::jsonb,        -- [{id, pseudo, equipe, gagne}]
-  equipes jsonb not null default '[]'::jsonb,        -- manche : [{joueurs, essais, meilleur, meilleur_rang, trouve, indices}]
+  equipes jsonb not null default '[]'::jsonb,        -- manche : [{joueurs, essais, meilleur, meilleur_rang, trouve}]
   scores int[] not null default '{}',
   manche int not null default 0,
   gagnant int,
@@ -70,7 +70,6 @@ create table if not exists public.cb_essais (
   mot text not null,
   temp real not null,                                -- température en °C (100 = trouvé)
   rang int,                                          -- 1 à 1000 parmi les plus proches (0 = le mot secret), sinon null
-  indice boolean not null default false,
   cree_le timestamptz not null default now()
 );
 create index if not exists cb_essais_partie on public.cb_essais (partie_id, numero, manche, equipe);
@@ -117,11 +116,11 @@ begin
     select max((j->>'equipe')::int) into nb from jsonb_array_elements(p.joueurs) j;
     for i in 0..nb loop
       select jsonb_agg(j->>'id' order by o) into e from jsonb_array_elements(p.joueurs) with ordinality t(j, o) where (j->>'equipe')::int = i;
-      eq := eq || jsonb_build_object('joueurs', e, 'essais', 0, 'meilleur', null, 'meilleur_rang', null, 'trouve', false, 'indices', 0);
+      eq := eq || jsonb_build_object('joueurs', e, 'essais', 0, 'meilleur', null, 'meilleur_rang', null, 'trouve', false);
     end loop;
   else
     select jsonb_agg(jsonb_build_object('joueurs', jsonb_build_array(j->>'id'), 'essais', 0, 'meilleur', null, 'meilleur_rang', null,
-                                        'trouve', false, 'indices', 0) order by o)
+                                        'trouve', false) order by o)
       into eq from jsonb_array_elements(p.joueurs) with ordinality t(j, o);
   end if;
   p.equipes := eq;
@@ -144,17 +143,18 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object('mot', l.mot, 'temp', round((100 * (1 - (l.v operator(extensions.<=>) sv)))::numeric, 2)) order by o), '[]'::jsonb)
     into voisins from unnest(s.proches[1:10]) with ordinality t(m, o) join cb_prive.lexique l on l.mot = t.m;
   select coalesce(jsonb_agg(jsonb_build_object(
-      'essais', (x->>'essais')::int, 'trouve', (x->>'trouve')::boolean, 'indices', (x->>'indices')::int,
+      'essais', (x->>'essais')::int, 'trouve', (x->>'trouve')::boolean,
       'meilleur', (select jsonb_build_object('mot', e.mot, 'temp', e.temp) from public.cb_essais e
                    where e.partie_id = p.id and e.numero = p.numero and e.manche = p.manche and e.equipe = o - 1 order by e.temp desc, e.id limit 1),
       'froid', (select jsonb_build_object('mot', e.mot, 'temp', e.temp) from public.cb_essais e
-                where e.partie_id = p.id and e.numero = p.numero and e.manche = p.manche and e.equipe = o - 1 and not e.indice order by e.temp, e.id limit 1)
+                where e.partie_id = p.id and e.numero = p.numero and e.manche = p.manche and e.equipe = o - 1 order by e.temp, e.id limit 1)
     ) order by o), '[]'::jsonb)
     into bilan from jsonb_array_elements(p.equipes) with ordinality t(x, o);
   p.gagnant := equipe;
   if equipe is not null then p.scores[equipe + 1] := p.scores[equipe + 1] + 1; end if;
   p.revelation := jsonb_build_object('mot', s.mot, 'voisins', voisins, 'equipes', bilan);
-  p.historique := p.historique || jsonb_build_object('manche', p.manche, 'mot', s.mot, 'gagnant', equipe);
+  p.historique := p.historique || jsonb_build_object('manche', p.manche, 'mot', s.mot, 'gagnant', equipe,
+    'essais', (select coalesce(jsonb_agg(coalesce((x->>'essais')::int, 0) order by o), '[]'::jsonb) from jsonb_array_elements(p.equipes) with ordinality t(x, o)));
   p.statut := 'fin_manche';
   p.fin_phase := now() + interval '14 seconds';
   return p;
@@ -268,7 +268,7 @@ begin
       p := cb_prive.nouvelle_manche(p);
     end if;
 
-  elsif action in ('proposer', 'indice') then
+  elsif action = 'proposer' then
     if p.statut <> 'jeu' then raise exception 'Pas de manche en cours.'; end if;
     if now() < p.debut - interval '300 milliseconds' then raise exception 'Attends le top départ !'; end if;
     if now() > p.fin_phase + interval '1 second' then raise exception 'Temps écoulé !'; end if;
@@ -279,27 +279,14 @@ begin
     select * into s from cb_prive.secrets where partie_id = p.id;
     select v into sv from cb_prive.lexique where mot = s.mot;
 
-    if action = 'indice' then
-      if coalesce((e->>'indices')::int, 0) >= 1 then raise exception 'Un seul coup de pouce par manche.'; end if;
-      if now() < p.debut + interval '60 seconds' then raise exception 'Le coup de pouce arrive après 1 minute de jeu.'; end if;
-      -- Un mot nettement plus proche que le meilleur de l'équipe
-      r := case when (e->>'meilleur_rang') is null then 300 else greatest(1, (e->>'meilleur_rang')::int / 3) end;
-      select x into trouve_mot from unnest(s.proches) with ordinality u(x, o)
-        where o >= r and not exists (select 1 from public.cb_essais c where c.partie_id = p.id and c.numero = p.numero
-                                     and c.manche = p.manche and c.equipe = mon_eq and c.mot = x)
-        order by o limit 1;
-      if trouve_mot is null then raise exception 'Plus de coup de pouce possible.'; end if;
-      e := jsonb_set(e, '{indices}', to_jsonb(coalesce((e->>'indices')::int, 0) + 1));
-    else
-      saisie := lower(btrim(coalesce(options->>'mot', '')));
-      saisie := regexp_replace(saisie, '^(l''|l’|d''|d’)', '');
-      if saisie = '' then raise exception 'Écris un mot.'; end if;
-      if saisie ~ '\s' then raise exception 'Un seul mot à la fois.'; end if;
-      -- Sans accents, on prend le mot le plus courant (« foret » -> « forêt ») ; avec accents, le mot exact
-      select mot into trouve_mot from cb_prive.lexique where cle = cb_prive.cle(saisie)
-        order by (mot = saisie and saisie <> cb_prive.cle(saisie)) desc, rang limit 1;
-      if trouve_mot is null then raise exception 'Je ne connais pas « % ».', saisie; end if;
-    end if;
+    saisie := lower(btrim(coalesce(options->>'mot', '')));
+    saisie := regexp_replace(saisie, '^(l''|l’|d''|d’)', '');
+    if saisie = '' then raise exception 'Écris un mot.'; end if;
+    if saisie ~ '\s' then raise exception 'Un seul mot à la fois.'; end if;
+    -- Sans accents, on prend le mot le plus courant (« foret » -> « forêt ») ; avec accents, le mot exact
+    select mot into trouve_mot from cb_prive.lexique where cle = cb_prive.cle(saisie)
+      order by (mot = saisie and saisie <> cb_prive.cle(saisie)) desc, rang limit 1;
+    if trouve_mot is null then raise exception 'Je ne connais pas « % ».', saisie; end if;
 
     select * into existant from public.cb_essais c where c.partie_id = p.id and c.numero = p.numero and c.manche = p.manche
       and c.equipe = mon_eq and c.mot = trouve_mot limit 1;
@@ -314,8 +301,8 @@ begin
       select round((100 * (1 - (v operator(extensions.<=>) sv)))::numeric, 2) into t from cb_prive.lexique where mot = trouve_mot;
       r := array_position(s.proches, trouve_mot);
     end if;
-    insert into public.cb_essais (partie_id, numero, manche, equipe, joueur, pseudo, mot, temp, rang, indice)
-      values (p.id, p.numero, p.manche, mon_eq, moi, mon_pseudo, trouve_mot, t, r, action = 'indice') returning * into ligne;
+    insert into public.cb_essais (partie_id, numero, manche, equipe, joueur, pseudo, mot, temp, rang)
+      values (p.id, p.numero, p.manche, mon_eq, moi, mon_pseudo, trouve_mot, t, r) returning * into ligne;
 
     e := jsonb_set(e, '{essais}', to_jsonb(coalesce((e->>'essais')::int, 0) + 1));
     if (e->>'meilleur') is null or t > (e->>'meilleur')::real then e := jsonb_set(e, '{meilleur}', to_jsonb(t)); end if;
