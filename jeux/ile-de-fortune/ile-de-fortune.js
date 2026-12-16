@@ -14,6 +14,11 @@
   const icones = { depart:"➜", visite:"▥", planque:"M", prison:"▥", chance:"?", communaute:"", taxe:"◆", gare:"", compagnie:"ϟ" };
 
   let exploration=false;
+  let visite=null, gestion=null;
+  let survolDistant=null, planDistant=false, visiteDistante=null;
+  let finSurvol;
+  let dernierSurvol=null;
+  let dernierEnvoi=0;
   const actionsPhase = { ordre:"tire l’ordre…", avant:"lance les dés…", achat:"choisit une propriété…",
     deplacement:"avance…", revelation:"révèle les cartes…", "choix-carte":"choisit une carte…", dette:"règle une dette…", offre:"négocie un échange…", enchere:"participe à une enchère…", gestion:"gère ses propriétés…" };
   const rotations = ["rotateY(0deg)","rotateY(90deg)","rotateX(-90deg)","rotateX(90deg)","rotateY(-90deg)","rotateY(180deg)"];
@@ -72,7 +77,7 @@
   function ecouter(code) {
     if (canal) BG.sb.removeChannel(canal);
     canal = null;
-    if (code) canal = BG.direct("fortune:" + code, { fortune_signaux: ({new:s}) => {
+    if (code) canal = BG.direct("fortune:" + code, { menu:recevoirMenu, fortune_signaux: ({new:s}) => {
       if (etat?.code !== code || s.revision <= etat.revision) return;
       if (enCours) relireApres = true; else appeler("etat");
     } }).subscribe();
@@ -106,6 +111,7 @@
       }).abortSignal(AbortSignal.timeout(8000));
       if (error) throw error;
       decalage = Date.parse(data.serveur) - (Date.now() + debut) / 2;
+      if (action!=="quitter") await finirAnimation(precedent,data);
       if (action === "quitter" && !data.erreur) {
         etat = null;
         fermer();
@@ -308,33 +314,43 @@
     casesDom.forEach((caseDom, i) => {
       const {n, proprio, batiments} = caseDom;
       const bien = etat.biens[i];
-      const nouveau = Boolean(bien && precedent && bien.proprio !== precedent.biens[i]?.proprio);
+      const avant = precedent?.biens?.[i];
+      const nouveau = Boolean(bien && precedent && bien.proprio !== avant?.proprio);
+      const loyer = loyerAffiche(catalogue.cases[i],catalogue.cases,etat.biens);
       const ici = i === iciCase && !positionAnimee;
       const presents = ids.filter(id => id !== positionAnimee && etat.joueurs[id].position === i && !etat.joueurs[id].elimine);
-      const signature = [bien?.proprio, bien?.niveau, bien?.hypotheque, ici, nouveau, etat.chantier === i && etat.signal,
-        ids.indexOf(bien?.proprio), presents.map(id => etat.membres[id].pion).join()].join("|");
+      const couleur = joueursCouleurs[ids.indexOf(bien?.proprio)];
+      const signature = [bien?.proprio, bien?.niveau, bien?.hypotheque, couleur, loyer, etat.id].join("|");
+      n.classList.toggle("ici", ici);
       presents.forEach((id,index)=>{
         const piece=pion(etat.membres[id].pion);
         piece.style.setProperty("--joueur",joueursCouleurs[ids.indexOf(id)]);
-        piece.classList.toggle("en-jeu",id===etat.actif);
+        piece.classList.toggle("en-jeu",id===statutActif());
+        piece.classList.toggle("detenu",!!etat.joueurs[id].prison);
+        piece.dataset.piece = id;
         camera.placer(piece,i,index-(presents.length-1)/2);
       });
       if (caseDom.signature === signature) return;
       caseDom.signature = signature;
-      n.classList.toggle("ici", ici);
       n.classList.toggle("possede", !!bien);
       n.classList.toggle("nouveau-proprio", nouveau);
-      if (bien) n.style.setProperty("--proprio", joueursCouleurs[ids.indexOf(bien.proprio)]);
       n.classList.toggle("hypotheque", !!bien?.hypotheque);
-      n.classList.toggle("chantier", etat.chantier === i && ["construire","vendre"].includes(etat.signal));
       proprio.hidden = !bien;
-      if (bien) {
-        proprio.style.setProperty("--proprio", joueursCouleurs[ids.indexOf(bien.proprio)]);
-        n.title = catalogue.cases[i].nom + " · " + nom(bien.proprio) + (bien.hypotheque ? " · Hypothéqué" : "");
-      } else n.title = catalogue.cases[i].nom;
-      batiments.replaceChildren(...Array.from({length:bien?.niveau === 5 ? 1 : bien?.niveau ?? 0}, () =>
-        el("span",null,"fortune-maison" + (bien.niveau === 5 ? " hotel" : ""))));
-      if (bien && !bien.niveau && !bien.hypotheque) batiments.append(el("span",null,"fortune-marque-proprio"));
+      const c = catalogue.cases[i];
+      n.title = c.nom;
+      proprio.replaceChildren();
+      batiments.replaceChildren();
+      if (!bien) return;
+      n.style.setProperty("--proprio",couleur);
+      const info = bien.hypotheque ? "Hypothéqué" : "Loyer " + loyer;
+      n.title += " · " + nom(bien.proprio) + " · " + info;
+      proprio.append(pion(etat.membres[bien.proprio].pion), el("span",bien.hypotheque ? "Hyp." : "Loyer"), el("b",loyer));
+      proprio.setAttribute("aria-label",nom(bien.proprio)+" · "+info);
+      const hotel = bien.niveau===5;
+      for(let k=0; k<(hotel ? 1 : bien.niveau); k++) {
+        const pose = avant && bien.niveau > avant.niveau && (hotel || k >= avant.niveau);
+        batiments.append(maisonFortune(hotel,pose));
+      }
 
     });
   }
@@ -379,6 +395,48 @@
     }
   }
 
+  // La réponse peut arriver avant la dernière foulée. On conserve l'état affiché
+  // jusqu'à la pose du pion, sans décaler les échéances transmises par Supabase.
+  async function finirAnimation(avant, apres) {
+    if (!avant?.id || avant.id!==apres.id || document.hidden || mouvementReduit.matches ||
+        ["salon","fin"].includes(apres.phase)) return;
+    if (mouvement && avant.trajet && avant.trajet.debut!==apres.trajet?.debut) {
+      const reste=mouvement.fin-Date.now()-decalage;
+      if (reste>0) await new Promise(resolve=>setTimeout(resolve,Math.min(2400,reste+25)));
+    }
+    const id=avant.actif;
+    if (!id || !apres.joueurs[id]?.prison || avant.joueurs[id]?.prison || document.hidden) return;
+    const piece=mouvement?.marque || [...document.querySelectorAll(".figurines [data-piece]")].find(p=>p.dataset.piece===id);
+    if (!piece) return;
+    $("commandes").replaceChildren();
+    $("des").hidden=true;
+    mouvement?.total.remove();
+    mouvement?.destination.classList.remove("arrivee");
+    exploration=false;
+    visite=gestion=null;
+    $("table").classList.add("incarceration");
+    texte("etat-tour",nom(id)+" va en prison");
+    son("prison");
+    // Bascule sur la case d'envoi, puis réception dans la cellule (case 10).
+    const chute=piece.animate([
+      {rotate:"0deg",translate:"0 0"},
+      {rotate:"-22deg",translate:"0 -18%",offset:.24},
+      {rotate:"83deg",translate:"10% 12%",offset:.68},
+      {rotate:"67deg",translate:"10% 2%",offset:.8},
+      {rotate:"78deg",translate:"10% 10%"}
+    ],{duration:900,easing:"ease-out",fill:"forwards"});
+    await chute.finished;
+    chute.cancel();
+    camera.placer(piece,10);
+    camera.cadrer("terrain",10);
+    piece.classList.add("detenu");
+    await piece.animate([{translate:"0 -90%",opacity:0},{opacity:1,translate:"0 -110%",offset:.38},
+      {translate:"0 -85%",offset:.58,easing:"ease-in"},{translate:"0 12%",offset:.76},
+      {translate:"0 0",offset:.83},{translate:"0 12%",offset:.91}],
+      {duration:1660}).finished;
+    $("table").classList.remove("incarceration");
+  }
+
   function jouerTrajet(trajet, id, terminer) {
     const cle = trajet && etat.id + ":" + id + ":" + trajet.debut + ":" + trajet.cible;
     if (mouvement?.cle === cle) return;
@@ -396,31 +454,29 @@
     const total = el("span", etat.total, "fortune-arrivee-total");
     marque.classList.add("en-route","en-jeu");
     marque.style.setProperty("--joueur",joueursCouleurs[ordonner().indexOf(id)]);
-    mouvement = {cle,marque,total,destination};
     const debut = Date.parse(trajet.debut);
-    const dureePas = trajet.dureePas ?? 145;
-
+    const temps = rythmeTrajet(trajet);
+    const duree = temps.at(-1);
+    mouvement = {cle,marque,total,destination,fin:debut+duree};
     let ancien;
     function avancer() {
       if (mouvement?.cle !== cle) return;
       const ecoule = Date.now() + decalage - debut;
-      const pas = Math.max(0, Math.min(trajet.pas, Math.floor((ecoule - trajet.attente) / dureePas) + 1));
-      const arrive = ecoule >= trajet.attente + trajet.pas * dureePas;
-      const position = arrive ? trajet.cible : (trajet.origine + pas * trajet.sens + 40) % 40;
-      const progression=Math.max(0,Math.min(trajet.pas,(ecoule-trajet.attente)/dureePas));
+      const arrive = ecoule >= duree;
+      const pas = temps.findIndex(t=>t>ecoule);
+      const marche = pas>0 && !mouvementReduit.matches;
+      const fraction = marche ? (ecoule-temps[pas-1])/(temps[pas]-temps[pas-1]) : 0;
+      const position = arrive ? trajet.cible : (trajet.origine + (marche ? pas : 0) * trajet.sens + 40) % 40;
+      const progression = marche ? pas-1+fraction : 0;
       camera.placer(marque,arrive ? trajet.cible : trajet.origine+trajet.sens*progression);
+      if (!roulant) marque.style.translate="0 "+(-Math.sin(fraction*Math.PI)*14)+"px";
       if (position !== ancien) {
         mouvement.position=position;
         if (!exploration) camera.cadrer("suivi",position);
-        if (ancien != null) {
-          son("pas");
-          if (!roulant && !mouvementReduit.matches) {
-            marque.animate([{translate:"0 0"},{translate:"0 -12px"},{translate:"0 0"}],{duration:dureePas});
-          }
-        }
+        if (ancien != null) son("pas");
         ancien = position;
       }
-      if (ecoule >= 1060 && trajet.attente === 1400 && !total.isConnected) {
+      if (ecoule >= 1060 && trajet.attente === 1400 && !total.isConnected && !$("table").classList.contains("incarceration")) {
         destination.classList.add("arrivee");
         destination.append(total);
       }
@@ -517,35 +573,26 @@
     texte("erreur-dialogue","");
     $("contenu-dialogue").replaceChildren(...contenu);
     dialogue = type;
+    partagerMenu();
     if (!$("dialogue").open) $("dialogue").showModal();
   }
   function fermer() {
     dialogue = null;
+    partagerMenu();
     if ($("dialogue").open) $("dialogue").close();
   }
-  function fiche(i, achat = false) {
-    const c = catalogue.cases[i];
-    const b = etat.biens[i];
-    if (achat && (etat.phase !== "achat" || etat.actif !== etat.moi || etat.case !== i)) return;
-    const items = [loyers(c),el("p",b ? nom(b.proprio) + (b.hypotheque ? " · Hypothéqué" : "") : "Prix d’achat · "+argent(c.prix))];
-    if (achat) {
-      const reste=etat.joueurs[etat.moi].solde-c.prix;
-      items.push(el("p",reste>=0 ? "Après achat · "+argent(reste) : "Il te manque "+argent(-reste)));
-      items.push(groupe(
-        bouton("Acheter","acheter",{},etat.joueurs[etat.moi].solde<c.prix),
-        bouton("Enchères","refuser",{},false,true)));
-    } else if (b?.proprio === etat.moi && statutActif() === etat.moi && ["avant","gestion","dette"].includes(etat.phase)) {
-      const a = [];
-      if (c.cout && !b.hypotheque) {
-        if (etat.phase !== "dette" && b.niveau<5) a.push(bouton("Construire","construire",{case:i}));
-        if (b.niveau) a.push(bouton("Vendre un bâtiment","vendre",{case:i},false,true));
-      }
-      if (!b.hypotheque) a.push(bouton("Hypothéquer","hypothequer",{case:i},false,true));
-      else if (etat.phase !== "dette") a.push(bouton("Lever l’hypothèque","lever",{case:i},false,true));
-      items.push(groupe(...a));
+  function fiche(i) {
+    const c=catalogue.cases[i];
+    const b=etat.biens[i];
+    if (b?.proprio===etat.moi && statutActif()===etat.moi && !mouvement &&
+        ["avant","gestion","dette"].includes(etat.phase)) {
+      fermer();
+      gestion=i;
+      changerVue(false);
+      return;
     }
-    ouvrir(c.nom,items,{type:achat ? "achat" : "fiche",i},
-      couleurTitre(c));
+    const items=[loyers(c),el("p",b ? nom(b.proprio) + (b.hypotheque ? " · Hypothéqué" : " · Loyer "+loyerAffiche(c,catalogue.cases,etat.biens)) : "Prix d’achat · "+argent(c.prix))];
+    ouvrir(c.nom,items,{type:"fiche",i},couleurTitre(c));
   }
   function groupe(...enfants) {
     const g = el("div",null,"fortune-actions");
@@ -557,7 +604,7 @@
       .map(([i]) => carteTitre(Number(i),()=>fiche(Number(i))));
     ouvrir(id === etat.moi ? "Tes propriétés" : "Propriétés de " + nom(id),[
       items.length ? grilleTitres(items) : el("p","Aucun titre pour le moment.")
-    ],{type:"biens"});
+    ],{type:"biens",id});
   }
 
   function grilleTitres(items) {
@@ -679,7 +726,9 @@
   function cadrage() {
     const {phase,actif,moi}=etat;
     $("table").dataset.phase=phase;
-    $("table").classList.toggle("plan",exploration);
+    $("vue-jeu").classList.toggle("menu-complet",statutActif()===moi &&
+      ["avant","gestion","dette"].includes(phase) && !exploration && visite===null && gestion===null && !mouvement);
+    $("table").classList.toggle("plan",exploration || planDistant);
     const mise=phase==="enchere" && etat.enchere.mise;
     const ancien=$("plateau").querySelector(".mise-table");
     if (ancien && (!mise || ancien.textContent!==String(mise))) ancien.remove();
@@ -687,14 +736,11 @@
       const i=etat.enchere.case;
       casesDom[i].n.append(el("span",mise,"mise-table"+(Math.floor(i/10)%2 ? " verticale" : "")));
     }
-    $("explorer").disabled=["choix-carte","revelation"].includes(phase);
+    $("explorer").disabled=!!mouvement || ["choix-carte","revelation"].includes(phase);
     $("explorer").setAttribute("aria-pressed",String(exploration));
-    texte("explorer",exploration ? "Retour au jeu" : "Exploration");
+    texte("explorer",exploration ? "Retour au jeu" : "Plateau");
     $("inventaire").disabled=!!mouvement || ["ordre","revelation","choix-carte"].includes(phase);
-    const position=phase==="enchere" ? etat.enchere.case : etat.joueurs[actif]?.position ?? 0;
-    const vue = exploration ? "plan" : mouvement ? "suivi" :
-      ["achat","gestion","enchere","dette"].includes(phase) ? "terrain" : "ensemble";
-    if(!mouvement || exploration) camera.cadrer(vue,position);
+    cadrerAction();
     $("titre-terrain").replaceChildren();
     $("ordre-jeu").replaceChildren();
     if(phase==="ordre") {
@@ -714,84 +760,220 @@
       phase==="avant" ? (actif===moi ? "À toi de jouer !" : "Au tour de "+nom(actif)) :
       phase==="enchere" ? (tour===moi ? "À toi d’enchérir !" : nom(tour)+" enchérit") :
       nom(tour)+" "+(actionsPhase[phase] ?? "joue…"));
-    $("etat-tour").parentElement.style.setProperty("--joueur",joueursCouleurs[ordonner().indexOf(tour)]||"#986922");
+    $("vue-jeu").style.setProperty("--joueur",joueursCouleurs[ordonner().indexOf(tour)]||"#986922");
   }
   $("explorer").onclick=()=>{
-    exploration=!exploration;
-    dessinerCommandes();
-    if(mouvement && !exploration) camera.cadrer("suivi",mouvement.position);
+    changerVue(!exploration);
   };
   $("inventaire").onclick=()=>mesBiens();
   document.addEventListener("keydown",ev=>{
     if(ev.ctrlKey||ev.altKey||ev.metaKey||ev.repeat||$("dialogue").open||!$("vue-jeu").classList.contains("active")) return;
-    if(ev.key.toLowerCase()==="c") $("explorer").click();
+    if(ev.key.toLowerCase()==="c" && !$("explorer").disabled)
+      changerVue(false,visite===null ? etat.joueurs[statutActif()]?.position ?? 0 : null);
     if(ev.key.toLowerCase()==="i") $("inventaire").click();
   });
 
+  function choisirPartenaire() {
+    const autres = ordonner().filter(id=>id!==etat.moi && !etat.joueurs[id].elimine);
+    ouvrir("Échanger avec",autres.map(id=>{
+      const b=bouton(nom(id),()=>choixOffre(id),{},false,true);
+      b.prepend(pion(etat.membres[id].pion));
+      return b;
+    }),{type:"partenaires"});
+  }
+
+  // Partage uniquement des indications visuelles. Aucun ordre de jeu ne transite
+  // ici. Les montants, droits, cartes et changements de tour viennent des RPC.
+  function partagerMenu(index=null) {
+    if (!canal?.send || !etat?.id || statutActif()!==etat.moi || !["avant","gestion","dette","enchere","achat"].includes(etat.phase)) return;
+    dernierSurvol=index;
+    dernierEnvoi=Date.now();
+    const panneau=dialogue?.type==="biens" && dialogue.id===etat.moi ? "titres" :
+      ["partenaires","formulaire-offre"].includes(dialogue?.type) ? "echange" : null;
+    canal.send({type:"broadcast",event:"menu",payload:{new:{
+      partie:etat.id, revision:etat.revision, index, gestion, visite, plan:exploration, panneau
+    }}}).catch(()=>{});
+  }
+  // Répéter une indication encore visible si un joueur a rejoint en cours de tour.
+  setInterval(()=>{
+    if (etat?.id && statutActif()===etat.moi && !document.hidden &&
+        (dialogue || dernierSurvol!==null || gestion!==null || visite!==null || exploration) && Date.now()-dernierEnvoi>=1600)
+      partagerMenu(dernierSurvol);
+  },2000);
+  function recevoirMenu({new:s}) {
+    if (!etat?.id || s.partie!==etat.id || s.revision!==etat.revision ||
+      statutActif()===etat.moi || !["avant","gestion","achat","enchere","dette"].includes(etat.phase)) return;
+    const caseValide=i=>Number.isInteger(i) && i>=0 && i<40;
+    const titre=caseValide(s.gestion) && etat.biens[s.gestion]?.proprio===statutActif() &&
+      ["avant","gestion","dette"].includes(etat.phase) ? s.gestion : null;
+    if (exploration || visite!==null || dialogue) return;
+    const vue=caseValide(s.visite) ? s.visite : null;
+    if (gestion!==titre || visiteDistante!==vue || planDistant!==(s.plan===true)) {
+      gestion=titre;
+      visiteDistante=vue;
+      planDistant=s.plan===true;
+      dessinerCommandes();
+    }
+    const suivi=$("suivi-menu");
+    suivi.replaceChildren();
+    if (s.panneau==="titres" || s.panneau==="echange") {
+      const proprietaire=statutActif();
+      const p=el("section",null,"suivi-panneau");
+      if (s.panneau==="echange") p.append(el("strong",nom(proprietaire)+" prépare un échange"));
+      else {
+        p.append(el("strong","Inventaire de "+nom(proprietaire)));
+        const titres=Object.keys(etat.biens).filter(i=>etat.biens[i].proprio===proprietaire);
+        for (const i of titres) {
+          const c=catalogue.cases[i];
+          const titre=el("span",c.nom);
+          titre.style.setProperty("--famille",couleurTitre(c));
+          p.append(titre);
+        }
+        if (!titres.length) p.append(el("span","Aucune propriété"));
+      }
+      suivi.append(p);
+    }
+    clearTimeout(finSurvol);
+    survolDistant?.classList.remove("survole");
+    survolDistant=Number.isInteger(s.index) ? $("commandes").children[s.index] : null;
+    survolDistant?.classList.add("survole");
+    finSurvol=setTimeout(()=>{
+      survolDistant?.classList.remove("survole");
+      suivi.replaceChildren();
+      if (etat?.joueurs && statutActif()!==etat.moi && !["salon","fin"].includes(etat.phase)) {
+        gestion=visiteDistante=null;
+        planDistant=false;
+        if(!mouvement) dessinerCommandes();
+      }
+    },5500);
+  }
+  function changerVue(plan,position=null) {
+    planDistant=false;
+    visiteDistante=null;
+    exploration=plan;
+    visite=position;
+    dessinerCommandes();
+    partagerMenu();
+  }
+  function cadrerAction() {
+    const {phase,actif}=etat;
+    if (exploration || planDistant) camera.cadrer("plan",0);
+    else if (mouvement) camera.cadrer("suivi",mouvement.position);
+    else if (phase==="ordre") camera.cadrer("ensemble",0);
+    else camera.cadrer("terrain",visite ?? visiteDistante ?? gestion ?? (phase==="enchere" ? etat.enchere.case :
+      etat.joueurs[statutActif() || actif]?.position ?? 0));
+  }
+  function afficherTitre(i) {
+    const c=catalogue.cases[i];
+    const titre=el("article",null,"titre-enchere");
+    bandeau(titre,couleurTitre(c));
+    const tarifs=loyers(c);
+    const bien=etat.biens[i];
+    if (bien && !bien.hypotheque) {
+      const loyer=loyerAffiche(c,catalogue.cases,etat.biens);
+      const ligne=c.type==="ville" ? (bien.niveau ? bien.niveau+1 : loyer===argent(c.loyers[0]) ? 0 : 1)
+        : catalogue.cases.filter(x=>x.type===c.type && etat.biens[x.id]?.proprio===bien.proprio).length-1;
+      tarifs.rows[ligne]?.classList.add("tarif-actuel");
+    }
+    titre.append(el("h2",c.nom),tarifs);
+    titre.append(el("footer",bien ? nom(bien.proprio)+" · "+(bien.hypotheque ? "Hypothéqué" : "Loyer "+loyerAffiche(c,catalogue.cases,etat.biens)) :
+      "Prix · "+argent(c.prix)));
+    $("titre-terrain").replaceChildren(titre);
+  }
   function dessinerCommandes() {
-    const {phase,moi,actif,joueurs,bonus} = etat;
+    const {phase,moi,joueurs,bonus} = etat;
+    const tour=statutActif();
+    const joue=tour===moi && !joueurs[moi].elimine;
     cadrage();
-    const a = [];
-    const moiActif = actif===moi;
-    const bloque = Boolean(mouvement?.local) || ["deplacement","choix-carte","revelation"].includes(phase);
-    if (mouvement?.local) {
-      $("commandes").replaceChildren();
+    const menu=$("commandes");
+    const a=[];
+    menu.classList.toggle("spectateur",!joue && phase!=="ordre");
+    const action=(titre,icone,ordre,options={},bloque=false)=>{
+      const b=bouton(titre,ordre,options,bloque || !ordre || !joue && phase!=="ordre");
+      b.prepend(iconeMenu(icone));
+      const index=a.length;
+      b.onpointerenter=b.onfocus=()=>partagerMenu(index);
+      b.onpointerleave=b.onblur=()=>partagerMenu();
+      a.push(b);
+      return b;
+    };
+    if (mouvement) {
+      menu.replaceChildren();
       return;
     }
     if (phase==="ordre") {
-      const doitJouer=etat.tirage.includes(moi)&&!etat.jets[moi]&&!joueurs[moi].elimine;
-      if (doitJouer) a.push(bouton("Tirer l’ordre","ordre",{},bloque));
-    } else if (!joueurs[moi].elimine) {
-
-      if (phase==="avant" && moiActif) {
-        const lancer = bouton(bonus ? "Relancer les dés" : "Lancer les dés","lancer",{},bloque);
-        lancer.classList.add("fortune-lancer");
-        a.push(lancer);
-        if (joueurs[moi].prison) {
-          a.push(bouton("Payer 50 M","liberer",{},bloque,true));
-          if (joueurs[moi].liberte.length) a.push(bouton("Utiliser une carte de sortie","carte-liberte",{},bloque,true));
-        }
+      if (etat.tirage.includes(moi)&&!etat.jets[moi]&&!joueurs[moi].elimine)
+        action("Tirer l’ordre","lancer","ordre");
+    } else if (visiteDistante!==null) {
+      action("Précédente","retour",null);
+      action("Suivante","terminer",null);
+      action("Retour au jeu","retour",null);
+      if (catalogue.cases[visiteDistante].hypotheque) afficherTitre(visiteDistante);
+    } else if (visite!==null) {
+      const naviguer=(titre,icone,destination)=>{
+        const b=bouton(titre,()=>changerVue(false,destination));
+        b.prepend(iconeMenu(icone));
+        return b;
+      };
+      a.push(naviguer("Précédente","retour",(visite+39)%40),naviguer("Suivante","terminer",(visite+1)%40),
+        naviguer("Retour au jeu","retour",null));
+      if(catalogue.cases[visite].hypotheque) afficherTitre(visite);
+    } else if (gestion!==null) {
+      const i=gestion, b=etat.biens[i], c=catalogue.cases[i];
+      afficherTitre(i);
+      if (c.cout && !b.hypotheque) {
+        const stock=el("div",null,"stock-banque");
+        stock.append(el("small","Disponible à la banque"),el("span","Maisons · "+etat.maisons),el("span","Hôtels · "+etat.hotels));
+        $("ordre-jeu").append(stock);
+        if (phase!=="dette" && b.niveau<5)
+          action((b.niveau===4 ? "Hôtel" : "Maison")+" · "+argent(c.cout),"construire","construire",{case:i},joueurs[tour].solde<c.cout);
+        if (b.niveau) action("Vendre · "+argent(c.cout/2),"acheter","vendre",{case:i});
       }
-      if (phase==="achat" && moiActif) a.push(bouton("Voir la proposition",()=>fiche(etat.case,true),{},bloque));
-      if (phase==="gestion" && moiActif) {
-        a.push(bouton("Finir le tour","terminer",{},bloque));
-      }
-      if (phase==="dette" && etat.dette.joueur===moi) {
-        // Sans action avant la fin du temps, le jeu vend et hypothèque automatiquement (faillite seulement si ça ne suffit pas).
-        const info=el("p","Il te manque "+argent(etat.dette.montant-joueurs[moi].solde)+". Vends, hypothèque ou échange. Sinon le jeu vendra pour toi · ");
-        const reste=el("span",""); reste.dataset.delai=""; info.append(reste);
-        a.unshift(info);
-        a.push(bouton("Vendre et payer automatiquement","liquider",{},bloque));
-        a.push(bouton("Déclarer faillite",()=>demanderFaillite(),{},bloque,true));
-      }
-      if (phase==="offre" && etat.offre) a.push(bouton("Voir l’offre",voirOffre,{},false,true));
-    }
-    if (phase==="enchere") {
+      if (!b.hypotheque && !b.niveau) action("Hypothéquer","acheter","hypothequer",{case:i});
+      else if (b.hypotheque && phase!=="dette") action("Lever l’hypothèque","acheter","lever",{case:i});
+      action("Retour","retour",()=>{gestion=null;dessinerCommandes();partagerMenu();});
+    } else if (phase==="achat") {
+      const c=catalogue.cases[etat.case];
+      afficherTitre(etat.case);
+      const reste=joueurs[tour].solde-c.prix;
+      action("Acheter · "+argent(c.prix),"acheter","acheter",{},reste<0);
+      action("Enchères","encherir","refuser");
+      a.push(el("p",reste>=0 ? "Après achat · "+argent(reste) : "Il manque "+argent(-reste)));
+    } else if (phase==="enchere") {
       const e = etat.enchere;
-      const c = catalogue.cases[e.case];
-      const titre=el("article",null,"titre-enchere");
-      bandeau(titre,couleurTitre(c));
-      titre.append(el("h2",c.nom),loyers(c));
-      $("titre-terrain").replaceChildren(titre);
+      afficherTitre(e.case);
       const panel = el("section",null,"offres");
-      const meneur=el("strong",e.meneur ? nom(e.meneur)+" · "+argent(e.mise) : "Mise de départ · 10 M");
+      const meneur=el("strong",e.meneur ? nom(e.meneur) : "Mise de départ");
       if(e.meneur) meneur.style.color=joueursCouleurs[ordonner().indexOf(e.meneur)];
-      panel.append(el("small","Valeur · "+argent(c.prix)),el("span",e.meneur ? "Le plus offrant" : "Vente aux enchères"),meneur);
+      panel.append(el("small","Vente aux enchères"),meneur,el("b",argent(e.mise || 10)));
       $("ordre-jeu").replaceChildren(panel);
       for(const joueur of $("joueurs").children) {
         const id=joueur.dataset.joueur;
         joueur.classList.toggle("retire",!e.joueurs.includes(id) && e.meneur!==id);
       }
-      if (e.tour ? e.tour === moi : e.joueurs.includes(moi) && e.meneur !== moi) {
-        const actions = (e.meneur ? [10,50,100] : [10]).map(increment =>
-          bouton("Ajouter "+argent(increment),"encherir",{increment},joueurs[moi].solde<e.mise+increment));
-        a.push(...actions,bouton("Se retirer","passer-enchere",{},false,true));
+      for (const increment of e.meneur ? [10,50,100] : [10])
+        action("Ajouter "+argent(increment),"encherir","encherir",{increment},joueurs[tour].solde<e.mise+increment);
+      action("Se retirer","retirer","passer-enchere");
+    } else if (["avant","gestion","dette"].includes(phase)) {
+      if (phase==="avant") {
+        action(bonus ? "Rejouer" : "Lancer les dés","lancer","lancer").classList.add("fortune-lancer");
+        if (joueurs[tour].prison) {
+          action("Payer 50 M","acheter","liberer");
+          if (joueurs[tour].liberte.length) action("Carte de sortie","retour","carte-liberte");
+        }
+      } else if (phase==="gestion") action("Finir le tour","terminer","terminer");
+      else {
+        action("Vendre et payer","acheter","liquider");
+        action("Déclarer faillite","retirer",demanderFaillite);
       }
-
-    }
+      action("Inventaire","inventaire",()=>mesBiens());
+      action("Échanger","echanger",choisirPartenaire);
+      action("Aperçu du plateau","plan",()=>changerVue(true));
+      action("Exploration","explorer",()=>changerVue(false,joueurs[tour].position));
+    } else if (phase==="offre" && etat.offre) a.push(bouton("Voir l’offre",voirOffre,{},false,true));
     const carte = dessinerPioche();
     if (carte) a.push(carte);
-    $("commandes").replaceChildren(...a);
+    menu.replaceChildren(...a);
   }
 
   function demanderFaillite() {
@@ -881,12 +1063,22 @@
     return panneau;
   }
 
+  function annoncerTour() {
+    const id=etat.actif;
+    const panneau=el("div",null,"bandeau-tour");
+    const portrait=el("span",null,"portrait-tour");
+    portrait.append(pion(etat.membres[id].pion));
+    const nomJoueur=el("strong",nom(id));
+    panneau.append(portrait,nomJoueur,el("span",id===etat.moi ? "C’est ton tour !" : "C’est son tour !"));
+    $("annonce-tour").replaceChildren(panneau);
+    setTimeout(()=>panneau.remove(),2250);
+  }
+
   function annoncer(avant) {
     const cle = etat.id+":"+etat.phase+":"+etat.actif+":"+etat.case+":"+etat.carte+":"+JSON.stringify(etat.offre);
     if (cle===cleAnnonce) return;
     cleAnnonce=cle;
     if (etat.phase==="offre" && etat.offre && dialogue?.type!=="formulaire-offre") voirOffre();
-    else if (etat.phase==="achat" && etat.actif===etat.moi) fiche(etat.case,true);
     else if (etat.carte && avant && avant.carte !== etat.carte && !["revelation","deplacement"].includes(etat.phase) && !dialogue) {
       const c = catalogue.cartes[etat.carte];
       ouvrir(etat.carte.startsWith("CH") ? "Chance" : "Caisse de communauté",
@@ -921,9 +1113,13 @@
       return;
     }
     if (dialogue?.type==="offre" && phase!=="offre" ||
-      dialogue?.type==="achat" && phase!=="achat" ||
+      ["partenaires","formulaire-offre"].includes(dialogue?.type) && phase!=="offre" && statutActif()!==etat.moi ||
+      dialogue?.type==="partenaires" && !["avant","gestion","dette"].includes(phase) ||
       ["choix-carte","revelation"].includes(phase) && ["fiche","biens","formulaire-offre"].includes(dialogue?.type)) fermer();
     const avant = precedent?.id === etat.id ? precedent : null;
+    dernierSurvol=null;
+    $("suivi-menu").replaceChildren();
+    clearTimeout(finSurvol);
     const ageLancer = Date.now() + decalage - Date.parse(etat.animation);
     const roule = Boolean(avant && etat.des && !mouvementReduit.matches && !document.hidden &&
       ((etat.animation !== avant.animation && ageLancer < 1100) ||
@@ -935,9 +1131,22 @@
     // Un serveur ancien peut déjà avoir livré l'état d'arrivée, tout comme une
     // reconnexion qui a manqué la phase de déplacement.
     const reconstituer = !trajetServeur && avant && avant.phase !== "deplacement" &&
-      etat.animation !== avant.animation && !mouvementReduit.matches && !document.hidden &&
+      etat.animation !== avant.animation && !mouvementReduit.matches && !document.hidden && !etat.joueurs[lanceur]?.prison &&
       origine != null && cible != null && origine !== cible && etat.total > 0;
-    if (avant?.phase!==phase) exploration=false;
+    if (avant?.phase!==phase || avant?.actif!==etat.actif ||
+        avant?.enchere?.tour!==etat.enchere?.tour || avant?.dette?.joueur!==etat.dette?.joueur) {
+      exploration=false;
+      visite=gestion=visiteDistante=null;
+      planDistant=false;
+      survolDistant=null;
+    }
+    if (gestion!==null && etat.biens[gestion]?.proprio!==statutActif()) gestion=null;
+    if (avant && statutActif()!==etat.moi && ["construire","vendre"].includes(etat.signal)
+      && etat.biens[etat.chantier]?.proprio===statutActif()
+      && etat.biens[etat.chantier].niveau!==avant.biens?.[etat.chantier]?.niveau
+      && ["avant","gestion","dette"].includes(phase)) gestion=etat.chantier;
+    if (phase==="avant" && (avant?.actif!==etat.actif || avant?.phase==="ordre")) annoncerTour();
+    else if (phase!=="avant") $("annonce-tour").replaceChildren();
     if (avant?.phase==="ordre" && phase==="avant") {
       const rang=el("ol",null,"classement-ordre ordre-final");
       rang.append(el("strong","Ordre final"));
@@ -965,7 +1174,7 @@
         annoncer(avant);
         annoncerSignal(avant);
       });
-      mouvement.local = lanceur;
+      if (mouvement) mouvement.local = lanceur;
     } else if (trajetServeur || !mouvement?.local) {
       const anime = trajetServeur ? etat.actif : null;
       dessinerJoueurs(anime, avant);
@@ -976,7 +1185,7 @@
     if (!mouvement?.local) texte("planque",argent(etat.planque));
     texte("statut-centre",phase==="dette" ? nom(etat.dette.joueur)+" doit "+argent(etat.dette.montant)
       +" · manque "+argent(etat.dette.montant-etat.joueurs[etat.dette.joueur].solde)
-      : etat.total && phase !== "deplacement" ? "Total des dés : "+etat.total : "");
+      : etat.total && !["avant","deplacement"].includes(phase) ? "Total des dés : "+etat.total : "");
     dessinerCommandes();
     if (!mouvement?.local) {
       annoncer(avant);
@@ -1047,7 +1256,9 @@
     else appeler(b.dataset.action);
   });
   $("fermer-dialogue").onclick=fermer;
-  $("dialogue").addEventListener("close",()=>{dialogue=null;});
+  $("dialogue").addEventListener("close",()=>{
+    if (!$("dialogue").open) { dialogue=null; partagerMenu(); }
+  });
   document.addEventListener("pointerdown",()=>{
     if (!window.AudioContext) return;
     audio??=new AudioContext(); audio.resume().catch(()=>{});
