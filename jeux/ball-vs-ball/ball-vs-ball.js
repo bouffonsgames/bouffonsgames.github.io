@@ -62,8 +62,9 @@
   }
   $("#bvb-test").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-test]"); if (!b) return;
-    b.disabled = true;
-    try { jeu.recevoir(await jeu.appel(b.dataset.test)); } catch (err) { $("#erreur-salon").textContent = err.message; b.disabled = false; }
+    b.disabled = true; $("#erreur-salon").textContent = "";
+    try { jeu.recevoir(await jeu.appel(b.dataset.test)); } catch (err) { $("#erreur-salon").textContent = err.message; }
+    b.disabled = false;   // le bouton reste le même d'un ajout à l'autre : on le réactive toujours
   });
 
   // ------------------------------------------------------------ Simulation (identique sur tous les écrans)
