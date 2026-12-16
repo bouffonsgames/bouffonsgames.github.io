@@ -5,7 +5,7 @@
 (() => {
   const PV_DEPART = 100, DEGATS = 5;
   const TAILLE = 640, MILIEU = TAILLE / 2;
-  const RAYON = 48, VITESSE = 420;
+  const RAYON = 48, VITESSE = 420, ANNEAU = 6;   // ANNEAU : épaisseur du contour de couleur
   const PAS = 1 / 240;
   const ATTENTE_CHOC = 72;   // pas de simulation (0,3 s) entre deux dégâts pour la même paire de boules
   const COULEURS = [
@@ -223,7 +223,7 @@
     ctx.fillStyle = c.bord; ctx.beginPath(); ctx.arc(0, 0, RAYON, 0, Math.PI * 2); ctx.fill();
     ctx.shadowBlur = 0;
     const im = photo(j);
-    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, RAYON - 5, 0, Math.PI * 2); ctx.clip();
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, RAYON - ANNEAU, 0, Math.PI * 2); ctx.clip();
     if (im) {
       const r = Math.max((RAYON * 2) / im.naturalWidth, (RAYON * 2) / im.naturalHeight);
       ctx.drawImage(im, -im.naturalWidth * r / 2, -im.naturalHeight * r / 2, im.naturalWidth * r, im.naturalHeight * r);
@@ -236,10 +236,12 @@
     }
     if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash * 0.7})`; ctx.fillRect(-RAYON, -RAYON, RAYON * 2, RAYON * 2); }
     ctx.restore();
-    if (pv != null) {   // PV dans une pastille sous la boule
-      ctx.fillStyle = c.bord; ctx.beginPath(); ctx.roundRect(-26, RAYON - 16, 52, 26, 13); ctx.fill();
-      ctx.fillStyle = "#fff"; ctx.font = "900 17px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(String(pv), 0, RAYON - 2);
+    if (pv != null) {   // PV dans un petit onglet qui remonte de l'anneau, en bas de la boule (rien ne dépasse du cercle)
+      ctx.save(); ctx.beginPath(); ctx.arc(0, 0, RAYON, 0, Math.PI * 2); ctx.clip();
+      ctx.fillStyle = c.bord; ctx.beginPath(); ctx.roundRect(-19, RAYON - ANNEAU - 14, 38, 30, [8, 8, 0, 0]); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = "#fff"; ctx.font = "900 14px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(pv), 0, RAYON - ANNEAU - 4);
     }
     ctx.restore();
   }
