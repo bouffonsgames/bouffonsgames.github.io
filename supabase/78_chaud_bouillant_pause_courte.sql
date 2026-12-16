@@ -7,4 +7,7 @@ begin
   execute replace(d, 'interval ''14 seconds''', 'interval ''3 seconds''');
   d := pg_get_functiondef('cb_prive.nouvelle_manche(public.cb_parties)'::regprocedure);
   execute replace(d, 'p.debut := now() + interval ''3 seconds'';', 'p.debut := now() + interval ''500 milliseconds'';');
+  -- L'appel « temps » est accepté 0,2 s après la fin de la pause (au lieu de 1 s).
+  d := pg_get_functiondef('public.chaud_bouillant(text,text,jsonb)'::regprocedure);
+  execute replace(d, 'now() < p.fin_phase + interval ''1 second'' then return to_jsonb(p);', 'now() < p.fin_phase + interval ''200 milliseconds'' then return to_jsonb(p);');
 end $$;

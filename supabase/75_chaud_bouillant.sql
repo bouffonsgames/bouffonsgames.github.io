@@ -322,7 +322,7 @@ begin
     return jsonb_build_object('essai', to_jsonb(ligne), 'partie', to_jsonb(p));
 
   elsif action = 'temps' then
-    if p.fin_phase is null or now() < p.fin_phase + interval '1 second' then return to_jsonb(p); end if;
+    if p.fin_phase is null or now() < p.fin_phase + interval '200 milliseconds' then return to_jsonb(p); end if;
     if p.statut = 'jeu' then
       -- Fin du temps : l'équipe la plus chaude gagne (à égalité, celle qui a fait le moins d'essais)
       select o - 1 into i from jsonb_array_elements(p.equipes) with ordinality t(x, o)

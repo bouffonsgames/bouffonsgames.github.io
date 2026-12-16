@@ -811,7 +811,7 @@
       if ($("#annonce-suite").textContent !== txt) $("#annonce-suite").textContent = txt;
     }
     const cle = `${p.id}:${p.statut}:${p.manche}:${p.version}`;
-    if (t > fin + 250 + (p.hote === moi?.id ? 0 : DECALAGE_CLIENT) && tempsEnvoye !== cle) {
+    if (t > fin + 400 + (p.hote === moi?.id ? 0 : DECALAGE_CLIENT) && tempsEnvoye !== cle) {
       tempsEnvoye = cle;
       appel("temps").then((r) => { essaisTemps = 0; recevoir(r); })
         .catch(() => setTimeout(() => { if (tempsEnvoye === cle) tempsEnvoye = null; }, Math.min(8000, 2000 * 2 ** essaisTemps++)));
