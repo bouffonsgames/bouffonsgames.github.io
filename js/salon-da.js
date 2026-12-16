@@ -7,7 +7,7 @@
   const JEUX = {
     "roland-gamos": ["Roland Gamos", "Musique"], casting: ["Casting", "Culture"], "blind-test": ["Blind Test", "Musique"],
     "plus-ou-moins": ["Plus ou moins", "Culture"], gribouille: ["Gribouille", "Dessin"], "chrono-mots": ["Time's Up", "Mots"],
-    "bombe-des-mots": ["Jeu de la bombe", "Mots"], "petit-bac": ["Petit Bac Express", "Mots"], motus: ["Motus", "Mots"],
+    "bombe-des-mots": ["Jeu de la bombe", "Mots"], "petit-bac": ["Petit Bac Express", "Mots"], motus: ["Motus", "Mots"], "chaud-bouillant": ["Chaud Bouillant", "Mots"],
     "nom-de-code": ["Code Name", "Équipes"], "loup-garou": ["Loup-garou", "Bluff"], telephone: ["Gartic Phone", "Dessin"],
     "puissance-4": ["Puissance 4", "Plateau"], "point-barre": ["Qui est le plus ?", "Rigolade"], "ile-de-fortune": ["Monopoly", "Plateau"],
   };

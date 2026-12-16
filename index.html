@@ -9,9 +9,9 @@
 <link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://khepekzyzomkglswfnky.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
-<link rel="stylesheet" href="css/commun.css?v=or-2">
+<link rel="stylesheet" href="css/commun.css?v=cb-1">
 <script>try{var t=localStorage.getItem("bg_theme");if(/^(dark|minuit|neon|arcade|foret|volcan)$/.test(t)){var d=document.documentElement;d.dataset.theme="dark";d.dataset.sombre="";var c=localStorage.getItem("bg_sombre_css:"+location.pathname);if(c){var s=document.createElement("style");s.id="bg-sombre";s.textContent=c;document.head.appendChild(s)}}}catch(e){}</script>
-<link rel="stylesheet" href="css/accueil.css?v=or-1-bvb">
+<link rel="stylesheet" href="css/accueil.css?v=cb-1">
 </head>
 <body class="accueil" data-ambiance="accueil">
 
@@ -89,6 +89,11 @@
       <span class="fleche"><svg width="18" height="18" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </a>
     <a href="jeux/motus/" class="carte dispo" data-jeu="motus">
+      <div class="infos"></div>
+      <div class="nom"></div>
+      <span class="fleche"><svg width="18" height="18" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </a>
+    <a href="jeux/chaud-bouillant/" class="carte dispo" data-jeu="chaud-bouillant">
       <div class="infos"></div>
       <div class="nom"></div>
       <span class="fleche"><svg width="18" height="18" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -193,6 +198,7 @@
     gribouille: { nom: "Gribouille", detail: "Dessin · Dessine, les autres devinent", joueurs: "2 à 12 joueurs" },
     "chrono-mots": { nom: "Time's Up", detail: "Devinettes · Fais deviner un maximum de mots", joueurs: "2 ou 4 joueurs" },
     "bombe-des-mots": { nom: "Jeu de la bombe", detail: "Rapidité · Un mot avec la syllabe avant que ça saute", joueurs: "2 à 12 joueurs" },
+    "chaud-bouillant": { nom: "Chaud Bouillant", detail: "Mots · Trouve le mot secret à la température, façon Cémantix", joueurs: "1 à 10 joueurs" },
     "motus": { nom: "Motus", detail: "Duel de mots · 6 essais, le premier qui trouve gagne", joueurs: "1 à 10 joueurs" },
     "petit-bac": { nom: "Petit Bac Express", detail: "Rapidité · Une lettre, tes catégories, le premier dit STOP", joueurs: "1 à 10 joueurs" },
     "nom-de-code": { nom: "Code Name", detail: "Équipes · Des indices, 25 mots et un assassin", joueurs: "4 à 12 joueurs" },
@@ -302,7 +308,7 @@
 <script src="js/compte.js?v=direct-1"></script>
 <script src="js/maintenance-jeu.js?v=2"></script>
 <script src="js/perso.js?v=degrades-1"></script>
-<script src="js/amis.js?v=direct-5"></script>
-<script src="js/accueil.js?v=direct-3"></script>
+<script src="js/amis.js?v=cb-1"></script>
+<script src="js/accueil.js?v=cb-1"></script>
 </body>
 </html>

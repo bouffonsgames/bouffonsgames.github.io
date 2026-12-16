@@ -9,7 +9,7 @@
 <link rel="preload" href="../fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://khepekzyzomkglswfnky.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
-<link rel="stylesheet" href="../css/commun.css?v=or-2">
+<link rel="stylesheet" href="../css/commun.css?v=cb-1">
 <script>try{var t=localStorage.getItem("bg_theme");if(/^(dark|minuit|neon|arcade|foret|volcan)$/.test(t)){var d=document.documentElement;d.dataset.theme="dark";d.dataset.sombre="";var c=localStorage.getItem("bg_sombre_css:"+location.pathname);if(c){var s=document.createElement("style");s.id="bg-sombre";s.textContent=c;document.head.appendChild(s)}}}catch(e){}</script>
 <style>
   /* Même ambiance que l'accueil : fond chaud et lueurs colorées */
@@ -34,6 +34,7 @@
   .tableau[data-jeu="gribouille"]    { --illu: url(../img/jeux/gribouille.webp?v=3); }
   .tableau[data-jeu="petit-bac"]     { --illu: url(../img/jeux/petit-bac.webp?v=2); }
   .tableau[data-jeu="motus"]         { --illu: url(../img/jeux/motus.webp?v=2); }
+  .tableau[data-jeu="chaud-bouillant"] { --illu: url(../img/jeux/chaud-bouillant.webp?v=1); }
   .tableau[data-jeu="nom-de-code"]   { --illu: url(../img/jeux/nom-de-code.webp?v=img7dec); }
   .tableau[data-jeu="loup-garou"]    { --illu: url(../img/jeux/loup-garou.webp?v=img7dec); }
   .tableau[data-jeu="memes"]         { --illu: url(../img/jeux/memes.webp?v=img7dec); }
@@ -128,6 +129,7 @@
     <section class="tableau" data-jeu="bombe-des-mots"><div class="banniere"><div><h2>Jeu de la bombe</h2><span class="detail">Rapidité · Dernier en vie</span></div><a class="jouer" href="../jeux/bombe-des-mots/" aria-label="Jouer à la Bombe des mots"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div><div class="lignes"></div><div class="mon-rang"></div></section>
     <section class="tableau" data-jeu="petit-bac"><div class="banniere"><div><h2>Petit Bac Express</h2><span class="detail">Rapidité · À partir de 2 joueurs</span></div><a class="jouer" href="../jeux/petit-bac/" aria-label="Jouer au Petit Bac Express"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div><div class="lignes"></div><div class="mon-rang"></div></section>
     <section class="tableau" data-jeu="motus"><div class="banniere"><div><h2>Motus</h2><span class="detail">Duel de mots · À partir de 2 joueurs</span></div><a class="jouer" href="../jeux/motus/" aria-label="Jouer à Motus"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div><div class="lignes"></div><div class="mon-rang"></div></section>
+    <section class="tableau" data-jeu="chaud-bouillant"><div class="banniere"><div><h2>Chaud Bouillant</h2><span class="detail">Mot secret à la température · À partir de 2 joueurs</span></div><a class="jouer" href="../jeux/chaud-bouillant/" aria-label="Jouer à Chaud Bouillant"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div><div class="lignes"></div><div class="mon-rang"></div></section>
     <section class="tableau" data-jeu="nom-de-code"><div class="banniere"><div><h2>Code Name</h2><span class="detail">Équipes · Victoires d'équipe</span></div><a class="jouer" href="../jeux/nom-de-code/" aria-label="Jouer à Code Name"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div><div class="lignes"></div><div class="mon-rang"></div></section>
     <section class="tableau" data-jeu="loup-garou"><div class="banniere"><div><h2>Loup-garou</h2><span class="detail">Bluff · Victoires avec son camp</span></div><a class="jouer" href="../jeux/loup-garou/" aria-label="Jouer à Loup-garou"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div><div class="lignes"></div><div class="mon-rang"></div></section>
     <section class="tableau" data-jeu="memes"><div class="banniere"><div><h2>Jeu des mèmes</h2><span class="detail">Humour · À partir de 3 joueurs</span></div><a class="jouer" href="../jeux/memes/" aria-label="Jouer au jeu des mèmes"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div><div class="lignes"></div><div class="mon-rang"></div></section>
@@ -155,7 +157,7 @@
 <script src="../js/config.js?v=mobile-1"></script>
 <script src="../js/compte.js?v=direct-1"></script>
 <script src="../js/perso.js?v=degrades-1"></script>
-<script src="../js/amis.js?v=direct-5"></script>
+<script src="../js/amis.js?v=cb-1"></script>
 <script>
   // Top 5 de chaque jeu, mis à jour toutes les 30 secondes.
   (function () {
