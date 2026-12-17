@@ -168,3 +168,15 @@
   animation: bvb-bandeau .6s cubic-bezier(.2,1.5,.4,1) backwards; }
 @keyframes bvb-bandeau { from { opacity: 0; transform: scale(.4); } }
 .bvb-biblio-rang { margin: 14px 0 8px; font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; color: var(--rg); }
+
+/* Mode test : bouton du salon et draft avec toutes les cartes */
+.bvb-mode-test { border: 2px dashed rgba(120,120,150,.5); background: transparent; }
+.bvb-mode-test.actif { border: 2px solid #3ee08f; background: color-mix(in srgb, #3ee08f 18%, transparent); color: inherit; }
+span.bvb-mode-test { display: inline-block; padding: 8px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; }
+.bvb-bandeau.test { --rg: #3ee08f; background: linear-gradient(90deg, #b9f5d6, #3ee08f, #b9f5d6); }
+.bvb-offre.tout { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.bvb-offre.tout .bvb-carte { min-height: 0; padding: 22px 8px 10px; }
+.bvb-offre.tout .bvb-carte-desc { display: none; }   /* l'aperçu de la bille montre l'effet */
+.bvb-offre.tout .bvb-carte-emoji { font-size: 30px; }
+.bvb-offre.tout .bvb-carte b { font-size: 14px; }
+.bvb-offre.tout .bvb-carte:nth-child(n) { animation-delay: 0s; }

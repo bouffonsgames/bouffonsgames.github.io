@@ -55,8 +55,10 @@
     if (liste.length < 4) sieges.push(siege(null, liste.length));
     jeu.poser("#bvb-duel", sieges.join(`<span class="vs">VS</span>`));
     const test = p.joueurs.some((j) => j.test);
-    jeu.poser("#bvb-test", !hote ? "" : (p.joueurs.length < 4 ? `<button type="button" class="bouton bvb-bouton-test" data-test="ajouter_test">🎯 Ajouter une bille test</button>` : "") +
-      (test ? `<button type="button" class="bouton lien" data-test="retirer_test">Retirer les billes test</button>` : ""));
+    const boutonMode = `<button type="button" class="bouton bvb-mode-test${p.mode_test ? " actif" : ""}" data-test="mode_test" aria-pressed="${!!p.mode_test}" title="Au draft, tu peux choisir n'importe quelle carte">🧪 Mode test : ${p.mode_test ? "activé" : "désactivé"}</button>`;
+    jeu.poser("#bvb-test", !hote ? (p.mode_test ? `<span class="bvb-mode-test actif">🧪 Mode test activé : toutes les cartes au choix</span>` : "")
+      : (p.joueurs.length < 4 ? `<button type="button" class="bouton bvb-bouton-test" data-test="ajouter_test">🎯 Ajouter une bille test</button>` : "") +
+        (test ? `<button type="button" class="bouton lien" data-test="retirer_test">Retirer les billes test</button>` : "") + boutonMode);
     $("#salon-info").textContent = p.joueurs.length < 2 ? "Invite des amis (jusqu'à 4 joueurs), ou entraîne-toi contre des billes test."
       : `${p.joueurs.length} joueurs${hote ? "" : " · en attente de l'hôte…"}`;
   }
@@ -710,7 +712,7 @@
       `<figure class="bvb-apercu"><canvas id="bvb-apercu" width="300" height="300"></canvas><figcaption id="bvb-apercu-titre"></figcaption></figure>` +
       `<div id="bvb-draft-autres" class="bvb-autres"></div>`;
     jeu.poser("#bvb-draft-haut", m.place == null ? `<p>Les joueurs choisissent leurs cartes…</p>` : tour < 3
-      ? `${bandeauRang(m.offre)}<h2>Tour ${tour + 1} / 3 · Choisis ${BVB.TYPES[tour].choix}</h2><div class="bvb-offre">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`)).join("")}</div>` +
+      ? `${p.mode_test ? `<div class="bvb-bandeau test">🧪 Mode test · toutes les cartes</div>` : bandeauRang(m.offre)}<h2>Tour ${tour + 1} / 3 · Choisis ${BVB.TYPES[tour].choix}</h2><div class="bvb-offre${p.mode_test ? " tout" : ""}">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`)).join("")}</div>` +
         `<p class="bvb-draft-aide">Clique sur une carte pour voir ta bille avec, puis valide.</p><button type="button" class="bouton plein" id="bvb-valider" hidden>Valider</button>`
       : `<h2>✅ Tes 3 cartes sont prêtes</h2><p class="bvb-attente">En attente des autres joueurs…</p>`);
     jeu.poser("#bvb-draft-autres", autres);
