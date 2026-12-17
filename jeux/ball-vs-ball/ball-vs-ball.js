@@ -128,7 +128,7 @@
       if (b.y > TAILLE - b.r) { b.y = TAILLE - b.r; b.vy = -Math.abs(b.vy); mur = { x: b.x, y: TAILLE }; }
       if (mur) {
         ev.push({ quoi: "mur", place: b.place, x: mur.x, y: mur.y, boost: a(b, "rebond") });
-        if (a(b, "rebond")) b.boostFin = n + S(1);
+        if (a(b, "rebond")) b.boostFin = n + S(0.5);
         if (b.picsPret) {
           b.picsPret = false; b.prochain = n + REGLES.pics.tous;
           bs.pics.push({ x: mur.x, y: mur.y, place: b.place, n });

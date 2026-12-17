@@ -17,7 +17,7 @@ window.BVB = {
     rage: { type: 1, nom: "Rage", emoji: "😡", desc: "Plus tu es bas, plus tu tapes fort : +1 dégât par tranche de 12 PV perdus, jusqu'à +5." },
     turbo: { type: 2, nom: "Turbo", emoji: "🚀", desc: "+30 % de vitesse." },
     geante: { type: 2, nom: "Géante", emoji: "🐘", desc: "Boule 25 % plus grosse (tu touches plus souvent), mais −25 % de vitesse." },
-    rebond: { type: 2, nom: "Rebond explosif", emoji: "🏀", desc: "Chaque fois que tu touches un mur, ta vitesse double pendant 1 s." },
+    rebond: { type: 2, nom: "Rebond explosif", emoji: "🏀", desc: "Chaque fois que tu touches un mur, ta vitesse double pendant 0,5 s." },
     mini: { type: 2, nom: "Mini", emoji: "🐭", desc: "Boule 25 % plus petite (plus dure à toucher) et +10 % de vitesse, mais −5 PV." },
   },
 };
