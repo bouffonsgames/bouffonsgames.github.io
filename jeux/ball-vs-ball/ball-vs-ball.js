@@ -83,7 +83,7 @@
     tourelle: { tous: S(6), max: 2, tir: S(1.7), degats: 3, vitesse: 520, rayon: 6, vie: S(2) },
     missile: { tous: S(4.5), degats: 5, vitesse: 380, virage: 3.2, vie: S(3), rayon: 7 },
     blast: { tous: S(5), duree: S(2.5), degats: 5, attente: S(0.25), rotation: 0.8, pousse: 900, largeur: 12 },
-    ange: { tous: S(5), charge: S(0.9), tir: S(0.8), degats: 8, attente: S(0.4), largeur: 16, visee: 4, virageMax: 2.2, virageChange: S(0.7), evite: 6, portee: 5.5,
+    ange: { tous: S(5), charge: S(0.9), tir: S(0.8), degats: 8, attente: S(0.4), largeur: 16, visee: 4, virageMax: 2.2, virageChange: S(0.7), evite: 6, regardMur: 2.5, margeMur: 2, mur: 3, portee: 5.5,
       taille: 0.55, ecart: 1.45, recul: 0.65 },   // taille/ecart/recul : seulement pour placer les ailes (décoratives)
     glace: { duree: S(1.5), attente: S(3), bonus: 6, virage: 4 },
     taureau: { tous: S(4.5), duree: S(1), vitesse: 2, bonus: 6 },
@@ -185,6 +185,14 @@
         if (w) {
           const dx = w.x - b.x, dy = w.y - b.y, d = Math.sqrt(dx * dx + dy * dy) || 1, [ux, uy] = versUnite(b.vx, b.vy), devant = (dx * ux + dy * uy) / d, portee = b.r * REGLES.ange.portee;
           if (d < portee && devant > 0) rot += (ux * dy - uy * dx > 0 ? -1 : 1) * REGLES.ange.evite * PAS * (1 - d / portee) * (0.4 + devant);
+        }
+        {   // il essaie aussi un peu de ne pas foncer dans les murs : il regarde devant lui et tourne vers le centre
+          const [ux, uy] = versUnite(b.vx, b.vy), lx = b.x + ux * b.r * REGLES.ange.regardMur, ly = b.y + uy * b.r * REGLES.ange.regardMur;
+          const dm = Math.min(lx, ly, TAILLE - lx, TAILLE - ly), marge = b.r * REGLES.ange.margeMur;
+          if (dm < marge) {
+            const f = Math.min(1, 1 - dm / marge), cr = ux * (MILIEU - b.y) - uy * (MILIEU - b.x);
+            rot += (cr > 0 ? 1 : -1) * REGLES.ange.mur * PAS * f;
+          }
         }
         if (rot) { const c = Math.cos(rot), s = Math.sin(rot), vx = b.vx; b.vx = vx * c - b.vy * s; b.vy = vx * s + b.vy * c; }
       }
