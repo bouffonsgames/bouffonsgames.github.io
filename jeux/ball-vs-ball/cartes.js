@@ -10,6 +10,7 @@ window.BVB = {
     pics: { type: 0, nom: "Pics de poison", emoji: "🌵", desc: "Toutes les 4 s, plante un pic sur le prochain mur que tu touches (4 pics max). Une boule adverse qui touche un pic est empoisonnée : 3 PV par seconde pendant 3 s." },
     eclair: { type: 0, nom: "Électricité", emoji: "⚡", desc: "Toutes les 4,5 s, un éclair frappe l'adversaire le plus proche (5 dégâts), puis rebondit sur un 2ᵉ adversaire (2 dégâts)." },
     canon: { type: 0, nom: "Canon", emoji: "💣", desc: "Un canon tourne autour de ta boule et vise l'adversaire le plus proche. Toutes les 3 s, il tire un boulet qui rebondit jusqu'à 2 fois sur les murs et fait 5 dégâts." },
+    champ: { type: 0, nom: "Champ de force", emoji: "🔮", desc: "Un anneau de plasma entoure ta boule en permanence. Les adversaires peuvent le traverser, mais prennent 2 dégâts toutes les 0,3 s tant qu'ils sont dedans." },
     trou_noir: { type: 0, nom: "Trou noir", emoji: "🌀", desc: "Toutes les 7 s, pendant 2,5 s, attire toutes les autres boules vers toi. Pendant ce temps, tes chocs font +4 dégâts." },
     epines: { type: 1, nom: "Épines", emoji: "🦔", desc: "Tes chocs font +3 dégâts à l'autre boule (8 au lieu de 5)." },
     vampire: { type: 1, nom: "Vampire", emoji: "🧛", desc: "À chaque choc, tu récupères 3 PV (sans dépasser ton maximum)." },

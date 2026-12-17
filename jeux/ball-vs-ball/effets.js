@@ -88,6 +88,11 @@
       for (let i = 0; i < 9; i++) bruit(t + i * 0.022 + Math.random() * 0.02, 0.001, 0.025, 0.55, "highpass", 2500, 2500, 0.7);
       bruit(t, 0.004, 0.4, 0.3, "bandpass", 6000, 1200, 1.4, true);
     },
+    zap() {   // champ de force qui touche : petit grésillement électrique
+      const t = ac.currentTime;
+      osc("sawtooth", 900, 300, t, 0.001, 0.09, 0.09);
+      bruit(t, 0.001, 0.07, 0.25, "bandpass", 4500, 2000, 1.5);
+    },
     charge() {   // l'éclair va partir
       const t = ac.currentTime;
       osc("sawtooth", 200, 1400, t, 0.3, 0.05, 0.05);

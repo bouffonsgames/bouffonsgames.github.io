@@ -103,7 +103,7 @@
 .bvb-biblio h2 { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-size: 28px; margin: 0 0 4px; }
 .bvb-biblio h3 { margin: 22px 0 10px; font-size: 15px; text-transform: uppercase; letter-spacing: .05em; }
 .bvb-biblio-aide { margin: 0; color: #6b6b75; }
-.bvb-biblio-grille { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.bvb-biblio-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 @media (max-width: 760px) { .bvb-biblio-grille { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 520px) { .bvb-offre { grid-template-columns: 1fr; } .bvb-offre .bvb-carte { min-height: 0; } }
 

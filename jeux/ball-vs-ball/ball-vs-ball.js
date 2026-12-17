@@ -75,6 +75,7 @@
     eclair: { tous: S(4.5), degats: 5, rebond: 2 },
     canon: { tous: S(3), degats: 5, vitesse: 640, rayon: 8, vie: S(3.5), rebonds: 2 },
     trou_noir: { tous: S(7), duree: S(2.5), force: 1500, bonus: 4 },
+    champ: { taille: 2.25, degats: 2, tous: S(0.3) },   // rayon du champ = 2,25 × rayon de la boule
   };
   const a = (b, id) => b.cartes.includes(id);
   const CANON_LONG = 30;   // longueur du canon qui dépasse de la boule
@@ -190,6 +191,15 @@
       }
     }
     for (const b of bs) if (vivant(b) && b.poisonFin > n && (n - b.poisonDebut) % 240 === 239) blesser(bs, b, REGLES.pics.poison, "poison", ev);
+    // Champ de force : un adversaire dans l'anneau prend des dégâts tout de suite, puis toutes les 0,5 s tant qu'il y reste.
+    bs.champ ||= {};
+    for (const b of bs) if (vivant(b) && a(b, "champ")) for (const w of bs) {
+      if (w === b || !vivant(w)) continue;
+      const cle = b.place * 4 + w.place, dx = w.x - b.x, dy = w.y - b.y, lim = b.r * REGLES.champ.taille + w.r * 0.5;
+      if (dx * dx + dy * dy < lim * lim) {
+        if (n >= (bs.champ[cle] || 0)) { bs.champ[cle] = n + REGLES.champ.tous; ev.push({ quoi: "champ", place: b.place, cible: w.place }); blesser(bs, w, REGLES.champ.degats, "attaque", ev); }
+      } else bs.champ[cle] = 0;
+    }
     // 6. Chocs entre boules (toujours dans le même ordre)
     for (let i = 0; i < bs.length; i++) for (let k = i + 1; k < bs.length; k++) {
       const u = bs[i], w = bs[k];
@@ -263,6 +273,7 @@
       case "pschit": fx.pschit(e.x, e.y); son("pschit", 1, 50); break;
       case "pic": fx.pic(e.x, e.y, C(e.place)); son("pic"); break;
       case "empoisonne": fx.empoisonne(e.x, e.y); son("empoisonne", 1, 100); break;
+      case "champ": { const o = s.bs[e.place], w = s.bs[e.cible], an = Math.atan2(w.y - o.y, w.x - o.x); fx.eclair([o.x + Math.cos(an) * o.r, o.y + Math.sin(an) * o.r], e.cible, "#c77dff", 0.16); son("zap", 1, 60); break; }
       case "trou": fx.ouvertureTrou(b.x, b.y); s.secousse = Math.max(s.secousse, 5); son("trou"); break;
       case "mort": fx.mort(e.x, e.y, C(e.place), b.r); s.secousse = 22; s.flashEcran = 0.75; son("mort"); break;
     }
@@ -711,8 +722,30 @@
       fx.point(b.x + Math.cos(an) * b.r * 0.92, b.y + Math.sin(an) * b.r * 0.92, (R() - 0.5) * 12, 20, 1.1, 2 + b.r / 32, "#e0213f", { gravite: 220, frein: 0.99, retrecit: false, coeur: "#ff4a66" });
     }
   }
+  // Champ de force : anneaux de plasma violets qui tournent et grésillent (combat et menu).
+  function champPlasma(b, temps) {
+    const r = b.r * REGLES.champ.taille;
+    ctx.save();
+    const g = ctx.createRadialGradient(b.x, b.y, b.r, b.x, b.y, r); g.addColorStop(0, "rgba(150,70,255,0)"); g.addColorStop(1, "rgba(150,70,255,.16)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, 6.283); ctx.fill();
+    ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
+    for (let k = 0; k < 3; k++) {
+      const deb = temps * (2.2 + k * 0.7) * (k % 2 ? -1 : 1) + k * 2, rr = r - k * 4 * b.r / 48;
+      ctx.strokeStyle = k === 1 ? "rgba(255,140,240,.8)" : "rgba(190,120,255,.85)"; ctx.lineWidth = (4 - k) * b.r / 48;
+      ctx.beginPath(); ctx.arc(b.x, b.y, rr, deb, deb + 2.2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(b.x, b.y, rr, deb + Math.PI, deb + Math.PI + 1.4); ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(230,200,255,.9)"; ctx.lineWidth = 1.5;
+    for (let k = 0; k < 4; k++) {   // grésillement sur le bord
+      const a0 = Math.random() * 6.283; ctx.beginPath();
+      for (let s = 0; s <= 6; s++) { const an = a0 + 0.25 * s / 6, rr = r + (Math.random() - 0.5) * 10 * b.r / 48; ctx[s ? "lineTo" : "moveTo"](b.x + Math.cos(an) * rr, b.y + Math.sin(an) * rr); }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   function derriere(s, b, i, n, temps) {
     if (a(b, "pics") && vivant(b)) cristauxPics(b, temps);
+    if (a(b, "champ") && vivant(b)) champPlasma(b, temps);
     const rg = rage(b);
     ctx.save(); ctx.globalCompositeOperation = "lighter";
     const pulse = 0.5 + 0.5 * Math.sin(temps * 3);
