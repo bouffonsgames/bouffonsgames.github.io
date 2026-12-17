@@ -83,7 +83,7 @@
     tourelle: { tous: S(6), max: 2, tir: S(1.7), degats: 3, vitesse: 520, rayon: 6, vie: S(2) },
     missile: { tous: S(4.5), degats: 5, vitesse: 380, virage: 3.2, vie: S(3), rayon: 7 },
     blast: { tous: S(5), duree: S(2.5), degats: 5, attente: S(0.25), rotation: 0.8, pousse: 900, largeur: 12 },
-    ange: { degats: 3, attente: S(0.9), taille: 0.55, ecart: 1.45, recul: 0.65, virage: S(1.2), virageHasard: S(0.8) },
+    ange: { degats: 3, attente: S(0.9), taille: 0.55, ecart: 1.45, recul: 0.65, courbe: S(0.6), evite: 3, portee: 4.5, virage: S(1.2), virageHasard: S(0.8) },
     glace: { duree: S(1.5), attente: S(3), bonus: 6, virage: 4 },
     taureau: { tous: S(4.5), duree: S(1), vitesse: 2, bonus: 6 },
     feu: { duree: S(3), longueur: 70, degats: 2, brulure: S(3), tick: S(0.5), vitesse: 1.25, max: 6 },
@@ -168,12 +168,20 @@
     const pret = (cle, attente) => { if (n < (bs.cd[cle] ?? -1)) return false; bs.cd[cle] = n + attente; return true; };
     for (const b of bs) {
       if (!vivant(b)) continue;
-      // Ange : change de direction tout seul de temps en temps
-      if (a(b, "ange") && n >= b.virage) {
-        const an = (bs.alea() - 0.5) * 2.2, c = Math.cos(an), s = Math.sin(an), vx = b.vx;
-        b.vx = vx * c - b.vy * s; b.vy = vx * s + b.vy * c;
-        b.virage = n + REGLES.ange.virage + Math.floor(bs.alea() * REGLES.ange.virageHasard);
-        ev.push({ quoi: "virage", place: b.place });
+      // Ange : de temps en temps il prend un virage en douceur, et il évite un peu les adversaires devant lui
+      if (a(b, "ange") && b.gelFin <= n) {
+        if (n >= b.virage) {
+          b.tourneV = (bs.alea() - 0.5) * 2.2 / REGLES.ange.courbe; b.tourneFin = n + REGLES.ange.courbe;
+          b.virage = n + REGLES.ange.virage + Math.floor(bs.alea() * REGLES.ange.virageHasard);
+          ev.push({ quoi: "virage", place: b.place });
+        }
+        let rot = b.tourneFin > n ? b.tourneV : 0;
+        const w = bs.filter((x) => x !== b && vivant(x)).sort((u, v) => ((u.x - b.x) ** 2 + (u.y - b.y) ** 2) - ((v.x - b.x) ** 2 + (v.y - b.y) ** 2) || u.place - v.place)[0];
+        if (w) {
+          const dx = w.x - b.x, dy = w.y - b.y, d = Math.sqrt(dx * dx + dy * dy) || 1, [ux, uy] = versUnite(b.vx, b.vy), devant = (dx * ux + dy * uy) / d, portee = b.r * REGLES.ange.portee;
+          if (d < portee && devant > 0.2) rot += (ux * dy - uy * dx > 0 ? -1 : 1) * REGLES.ange.evite * PAS * (1 - d / portee) * devant;
+        }
+        if (rot) { const c = Math.cos(rot), s = Math.sin(rot), vx = b.vx; b.vx = vx * c - b.vy * s; b.vy = vx * s + b.vy * c; }
       }
       if (b.gelFin > n) continue;   // gelée : ne bouge plus
       if (a(b, "glace")) {   // la boule de glace revient vers la boule qu'elle a gelée pour la briser
@@ -1059,6 +1067,15 @@
     paireAiles(b.r, temps, b.r * 1.95, "#ffffff", 3 * e, [0.74, 0.48], 0, 0.15 + 0.6 * fl);
     ctx.restore();
   }
+  function dessinerAureole(b, temps) {
+    const e = b.r / 52, y = -b.r - 16 * e + Math.sin(temps * 2.5) * 3 * e;
+    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) - Math.PI / 2); ctx.scale(e, e);
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.6; ctx.drawImage(BVB.halo("#ffe08a"), -48, y / e - 20, 96, 40); ctx.restore();
+    const g = ctx.createLinearGradient(-30, 0, 30, 0); g.addColorStop(0, "#b07800"); g.addColorStop(0.5, "#fff2b0"); g.addColorStop(1, "#c88a00");
+    ctx.strokeStyle = g; ctx.lineWidth = 7; ctx.beginPath(); ctx.ellipse(0, y / e, 30, 9, 0, 0, 6.283); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, y / e - 1, 30, 9, 0, 3.6, 4.6); ctx.stroke();
+    ctx.restore();
+  }
   function dessinerCornes(b, temps) {
     const an = Math.atan2(b.vy, b.vx), e = b.r / 48;
     ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(an); ctx.scale(e, e);
@@ -1282,6 +1299,7 @@
     if (a(b, "missile") && vivant(b) && s.canonAng) dessinerLanceur(b, s.canonAng[i], s.recul[i], i);
     if (a(b, "blast") && vivant(b)) dessinerEmetteur(b, n, i);
     if (a(b, "taureau") && vivant(b)) dessinerCornes(b, temps);
+    if (a(b, "ange") && vivant(b)) dessinerAureole(b, temps);
     if (a(b, "glace") && vivant(b)) dessinerGivre(b, temps);
     if (b.parasites?.length && vivant(b)) dessinerParasites(b, n, temps);
     if (b.brulureFin > n && vivant(b)) { ctx.save(); ctx.fillStyle = `rgba(255,120,40,${0.22 + 0.1 * Math.sin(temps * 14)})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 2, 0, 6.283); ctx.fill(); ctx.restore(); }
