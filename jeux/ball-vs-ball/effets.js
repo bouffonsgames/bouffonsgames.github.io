@@ -306,6 +306,7 @@
       goutte(x, y, vx, vy, cible, couleur) { ajout({ k: "goutte", x, y, vx, vy, vie: 1.2, max: 1.2, cible, couleur, taille: hasard(2.4, 3.8), doux: true }); },
       spirale(centre, ang, rayon, vie, couleur) { ajout({ k: "spirale", centre, ang, rayon, r0: rayon, vie, max: vie, couleur, taille: hasard(2, 4.5) }); },
       bulle(x, y, couleur) { ajout({ k: "bulle", x, y, vx: hasard(-15, 15), vy: hasard(-60, -25), vie: hasard(0.5, 0.9), max: 0.9, taille: hasard(2.5, 6), couleur, frein: 0.98 }); },
+      plume(x, y, e = 1) { ajout({ k: "plume", x, y, vx: hasard(-20, 20), vy: hasard(10, 30), vie: hasard(1.6, 2.4), max: 2.4, rot: Math.random() * 6, vr: hasard(-2, 2), taille: 9 * e, frein: 0.99, phase: Math.random() * 6 }); },
       confetti(x, y) { const c = ["#ff4d5e", "#3fa9ff", "#3ee08f", "#ffc83d", "#b07bff", "#fff"][Math.floor(Math.random() * 6)]; ajout({ k: "confetti", x, y, vx: hasard(-260, 260), vy: hasard(-520, -180), vie: hasard(1.6, 2.6), max: 2.6, couleur: c, rot: Math.random() * 6, vr: hasard(-10, 10), taille: hasard(6, 11), frein: 0.985 }); },
       texte(x, y, txt, couleur, o = {}) { textes.push({ x: x + hasard(-8, 8), y, txt, couleur, vie: o.vie ?? 0.95, max: o.vie ?? 0.95, taille: o.taille ?? 26, vy: o.vy ?? -70 }); },
       eclair(de, a, couleur, vie = 0.38) { eclairs.push({ de, a, couleur, vie, max: vie, lignes: null, refait: 0, petit: vie < 0.2 }); },
@@ -427,6 +428,14 @@
       dessiner(ctx, pos) {
         // Éclats et confettis : couleurs normales.
         for (const p of ps) {
+          if (p.k === "plume") {   // plume qui tombe en se balançant
+            const f = Math.min(1, p.vie / p.max * 2), bal = Math.sin(p.vie * 3 + p.phase);
+            ctx.save(); ctx.globalAlpha = f; ctx.translate(p.x + bal * 6, p.y); ctx.rotate(p.rot + bal * 0.5);
+            ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#1a1c2c"; ctx.lineWidth = 1.3;
+            ctx.beginPath(); ctx.ellipse(0, 0, p.taille * 0.42, p.taille, 0, 0, 6.283); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, -p.taille); ctx.lineTo(0, p.taille * 1.25); ctx.stroke();
+            ctx.restore();
+          }
           if (p.k === "eclat" || p.k === "confetti") {
             const f = Math.min(1, p.vie / p.max * 2.5);
             ctx.save(); ctx.globalAlpha = f; ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.couleur;

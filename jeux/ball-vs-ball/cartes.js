@@ -26,7 +26,7 @@ window.BVB = {
     toile: { type: 0, rang: 1, nom: "Spiderman", emoji: "🕸️", desc: "Chaque fois que tu touches un mur, un fil de toile part de ce point jusqu'à ta boule et reste tout le combat. Un adversaire qui traverse tes fils prend 2 dégâts (au plus toutes les 1,8 s)." },
     tourelle: { type: 0, rang: 1, nom: "Tourelle", emoji: "🗼", desc: "Toutes les 6 s, tu poses une tourelle (2 max). Elle vise l'adversaire le plus proche et tire toutes les 1,7 s : 3 dégâts." },
     blast: { type: 0, rang: 1, nom: "Blast", emoji: "💥", desc: "Un canon laser tourne sans arrêt autour de ta boule. Toutes les 5 s, il tire un rayon de 2,5 s qui balaie l'arène, traverse tout, fait 5 dégâts et repousse." },
-    ange: { type: 0, rang: 1, nom: "Ange", emoji: "👼", desc: "Ta boule a de vraies ailes : un adversaire qui les touche rebondit et prend 4 dégâts (toi rien). Ta boule change aussi de direction toute seule de temps en temps." },
+    ange: { type: 0, rang: 1, nom: "Ange", emoji: "👼", desc: "Ta boule a de vraies ailes : un adversaire qui les touche rebondit et prend 3 dégâts (toi rien). Ta boule change aussi de direction toute seule de temps en temps." },
     glace: { type: 0, rang: 1, nom: "Glace", emoji: "🧊", desc: "Ton choc gèle l'adversaire 1,5 s : il ne bouge plus et son pouvoir est en pause. Ta boule revient vers lui : si tu le cognes gelé, +6 dégâts et il dégèle. Une même boule peut être gelée toutes les 3 s." },
     epines: { type: 1, nom: "Épines", emoji: "🦔", desc: "Tes chocs font +3 dégâts à l'autre boule (8 au lieu de 5)." },
     vampire: { type: 1, nom: "Vampire", emoji: "🧛", desc: "À chaque choc, tu récupères 3 PV (sans dépasser ton maximum)." },

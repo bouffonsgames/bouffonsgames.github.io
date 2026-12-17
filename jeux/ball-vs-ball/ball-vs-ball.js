@@ -83,7 +83,7 @@
     tourelle: { tous: S(6), max: 2, tir: S(1.7), degats: 3, vitesse: 520, rayon: 6, vie: S(2) },
     missile: { tous: S(4.5), degats: 5, vitesse: 380, virage: 3.2, vie: S(3), rayon: 7 },
     blast: { tous: S(5), duree: S(2.5), degats: 5, attente: S(0.25), rotation: 0.8, pousse: 900, largeur: 12 },
-    ange: { degats: 4, attente: S(0.8), taille: 0.5, ecart: 1.2, virage: S(1.2), virageHasard: S(0.8) },
+    ange: { degats: 3, attente: S(0.9), taille: 0.55, ecart: 1.45, recul: 0.65, virage: S(1.2), virageHasard: S(0.8) },
     glace: { duree: S(1.5), attente: S(3), bonus: 6, virage: 4 },
     taureau: { tous: S(4.5), duree: S(1), vitesse: 2, bonus: 6 },
     feu: { duree: S(3), longueur: 70, degats: 2, brulure: S(3), tick: S(0.5), vitesse: 1.25, max: 6 },
@@ -149,7 +149,7 @@
   }
   // Ailes de l'Ange : deux cercles de chaque côté de la boule, perpendiculaires à sa direction.
   function ailes(b) {
-    const [ux, uy] = versUnite(b.vx, b.vy), e = b.r * REGLES.ange.ecart, rec = b.r * 0.15;
+    const [ux, uy] = versUnite(b.vx, b.vy), e = b.r * REGLES.ange.ecart, rec = b.r * REGLES.ange.recul;
     return [[b.x - uy * e - ux * rec, b.y + ux * e - uy * rec], [b.x + uy * e - ux * rec, b.y - ux * e - uy * rec]];
   }
 
@@ -596,7 +596,7 @@
         if (R() < 50 * dt) fx.fumee(b.x - ux * b.r, b.y - uy * b.r, -ux * 60 + (R() - 0.5) * 60, -uy * 60 + (R() - 0.5) * 60, 0.5, 9, 165);
         if (R() < 40 * dt) fx.trait(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.5) * b.r * 1.4, -ux * 650, -uy * 650, 0.16, 2.5, "#ff7a5a");
       }
-      if (a(b, "ange") && R() < 2 * dt) { const [x, y] = ailes(b)[R() < 0.5 ? 0 : 1]; fx.point(x, y, (R() - 0.5) * 30, 25, 1.1, 2.6, "#ffffff", { gravite: 30, retrecit: false }); }
+      if (a(b, "ange") && R() < 2.5 * dt) { const [x, y] = ailes(b)[R() < 0.5 ? 0 : 1]; fx.plume(x, y, b.r / 52); }
       if (b.blastFin > n) {   // étincelles au bout du rayon
         const an = angleBlast(b, n), [ex, ey] = boutRayon(b.x + Math.cos(an) * (b.r + 20), b.y + Math.sin(an) * (b.r + 20), Math.cos(an), Math.sin(an));
         if (R() < 50 * dt) fx.trait(ex, ey, (R() - 0.5) * 500, (R() - 0.5) * 500, 0.2, 2, R() < 0.5 ? "#ff2d6f" : "#ffd0e0");
@@ -1035,23 +1035,29 @@
     ctx.restore();
   }
   // Modèles portés par la boule
+  // Ange « Séraphin » : une grande paire d'ailes + une petite dessous, qui battent vraiment (rotation + raccourci).
+  const BORD_AILE = [[1.0, -0.95], [0.97, -0.62], [0.84, -0.36], [0.64, -0.15], [0.38, -0.02], [0.06, 0.04]];
+  function formeAile(L, fill, lw, couches, glow) {
+    const festons = (k) => { for (let i = 0; i < BORD_AILE.length - 1; i++) { const [ax, ay] = BORD_AILE[i], [bx, by] = BORD_AILE[i + 1], dx = bx - ax, dy = by - ay; ctx.quadraticCurveTo(((ax + bx) / 2 + dy * 0.42) * k, ((ay + by) / 2 - dx * 0.42) * k, bx * k, by * k); } };
+    ctx.save(); ctx.scale(L, L); ctx.lineJoin = "round"; ctx.lineCap = "round";
+    const chemin = () => { ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(-0.02, -0.5, 0.4, -0.92, 1.0, -0.95); festons(1); ctx.closePath(); };
+    if (glow > 0) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = glow; ctx.drawImage(BVB.halo("#dff3ff"), -0.3, -1.3, 1.7, 1.7); ctx.restore(); }
+    chemin(); ctx.fillStyle = fill; ctx.fill();
+    ctx.strokeStyle = "#1a1c2c"; ctx.lineWidth = lw / L;
+    for (const k of couches) { ctx.beginPath(); ctx.moveTo(BORD_AILE[0][0] * k, BORD_AILE[0][1] * k); for (let i = 0; i < BORD_AILE.length - 1; i++) { const [ax, ay] = BORD_AILE[i], [bx, by] = BORD_AILE[i + 1], dx = bx - ax, dy = by - ay; ctx.quadraticCurveTo(((ax + bx) / 2 + dy * 0.38) * k, ((ay + by) / 2 - dx * 0.38) * k, bx * k, by * k); } ctx.stroke(); }
+    chemin(); ctx.lineWidth = lw * 1.4 / L; ctx.stroke();
+    ctx.restore();
+  }
+  function paireAiles(r, temps, L, fill, lw, couches, decal, glow) {
+    const ph = temps * Math.PI * 2 * 2.2 + decal, rot = Math.sin(ph) * 0.38 + 0.05, ech = 0.8 + 0.2 * Math.cos(ph);
+    for (const sg of [1, -1]) { ctx.save(); ctx.translate(sg * r * 0.62, -r * 0.05); ctx.scale(sg * ech, 1); ctx.rotate(-rot); formeAile(L, fill, lw, couches, glow); ctx.restore(); }
+  }
   function dessinerAiles(b, i, s, temps) {
-    const fl = s.aile?.[i] || 0, bat = Math.sin(temps * 9 + i) * 0.22;
-    ailes(b).forEach(([x, y], k) => {
-      const an = Math.atan2(y - b.y, x - b.x), rw = b.r * REGLES.ange.taille, sg = k ? 1 : -1;
-      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(an);
-      const base = b.r * 0.75;
-      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.25 + 0.5 * fl; ctx.drawImage(BVB.halo("#dff3ff"), base - 6, -rw * 1.8, rw * 3.4, rw * 3.6); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
-      for (let f = 0; f < 4; f++) {   // plumes en éventail
-        const a2 = (f - 1.5) * 0.42 * sg * -1 + bat * sg, L = rw * (1.55 - Math.abs(f - 1.2) * 0.16);
-        ctx.save(); ctx.translate(base, 0); ctx.rotate(a2);
-        const g = ctx.createLinearGradient(0, 0, L * 1.5, 0); g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#cfe6ff");
-        ctx.fillStyle = g; ctx.strokeStyle = "rgba(90,120,170,.55)"; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.ellipse(L * 0.75, 0, L * 0.78, rw * 0.32, 0, 0, 6.283); ctx.fill(); ctx.stroke();
-        ctx.restore();
-      }
-      ctx.restore();
-    });
+    const fl = s.aile?.[i] || 0, e = b.r / 52;
+    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) - Math.PI / 2);   // les ailes partent vers l'arrière
+    ctx.save(); ctx.translate(0, b.r * 0.45); paireAiles(b.r, temps + 0.12, b.r * 1.25, "#eef4ff", 2.6 * e, [0.6], 0.9, 0); ctx.restore();
+    paireAiles(b.r, temps, b.r * 1.95, "#ffffff", 3 * e, [0.74, 0.48], 0, 0.15 + 0.6 * fl);
+    ctx.restore();
   }
   function dessinerCornes(b, temps) {
     const an = Math.atan2(b.vy, b.vx), e = b.r / 48;
@@ -1277,7 +1283,6 @@
     if (a(b, "blast") && vivant(b)) dessinerEmetteur(b, n, i);
     if (a(b, "taureau") && vivant(b)) dessinerCornes(b, temps);
     if (a(b, "glace") && vivant(b)) dessinerGivre(b, temps);
-    if (a(b, "ange") && vivant(b)) { ctx.save(); ctx.strokeStyle = "#ffd76a"; ctx.lineWidth = 4; ctx.globalAlpha = 0.95; ctx.beginPath(); ctx.ellipse(b.x, b.y - b.r - 8, b.r * 0.55, b.r * 0.16, 0, 0, 6.283); ctx.stroke(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; ctx.drawImage(BVB.halo("#ffd76a"), b.x - b.r * 0.8, b.y - b.r - 22, b.r * 1.6, 28); ctx.restore(); }
     if (b.parasites?.length && vivant(b)) dessinerParasites(b, n, temps);
     if (b.brulureFin > n && vivant(b)) { ctx.save(); ctx.fillStyle = `rgba(255,120,40,${0.22 + 0.1 * Math.sin(temps * 14)})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 2, 0, 6.283); ctx.fill(); ctx.restore(); }
     if (b.gelFin > n && vivant(b)) dessinerGele(b, n);
@@ -1325,7 +1330,7 @@
     // Fausse boule pour réutiliser les dessins du combat (Rage visible : on fait comme si elle avait perdu des PV).
     const idp = cartes.find((c) => REGLES[c]?.tous && c !== "champ"), tous = idp ? REGLES[idp].tous : REGLES.pics.tous;
     const cycle = (sec, actif) => { const T = S(sec), ph = v.n % T; return ph < S(actif) ? v.n + S(actif) - ph : -1; };   // vrai pendant « actif » secondes toutes les « sec »
-    const b = { x: cx, y: cy, r: R, cartes, pv: 45, pvmax: 100, vx: 0, vy: -1, poisonFin: -1, picsPret: false,
+    const b = { x: cx, y: cy, r: R, cartes, pv: 45, pvmax: 100, vx: 0, vy: a1("ange") ? 1 : -1, poisonFin: -1, picsPret: false,
       prochain: v.n + (tous - (v.n % tous)), attireFin: a1("trou_noir") ? v.n + REGLES.trou_noir.duree / 2 : -1, boostFin: -1,
       chargeFin: a1("taureau") ? cycle(3, 0.7) : -1, gelFin: -1, brulureFin: -1, blastA0: 0, blastFin: a1("blast") ? cycle(4.5, 2) : -1, parasites: [] };
     v.rot[pl] += dt * 0.6;
@@ -1376,7 +1381,7 @@
     v.bombesP = v.bombesP.filter((q) => !q.fin);
     if (a1("feu") && R0() < 24 * dt) { const a = R0() * 6.28; fx.feu(cx + Math.cos(a) * R * 0.95, cy + Math.sin(a) * R * 0.95, (R0() - 0.5) * 30, -55, 0.45, 10); }
     if (a1("glace") && R0() < 9 * dt) { const a = R0() * 6.28; fx.point(cx + Math.cos(a) * R * 1.05, cy + Math.sin(a) * R * 1.05, (R0() - 0.5) * 25, 18, 1.2, 2.6, "#bfeaff", { coeur: "#ffffff" }); }
-    if (a1("ange") && R0() < 3 * dt) { const [x, y] = ailes(b)[R0() < 0.5 ? 0 : 1]; fx.point(x, y, (R0() - 0.5) * 30, 25, 1.2, 2.6, "#ffffff", { gravite: 30, retrecit: false }); }
+    if (a1("ange") && R0() < 2.5 * dt) { const [x, y] = ailes(b)[R0() < 0.5 ? 0 : 1]; fx.plume(x, y, R / 52); }
     if (a1("taureau") && b.chargeFin > v.n && R0() < 40 * dt) fx.fumee(cx + (R0() - 0.5) * R, cy + R, (R0() - 0.5) * 60, 60, 0.5, 9, 165);
     if (a1("carapace")) chaque("carapace", 2.2, () => { v.bouclier[pl] = 1; });
     v.bouclier[pl] = Math.max(0, v.bouclier[pl] - dt * 2.5);
