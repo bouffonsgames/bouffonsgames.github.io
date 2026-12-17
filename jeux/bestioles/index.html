@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-theme-jeu="bestioles">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="../../css/commun.css?v=bs-1">
 <script>try{var t=localStorage.getItem("bg_theme");if(/^(dark|minuit|neon|arcade|foret|volcan)$/.test(t)){var d=document.documentElement;d.dataset.theme="dark";d.dataset.sombre="";var c=localStorage.getItem("bg_sombre_css:"+location.pathname);if(c){var s=document.createElement("style");s.id="bg-sombre";s.textContent=c;document.head.appendChild(s)}}}catch(e){}</script>
 <link rel="stylesheet" href="../../css/chaine.css?v=202612040135">
-<link rel="stylesheet" href="bestioles.css?v=2">
+<link rel="stylesheet" href="bestioles.css?v=refonte-1">
 </head>
 <body data-compte-requis data-ambiance="bestioles">
 
@@ -40,104 +40,194 @@
     <a class="bouton lien" href="../../">Retour aux jeux</a>
   </div>
 </section>
-<main class="scene" data-maintenance-jeu hidden>
+<main class="scene bs" data-maintenance-jeu hidden>
 
-  <!-- ---------- Accueil du jeu ---------- -->
+  <!-- ---------- Barre de phase (pendant la partie) ---------- -->
+  <div class="bs-barre" id="barre-jeu" hidden>
+    <div class="bs-barre-phase"><span id="barre-manche">Manche 1</span><b id="barre-phase">Greffe</b></div>
+    <div class="bs-barre-chrono" id="barre-chrono" aria-live="off"></div>
+    <div class="bs-barre-vie" id="barre-vie"></div>
+    <span class="bs-barre-vivants" id="barre-vivants"></span>
+    <div class="bs-barre-outils">
+      <button type="button" class="bs-rond" data-guide aria-label="Comment jouer"></button>
+      <button type="button" class="bs-rond" data-son aria-label="Son"></button>
+    </div>
+  </div>
+
+  <!-- ---------- Accueil ---------- -->
   <section class="vue" id="vue-accueil">
-    <div class="panneau centre">
-      <div class="etiquette noire"><i></i>Arène de bestioles</div>
-      <div class="bs-accueil-bestiole" id="accueil-bestiole"></div>
-      <h1>Bestioles</h1>
-      <p class="sous-titre">Fais grandir ta bestiole : à chaque manche, greffe-lui un morceau parmi 3 (cornes, pinces, ailes, dard…). Deux fois le même morceau, il fusionne et devient plus fort. Puis les bestioles s'affrontent en duel. Le dernier debout gagne.</p>
-      <button class="bouton plein grand" id="creer">Créer une partie</button>
-      <div class="ou"><span>ou rejoins avec un code</span></div>
-      <form class="rejoindre" id="form-rejoindre" autocomplete="off">
-        <input id="champ-code" maxlength="4" placeholder="CODE" spellcheck="false">
-        <button class="bouton plein" type="submit">Rejoindre</button>
-      </form>
-      <div class="erreur" id="erreur-accueil"></div>
+    <div class="bs-carte-accueil">
+      <div class="bs-accueil-illu" aria-hidden="true">
+        <div class="bs-accueil-arene"></div>
+        <div class="bs-accueil-b2" id="accueil-dessin-2"></div>
+        <div class="bs-accueil-b1" id="accueil-dessin"></div>
+      </div>
+      <div class="bs-accueil-texte">
+        <span class="bs-surtitre">Arène de mutants · 1 à 8 joueurs</span>
+        <h1>Bestioles</h1>
+        <p class="bs-intro">Greffe des pièces à ta bestiole, fais-les fusionner, débloque des combos et envoie-la combattre dans l'arène. La dernière debout gagne.</p>
+        <button class="bs-bouton principal grand" id="creer">Créer une partie</button>
+        <form class="bs-rejoindre" id="form-rejoindre" autocomplete="off">
+          <label for="champ-code">Rejoindre avec un code</label>
+          <div><input id="champ-code" maxlength="4" placeholder="CODE" spellcheck="false" autocapitalize="characters" inputmode="text" aria-describedby="erreur-accueil">
+          <button class="bs-bouton" id="bouton-rejoindre" type="submit">Rejoindre</button></div>
+        </form>
+        <div class="bs-erreur" id="erreur-accueil" role="alert"></div>
+        <div class="bs-accueil-liens">
+          <button type="button" class="bs-lien" data-guide>Comment jouer</button>
+          <button type="button" class="bs-rond" data-son aria-label="Son"></button>
+        </div>
+      </div>
     </div>
   </section>
 
   <!-- ---------- Salon ---------- -->
   <section class="vue" id="vue-salon">
-    <div class="panneau centre">
-      <div class="etiquette">Code de la partie</div>
-      <div class="code" id="salon-code"></div>
-      <button class="bouton leger petit" id="copier-lien">Copier le lien d'invitation</button>
-      <div class="liste-joueurs" id="salon-joueurs"></div>
-      <button class="bouton leger petit bs-robot" id="ajouter-robot">+ Ajouter un robot</button>
-      <div class="inviter-amis" id="inviter-amis"></div>
-      <p class="sous-titre" id="salon-info"></p>
-      <button class="bouton plein grand" id="lancer">Lancer la partie</button>
-      <button class="bouton lien" id="quitter">Quitter</button>
-      <div class="erreur" id="erreur-salon"></div>
+    <div class="bs-salon">
+      <div class="bs-panneau bs-salon-code">
+        <span class="bs-surtitre">Code de la partie</span>
+        <div class="bs-code" id="salon-code"></div>
+        <div class="bs-salon-copier">
+          <button type="button" class="bs-bouton leger petit" id="copier-code">Copier le code</button>
+          <button type="button" class="bs-bouton leger petit" id="copier-lien">Copier le lien</button>
+        </div>
+        <div class="inviter-amis" id="inviter-amis"></div>
+      </div>
+      <div class="bs-panneau bs-salon-joueurs">
+        <div class="bs-entete"><h2>Joueurs</h2><span class="bs-compteur" id="salon-compte"></span></div>
+        <ul class="bs-liste-joueurs" id="salon-joueurs"></ul>
+        <button type="button" class="bs-bouton leger petit" id="ajouter-robot">+ Ajouter un robot</button>
+        <p class="bs-aide" id="salon-info"></p>
+        <button class="bs-bouton principal grand" id="lancer">Lancer la partie</button>
+        <button class="bs-lien" id="quitter">Quitter le salon</button>
+        <div class="bs-erreur" id="erreur-salon" role="alert"></div>
+      </div>
     </div>
   </section>
 
   <!-- ---------- Greffe ---------- -->
   <section class="vue" id="vue-greffe">
     <div class="bs-greffe">
-      <div class="panneau bs-ma-bestiole">
-        <div class="bs-tete-ecran"><span class="bs-pilule" id="greffe-manche"></span><span class="bs-chrono" id="greffe-chrono"></span></div>
-        <div class="bs-bestiole grande" id="ma-bestiole"></div>
-        <div class="bs-vie" id="ma-vie"></div>
-        <div class="bs-stats" id="mes-stats"></div>
+      <aside class="bs-panneau bs-moi" aria-label="Ma bestiole">
+        <div class="bs-moi-titre" id="ma-bestiole-titre"></div>
+        <div class="bs-moi-dessin" id="ma-bestiole"></div>
+        <div class="bs-vie-ligne" id="ma-vie"></div>
+        <ul class="bs-emplacements" id="mes-emplacements"></ul>
+        <dl class="bs-stats" id="mes-stats"></dl>
         <div class="bs-combos" id="mes-combos"></div>
-      </div>
-      <div class="panneau bs-choix">
-        <h2>Choisis un morceau</h2>
-        <div class="bs-offres" id="offres"></div>
-        <h2>Ta posture pour le duel <small>secrète</small></h2>
-        <div class="bs-postures" id="postures">
-          <button type="button" data-posture="agressif"><b>Agressif</b><small>bat Rusé</small></button>
-          <button type="button" data-posture="prudent"><b>Prudent</b><small>bat Agressif</small></button>
-          <button type="button" data-posture="ruse"><b>Rusé</b><small>bat Prudent</small></button>
+      </aside>
+      <div class="bs-panneau bs-centre" id="greffe-centre">
+        <div class="bs-entete"><h2>Greffe</h2><span class="bs-compteur" id="greffe-compteur"></span></div>
+        <p class="bs-consigne" id="greffe-consigne"></p>
+        <div class="bs-cartes" id="offres"></div>
+        <div class="bs-postures-bloc" id="bloc-postures">
+          <div class="bs-entete"><h3>Posture du duel <small>secrète jusqu'au combat</small></h3></div>
+          <div class="bs-postures" id="postures" role="group" aria-label="Posture">
+            <button type="button" data-posture="agressif" aria-pressed="false"><span class="bs-pi"></span><b>Agressif</b><small>bat Rusé</small></button>
+            <button type="button" data-posture="ruse" aria-pressed="false"><span class="bs-pi"></span><b>Rusé</b><small>bat Prudent</small></button>
+            <button type="button" data-posture="prudent" aria-pressed="false"><span class="bs-pi"></span><b>Prudent</b><small>bat Agressif</small></button>
+          </div>
+          <p class="bs-aide">La posture qui bat celle de l'adversaire frappe plus fort pendant tout le duel.</p>
         </div>
-        <p class="bs-aide">La posture qui bat celle de l'adversaire frappe 35 % plus fort pendant tout le duel.</p>
-        <button class="bouton plein grand" id="valider">Prêt</button>
-        <div class="bs-attente" id="attente"></div>
-        <div class="erreur" id="erreur-greffe"></div>
+        <button class="bs-bouton principal grand" id="valider" disabled>Valider mes choix</button>
+        <div class="bs-erreur" id="erreur-greffe" role="alert"></div>
       </div>
-    </div>
-    <div class="panneau bs-autres">
-      <div class="petit-titre">Les autres bestioles</div>
-      <div class="bs-autres-liste" id="autres"></div>
+      <aside class="bs-panneau bs-les-autres" aria-label="Les autres joueurs">
+        <div class="bs-entete"><h2>Les autres</h2><span class="bs-compteur" id="greffe-prets"></span></div>
+        <ul class="bs-autres" id="autres"></ul>
+      </aside>
     </div>
   </section>
 
   <!-- ---------- Combat ---------- -->
   <section class="vue" id="vue-combat">
-    <div class="panneau bs-arene">
-      <div class="bs-tete-ecran"><span class="bs-pilule" id="combat-manche"></span><span class="bs-chrono" id="combat-etat"></span></div>
-      <div class="bs-postures-duel" id="duel-postures"></div>
-      <div class="bs-duel" id="duel">
-        <div class="bs-combattant" id="c0"><div class="bs-nom"></div><div class="bs-barre"><i></i><span></span></div><div class="bs-bestiole"></div><div class="bs-bulles"></div></div>
-        <div class="bs-vs">VS</div>
-        <div class="bs-combattant miroir" id="c1"><div class="bs-nom"></div><div class="bs-barre"><i></i><span></span></div><div class="bs-bestiole"></div><div class="bs-bulles"></div></div>
+    <div class="bs-combat">
+      <div class="bs-arene" id="arene">
+        <div class="bs-arene-decor" id="arene-decor"></div>
+        <div class="bs-arene-haut"><span class="bs-arene-nom" id="arene-nom"></span><h2 id="duel-titre"></h2><span class="bs-arene-etat" id="combat-etat"></span></div>
+        <div class="bs-duel" id="duel">
+          <div class="bs-combattant" id="c0">
+            <div class="bs-c-tete"><div class="bs-c-nom"></div><div class="bs-c-pv"><i></i><span></span></div><div class="bs-c-statuts"></div></div>
+            <div class="bs-c-corps"><div class="bs-c-dessin"></div><div class="bs-c-bulles" aria-hidden="true"></div></div>
+            <div class="bs-c-pied"><div class="bs-c-posture"></div><div class="bs-c-combos"></div></div>
+          </div>
+          <div class="bs-vs" aria-hidden="true">VS</div>
+          <div class="bs-combattant droite" id="c1">
+            <div class="bs-c-tete"><div class="bs-c-nom"></div><div class="bs-c-pv"><i></i><span></span></div><div class="bs-c-statuts"></div></div>
+            <div class="bs-c-corps"><div class="bs-c-dessin"></div><div class="bs-c-bulles" aria-hidden="true"></div></div>
+            <div class="bs-c-pied"><div class="bs-c-posture"></div><div class="bs-c-combos"></div></div>
+          </div>
+        </div>
+        <div class="bs-eclat" id="eclat" aria-hidden="true"></div>
+        <div class="bs-resultat" id="resultat" role="status"></div>
       </div>
-      <div class="bs-resultat" id="resultat"></div>
-    </div>
-    <div class="panneau bs-autres">
-      <div class="petit-titre">Les autres duels</div>
-      <div class="bs-autres-duels" id="autres-duels"></div>
+      <aside class="bs-panneau bs-duels" aria-label="Tous les duels">
+        <div class="bs-entete"><h2>Duels de la manche</h2></div>
+        <p class="bs-aide">Touche un duel pour le regarder.</p>
+        <ul class="bs-liste-duels" id="autres-duels"></ul>
+      </aside>
     </div>
   </section>
 
   <!-- ---------- Fin ---------- -->
   <section class="vue" id="vue-fin">
-    <div class="panneau centre">
-      <div class="etiquette noire"><i></i>Partie terminée</div>
-      <div class="bs-bestiole grande" id="fin-bestiole"></div>
-      <h1 id="fin-titre"></h1>
-      <p class="sous-titre" id="fin-detail"></p>
-      <div class="bs-classement" id="fin-classement"></div>
-      <button class="bouton plein grand" id="rejouer">Rejouer avec les mêmes</button>
-      <a class="bouton lien" href="../../">Retour aux jeux</a>
-      <div class="erreur" id="erreur-fin"></div>
+    <div class="bs-fin">
+      <div class="bs-panneau bs-fin-haut">
+        <span class="bs-surtitre">Partie terminée</span>
+        <h1 id="fin-titre"></h1>
+        <p class="bs-intro" id="fin-sous-titre"></p>
+        <div class="bs-podium" id="podium"></div>
+      </div>
+      <div class="bs-fin-bas">
+        <div class="bs-panneau">
+          <div class="bs-entete"><h2>Classement</h2></div>
+          <ol class="bs-classement" id="fin-classement"></ol>
+        </div>
+        <div class="bs-panneau">
+          <div class="bs-entete"><h2>Ta partie</h2></div>
+          <div class="bs-resume" id="fin-resume"></div>
+        </div>
+      </div>
+      <div class="bs-panneau bs-fin-actions">
+        <button class="bs-bouton principal grand" id="rejouer">Rejouer avec les mêmes</button>
+        <button class="bs-bouton leger" id="quitter-fin">Retour à l'accueil du jeu</button>
+        <a class="bs-lien" href="../../">Retour aux jeux</a>
+        <p class="bs-aide" id="fin-attente"></p>
+        <div class="bs-erreur" id="erreur-fin" role="alert"></div>
+      </div>
     </div>
   </section>
 
+  <!-- ---------- Fenêtres ---------- -->
+  <div class="bs-voile" id="guide" hidden>
+    <div class="bs-fenetre" role="dialog" aria-modal="true" aria-labelledby="guide-titre">
+      <button type="button" class="bs-fermer" id="guide-fermer" aria-label="Fermer">×</button>
+      <div class="bs-guide-dessin" id="guide-dessin"></div>
+      <span class="bs-surtitre" id="guide-etape"></span>
+      <h2 id="guide-titre"></h2>
+      <p id="guide-texte"></p>
+      <div class="bs-guide-points" id="guide-points"></div>
+      <div class="bs-guide-actions">
+        <button type="button" class="bs-bouton leger" id="guide-precedent">Précédent</button>
+        <button type="button" class="bs-bouton principal" id="guide-suivant">Suivant</button>
+      </div>
+    </div>
+  </div>
+  <div class="bs-voile" id="elimination" hidden>
+    <div class="bs-fenetre bs-elimination" role="alertdialog" aria-modal="true" aria-labelledby="elim-titre">
+      <div class="bs-elim-croix" aria-hidden="true"></div>
+      <h2 id="elim-titre">Ta bestiole est éliminée</h2>
+      <p>Tu n'as plus de PV de partie. Tu restes dans la partie en spectateur : tu peux regarder tous les duels jusqu'à la fin.</p>
+      <button type="button" class="bs-bouton principal" id="fermer-elimination">Regarder la suite</button>
+    </div>
+  </div>
+  <div class="bs-reglages" id="reglages" hidden>
+    <b>Son</b>
+    <label>Musique <input type="range" id="vol-musique" min="0" max="1" step="0.05"></label>
+    <label>Effets <input type="range" id="vol-sfx" min="0" max="1" step="0.05"></label>
+    <label class="bs-case"><input type="checkbox" id="son-muet"> Tout couper</label>
+  </div>
+  <div class="bs-toasts" id="bs-toasts" aria-live="polite"></div>
 </main>
 
 <div class="fenetre" id="fenetre-pseudo">
@@ -154,10 +244,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="../../js/config.js?v=mobile-1"></script>
 <script src="../../js/compte.js?v=direct-1"></script>
-<script src="../../js/perso.js?v=degrades-1"></script>
+<script src="../../js/perso.js?v=bs-sombre-1"></script>
 <script src="../../js/amis.js?v=bs-1"></script>
 <script src="../../js/bandeau-session.js?v=direct-1"></script>
 <script src="../../js/maintenance-jeu.js?v=2"></script>
-<script src="bestioles.js?v=2"></script>
+<script type="module" src="bestioles.js?v=refonte-1"></script>
 </body>
 </html>

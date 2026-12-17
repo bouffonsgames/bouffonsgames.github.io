@@ -1,413 +1,773 @@
-// Bestioles (en maintenance) : affichage. Les offres, les greffes, les duels (journal coup par coup) et les PV
-// sont gérés par la fonction SQL public.bestioles ; chaque écran rejoue le même journal au même rythme.
-(function () {
-  const $ = (s) => document.querySelector(s);
-  const echapper = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const initiale = (p) => echapper((p || "?")[0].toUpperCase());
-  const PAS = 550;               // durée d'une action du combat (même valeur que le serveur)
-  const PV_DEPART = 15;
+// Bestioles (en maintenance) : interface. Le serveur (public.bestioles) décide de tout : propositions, greffes,
+// postures, combats, PV, éliminations. Cet écran affiche l'état reçu et rejoue le journal des duels au même rythme
+// pour tout le monde (horloge du serveur), sans jamais rien tirer au hasard lui-même.
+import { bestiole, humeur, piece, teinte, areneDe, decor } from "./dessin.js?v=refonte-1";
+import * as R from "./regles.js?v=refonte-1";
+import { jouer, lancerMusique, arreterMusique, reglage, regler } from "./son.js?v=refonte-1";
 
-  // ------------------------------------------------------------ Catalogue (mêmes chiffres que bs_prive.stats)
-  const EMPLACEMENTS = { tete: "Tête", bras: "Bras", dos: "Dos", pattes: "Pattes", queue: "Queue" };
-  const MORCEAUX = {
-    cornes:    { e: "tete",   nom: "Cornes",         fusion: ["Cornes", "Grandes cornes", "Cornes de démon"],     effet: (n) => `+${2 * n} attaque` },
-    oeil:      { e: "tete",   nom: "Troisième œil",  fusion: ["Troisième œil", "Œil perçant", "Œil omniscient"],  effet: (n) => `${12 * n} % de coups critiques` },
-    crocs:     { e: "tete",   nom: "Crocs",          fusion: ["Crocs", "Crocs de vampire", "Mâchoire vorace"],    effet: (n) => `Vole ${15 * n} % des dégâts en PV` },
-    pince:     { e: "bras",   nom: "Pinces",         fusion: ["Pinces", "Pinces géantes", "Pinces broyeuses"],    effet: (n) => `+${3 * n} attaque, un peu plus lent` },
-    griffes:   { e: "bras",   nom: "Griffes",        fusion: ["Griffes", "Griffes acérées", "Griffes de lame"],   effet: (n) => `Frappe 2 fois, +${n} attaque` },
-    tentacule: { e: "bras",   nom: "Tentacules",     fusion: ["Tentacules", "Tentacules collants", "Kraken"],     effet: (n) => `${12 * n} % de chances d'étourdir` },
-    carapace:  { e: "dos",    nom: "Carapace",       fusion: ["Carapace", "Carapace épaisse", "Forteresse"],      effet: (n) => `+${2 * n} défense, un peu plus lent` },
-    ailes:     { e: "dos",    nom: "Ailes",          fusion: ["Ailes", "Grandes ailes", "Ailes de tempête"],      effet: (n) => `${10 * n} % d'esquive, plus rapide` },
-    epines:    { e: "dos",    nom: "Épines",         fusion: ["Épines", "Pointes", "Hérisson géant"],             effet: (n) => `Renvoie ${2 * n} dégâts à chaque coup reçu` },
-    lievre:    { e: "pattes", nom: "Pattes de lièvre", fusion: ["Pattes de lièvre", "Pattes de guépard", "Pattes éclair"], effet: (n) => `+${3 * n} vitesse, ${4 * n} % d'esquive` },
-    ventouses: { e: "pattes", nom: "Ventouses",      fusion: ["Ventouses", "Grosses ventouses", "Ventouses titan"], effet: (n) => `+${8 * n} PV de combat` },
-    sabots:    { e: "pattes", nom: "Sabots",         fusion: ["Sabots", "Sabots ferrés", "Sabots de fer"],        effet: (n) => `+${n} attaque et +${n} défense` },
-    dard:      { e: "queue",  nom: "Dard",           fusion: ["Dard", "Dard venimeux", "Dard mortel"],            effet: (n) => `Empoisonne : ${2 * n} dégâts par tour` },
-    massue:    { e: "queue",  nom: "Queue massue",   fusion: ["Queue massue", "Massue cloutée", "Marteau"],        effet: (n) => `+${4 * n} attaque, plus lent` },
-    lezard:    { e: "queue",  nom: "Queue de lézard", fusion: ["Queue de lézard", "Queue de salamandre", "Queue de phénix"], effet: (n) => `Régénère ${2 * n} PV par tour` },
-  };
-  const COMBOS = {
-    guepe: ["Guêpe", "Ailes + Dard", "Premier coup doublé (piqué)", ["ailes", "dard"]],
-    crabe: ["Crabe blindé", "Carapace + Pinces", "+4 épines et +2 défense", ["carapace", "pince"]],
-    predateur: ["Prédateur", "Crocs + Griffes", "+30 % de dégâts sur une cible blessée", ["crocs", "griffes"]],
-    taureau: ["Taureau", "Cornes + Sabots", "Charge : premier coup +8", ["cornes", "sabots"]],
-    pieuvre: ["Pieuvre", "Tentacules + Ventouses", "+20 % de chances d'étourdir", ["tentacule", "ventouses"]],
-    tortue: ["Tortue", "Carapace + Queue de lézard", "+10 PV et +3 de régénération", ["carapace", "lezard"]],
-  };
-  const POSTURES = { agressif: "Agressif", prudent: "Prudent", ruse: "Rusé" };
-  const BAT = { agressif: "ruse", ruse: "prudent", prudent: "agressif" };
-  const nomMorceau = (id, niv = 1) => MORCEAUX[id]?.fusion[Math.min(3, niv) - 1] || id;
-  function combosDe(morceaux) {
-    const ids = Object.values(morceaux || {}).map((m) => m.id);
-    return Object.entries(COMBOS).filter(([, c]) => c[3].every((x) => ids.includes(x))).map(([k]) => k);
-  }
-  function stats(morceaux) {
-    const s = { pv: 40, atq: 4, def: 0, vit: 5, esq: 0 };
-    for (const { id, niv: n = 1 } of Object.values(morceaux || {})) {
-      if (id === "cornes") s.atq += 2 * n; if (id === "pince") { s.atq += 3 * n; s.vit -= 1; } if (id === "griffes") s.atq += n;
-      if (id === "carapace") { s.def += 2 * n; s.vit -= 1; } if (id === "ailes") { s.esq += 10 * n; s.vit += 2; }
-      if (id === "lievre") { s.vit += 3 * n; s.esq += 4 * n; } if (id === "ventouses") s.pv += 8 * n;
-      if (id === "sabots") { s.atq += n; s.def += n; } if (id === "massue") { s.atq += 4 * n; s.vit -= 2; }
-    }
-    const c = combosDe(morceaux);
-    if (c.includes("crabe")) s.def += 2; if (c.includes("tortue")) s.pv += 10;
-    return s;
-  }
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const echapper = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pluriel = (n, mot, motP = mot + "s") => `${n} ${n > 1 ? motP : mot}`;
+const reduit = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const BG = window.BG;
 
-  // ------------------------------------------------------------ Dessin d'une bestiole (SVG)
-  const TEINTES = ["#FF8A3D", "#4C9BFF", "#3CCB8B", "#B07CFF", "#FF5C8A", "#F2C94C", "#33C3D1", "#9AA0A6"];
-  const teinte = (i) => TEINTES[((i % TEINTES.length) + TEINTES.length) % TEINTES.length];
-  // Couleur d'un morceau selon son niveau (fusion) : normal, doré, brillant
-  const NIV = ["#4A3B33", "#C98A12", "#E0263A"];
-  function dessin(morceaux = {}, couleur = "#FF8A3D", taille = 160) {
-    const m = (e) => morceaux[e] || null;
-    const c = (e) => NIV[Math.min(3, m(e)?.niv || 1) - 1];
-    const k = (e) => 1 + ((m(e)?.niv || 1) - 1) * 0.15;   // un morceau fusionné grossit
-    const parts = { derriere: "", devant: "", pieds: "" };
-    const t = m("tete"), b = m("bras"), d = m("dos"), p = m("pattes"), q = m("queue");
-    // Dos (derrière le corps)
-    if (d?.id === "ailes") parts.derriere += `<g fill="${c("dos")}" opacity=".85" transform="translate(100 96) scale(${k("dos")}) translate(-100 -96)"><path d="M70 92 C30 50 14 70 20 104 C34 100 50 104 66 112Z"/><path d="M130 92 C170 50 186 70 180 104 C166 100 150 104 134 112Z"/></g>`;
-    if (d?.id === "carapace") parts.derriere += `<path d="M58 118 C52 70 148 70 142 118 C150 82 50 82 58 118Z" fill="${c("dos")}" transform="translate(100 100) scale(${k("dos") * 1.15}) translate(-100 -100)"/><path d="M60 100 C70 66 130 66 140 100" fill="none" stroke="${c("dos")}" stroke-width="14" stroke-linecap="round" transform="translate(100 100) scale(${k("dos")}) translate(-100 -100)"/>`;
-    if (d?.id === "epines") parts.derriere += `<g fill="${c("dos")}" transform="translate(100 100) scale(${k("dos")}) translate(-100 -100)">${[[-46, 70], [-22, 58], [0, 54], [22, 58], [46, 70]].map(([x, y]) => `<path d="M${100 + x - 9} ${y + 22} L${100 + x * 1.15} ${y - 10} L${100 + x + 9} ${y + 22}Z"/>`).join("")}</g>`;
-    // Queue (derrière)
-    if (q?.id === "dard") parts.derriere += `<g transform="translate(140 140) scale(${k("queue")}) translate(-140 -140)"><path d="M138 140 C170 150 182 128 172 108" fill="none" stroke="${couleur}" stroke-width="10" stroke-linecap="round"/><path d="M164 112 L176 86 L184 114Z" fill="${c("queue")}"/></g>`;
-    if (q?.id === "massue") parts.derriere += `<g transform="translate(140 140) scale(${k("queue")}) translate(-140 -140)"><path d="M136 142 C160 150 172 140 176 126" fill="none" stroke="${couleur}" stroke-width="10" stroke-linecap="round"/><circle cx="178" cy="120" r="13" fill="${c("queue")}"/><path d="M178 102v-6M192 112l5-4M194 128l6 2M164 110l-5-4" stroke="${c("queue")}" stroke-width="4" stroke-linecap="round"/></g>`;
-    if (q?.id === "lezard") parts.derriere += `<path d="M136 144 C170 156 186 130 170 116 C160 108 150 120 160 126" fill="none" stroke="${c("queue") === NIV[0] ? couleur : c("queue")}" stroke-width="${9 * k("queue")}" stroke-linecap="round"/>`;
-    // Pattes
-    const pied = (x) => p?.id === "lievre" ? `<ellipse cx="${x}" cy="160" rx="${16 * k("pattes")}" ry="7" fill="${c("pattes") === NIV[0] ? couleur : c("pattes")}"/><rect x="${x - 5}" y="140" width="10" height="20" rx="5" fill="${couleur}"/>`
-      : p?.id === "ventouses" ? `<rect x="${x - 5}" y="140" width="10" height="16" rx="5" fill="${couleur}"/><circle cx="${x}" cy="160" r="${8 * k("pattes")}" fill="${c("pattes") === NIV[0] ? "#E879A6" : c("pattes")}"/><circle cx="${x}" cy="160" r="3" fill="#fff" opacity=".6"/>`
-      : p?.id === "sabots" ? `<rect x="${x - 6}" y="140" width="12" height="14" rx="5" fill="${couleur}"/><rect x="${x - 9 * k("pattes")}" y="152" width="${18 * k("pattes")}" height="10" rx="3" fill="${c("pattes")}"/>`
-      : `<rect x="${x - 5}" y="140" width="10" height="18" rx="5" fill="${couleur}"/>`;
-    parts.pieds = pied(82) + pied(118);
-    // Bras (devant)
-    const bras = (cote) => {
-      const x = cote < 0 ? 52 : 148, s = -cote;
-      if (b?.id === "pince") return `<g transform="translate(${x} 112) scale(${s * k("bras")} ${k("bras")})"><path d="M0 0 L-14 0" stroke="${couleur}" stroke-width="9" stroke-linecap="round"/><path d="M-12 -4 C-30 -20 -36 -2 -26 2 Z M-12 4 C-30 18 -34 2 -26 0Z" fill="${c("bras")}"/></g>`;
-      if (b?.id === "griffes") return `<g transform="translate(${x} 112) scale(${s * k("bras")} ${k("bras")})"><path d="M0 0 L-14 2" stroke="${couleur}" stroke-width="9" stroke-linecap="round"/><path d="M-14 -4 l-12 -8 M-15 2 l-14 0 M-14 8 l-12 8" stroke="${c("bras")}" stroke-width="3.5" stroke-linecap="round"/></g>`;
-      if (b?.id === "tentacule") return `<path d="M${x} 108 c${-14 * s} 6 ${-6 * s} 20 ${-22 * s} 26 c${-10 * s} 4 ${-14 * s} -6 ${-8 * s} -8" fill="none" stroke="${c("bras") === NIV[0] ? "#9B6BD8" : c("bras")}" stroke-width="${8 * k("bras")}" stroke-linecap="round"/>`;
-      return `<path d="M${x} 112 l${-10 * s} 8" stroke="${couleur}" stroke-width="8" stroke-linecap="round"/>`;
-    };
-    parts.devant += bras(-1) + bras(1);
-    // Tête
-    let visage = `<circle cx="84" cy="102" r="9" fill="#fff"/><circle cx="116" cy="102" r="9" fill="#fff"/><circle cx="86" cy="104" r="4.5" fill="#1B1B1F"/><circle cx="114" cy="104" r="4.5" fill="#1B1B1F"/>`;
-    visage += `<path d="M90 124 Q100 131 110 124" fill="none" stroke="#1B1B1F" stroke-width="3" stroke-linecap="round"/>`;
-    if (t?.id === "crocs") visage += `<g fill="#fff" stroke="${c("tete")}" stroke-width="1.2"><path d="M91 124 l3 ${8 * k("tete")} l3 -7Z"/><path d="M103 126 l3 ${8 * k("tete")} l3 -8Z"/></g>`;
-    if (t?.id === "oeil") visage += `<circle cx="100" cy="82" r="${8 * k("tete")}" fill="#fff" stroke="${c("tete")}" stroke-width="2.5"/><circle cx="100" cy="83" r="${3.5 * k("tete")}" fill="${c("tete") === NIV[0] ? "#7B3FE4" : c("tete")}"/>`;
-    let cornes = "";
-    if (t?.id === "cornes") cornes = `<g fill="${c("tete")}" transform="translate(100 70) scale(${k("tete")}) translate(-100 -70)"><path d="M72 76 C62 56 66 44 74 40 C74 54 80 64 86 72Z"/><path d="M128 76 C138 56 134 44 126 40 C126 54 120 64 114 72Z"/></g>`;
-    const corps = `<ellipse cx="100" cy="112" rx="50" ry="44" fill="${couleur}"/><ellipse cx="88" cy="92" rx="18" ry="10" fill="#fff" opacity=".18"/>`;
-    return `<svg viewBox="0 0 200 180" width="${taille}" height="${taille * 0.9}" aria-hidden="true">${parts.derriere}${parts.pieds}${cornes}${corps}${visage}${parts.devant}</svg>`;
-  }
+let cfg = null, moi = null, partie = null;
+let canal = null, presence = null, sondage = null, tempsReelOk = false, ticSondage = 0;
+let enLigne = new Set();
+let tempsEnvoye = null, essaisTemps = 0;
+const DECALAGE_CLIENT = 1200 + Math.random() * 1000;
+let decalage = 0, meilleur = Infinity;
+const maintenant = () => Date.now() + decalage;
 
-  // ------------------------------------------------------------ Serveur
-  let moi = null, partie = null, canal = null, sondage = null, tempsEnvoye = null, tempsReelOk = false, ticSondage = 0, essaisTemps = 0;
-  const DECALAGE_CLIENT = 1200 + Math.random() * 1000;
-  let decalage = 0, meilleur = Infinity;
-  const maintenant = () => Date.now() + decalage;
+// ================================================================== Serveur
+async function appel(action, options = {}, code = partie?.code) {
+  if (!moi) { BG.ouvrirPseudo?.(); throw new Error("Choisis d'abord ton pseudo."); }
+  const t0 = Date.now();
+  const { data, error } = await BG.sb.rpc("bestioles", { action, p_code: code ?? null, options });
+  const t1 = Date.now();
+  if (error) throw new Error(messageErreur(error));
+  // Recalage de l'horloge sur celle du serveur (on garde la mesure faite avec l'aller-retour le plus court)
+  if (data?.maintenant && t1 - t0 < meilleur) { meilleur = t1 - t0; decalage = new Date(data.maintenant).getTime() - (t0 + t1) / 2; }
+  if (data) delete data.maintenant;
+  return data;
+}
+function messageErreur(e) {
+  const m = e?.message || "";
+  if (/fetch|network|Failed/i.test(m)) return "Connexion au serveur impossible. Vérifie ta connexion et réessaie.";
+  return m || "Une erreur est survenue. Réessaie.";
+}
+function recevoir(n) {
+  if (!n || !n.id) return;
+  if (partie && n.id === partie.id && n.version <= partie.version) return;   // déjà connu (sondage, temps réel et réponse en double)
+  const avant = partie;
+  partie = n;
+  if (!avant || avant.id !== n.id || avant.manche !== n.manche || avant.statut !== n.statut || avant.numero !== n.numero) changementDePhase(avant, n);
+  rendu();
+}
+function suivre(p) {
+  arreter();
+  recevoir(p);
+  history.replaceState(null, "", "?code=" + p.code);
+  canal = BG.direct("partie:" + p.id, { bs_parties: (e) => { if (e.eventType === "DELETE") return quitterVue("La partie a été fermée."); recevoir(e.new); } })
+    .subscribe((etat) => { tempsReelOk = etat === "SUBSCRIBED"; });
+  // Présence : qui est connecté en ce moment (point vert dans le salon et la liste des joueurs)
+  try {
+    presence = BG.sb.channel("bs-presence:" + p.id, { config: { presence: { key: moi.id } } });
+    presence.on("presence", { event: "sync" }, () => { enLigne = new Set(Object.keys(presence.presenceState())); rendu(); })
+      .subscribe((etat) => { if (etat === "SUBSCRIBED") presence.track({ a: 1 }).catch(() => {}); });
+  } catch { presence = null; }
+  sondage = setInterval(async () => {
+    if (!partie || document.hidden) return;
+    if (tempsReelOk && ++ticSondage % 3) return;
+    const { data, error } = await BG.sb.from("bs_parties").select("*").eq("id", partie.id).maybeSingle();
+    if (error) return;
+    if (data) recevoir(data); else quitterVue("La partie a été fermée.");
+  }, 4000);
+}
+function arreter() {
+  if (canal) BG.sb.removeChannel(canal);
+  if (presence) BG.sb.removeChannel(presence);
+  if (sondage) clearInterval(sondage);
+  canal = presence = sondage = null; enLigne = new Set();
+}
+function quitterVue(message) {
+  arreter(); partie = null; arreterMusique();
+  history.replaceState(null, "", location.pathname);
+  montrer("accueil");
+  if (message) toast(message);
+}
 
-  async function appel(action, options = {}, code = partie?.code) {
-    if (!moi) { BG.ouvrirPseudo(); throw new Error("Choisis d'abord ton pseudo."); }
-    const t0 = Date.now();
-    const { data, error } = await BG.sb.rpc("bestioles", { action, p_code: code ?? null, options });
-    const t1 = Date.now();
-    if (error) throw new Error(error.message || "Connexion au serveur impossible. Réessaie.");
-    if (data?.maj_le && t1 - t0 < meilleur && (!partie || data.version > partie.version)) { meilleur = t1 - t0; decalage = new Date(data.maj_le).getTime() - (t0 + t1) / 2; }
-    return data;
-  }
-  function recevoir(n) {
-    if (!n || !n.id) return;
-    if (partie && n.id === partie.id && n.version < partie.version) return;
-    const avant = partie;
-    partie = n;
-    if (!avant || avant.manche !== n.manche || avant.statut !== n.statut) { choix = { morceau: null, posture: null }; }
-    rendu();
-  }
-  function suivre(p) {
-    arreter();
-    recevoir(p);
-    history.replaceState(null, "", "?code=" + p.code);
-    canal = BG.direct("partie:" + p.id, { bs_parties: (e) => { if (e.eventType === "DELETE") return quitterVue(); recevoir(e.new); } })
-      .subscribe((etat) => { tempsReelOk = etat === "SUBSCRIBED"; });
-    sondage = setInterval(async () => {
-      if (!partie || document.hidden) return;
-      if (tempsReelOk && ++ticSondage % 3) return;
-      const { data } = await BG.sb.from("bs_parties").select("*").eq("id", partie.id).maybeSingle();
-      if (data) recevoir(data); else quitterVue();
-    }, 4000);
-  }
-  function arreter() { if (canal) BG.sb.removeChannel(canal); if (sondage) clearInterval(sondage); canal = sondage = null; }
-  function quitterVue() { arreter(); partie = null; history.replaceState(null, "", location.pathname); montrer("accueil"); }
+// ================================================================== Outils d'affichage
+const VUES = ["accueil", "salon", "greffe", "combat", "fin"];
+function montrer(nom) {
+  VUES.forEach((v) => { const el = $("#vue-" + v); if (el) el.classList.toggle("active", v === nom); });
+  $("#barre-jeu").hidden = !["greffe", "combat"].includes(nom);
+  document.documentElement.dataset.bsVue = nom;
+}
+const indexDe = (id) => partie.joueurs.findIndex((j) => j.id === id);
+const moiJ = () => partie.joueurs.find((j) => j.id === moi.id);
+const couleurDe = (k) => teinte(k);
+const avatar = (j, k) => `<span class="bs-avatar" style="--c:${couleurDe(k)}">${j.bot ? icone("robot") : echapper((j.pseudo || "?")[0].toUpperCase())}</span>`;
 
-  // ------------------------------------------------------------ Outils
-  const montrer = (nom) => document.querySelectorAll(".vue").forEach((v) => v.classList.toggle("active", v.id === "vue-" + nom));
-  const indexDe = (id) => partie.joueurs.findIndex((j) => j.id === id);
-  const moiJ = () => partie.joueurs.find((j) => j.id === moi.id);
-  function coeurs(pv) {
-    return `<div class="bs-coeurs" title="${pv} PV de vie"><span class="bs-coeurs-barre"><i style="width:${Math.max(0, pv) / PV_DEPART * 100}%"></i></span><b>${Math.max(0, pv)}</b><small>/ ${PV_DEPART} PV</small></div>`;
-  }
+function toast(texte, type = "info", duree = 3600) {
+  const zone = $("#bs-toasts");
+  const el = document.createElement("div");
+  el.className = "bs-toast " + type;
+  el.setAttribute("role", type === "erreur" ? "alert" : "status");
+  el.innerHTML = texte;
+  zone.appendChild(el);
+  setTimeout(() => { el.classList.add("sort"); setTimeout(() => el.remove(), 400); }, duree);
+}
 
-  // ------------------------------------------------------------ Affichage
-  function rendu() {
-    if (!partie) return montrer("accueil");
-    if (!partie.joueurs.some((j) => j.id === moi.id)) return quitterVue();
-    if (partie.statut === "salon") return renduSalon();
-    if (partie.statut === "greffe") return renduGreffe();
-    if (partie.statut === "combat") return renduCombat();
-    renduFin();
-  }
+const ICONES = {
+  robot: `<svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="3" y="5" width="10" height="8" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M6 9h.01M10 9h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  couronne: `<svg viewBox="0 0 16 16" width="13" height="13"><path d="M2 12h12L13 5l-3 3-2-4-2 4-3-3z" fill="currentColor"/></svg>`,
+  agressif: `<svg viewBox="0 0 24 24" width="26" height="26" fill="none"><path d="M5 19 19 5M14 5h5v5M5 14l5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  prudent: `<svg viewBox="0 0 24 24" width="26" height="26" fill="none"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>`,
+  ruse: `<svg viewBox="0 0 24 24" width="26" height="26" fill="none"><path d="M4 12c3-5 13-5 16 0-3 5-13 5-16 0Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg>`,
+  son: `<svg viewBox="0 0 20 20" width="18" height="18" fill="none"><path d="M3 8v4h3l4 3V5L6 8H3Z" fill="currentColor"/><path d="M13 7.5a3.5 3.5 0 0 1 0 5M15 5a7 7 0 0 1 0 10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  muet: `<svg viewBox="0 0 20 20" width="18" height="18" fill="none"><path d="M3 8v4h3l4 3V5L6 8H3Z" fill="currentColor"/><path d="m13 8 4 4m0-4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  aide: `<svg viewBox="0 0 20 20" width="18" height="18" fill="none"><circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.6"/><path d="M8 8a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2v.5M10 14h.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  poison: `<svg viewBox="0 0 16 16" width="13" height="13"><path d="M8 2s4 4.5 4 7.5a4 4 0 0 1-8 0C4 6.5 8 2 8 2Z" fill="currentColor"/></svg>`,
+  etourdi: `<svg viewBox="0 0 16 16" width="13" height="13"><path d="m8 1.5 1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 10.8l-3.7 2 .8-4.1L2 5.8l4.2-.5z" fill="currentColor"/></svg>`,
+  vitesse: `<svg viewBox="0 0 16 16" width="13" height="13" fill="none"><path d="M2 5h7M1 8h9M2 11h7M11 4l4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  esquive: `<svg viewBox="0 0 16 16" width="13" height="13" fill="none"><path d="M3 13c0-5 4-9 10-10-1 6-5 10-10 10Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>`,
+  defense: `<svg viewBox="0 0 16 16" width="13" height="13" fill="none"><path d="M8 2 3 4v4c0 3 2 5 5 6 3-1 5-3 5-6V4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m5.5 5.5 5 5" stroke="currentColor" stroke-width="1.7"/></svg>`,
+};
+const icone = (n) => ICONES[n] || "";
 
-  // ---------- Salon
-  function renduSalon() {
-    montrer("salon");
-    const hote = partie.hote === moi.id, n = partie.joueurs.length;
-    $("#salon-code").textContent = partie.code;
-    $("#salon-joueurs").innerHTML = partie.joueurs.map((j, i) => `<div class="puce-joueur" data-joueur="${j.id}"><span class="initiale" style="background:${teinte(i)}">${initiale(j.pseudo)}</span>${echapper(j.pseudo)}` +
-      (j.id === partie.hote ? `<span class="hote">hôte</span>` : "") +
-      (j.bot ? `<span class="hote">robot</span>` + (hote ? `<button type="button" class="bs-retirer" data-robot="${j.id}" aria-label="Retirer">×</button>` : "") : "") + `</div>`).join("");
-    $("#ajouter-robot").style.display = hote && n < 8 ? "" : "none";
-    BG.amis?.blocInviter($("#inviter-amis"), partie.code);
-    $("#salon-info").textContent = !hote ? "En attente de l'hôte…" : n === 1 ? "Seul : tu affronteras des bestioles sauvages" : `${n} joueurs (8 max)`;
-    $("#lancer").style.display = hote ? "" : "none";
-  }
+// Petite barre de PV de partie
+function barrePartie(pv) {
+  const max = cfg?.pv_partie || 15, v = Math.max(0, pv ?? max);
+  return `<span class="bs-pvp${v / max <= 0.34 ? " bas" : ""}" title="${v} PV de partie sur ${max}"><i style="width:${v / max * 100}%"></i></span><b class="bs-pvp-n">${v}<small>/${max}</small></b>`;
+}
 
-  // ---------- Greffe
-  let choix = { morceau: null, posture: null };
-  function renduGreffe() {
-    montrer("greffe");
-    const j = moiJ(), i = indexDe(moi.id);
-    $("#greffe-manche").textContent = `Manche ${partie.manche} · greffe`;
-    // Aperçu : ma bestiole avec le morceau choisi
-    const apercu = choix.morceau ? greffer(j.morceaux, choix.morceau) : j.morceaux;
-    $("#ma-bestiole").innerHTML = dessin(apercu, teinte(i), 220);
-    $("#ma-vie").innerHTML = coeurs(j.pv);
-    const s = stats(apercu);
-    $("#mes-stats").innerHTML = [["PV", s.pv], ["Attaque", s.atq], ["Défense", s.def], ["Vitesse", s.vit], ["Esquive", s.esq + " %"]]
-      .map(([n, v]) => `<span><small>${n}</small><b>${v}</b></span>`).join("");
-    const combos = combosDe(apercu);
-    $("#mes-combos").innerHTML = combos.map((k) => `<span class="bs-combo" title="${COMBOS[k][2]}"><b>${COMBOS[k][0]}</b> ${COMBOS[k][2]}</span>`).join("") +
-      Object.values(apercu || {}).map((m) => `<span class="bs-morceau-pastille niv${m.niv}">${nomMorceau(m.id, m.niv)}${m.niv > 1 ? ` <i>niv. ${m.niv}</i>` : ""}</span>`).join("");
+// ================================================================== Rendu principal
+function rendu() {
+  if (!partie) return montrer("accueil");
+  if (!partie.joueurs.some((j) => j.id === moi.id)) return quitterVue("Tu ne fais plus partie de cette partie.");
+  renduBarre();
+  if (partie.statut === "salon") return renduSalon();
+  if (partie.statut === "greffe") return renduGreffe();
+  if (partie.statut === "combat") return renduCombat();
+  renduFin();
+}
 
-    const pret = !!j.pret || !j.vivant;
-    $("#offres").innerHTML = (j.offres || []).map((id) => {
-      const M = MORCEAUX[id], actuel = j.morceaux?.[M.e];
-      const niv = actuel?.id === id ? Math.min(3, actuel.niv + 1) : 1;
-      const tag = actuel?.id === id ? (actuel.niv >= 3 ? `<em class="max">Déjà au maximum</em>` : `<em class="fusion">Fusion ! niveau ${niv}</em>`)
-        : actuel ? `<em class="remplace">Remplace ${nomMorceau(actuel.id, actuel.niv)}</em>` : `<em>${EMPLACEMENTS[M.e]}</em>`;
-      const nouveaux = combosDe(greffer(j.morceaux, id)).filter((k) => !combosDe(j.morceaux).includes(k));
-      return `<button type="button" class="bs-offre${choix.morceau === id ? " choisie" : ""}" data-morceau="${id}" ${pret ? "disabled" : ""}>` +
-        `<span class="bs-offre-dessin">${dessin({ [M.e]: { id, niv } }, "#D9D4CC", 92)}</span>` +
-        `<b>${nomMorceau(id, niv)}</b>${tag}<span class="bs-effet">${M.effet(niv)}</span>` +
-        (nouveaux.length ? `<span class="bs-nouveau-combo">Combo ${nouveaux.map((k) => COMBOS[k][0]).join(", ")} !</span>` : "") + `</button>`;
-    }).join("");
-    document.querySelectorAll("#postures [data-posture]").forEach((b) => { b.classList.toggle("choisie", choix.posture === b.dataset.posture); b.disabled = pret; });
-    $("#valider").style.display = pret ? "none" : "";
-    $("#valider").disabled = !choix.morceau || !choix.posture;
-    $("#valider").textContent = !choix.morceau ? "Choisis un morceau" : !choix.posture ? "Choisis une posture" : "Prêt !";
-    const vivants = partie.joueurs.filter((x) => x.vivant), prets = vivants.filter((x) => x.pret).length;
-    $("#attente").textContent = !j.vivant ? "Ta bestiole est éliminée : tu regardes la suite." : pret ? `En attente des autres (${prets}/${vivants.length})…` : "";
+// Indicateur permanent de la phase
+function renduBarre() {
+  if (!["greffe", "combat"].includes(partie.statut)) return;
+  const j = moiJ();
+  BG.texte("#barre-manche", `Manche ${partie.manche}`);
+  BG.texte("#barre-phase", partie.statut === "greffe" ? "Greffe" : "Combat");
+  $("#barre-jeu").dataset.phase = partie.statut;
+  $("#barre-vie").innerHTML = j.vivant ? `<span class="bs-barre-etiquette">PV de partie</span>${barrePartie(j.pv)}` : `<span class="bs-elimine-tag">Éliminé · spectateur</span>`;
+  const enJeu = partie.joueurs.filter((x) => x.vivant).length;
+  BG.texte("#barre-vivants", `${pluriel(enJeu, "bestiole")} en vie`);
+}
 
-    // Les autres bestioles (morceaux visibles, choix de cette manche compris)
-    $("#autres").innerHTML = partie.joueurs.map((x, k) => x.id === moi.id ? "" :
-      `<div class="bs-autre${x.vivant ? "" : " elimine"}">${dessin(x.morceaux, teinte(k), 96)}<b data-joueur="${x.id}">${echapper(x.pseudo)}</b>${coeurs(x.pv)}<small>${!x.vivant ? "Éliminé" : x.pret ? "Prêt" : "Réfléchit…"}</small></div>`).join("") || `<p class="bs-aide">Tu joues seul : ton adversaire sera une bestiole sauvage.</p>`;
+// ---------------------------------------------------------------- Salon
+function renduSalon() {
+  montrer("salon");
+  const hote = partie.hote === moi.id, n = partie.joueurs.length;
+  BG.texte("#salon-code", partie.code);
+  BG.texte("#salon-compte", `${n}/8`);
+  $("#salon-joueurs").innerHTML = partie.joueurs.map((j, k) => {
+    const co = j.bot || enLigne.has(j.id) || j.id === moi.id;
+    return `<li class="bs-joueur${j.bot ? " robot" : ""}">` + avatar(j, k) +
+      `<span class="bs-joueur-nom"><b ${j.bot ? "" : `data-joueur="${j.id}"`}>${echapper(j.pseudo)}</b>` +
+      `<small>${j.bot ? "Robot" : j.id === partie.hote ? "Hôte" : "Joueur"}${j.id === moi.id ? " · toi" : ""}</small></span>` +
+      `<span class="bs-pastille-couleur" style="--c:${couleurDe(k)}" title="Couleur de sa bestiole"></span>` +
+      (j.bot ? "" : `<span class="bs-connexion${co ? " oui" : ""}" title="${co ? "Connecté" : "Pas connecté pour l'instant"}"></span>`) +
+      (j.id === partie.hote ? `<span class="bs-hote" title="Hôte">${icone("couronne")}</span>` : "") +
+      (j.bot && hote ? `<button type="button" class="bs-retirer" data-robot="${j.id}" aria-label="Retirer ${echapper(j.pseudo)}">×</button>` : "") + `</li>`;
+  }).join("");
+  $("#ajouter-robot").hidden = !hote || n >= 8;
+  BG.amis?.blocInviter($("#inviter-amis"), partie.code, "bestioles", partie.joueurs.filter((j) => !j.bot));   // les robots ne sont pas des comptes
+  const bouton = $("#lancer");
+  bouton.hidden = !hote;
+  bouton.disabled = n < 1 || n > 8;
+  BG.texte("#salon-info", !hote ? "En attente de l'hôte, qui va lancer la partie." : n === 1 ? "Seul : tu affronteras des bestioles sauvages. Ajoute des robots ou invite des amis." : `Prêt à lancer avec ${pluriel(n, "joueur")}.`);
+}
+
+// ---------------------------------------------------------------- Greffe
+let selection = { emplacements: [], posture: null };
+let survol = null;   // emplacement survolé (aperçu)
+let monChoixCharge = null;
+function renduGreffe() {
+  montrer("greffe");
+  const j = moiJ(), k = indexDe(moi.id);
+  const vivant = !!j.vivant, pret = !!j.pret || !vivant;
+  const offres = j.offres || { liste: [], requis: 0 };
+  const choisis = pret && monChoixCharge ? monChoixCharge.emplacements : selection.emplacements;
+  const posture = pret && monChoixCharge ? monChoixCharge.posture : selection.posture;
+
+  // --- Zone 1 : ma bestiole (aperçu avec les choix en cours, ou avec la carte survolée)
+  let essai = [...choisis];
+  if (!pret && survol && essai.length < offres.requis && (!essai.includes(survol) || offres.liste.length === 1)) essai.push(survol);
+  const apercu = vivant ? R.appliquer(j.morceaux, offres, essai) : { morceaux: j.morceaux, nouveaux: [] };
+  const cle = JSON.stringify([apercu.morceaux, k, j.vivant]);
+  const zone = $("#ma-bestiole");
+  if (zone.dataset.cle !== cle) {
+    zone.dataset.cle = cle;
+    zone.innerHTML = bestiole(apercu.morceaux, couleurDe(k), { taille: 260, humeur: vivant ? "neutre" : "ko", surbrillance: apercu.nouveaux.map((x) => x.e), titre: "Ta bestiole" });
   }
-  function greffer(morceaux, id) {
-    const e = MORCEAUX[id].e, actuel = morceaux?.[e];
-    return { ...(morceaux || {}), [e]: { id, niv: actuel?.id === id ? Math.min(3, actuel.niv + 1) : 1 } };
+  $("#ma-bestiole-titre").innerHTML = `<b>${echapper(j.pseudo)}</b>` + (essai.length ? `<span class="bs-apercu-tag">Aperçu après greffe</span>` : "");
+  $("#mes-emplacements").innerHTML = R.EMPLACEMENTS.map((e) => {
+    const m = apercu.morceaux[e], neuf = apercu.nouveaux.find((x) => x.e === e);
+    return `<li class="${m ? "plein" : "vide"}${neuf ? " neuf" : ""}"><span class="bs-emp-nom">${R.NOMS_EMPLACEMENTS[e]}</span>` +
+      (m ? `<span class="bs-emp-piece">${echapper(R.nomPiece(m.id, m.niv))}</span>${niveaux(m.niv)}` : `<span class="bs-emp-piece vide">Vide</span>`) + `</li>`;
+  }).join("");
+  const s = R.stats(cfg, apercu.morceaux), s0 = R.stats(cfg, j.morceaux);
+  const ligne = (nom, v, v0, suffixe = "") => `<div><dt>${nom}</dt><dd>${v}${suffixe}${v !== v0 ? `<em class="${v > v0 ? "plus" : "moins"}">${v > v0 ? "+" : ""}${Math.round((v - v0) * 10) / 10}</em>` : ""}</dd></div>`;
+  $("#mes-stats").innerHTML = ligne("PV", s.pv, s0.pv) + ligne("Attaque", s.atq, s0.atq) + ligne("Défense", s.def, s0.def) + ligne("Vitesse", s.vit, s0.vit) +
+    ligne("Esquive", s.esq, s0.esq, " %") + ligne("Critique", s.crit, s0.crit, " %") + (s.regen ? ligne("Régénération", s.regen, s0.regen) : "");
+  $("#ma-vie").innerHTML = `<span class="bs-barre-etiquette">PV de partie</span>${barrePartie(j.pv)}`;
+  $("#mes-combos").innerHTML = s.combos.length ? s.combos.map((c) => `<span class="bs-combo-puce" title="${echapper(R.descriptionCombo(cfg, c.k, c.v))}">${R.COMBOS[c.k]} <i>${R.ROMAINS[c.v]}</i></span>`).join("") : `<span class="bs-aide">Aucun combo pour l'instant.</span>`;
+
+  // --- Zone 2 : cartes
+  const requis = offres.requis;
+  const centre = $("#greffe-centre");
+  centre.classList.toggle("verrouille", pret);
+  if (!vivant) {
+    $("#greffe-consigne").innerHTML = `<b>Ta bestiole est éliminée.</b> Tu regardes la suite de la partie.`;
+    $("#offres").innerHTML = ""; $("#bloc-postures").hidden = true; $("#valider").hidden = true;
+    BG.texte("#greffe-compteur", "");
+  } else {
+    $("#bloc-postures").hidden = false; $("#valider").hidden = pret;
+    BG.texte("#greffe-compteur", requis ? `${Math.min(choisis.length, requis)}/${requis}` : "");
+    $("#greffe-consigne").innerHTML = pret ? `<b>Choix verrouillés.</b> Ils seront appliqués à la fin du chrono, en même temps que ceux des autres.`
+      : requis === 0 ? `<b>Ta bestiole est complète</b> : toutes ses pièces sont au niveau 3. Choisis seulement ta posture.`
+      : requis === 1 ? `<b>Choisis 1 amélioration.</b> Il ne reste qu'un seul niveau possible.`
+      : offres.liste.length === 1 ? `<b>Un seul emplacement peut encore évoluer</b> : prends-le deux fois pour gagner deux niveaux.`
+      : `<b>Choisis 2 améliorations</b> sur deux emplacements différents. Elles s'appliqueront toutes les deux à la fin de la phase.`;
+    const html = offres.liste.map((o) => carte(o, j, choisis, pret, offres)).join("");
+    const cleCartes = JSON.stringify([offres, choisis, pret]);
+    if ($("#offres").dataset.cle !== cleCartes) { $("#offres").dataset.cle = cleCartes; $("#offres").innerHTML = html; }
   }
-  $("#offres").addEventListener("click", (e) => { const b = e.target.closest("[data-morceau]"); if (!b || b.disabled) return; choix.morceau = b.dataset.morceau; renduGreffe(); });
-  $("#postures").addEventListener("click", (e) => { const b = e.target.closest("[data-posture]"); if (!b || b.disabled) return; choix.posture = b.dataset.posture; renduGreffe(); });
-  $("#valider").addEventListener("click", async (e) => {
-    const b = e.currentTarget; b.disabled = true; $("#erreur-greffe").textContent = "";
-    try { recevoir(await appel("valider", choix)); }
-    catch (err) { $("#erreur-greffe").textContent = err.message; b.disabled = false; }
+  // Postures
+  $$("#postures [data-posture]").forEach((b) => {
+    const choisie = posture === b.dataset.posture;
+    b.classList.toggle("choisie", choisie); b.setAttribute("aria-pressed", choisie); b.disabled = pret;
   });
+  const v = $("#valider");
+  const valide = R.choixValide(offres, selection.emplacements) && !!selection.posture;
+  v.disabled = !valide || envoi;
+  const manque = requis - selection.emplacements.length;
+  BG.texte(v, envoi ? "Envoi…" : manque > 0 ? `Choisis encore ${pluriel(manque, "amélioration")}` : !selection.posture ? "Choisis ta posture" : "Valider mes choix");
 
-  // ---------- Combat : le journal est rejoué à partir de partie.debut, au même rythme partout
-  let combatCle = null, monDuel = null, etapeVue = -1;
-  function nomCombattant(d, cote) {
-    const k = cote === 0 ? d.a : d.b;
-    return k < 0 ? "Bestiole sauvage" : partie.joueurs[k]?.pseudo || "?";
-  }
-  function morceauxCombattant(d, cote) { const k = cote === 0 ? d.a : d.b; return k < 0 ? d.sauvage : partie.joueurs[k]?.morceaux; }
-  function renduCombat() {
-    montrer("combat");
-    const cle = `${partie.id}:${partie.numero}:${partie.manche}`;
+  // Prêts
+  const vivants = partie.joueurs.filter((x) => x.vivant), prets = vivants.filter((x) => x.pret).length;
+  BG.texte("#greffe-prets", `${prets} sur ${vivants.length} prêt${prets > 1 ? "s" : ""}`);
+
+  // --- Zone 3 : les autres
+  $("#autres").innerHTML = partie.joueurs.map((x, i) => x.id === moi.id ? "" :
+    `<li class="bs-autre${x.vivant ? "" : " elimine"}"><span class="bs-autre-dessin">${bestiole(x.morceaux, couleurDe(i), { taille: 72, anime: false, sansOmbre: true, humeur: x.vivant ? "neutre" : "ko" })}</span>` +
+    `<span class="bs-autre-info"><b ${x.bot ? "" : `data-joueur="${x.id}"`}>${echapper(x.pseudo)}</b>${x.vivant ? barrePartie(x.pv) : `<small>Éliminé à la manche ${x.elimine}</small>`}</span>` +
+    `<span class="bs-etat ${!x.vivant ? "" : x.pret ? "pret" : "reflechit"}">${!x.vivant ? "" : x.pret ? "Prêt" : "Réfléchit"}</span></li>`).join("") ||
+    `<li class="bs-aide">Tu joues seul : ton adversaire sera une bestiole sauvage.</li>`;
+}
+const niveaux = (n) => `<span class="bs-niv" aria-label="Niveau ${n}">${[1, 2, 3].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span>`;
+function carte(o, j, choisis, pret, offres) {
+  const nb = choisis.filter((e) => e === o.e).length;
+  const actuel = j.morceaux?.[o.e];
+  const niv = o.niv + (nb === 2 ? 1 : 0) - 0;
+  const futur = R.appliquer(j.morceaux, offres, [o.e]).morceaux;
+  const gagnes = R.combosGagnes(cfg, j.morceaux, futur);
+  const ordre = choisis.indexOf(o.e);
+  return `<button type="button" class="bs-carte${nb ? " choisie" : ""}${o.type === "fusion" ? " fusion" : ""}" data-e="${o.e}" ${pret ? "disabled" : ""} aria-pressed="${nb > 0}" style="--n:${o.niv}">` +
+    (nb ? `<span class="bs-carte-ordre">${nb === 2 ? "×2" : ordre + 1}</span>` : "") +
+    `<span class="bs-carte-haut"><span class="bs-carte-emp">${R.NOMS_EMPLACEMENTS[o.e]}</span><span class="bs-carte-type">${o.type === "fusion" ? `Fusion · niveau ${o.niv}` : "Nouvelle pièce"}</span></span>` +
+    `<span class="bs-carte-illu">${piece(o.id, nb === 2 ? Math.min(3, niv) : o.niv, { taille: 150, couleur: "#6A6378" })}</span>` +
+    `<span class="bs-carte-nom">${echapper(R.nomPiece(o.id, o.niv))}</span>` +
+    `<span class="bs-carte-pouvoir">${R.PIECES[o.id].pouvoir} ${niveaux(o.niv)}</span>` +
+    `<span class="bs-carte-desc">${echapper(R.description(cfg, o.id, o.niv))}</span>` +
+    (o.type === "fusion" && actuel ? `<span class="bs-carte-avant">Avant : ${echapper(R.description(cfg, o.id, actuel.niv))}</span>` : "") +
+    (gagnes.length ? `<span class="bs-carte-combo">${gagnes.map((c) => `Combo ${R.COMBOS[c.k]} ${R.ROMAINS[c.v]}`).join(" · ")}</span>` : "") +
+    `</button>`;
+}
+let envoi = false;
+function choisirCarte(e) {
+  const j = moiJ(), offres = j.offres;
+  if (!offres || j.pret || !j.vivant) return;
+  const s = selection.emplacements;
+  if (offres.liste.length === 1) {
+    // Un seul emplacement : on l'ajoute jusqu'au nombre requis, puis un nouveau clic remet à zéro
+    selection.emplacements = s.length >= offres.requis ? [] : [...s, e];
+  } else if (s.includes(e)) {
+    selection.emplacements = s.filter((x) => x !== e);
+  } else if (s.length >= offres.requis) {
+    jouer("erreur");
+    toast("Tu as déjà choisi 2 améliorations. Retire-en une pour changer.", "info", 2600);
+    return;
+  } else selection.emplacements = [...s, e];
+  jouer("choix");
+  renduGreffe();
+}
+
+// ---------------------------------------------------------------- Combat
+let combat = null;   // { cle, duel (index regardé), joues (index du dernier événement affiché par duel), fini }
+const LIBELLES = {
+  charge: "Charge", taureau: "Taureau", guepe: "Guêpe", predateur: "Prédateur", impact: "Impact", premonition: "Prémonition",
+  venin: "Venin", etreinte: "Étreinte", adherence: "Adhérence", ecrasement: "Écrasement",
+};
+const SPECTACULAIRES = new Set(["guepe", "taureau", "predateur"]);
+function nomCote(d, cote) { const k = cote === 0 ? d.a : d.b; return k < 0 ? "Bestiole sauvage" : partie.joueurs[k]?.pseudo || "?"; }
+function morceauxCote(d, cote) { const k = cote === 0 ? d.a : d.b; return k < 0 ? d.sauvage : partie.joueurs[k]?.morceaux; }
+const debutDuel = () => new Date(partie.debut).getTime();
+
+function renduCombat() {
+  montrer("combat");
+  const cle = `${partie.id}:${partie.numero}:${partie.manche}`;
+  if (!combat || combat.cle !== cle) {
     const iMoi = indexDe(moi.id);
-    if (combatCle !== cle) {
-      combatCle = cle; etapeVue = -1;
-      monDuel = partie.duels.find((d) => d.a === iMoi || d.b === iMoi) || partie.duels[0];
-      const d = monDuel;
-      // Je suis toujours à gauche
-      const moiADroite = d && d.b === iMoi;
-      d._g = moiADroite ? 1 : 0;
-      [0, 1].forEach((cote) => {
-        const reel = cote === 0 ? d._g : 1 - d._g;
-        const k = reel === 0 ? d.a : d.b;
-        const el = $(`#c${cote}`);
-        el.querySelector(".bs-nom").innerHTML = `${echapper(nomCombattant(d, reel))}${k === iMoi ? " <small>toi</small>" : ""}`;
-        el.querySelector(".bs-bestiole").innerHTML = dessin(morceauxCombattant(d, reel), k < 0 ? "#8D7B6A" : teinte(k), 190);
-        el.querySelector(".bs-bulles").innerHTML = "";
-        el.className = "bs-combattant" + (cote === 1 ? " miroir" : "");
-      });
-      const [p0, p1] = [d.postures[d._g], d.postures[1 - d._g]];
-      const avantage = BAT[p0] === p1 ? "Ta posture l'emporte : +35 % de dégâts" : BAT[p1] === p0 ? "Sa posture l'emporte : il frappe 35 % plus fort" : "Postures égales";
-      $("#duel-postures").innerHTML = `<span>${POSTURES[p0] || "?"}</span><b>contre</b><span>${POSTURES[p1] || "?"}</span><small>${d.a === iMoi || d.b === iMoi ? avantage : ""}</small>`;
-      $("#resultat").innerHTML = ""; $("#resultat").className = "bs-resultat";
-      $("#combat-manche").textContent = `Manche ${partie.manche} · combat`;
-      majBarres(d, [d.pvmax[0], d.pvmax[1]]);
-    }
+    let mien = partie.duels.findIndex((d) => d.a === iMoi || d.b === iMoi);
+    combat = { cle, duel: mien >= 0 ? mien : 0, mien, joues: partie.duels.map(() => -1), fini: partie.duels.map(() => false), intro: false };
+    $("#arene-decor").innerHTML = decor(areneDe(partie.manche));
+    BG.texte("#arene-nom", areneDe(partie.manche).nom);
+    preparerDuel();
     renduAutresDuels();
-  }
-  function majBarres(d, pv) {
-    [0, 1].forEach((cote) => {
-      const reel = cote === 0 ? d._g : 1 - d._g;
-      const el = $(`#c${cote} .bs-barre`), max = d.pvmax[reel], v = Math.max(0, pv[reel]);
-      el.querySelector("i").style.width = (v / max * 100) + "%";
-      el.querySelector("i").classList.toggle("bas", v / max < .3);
-      el.querySelector("span").textContent = `${v} / ${max}`;
-    });
-  }
-  function bulle(cote, texte, classe) {
-    const zone = $(`#c${cote} .bs-bulles`);
-    const b = document.createElement("span");
-    b.className = "bs-bulle " + classe; b.textContent = texte;
-    zone.appendChild(b);
-    setTimeout(() => b.remove(), 1100);
-  }
-  function animer(cote, classe) { const el = $(`#c${cote}`); el.classList.remove(classe); void el.offsetWidth; el.classList.add(classe); }
-  const TEXTES = { esquive: "Esquive !", etourdi: "Étourdi…" };
-  function jouerEtape(d, e) {
-    const acteur = e.q === d._g ? 0 : 1, cible = 1 - acteur;   // côté à l'écran
-    if (e.t === "coup" || e.t === "crit") {
-      animer(acteur, "attaque"); animer(cible, "touche");
-      bulle(cible, `-${e.d}`, e.t === "crit" ? "crit" : "degat");
-      if (e.t === "crit") bulle(cible, "Critique !", "info");
-      if (e.v > 0) bulle(acteur, `+${e.v}`, "soin");
-      if (e.s) bulle(cible, "Étourdi !", "info");
-      BG.son?.(e.t === "crit" ? 180 : 240, 0.05, "square", 0.025);
-    } else if (e.t === "esquive") { animer(acteur, "attaque"); animer(cible, "esquive"); bulle(cible, "Esquive !", "info"); }
-    else if (e.t === "poison") { animer(acteur, "touche"); bulle(acteur, `-${e.d}`, "poison"); }
-    else if (e.t === "soin") bulle(acteur, `+${e.d}`, "soin");
-    else if (e.t === "renvoi") { bulle(cible, `-${e.d}`, "degat"); bulle(acteur, "Épines", "info"); }
-    else if (e.t === "etourdi") bulle(acteur, TEXTES.etourdi, "info");
-    majBarres(d, e.pv);
-  }
-  function finDuel(d) {
-    const iMoi = indexDe(moi.id);
-    const gagnantK = d.gagnant === 0 ? d.a : d.b;
-    const perdantCote = (d.gagnant === d._g) ? 1 : 0;
-    $(`#c${perdantCote}`).classList.add("ko");
-    const concerne = d.a === iMoi || d.b === iMoi;
-    const r = $("#resultat");
-    if (concerne) {
-      const gagne = gagnantK === iMoi;
-      r.className = "bs-resultat visible " + (gagne ? "gagne" : "perdu");
-      r.innerHTML = gagne ? `<b>Victoire !</b><span>Ta bestiole tient bon.</span>` : `<b>Défaite</b><span>Tu perds ${d.perte} PV de vie.</span>`;
-    } else {
-      r.className = "bs-resultat visible";
-      r.innerHTML = `<b>${echapper(gagnantK < 0 ? "La bestiole sauvage" : partie.joueurs[gagnantK]?.pseudo)} gagne</b>`;
+    // Greffes de cette manche (animation d'arrivée des pièces) et choix automatiques
+    const j = moiJ();
+    if (j.vivant && j.nouveaux?.length) {
+      const fusions = j.nouveaux.filter((x) => x.type === "fusion");
+      toast(`${j.auto ? "<b>Temps écoulé</b> : améliorations choisies au hasard. " : ""}Greffe : ${j.nouveaux.map((x) => `${echapper(R.nomPiece(x.id, x.niv))}${x.type === "fusion" ? " (fusion)" : ""}`).join(", ")}`, j.auto ? "alerte" : "info", 4200);
+      jouer(fusions.length ? "fusion" : "greffe");
     }
   }
-  function renduAutresDuels() {
-    const autres = partie.duels.filter((d) => d !== monDuel);
-    $("#autres-duels").innerHTML = autres.map((d) => {
-      const nom = (c) => echapper(nomCombattant(d, c));
-      return `<div class="bs-mini-duel" data-cle="${d.a}-${d.b}"><span>${nom(0)}</span><b>contre</b><span>${nom(1)}</span><em></em></div>`;
-    }).join("") || `<p class="bs-aide">Pas d'autre duel cette manche.</p>`;
+}
+function preparerDuel() {
+  const d = partie.duels[combat.duel];
+  const iMoi = indexDe(moi.id);
+  const el = $("#duel");
+  if (!d) { el.innerHTML = `<p class="bs-aide">Aucun duel cette manche.</p>`; return; }
+  // Le joueur regardé est toujours à gauche
+  combat.g = d.b === iMoi ? 1 : 0;
+  const cote = (ecran) => (ecran === 0 ? combat.g : 1 - combat.g);
+  const concerne = d.a === iMoi || d.b === iMoi;
+  $("#duel-titre").innerHTML = concerne ? "Ton duel" : `Duel : ${echapper(nomCote(d, 0))} contre ${echapper(nomCote(d, 1))}`;
+  for (const ecran of [0, 1]) {
+    const reel = cote(ecran), k = reel === 0 ? d.a : d.b;
+    const f = $(`#c${ecran}`);
+    f.className = "bs-combattant" + (ecran === 1 ? " droite" : "");
+    $(".bs-c-nom", f).innerHTML = `${echapper(nomCote(d, reel))}${k === iMoi ? " <small>toi</small>" : ""}`;
+    $(".bs-c-dessin", f).innerHTML = bestiole(morceauxCote(d, reel), couleurDe(k), { taille: 250, humeur: "neutre", titre: nomCote(d, reel), surbrillance: k === iMoi ? (moiJ().nouveaux || []).map((x) => x.e) : [] });
+    $(".bs-c-bulles", f).innerHTML = "";
+    $(".bs-c-statuts", f).innerHTML = ""; $(".bs-c-statuts", f).dataset.h = "";
+    const p = d.postures[reel], gagne = d.posture_gagne?.[reel];
+    $(".bs-c-posture", f).innerHTML = `<span class="bs-posture-puce ${p}${gagne ? " gagne" : ""}">${icone(p)}${R.POSTURES[p]?.nom || ""}${gagne ? ` <b>+${Math.round(cfg.posture_bonus * 100)} %</b>` : ""}</span>`;
+    $(".bs-c-combos", f).innerHTML = (d.combos?.[reel] || []).map((c) => `<span class="bs-combo-puce petit">${R.COMBOS[c.k]} ${R.ROMAINS[c.v]}</span>`).join("");
   }
-
-  // ---------- Fin
-  function renduFin() {
-    montrer("fin");
-    const iMoi = indexDe(moi.id);
-    const ordre = partie.joueurs.map((j, k) => ({ j, k })).sort((a, b) => (b.j.vivant - a.j.vivant) || ((b.j.elimine || 99) - (a.j.elimine || 99)) || (b.j.victoires - a.j.victoires));
-    const premier = ordre[0];
-    const seul = partie.joueurs.length === 1;
-    $("#fin-bestiole").innerHTML = dessin(premier.j.morceaux, teinte(premier.k), 200);
-    $("#fin-titre").textContent = seul ? `Tu as tenu ${partie.manche} manche${partie.manche > 1 ? "s" : ""}` : premier.j.vivant ? `${premier.j.pseudo} gagne !` : "Fin de partie";
-    $("#fin-detail").textContent = seul ? `${premier.j.victoires || 0} duel${(premier.j.victoires || 0) > 1 ? "s" : ""} gagné${(premier.j.victoires || 0) > 1 ? "s" : ""} contre les bestioles sauvages.` : `${partie.manche} manches de combat`;
-    $("#fin-classement").innerHTML = ordre.map(({ j, k }, r) => `<div class="bs-classe${k === iMoi ? " moi" : ""}"><span class="rang">${r + 1}</span>${dessin(j.morceaux, teinte(k), 56)}` +
-      `<span class="nom"><b data-joueur="${j.id}">${echapper(j.pseudo)}</b><small>${j.vivant ? "Survivant" : `Éliminé à la manche ${j.elimine}`} · ${j.victoires || 0} victoire${(j.victoires || 0) > 1 ? "s" : ""}</small></span></div>`).join("");
-    $("#rejouer").style.display = partie.hote === moi.id ? "" : "none";
+  majBarres(d, d.pvmax, null);
+  $("#resultat").className = "bs-resultat"; $("#resultat").innerHTML = "";
+  combat.joues[combat.duel] = -1;
+  combat.intro = false;
+  $("#duel").classList.remove("intro");
+}
+function majBarres(d, pv, st) {
+  for (const ecran of [0, 1]) {
+    const reel = ecran === 0 ? combat.g : 1 - combat.g;
+    const f = $(`#c${ecran}`), max = d.pvmax[reel], v = Math.max(0, pv[reel]);
+    const barre = $(".bs-c-pv", f);
+    $("i", barre).style.width = (v / max * 100) + "%";
+    barre.classList.toggle("bas", v / max < 0.3);
+    BG.texte($("span", barre), `${v} / ${max} PV`);
+    if (st) { const h = statuts(st[reel]), z = $(".bs-c-statuts", f); if (z.dataset.h !== h) { z.dataset.h = h; z.innerHTML = h; } }
   }
-
-  // ------------------------------------------------------------ Horloge : chrono de greffe, lecture du combat, phase suivante
-  setInterval(() => {
-    const p = partie;
-    if (!p || !["greffe", "combat"].includes(p.statut) || !p.fin_phase) return;
-    const t = maintenant(), fin = new Date(p.fin_phase).getTime();
-    if (p.statut === "greffe") {
-      const reste = Math.max(0, Math.ceil((fin - t) / 1000));
-      $("#greffe-chrono").textContent = reste + " s";
-      $("#greffe-chrono").classList.toggle("urgent", reste <= 8);
-    } else if (monDuel) {
-      const d = monDuel, debut = new Date(p.debut).getTime();
-      const etape = Math.floor((t - debut) / PAS);
-      $("#combat-etat").textContent = t < debut ? "Prêts…" : etape < d.journal.length ? "Combat !" : "Terminé";
-      // Rattrape les étapes en retard (onglet en arrière-plan) sans les animer toutes
-      if (etape >= 0 && etape > etapeVue) {
-        const derniere = Math.min(etape, d.journal.length - 1);
-        if (derniere - etapeVue > 3) { etapeVue = derniere - 1; majBarres(d, d.journal[etapeVue]?.pv || d.pvmax); }
-        while (etapeVue < derniere) { etapeVue++; jouerEtape(d, d.journal[etapeVue]); }
-        if (etape >= d.journal.length && !$("#resultat").classList.contains("visible")) finDuel(d);
+}
+function statuts(s) {
+  if (!s) return "";
+  const [pd, pt, et, vm, vt, em, et2, dr] = s;
+  const r = [];
+  if (pt > 0) r.push(`<span class="bs-statut poison" title="Empoisonné : ${pd} dégâts par tour">${icone("poison")}${pd}<small>×${pt}</small></span>`);
+  if (et) r.push(`<span class="bs-statut etourdi" title="Étourdi : perd son prochain tour">${icone("etourdi")}Étourdi</span>`);
+  if (vm > 0) r.push(`<span class="bs-statut lent" title="Vitesse réduite">${icone("vitesse")}−${vm}<small>${Math.max(1, vt - 1)} t</small></span>`);
+  if (em > 0) r.push(`<span class="bs-statut colle" title="Esquive réduite">${icone("esquive")}−${em}<small>${Math.max(1, et2 - 1)} t</small></span>`);
+  if (dr > 0) r.push(`<span class="bs-statut ecrase" title="Défense réduite jusqu'à la fin du duel">${icone("defense")}−${dr}</span>`);
+  return r.join("");
+}
+function bulle(ecran, texte, classe, delai = 0, y = 0) {
+  const zone = $(`#c${ecran} .bs-c-bulles`);
+  const b = document.createElement("span");
+  b.className = "bs-bulle " + classe; b.innerHTML = texte;
+  b.style.setProperty("--x", (Math.random() * 40 - 20).toFixed(0) + "px");
+  if (y) b.style.setProperty("--y", y + "px");
+  if (delai) b.style.animationDelay = delai + "ms";
+  zone.appendChild(b);
+  setTimeout(() => b.remove(), 1300 + delai);
+}
+function animer(ecran, classe) {
+  const el = $(`#c${ecran} .bs-c-corps`);
+  el.classList.remove(classe); void el.offsetWidth; el.classList.add(classe);
+}
+let humeurs = [null, null];
+function expression(ecran, h, duree = 600) {
+  const svg = $(`#c${ecran} .bs-c-dessin svg`);
+  humeur(svg, h);
+  clearTimeout(humeurs[ecran]);
+  if (duree) humeurs[ecran] = setTimeout(() => humeur(svg, "neutre"), duree);
+}
+function eclat(texte, classe) {
+  const el = $("#eclat");
+  el.className = "bs-eclat " + classe; el.innerHTML = texte;
+  void el.offsetWidth; el.classList.add("visible");
+}
+function jouerEvenement(d, e, anime) {
+  const ecranDe = (q) => (q === combat.g ? 0 : 1);
+  if (anime) {
+    if (e.k === "coup") {
+      const a = ecranDe(e.q), c = 1 - a;
+      animer(a, "attaque"); animer(c, e.x.crit ? "touche-fort" : "touche");
+      expression(c, "douleur", 520); expression(a, "neutre", 0);
+      bulle(c, `−${e.d}`, e.x.crit ? "crit" : "degat");
+      if (e.x.crit) bulle(c, "Critique !", "info crit-txt", 80);
+      const pouvoirs = (e.x.p || []).filter((p) => LIBELLES[p]);
+      let rang = 0;
+      for (const p of pouvoirs) {
+        if (SPECTACULAIRES.has(p)) eclat(`Combo ${LIBELLES[p]}`, "combo " + p);
+        else bulle(a, LIBELLES[p], "pouvoir " + p, 120 + rang * 240, rang++ * 26);
       }
-      // Autres duels : juste le résultat une fois fini
-      p.duels.forEach((x) => {
-        if (x === d) return;
-        const el = document.querySelector(`.bs-mini-duel[data-cle="${x.a}-${x.b}"] em`);
-        if (el && etape >= x.journal.length && !el.textContent) el.textContent = `${nomCombattant(x, x.gagnant)} gagne`;
-      });
+      if (e.x.v > 0) bulle(a, `+${e.x.v}`, "soin", 160);
+      if ((e.x.p || []).includes("venin")) $(`#c${c} .bs-c-corps`).classList.add("empoisonne");
+      jouer(e.x.crit ? "crit" : "coup");
+    } else if (e.k === "esquive") {
+      const a = ecranDe(e.q), c = 1 - a;
+      animer(a, "attaque"); animer(c, "esquive"); expression(c, "surprise", 500);
+      bulle(c, "Esquive", "info"); jouer("esquive");
+    } else if (e.k === "poison") {
+      const c = ecranDe(e.q); animer(c, "touche"); bulle(c, `−${e.d}`, "poison"); jouer("poison");
+    } else if (e.k === "regen") {
+      const c = ecranDe(e.q); bulle(c, `+${e.d}`, "soin"); animer(c, "soigne"); jouer("soin");
+    } else if (e.k === "etourdi") {
+      const c = ecranDe(e.q); bulle(c, "Tour perdu", "info etourdi"); expression(c, "peur", 700); animer(c, "etourdi"); jouer("etourdi");
+    } else if (e.k === "etourdit") {
+      const c = 1 - ecranDe(e.q); bulle(c, "Étourdi !", "info etourdi"); jouer("etourdi");
+    } else if (e.k === "renvoi") {
+      const proprio = ecranDe(e.q), a = 1 - proprio;
+      bulle(a, `−${e.d}`, "renvoi"); bulle(proprio, "Réflexion", "pouvoir reflexion"); animer(a, "touche"); jouer("renvoi");
     }
-    const cle = `${p.id}:${p.statut}:${p.manche}:${p.version}`;
-    if (t > fin + 400 + (p.hote === moi?.id ? 0 : DECALAGE_CLIENT) && tempsEnvoye !== cle) {
-      tempsEnvoye = cle;
-      appel("temps").then((r) => {
-        essaisTemps = 0;
-        if (r?.version === p.version) setTimeout(() => { if (tempsEnvoye === cle) tempsEnvoye = null; }, 700);
-        recevoir(r);
-      }).catch(() => setTimeout(() => { if (tempsEnvoye === cle) tempsEnvoye = null; }, Math.min(8000, 2000 * 2 ** essaisTemps++)));
-    }
-  }, 120);
-
-  // ------------------------------------------------------------ Boutons
-  function bouton(sel, zone, action) {
-    $(sel).addEventListener("click", async (e) => {
-      e.preventDefault();
-      const b = e.currentTarget; b.disabled = true; $(zone).textContent = "";
-      try { await action(); } catch (err) { $(zone).textContent = err.message; } finally { b.disabled = false; }
-    });
   }
-  bouton("#creer", "#erreur-accueil", async () => suivre(await appel("creer", {}, null)));
-  bouton("#lancer", "#erreur-salon", async () => recevoir(await appel("lancer")));
-  bouton("#quitter", "#erreur-salon", async () => { await appel("quitter"); quitterVue(); });
-  bouton("#rejouer", "#erreur-fin", async () => recevoir(await appel("rejouer")));
-  bouton("#ajouter-robot", "#erreur-salon", async () => recevoir(await appel("robot")));
+  majBarres(d, e.pv, e.st);
+  // Fin du poison : on retire la teinte verte
+  for (const ecran of [0, 1]) { const reel = ecran === 0 ? combat.g : 1 - combat.g; if (!(e.st?.[reel]?.[1] > 0)) $(`#c${ecran} .bs-c-corps`).classList.remove("empoisonne"); }
+}
+function finDuel(d, anime) {
+  const iMoi = indexDe(moi.id);
+  const gEcran = d.gagnant === combat.g ? 0 : 1, pEcran = 1 - gEcran;
+  const ko = d.pv[d.gagnant === 0 ? 1 : 0] <= 0;
+  $(`#c${pEcran} .bs-c-corps`).classList.add(ko ? "ko" : "vaincu");
+  $(`#c${gEcran} .bs-c-corps`).classList.add("vainqueur");
+  expression(pEcran, ko ? "ko" : "douleur", 0); expression(gEcran, "victoire", 0);
+  const kG = d.gagnant === 0 ? d.a : d.b, concerne = d.a === iMoi || d.b === iMoi;
+  const r = $("#resultat");
+  const raison = ko ? "" : `<small>Fin au tour ${d.tours} : victoire aux PV restants.</small>`;
+  if (concerne) {
+    const gagne = kG === iMoi;
+    r.className = "bs-resultat visible " + (gagne ? "gagne" : "perdu");
+    r.innerHTML = gagne ? `<b>Victoire</b><span>Tes PV de partie sont intacts.</span>${raison}`
+      : `<b>Défaite</b><span>Tu perds <strong>${d.perte} PV de partie</strong> (les PV de combat, eux, repartent au maximum à chaque duel).</span>${raison}`;
+    if (anime) jouer(gagne ? "victoire" : "defaite");
+  } else {
+    r.className = "bs-resultat visible";
+    r.innerHTML = `<b>${echapper(kG < 0 ? "La bestiole sauvage" : partie.joueurs[kG]?.pseudo)} gagne</b>${raison}`;
+    if (anime) jouer("ko");
+  }
+}
+function renduAutresDuels() {
+  $("#autres-duels").innerHTML = partie.duels.map((d, i) =>
+    `<li><button type="button" class="bs-mini-duel${i === combat.duel ? " regarde" : ""}" data-duel="${i}">` +
+    `<span class="bs-mini-noms"><b>${echapper(nomCote(d, 0))}</b><i>contre</i><b>${echapper(nomCote(d, 1))}</b></span>` +
+    `<span class="bs-mini-pv"><i data-cote="0"></i><i data-cote="1"></i></span><em class="bs-mini-etat">En cours</em></button></li>`).join("");
+}
+function majAutresDuels(t) {
+  partie.duels.forEach((d, i) => {
+    const el = $(`.bs-mini-duel[data-duel="${i}"]`);
+    if (!el) return;
+    const ecoule = (t - debutDuel()) / (d.f || 1);
+    let pv = d.pvmax;
+    for (const e of d.journal) { if (e.at <= ecoule) pv = e.pv; else break; }
+    const fini = ecoule >= d.duree;
+    if (fini) pv = d.pv;
+    $$(".bs-mini-pv i", el).forEach((b, c) => { b.style.width = Math.max(0, pv[c]) / d.pvmax[c] * 100 + "%"; });
+    BG.texte($(".bs-mini-etat", el), t < debutDuel() ? "Prêts" : fini ? `${nomCote(d, d.gagnant)} gagne` : "En cours");
+    el.classList.toggle("fini", fini);
+  });
+}
+// Lecture du duel regardé à l'instant t (même horloge que le serveur)
+function lireCombat(t) {
+  const d = partie.duels[combat.duel];
+  if (!d) return;
+  const debut = debutDuel(), f = d.f || 1;
+  const intro = cfg.durees_ms.intro;
+  if (t < debut) {
+    if (!combat.intro && debut - t <= intro) {
+      combat.intro = true;
+      $("#duel").classList.add("intro");
+      if (!reduit()) jouer("versus");
+    }
+    BG.texte("#combat-etat", "Préparez-vous…");
+    return;
+  }
+  $("#duel").classList.remove("intro");
+  const ecoule = (t - debut) / f;
+  const deja = combat.joues[combat.duel];
+  let dernier = deja;
+  while (dernier + 1 < d.journal.length && d.journal[dernier + 1].at <= ecoule) dernier++;
+  if (dernier > deja) {
+    // Trop de retard (onglet en arrière-plan, actualisation) : on rattrape sans animer
+    const rattrapage = dernier - deja > 2;
+    for (let i = deja + 1; i <= dernier; i++) jouerEvenement(d, d.journal[i], !rattrapage || i === dernier);
+    combat.joues[combat.duel] = dernier;
+  }
+  const fini = ecoule >= d.duree;
+  BG.texte("#combat-etat", fini ? "Duel terminé" : "Combat !");
+  if (fini && !combat.fini[combat.duel]) { combat.fini[combat.duel] = true; finDuel(d, ecoule - d.duree < 1500); }
+}
+
+// ---------------------------------------------------------------- Fin
+function renduFin() {
+  montrer("fin");
+  const iMoi = indexDe(moi.id);
+  // Classement : survivant d'abord, puis manche d'élimination (la plus tardive d'abord), puis victoires
+  const ordre = partie.joueurs.map((j, k) => ({ j, k })).sort((a, b) =>
+    (b.j.vivant - a.j.vivant) || ((b.j.elimine || 999) - (a.j.elimine || 999)) || ((b.j.stats?.victoires || 0) - (a.j.stats?.victoires || 0)));
+  const seul = partie.joueurs.length === 1;
+  const premier = ordre[0];
+  const cle = `${partie.id}:${partie.numero}:fin`;
+  if ($("#vue-fin").dataset.cle !== cle) {
+    $("#vue-fin").dataset.cle = cle;
+    if (!seul && premier.j.vivant) jouer(premier.k === iMoi ? "sacre" : "victoire");
+  }
+  BG.texte("#fin-titre", seul ? `Tu as tenu ${pluriel(partie.manche, "manche")}` : premier.j.vivant ? `${premier.j.pseudo} gagne la partie` : "Fin de partie");
+  BG.texte("#fin-sous-titre", seul ? `${pluriel(premier.j.stats?.victoires || 0, "duel gagné", "duels gagnés")} contre les bestioles sauvages.` : `${pluriel(partie.manche, "manche")} de combat.`);
+  // Podium
+  const places = seul ? [ordre[0]] : ordre.slice(0, 3);
+  const ordrePodium = places.length === 3 ? [places[1], places[0], places[2]] : places.length === 2 ? [places[1], places[0]] : places;
+  $("#podium").innerHTML = ordrePodium.map((p) => {
+    const rang = ordre.indexOf(p) + 1;
+    return `<div class="bs-marche r${rang}"><div class="bs-marche-dessin">${bestiole(p.j.morceaux, couleurDe(p.k), { taille: rang === 1 ? 210 : 150, humeur: rang === 1 && p.j.vivant ? "victoire" : rang === 1 ? "neutre" : "ko" })}</div>` +
+      `<b ${p.j.bot ? "" : `data-joueur="${p.j.id}"`}>${echapper(p.j.pseudo)}</b><span class="bs-marche-socle">${rang}</span></div>`;
+  }).join("");
+  $("#fin-classement").innerHTML = ordre.map(({ j, k }, r) => {
+    const s = j.stats || {};
+    return `<li class="${k === iMoi ? "moi" : ""}"><span class="bs-rang">${r + 1}</span>${avatar(j, k)}<span class="bs-cl-nom"><b ${j.bot ? "" : `data-joueur="${j.id}"`}>${echapper(j.pseudo)}</b>` +
+      `<small>${j.vivant ? (seul ? "Toujours debout" : "Survivant") : `Éliminé à la manche ${j.elimine}`}</small></span>` +
+      `<span class="bs-cl-stat"><b>${s.victoires || 0}</b><small>victoires</small></span><span class="bs-cl-stat"><b>${s.defaites || 0}</b><small>défaites</small></span></li>`;
+  }).join("");
+  // Mon résumé
+  const j = moiJ(), s = j.stats || {};
+  const pieces = Object.values(j.morceaux || {});
+  $("#fin-resume").innerHTML = `<div class="bs-resume-dessin">${bestiole(j.morceaux, couleurDe(iMoi), { taille: 180, humeur: j.vivant ? "victoire" : "ko" })}</div>` +
+    `<dl class="bs-resume-chiffres">` +
+    [["Manches jouées", j.elimine || partie.manche], ["Duels gagnés", s.victoires || 0], ["Duels perdus", s.defaites || 0], ["Dégâts infligés", s.degats || 0],
+     ["Pièces obtenues", s.pieces || pieces.length], ["Fusions", s.fusions || 0], ["Combos activés", (s.combos || []).length]]
+      .map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("") + `</dl>` +
+    `<div class="bs-resume-pieces">${pieces.map((m) => `<span class="bs-piece-puce n${m.niv}">${echapper(R.nomPiece(m.id, m.niv))}</span>`).join("")}${(s.combos || []).map((c) => `<span class="bs-combo-puce petit">${R.COMBOS[c]}</span>`).join("")}</div>`;
+  $("#rejouer").hidden = partie.hote !== moi.id;
+  BG.texte("#fin-attente", partie.hote === moi.id ? "" : "L'hôte peut relancer une partie avec les mêmes joueurs.");
+}
+
+// ================================================================== Changements de phase (sons, élimination, remise à zéro)
+function changementDePhase(avant, n) {
+  if (n.statut === "greffe") {
+    selection = { emplacements: [], posture: null }; survol = null; monChoixCharge = null; envoi = false;
+    const j = n.joueurs.find((x) => x.id === moi.id);
+    if (j?.pret && j.vivant) chargerMonChoix();
+    if (avant?.statut === "combat") {
+      // Élimination à la fin des combats ?
+      if (j && !j.vivant && j.elimine === avant.manche) {
+        $("#elimination").hidden = false; jouer("elimine");
+      }
+    }
+    if (n.manche === 1) lancerMusique();
+  }
+  if (n.statut === "combat") combat = null;
+  if (n.statut !== "greffe" && n.statut !== "combat") $("#elimination").hidden = true;
+  if (n.statut === "finie" && avant && avant.statut !== "finie") {
+    const j = n.joueurs.find((x) => x.id === moi.id);
+    if (j && !j.vivant && j.elimine === avant.manche && n.joueurs.length > 1) jouer("elimine");
+  }
+}
+async function chargerMonChoix() {
+  try {
+    const { data } = await BG.sb.rpc("bestioles_mon_choix", { p_code: partie.code });
+    if (data?.emplacements) { monChoixCharge = data; rendu(); }
+  } catch {}
+}
+
+// ================================================================== Horloge : chrono, lecture du combat, phase suivante
+let dernierTic = -1;
+function horloge() {
+  const p = partie;
+  if (!p || !["greffe", "combat"].includes(p.statut) || !p.fin_phase) return;
+  const t = maintenant(), fin = new Date(p.fin_phase).getTime();
+  if (p.statut === "greffe") {
+    const reste = Math.max(0, Math.ceil((fin - t) / 1000));
+    const c = $("#barre-chrono");
+    BG.texte(c, reste + " s");
+    c.classList.toggle("urgent", reste <= 10);
+    c.style.setProperty("--p", Math.max(0, Math.min(1, (fin - t) / (cfg.greffe_secondes * 1000))));
+    const j = moiJ();
+    if (reste <= 5 && reste > 0 && reste !== dernierTic && j?.vivant && !j.pret) { dernierTic = reste; jouer("tic"); }
+  } else if (combat) {
+    BG.texte("#barre-chrono", "");
+    lireCombat(t);
+    majAutresDuels(t);
+  }
+  const cle = `${p.id}:${p.statut}:${p.manche}:${p.version}`;
+  if (t > fin + 400 + (p.hote === moi?.id ? 0 : DECALAGE_CLIENT) && tempsEnvoye !== cle) {
+    tempsEnvoye = cle;
+    appel("temps").then((r) => {
+      essaisTemps = 0;
+      if (r?.version === p.version) setTimeout(() => { if (tempsEnvoye === cle) tempsEnvoye = null; }, 700);
+      recevoir(r);
+    }).catch(() => setTimeout(() => { if (tempsEnvoye === cle) tempsEnvoye = null; }, Math.min(8000, 2000 * 2 ** essaisTemps++)));
+  }
+}
+
+// ================================================================== Accueil, guide et réglages
+const ETAPES = [
+  ["Ta bestiole", "Tout le monde part de la même petite bestiole ronde. Au fil des manches, tu lui greffes des pièces sur 5 emplacements : tête, bras, dos, jambes et queue."],
+  ["La greffe", "À chaque manche, choisis 2 améliorations sur deux emplacements différents. Emplacement vide : nouvelle pièce au niveau 1. Emplacement occupé : la même pièce fusionne et monte d'un niveau (3 au maximum). On ne remplace jamais une pièce."],
+  ["Les pouvoirs", "Chaque pièce donne un pouvoir : charge des cornes, venin du dard, régénération du lézard, esquive des ailes… Plus le niveau est haut, plus il est fort."],
+  ["Les combos", "Certaines paires de pièces débloquent un combo : Guêpe (ailes + dard), Taureau (cornes + sabots), Tortue (carapace + lézard)… Sa version dépend du plus petit niveau des deux pièces."],
+  ["La posture", "Choisis aussi une posture secrète : Agressif bat Rusé, Rusé bat Prudent, Prudent bat Agressif. La posture gagnante frappe plus fort pendant tout le duel."],
+  ["Le combat", "Les bestioles s'affrontent en duel automatique, deux par deux (une bestiole sauvage complète si vous êtes en nombre impair). Les PV de combat repartent au maximum à chaque duel."],
+  ["La partie", "Chaque défaite coûte des PV de partie (15 au départ), un peu plus à chaque manche. À 0, ta bestiole est éliminée. La dernière debout gagne."],
+];
+let etape = 0;
+function ouvrirGuide(n = 0) {
+  etape = n;
+  const f = $("#guide");
+  f.hidden = false;
+  majGuide();
+  $("#guide-suivant").focus();
+}
+function majGuide() {
+  const [titre, texte] = ETAPES[etape];
+  BG.texte("#guide-titre", titre);
+  BG.texte("#guide-texte", texte);
+  BG.texte("#guide-etape", `${etape + 1} / ${ETAPES.length}`);
+  $("#guide-points").innerHTML = ETAPES.map((_, i) => `<i class="${i === etape ? "on" : ""}"></i>`).join("");
+  $("#guide-precedent").disabled = etape === 0;
+  BG.texte("#guide-suivant", etape === ETAPES.length - 1 ? "C'est parti" : "Suivant");
+  const exemples = [
+    [{}, "neutre"], [{ tete: { id: "cornes", niv: 1 }, bras: { id: "pince", niv: 2 } }, "joie"], [{ queue: { id: "dard", niv: 3 }, dos: { id: "ailes", niv: 2 } }, "neutre"],
+    [{ tete: { id: "cornes", niv: 2 }, pattes: { id: "sabots", niv: 2 }, dos: { id: "carapace", niv: 1 } }, "victoire"], [{ tete: { id: "oeil", niv: 2 }, bras: { id: "griffes", niv: 1 } }, "surprise"],
+    [{ bras: { id: "tentacule", niv: 2 }, pattes: { id: "ventouses", niv: 2 }, queue: { id: "massue", niv: 1 } }, "douleur"],
+    [{ tete: { id: "cornes", niv: 3 }, bras: { id: "pince", niv: 3 }, dos: { id: "epines", niv: 3 }, pattes: { id: "lievre", niv: 3 }, queue: { id: "lezard", niv: 3 } }, "victoire"],
+  ];
+  $("#guide-dessin").innerHTML = bestiole(exemples[etape][0], teinte(etape), { taille: 200, humeur: exemples[etape][1] });
+}
+function fermerGuide() { $("#guide").hidden = true; try { localStorage.setItem("bs_guide_vu", "1"); } catch {} }
+
+function majSon() {
+  const r = reglage();
+  $$("[data-son]").forEach((b) => { b.innerHTML = icone(r.muet ? "muet" : "son"); b.setAttribute("aria-label", r.muet ? "Réactiver le son" : "Couper le son"); });
+  $("#vol-musique").value = r.musique; $("#vol-sfx").value = r.sfx; $("#son-muet").checked = r.muet;
+}
+
+// ================================================================== Événements
+function relier() {
+  const action = (sel, zone, f) => $(sel).addEventListener("click", async (e) => {
+    e.preventDefault();
+    const b = e.currentTarget; b.disabled = true; $(zone).textContent = "";
+    try { await f(); } catch (err) { $(zone).textContent = err.message; jouer("erreur"); } finally { b.disabled = false; if (partie) rendu(); }
+  });
+  action("#creer", "#erreur-accueil", async () => suivre(await appel("creer", {}, null)));
+  action("#lancer", "#erreur-salon", async () => recevoir(await appel("lancer")));
+  action("#quitter", "#erreur-salon", async () => { await appel("quitter"); quitterVue(); });
+  action("#rejouer", "#erreur-fin", async () => recevoir(await appel("rejouer")));
+  action("#ajouter-robot", "#erreur-salon", async () => recevoir(await appel("robot")));
+  $("#quitter-fin").addEventListener("click", async () => { try { await appel("quitter"); } catch {} quitterVue(); });
   $("#salon-joueurs").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-robot]"); if (!b) return;
-    try { recevoir(await appel("retirer_robot", { id: b.dataset.robot })); } catch (err) { $("#erreur-salon").textContent = err.message; }
+    b.disabled = true;
+    try { recevoir(await appel("retirer_robot", { id: b.dataset.robot })); } catch (err) { $("#erreur-salon").textContent = err.message; b.disabled = false; }
   });
   $("#form-rejoindre").addEventListener("submit", async (e) => {
     e.preventDefault(); $("#erreur-accueil").textContent = "";
-    try { suivre(await appel("rejoindre", {}, $("#champ-code").value)); } catch (err) { $("#erreur-accueil").textContent = err.message; }
+    const code = $("#champ-code").value;
+    if (!/^[A-Z]{4}$/.test(code)) { $("#erreur-accueil").textContent = "Le code doit contenir 4 lettres."; return; }
+    const b = $("#bouton-rejoindre"); b.disabled = true;
+    try { suivre(await appel("rejoindre", {}, code)); } catch (err) { $("#erreur-accueil").textContent = err.message; jouer("erreur"); } finally { b.disabled = false; }
   });
-  $("#champ-code").addEventListener("input", (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ""); });
-  $("#copier-lien").addEventListener("click", async (e) => {
-    const lien = location.origin + location.pathname + "?code=" + partie.code;
-    try { await navigator.clipboard.writeText(lien); e.target.textContent = "Lien copié !"; } catch { e.target.textContent = lien; }
-    setTimeout(() => { e.target.textContent = "Copier le lien d'invitation"; }, 2500);
+  $("#champ-code").addEventListener("input", (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4); });
+  const copier = async (texte, bouton, ok) => {
+    const avant = bouton.textContent;
+    try { await navigator.clipboard.writeText(texte); bouton.textContent = ok; toast(ok, "succes", 1800); }
+    catch { bouton.textContent = texte; }
+    setTimeout(() => { bouton.textContent = avant; }, 2000);
+  };
+  $("#copier-code").addEventListener("click", (e) => copier(partie.code, e.currentTarget, "Code copié"));
+  $("#copier-lien").addEventListener("click", (e) => copier(location.origin + location.pathname + "?code=" + partie.code, e.currentTarget, "Lien copié"));
+
+  // Greffe
+  $("#offres").addEventListener("click", (e) => { const b = e.target.closest("[data-e]"); if (b && !b.disabled) choisirCarte(b.dataset.e); });
+  $("#offres").addEventListener("pointerover", (e) => {
+    if (e.pointerType === "touch") return;
+    const b = e.target.closest("[data-e]"); const n = b && !b.disabled ? b.dataset.e : null;
+    if (n !== survol) { survol = n; renduGreffe(); }
+  });
+  $("#offres").addEventListener("pointerleave", () => { if (survol) { survol = null; renduGreffe(); } });
+  $("#postures").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-posture]"); if (!b || b.disabled) return;
+    selection.posture = b.dataset.posture; jouer("choix"); renduGreffe();
+  });
+  $("#valider").addEventListener("click", async () => {
+    const j = moiJ();
+    if (!R.choixValide(j.offres, selection.emplacements) || !selection.posture || envoi) return;
+    envoi = true; $("#erreur-greffe").textContent = ""; renduGreffe();
+    try {
+      const r = await appel("valider", { emplacements: selection.emplacements, posture: selection.posture });
+      monChoixCharge = { ...selection };
+      jouer("pret");
+      recevoir(r);
+    } catch (err) { $("#erreur-greffe").textContent = err.message; jouer("erreur"); }
+    finally { envoi = false; if (partie?.statut === "greffe") renduGreffe(); }
   });
 
-  // ------------------------------------------------------------ Démarrage
-  $("#accueil-bestiole").innerHTML = dessin({ tete: { id: "cornes", niv: 1 }, bras: { id: "pince", niv: 2 }, dos: { id: "ailes", niv: 1 }, queue: { id: "dard", niv: 1 }, pattes: { id: "sabots", niv: 1 } }, "#FF8A3D", 190);
-  async function demarrer(joueur) {
-    if (!joueur || moi) return;
-    moi = joueur;
-    const code = new URLSearchParams(location.search).get("code");
-    if (!code) return montrer("accueil");
-    try { suivre(await appel("rejoindre", {}, code)); } catch (err) { montrer("accueil"); $("#erreur-accueil").textContent = err.message; }
+  // Combat : choisir le duel regardé
+  $("#autres-duels").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-duel]"); if (!b || !combat) return;
+    combat.duel = +b.dataset.duel;
+    preparerDuel(); renduAutresDuels(); majAutresDuels(maintenant());
+  });
+  $("#fermer-elimination").addEventListener("click", () => { $("#elimination").hidden = true; });
+
+  // Guide et réglages
+  $$("[data-guide]").forEach((b) => b.addEventListener("click", () => ouvrirGuide(0)));
+  $("#guide-precedent").addEventListener("click", () => { if (etape > 0) { etape--; majGuide(); } });
+  $("#guide-suivant").addEventListener("click", () => { if (etape < ETAPES.length - 1) { etape++; majGuide(); } else fermerGuide(); });
+  $("#guide-fermer").addEventListener("click", fermerGuide);
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (!$("#guide").hidden) fermerGuide();
+    if (!$("#reglages").hidden) $("#reglages").hidden = true;
+    if (!$("#elimination").hidden) $("#elimination").hidden = true;
+  });
+  $$("[data-son]").forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const r = $("#reglages"); r.hidden = !r.hidden;
+    const rect = b.getBoundingClientRect();
+    r.style.top = Math.round(rect.bottom + 8 + scrollY) + "px";
+    r.style.left = Math.round(Math.max(12, Math.min(innerWidth - 272, rect.right - 260))) + "px";
+  }));
+  document.addEventListener("click", (e) => { if (!$("#reglages").hidden && !e.target.closest("#reglages")) $("#reglages").hidden = true; });
+  $("#vol-musique").addEventListener("input", (e) => { regler({ musique: +e.target.value }); if (+e.target.value > 0 && partie && partie.statut !== "salon") lancerMusique(); });
+  $("#vol-sfx").addEventListener("input", (e) => { regler({ sfx: +e.target.value }); jouer("clic"); });
+  $("#son-muet").addEventListener("change", (e) => { regler({ muet: e.target.checked }); majSon(); if (!e.target.checked && partie && ["greffe", "combat"].includes(partie.statut)) lancerMusique(); });
+}
+
+// ================================================================== Démarrage
+async function chargerRegles() {
+  for (let essai = 0; essai < 4; essai++) {
+    const { data, error } = await BG.sb.rpc("bestioles_regles");
+    if (!error && data) return data;
+    await new Promise((r) => setTimeout(r, 800 * (essai + 1)));
   }
+  throw new Error("Impossible de charger les règles du jeu. Recharge la page.");
+}
+async function demarrer(joueur) {
+  if (!joueur || moi) return;
+  moi = joueur;
+  try { cfg = await chargerRegles(); } catch (e) { $("#erreur-accueil").textContent = e.message; return; }
+  const code = new URLSearchParams(location.search).get("code");
+  if (!code) { montrer("accueil"); if (!localStorage.getItem("bs_guide_vu")) ouvrirGuide(0); return; }
+  try { suivre(await appel("rejoindre", {}, code.toUpperCase())); }
+  catch (err) { montrer("accueil"); $("#erreur-accueil").textContent = err.message; }
+}
+function initialiser() {
+  $("#accueil-dessin").innerHTML = bestiole({ tete: { id: "cornes", niv: 2 }, bras: { id: "pince", niv: 2 }, dos: { id: "ailes", niv: 2 }, pattes: { id: "sabots", niv: 1 }, queue: { id: "dard", niv: 3 } }, teinte(0), { taille: 300, humeur: "joie", titre: "Une bestiole" });
+  $("#accueil-dessin-2").innerHTML = bestiole({ tete: { id: "crocs", niv: 2 }, bras: { id: "tentacule", niv: 2 }, dos: { id: "epines", niv: 2 }, pattes: { id: "lievre", niv: 1 }, queue: { id: "lezard", niv: 2 } }, teinte(1), { taille: 220, humeur: "neutre" });
+  $$("button.bs-rond[data-guide]").forEach((b) => { b.innerHTML = icone("aide"); });
+  $$("#postures [data-posture]").forEach((b) => { $(".bs-pi", b).innerHTML = icone(b.dataset.posture); });
+  relier();
+  majSon();
   montrer("accueil");
+  setInterval(horloge, 100);
   document.addEventListener("bg:joueur", (e) => demarrer(e.detail));
   BG.pret.then(() => demarrer(BG.joueur));
-  BG.bestioles = { dessin };
-})();
+}
+initialiser();
+BG.bestioles = { dessin: bestiole };
