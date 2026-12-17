@@ -443,9 +443,29 @@
   function renduBiblio() {
     document.querySelectorAll("[data-bvb-biblio]").forEach((el) => {
       el.innerHTML = `<h2>Les cartes</h2><p class="bvb-biblio-aide">Avant chaque combat, chacun choisit 1 pouvoir, 1 passif et 1 amélioration (1 carte parmi 3 à chaque fois).</p>` +
-        BVB.TYPES.map((ty, i) => `<h3 style="color:${ty.couleur}">${ty.nom}s</h3><div class="bvb-biblio-grille">${Object.keys(BVB.CARTES).filter((id) => BVB.CARTES[id].type === i).map((id) => carteHTML(id, "disabled")).join("")}</div>`).join("");
+        BVB.TYPES.map((ty, i) => `<h3 style="color:${ty.couleur}">${ty.nom}s</h3><div class="bvb-biblio-grille">${Object.keys(BVB.CARTES).filter((id) => BVB.CARTES[id].type === i).map((id) => carteHTML(id, `data-apercu="${id}" title="Voir en combat"`)).join("")}</div>`).join("");
     });
   }
+  // Bibliothèque : clic sur une carte = petite fenêtre avec un vrai combat de démonstration en boucle.
+  let demoCarte = null;
+  function ouvrirApercu(id) {
+    const c = BVB.CARTES[id]; if (!c) return;
+    let m = $("#bvb-modale");
+    if (!m) {
+      m = document.createElement("div"); m.id = "bvb-modale"; m.className = "bvb-modale"; m.hidden = true;
+      m.innerHTML = `<div class="bvb-modale-boite" role="dialog" aria-modal="true"><button type="button" class="bvb-modale-fermer" aria-label="Fermer">×</button>` +
+        `<canvas id="bvb-modale-canvas" width="420" height="420"></canvas><div id="bvb-modale-carte"></div></div>`;
+      document.body.appendChild(m);
+      m.addEventListener("click", (e) => { if (e.target === m || e.target.closest(".bvb-modale-fermer")) fermerApercu(); });
+    }
+    const ty = BVB.TYPES[c.type];
+    $("#bvb-modale-carte").innerHTML = `<span class="bvb-modale-type" style="color:${ty.couleur}">${ty.nom}</span><h3>${c.emoji} ${esc(c.nom)}</h3><p>${esc(c.desc)}</p>`;
+    m.hidden = false;
+    demoCarte = creerDemoCarte(id);
+  }
+  function fermerApercu() { const m = $("#bvb-modale"); if (m) m.hidden = true; demoCarte = null; }
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-apercu]"); if (b) ouvrirApercu(b.dataset.apercu); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && demoCarte) fermerApercu(); });
   renduBiblio();
 
   function consigne(p, t) {
@@ -538,7 +558,7 @@
     const k = canvas.width / TAILLE;
     ctx.setTransform(k, 0, 0, k, 0, 0);
     const s = sDemo || (p.statut === "combat" ? sim : null);
-    if (sDemo) {   // aperçu du draft : caméra zoomée qui suit ta bille (sans sortir de l'arène)
+    if (sDemo?.zoom) {   // aperçu zoomé : caméra zoomée qui suit ta bille (sans sortir de l'arène)
       const z = 1.55, b = s.bs[s.p.joueurs[0].place], demi = TAILLE / 2 / z;
       const cx = borne(b.x, demi, TAILLE - demi), cy = borne(b.y, demi, TAILLE - demi);
       s.cam ||= { x: cx, y: cy }; s.cam.x += (cx - s.cam.x) * 0.1; s.cam.y += (cy - s.cam.y) * 0.1;
@@ -887,10 +907,43 @@
       fx.dessiner(ctx, () => [cx, cy, R]);
     } finally { canvas = canvasJeu; ctx = ctxJeu; }
   }
+  function creerDemoCarte(id) {
+    const j = jeu.partie ? moi() : {}, me = { ...(jeu.moi || {}), ...j };
+    const p = { statut: "combat", debut: new Date(0).toISOString(), joueurs: [
+      { id: me.id || "toi", pseudo: me.pseudo || "Toi", avatar: me.avatar, place: 0, cartes: [id], depart: { x: 170, y: 430, dx: 0.8, dy: -0.6 } },
+      { id: "c1", pseudo: "Cible", test: true, place: 1, cartes: [], depart: { x: 470, y: 200, dx: -0.55, dy: 0.83 } },
+      { id: "c2", pseudo: "Cible", test: true, place: 2, cartes: [], depart: { x: 480, y: 500, dx: -0.7, dy: -0.7 } },
+    ] };
+    const bs = departs(p);
+    for (const b of bs) if (b.prochain !== Infinity) b.prochain = Math.min(b.prochain, S(0.6));   // le pouvoir part vite pour qu'on le voie
+    if (id === "rage") bs[0].pv = 40;   // la Rage ne se voit que quand on a perdu des PV
+    return { id, p, bs, n: 0, t: 0, fini: false, muet: true, fx: BVB.effets(), secousse: 0, flashEcran: 0,
+      flash: bs.map(() => 0), mort: bs.map(() => 0), traces: bs.map(() => []), ecrase: bs.map(() => ({ f: 0, a: 0 })), rot: bs.map(() => 0), elec: bs.map(() => 0), bouclier: bs.map(() => 0) };
+  }
+  function majDemoCarte(dt) {
+    const cv = $("#bvb-modale-canvas");
+    if (!demoCarte || !cv) return;
+    if (demoCarte.t > 10) demoCarte = creerDemoCarte(demoCarte.id);   // rejoue en boucle
+    const s = demoCarte;
+    s.t += dt;
+    const cible = Math.floor(s.t / PAS);
+    while (s.n < cible) {
+      const ev = pas(s.bs); s.n++;
+      ev.forEach((e) => { if (e.quoi !== "mort") effet(s, e); });
+      s.bs.forEach((b, i) => { if (b.pv < (i === 0 && s.id === "rage" ? 15 : 30)) b.pv = i === 0 && s.id === "rage" ? 40 : 100; });   // personne ne meurt dans la démo
+    }
+    emettre(s, dt);
+    s.fx.maj(dt, posDe(s));
+    s.flash = s.flash.map((f) => Math.max(0, f - dt * 4));
+    s.secousse = Math.max(0, s.secousse * Math.pow(0.004, dt) - dt * 4) * 0.6;
+    canvas = cv; ctx = cv.getContext("2d");
+    try { dessiner(s.p, performance.now(), s); } finally { canvas = canvasJeu; ctx = ctxJeu; }
+  }
   const posDe = (s) => (place) => { const b = s.bs[place]; return b ? [b.x, b.y, b.r] : null; };
   let dernier = performance.now();
   function boucle(now) {
     const dt = Math.min(0.05, (now - dernier) / 1000); dernier = now;
+    majDemoCarte(dt);
     const p = jeu.partie;
     if (p && p.statut === "draft") { jeu.poser("#bvb-consigne", consigne(p, jeu.maintenant())); majVitrine(dt); } else vitrine = null;
     if (p && (p.statut === "placement" || p.statut === "combat")) {

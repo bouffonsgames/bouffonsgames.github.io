@@ -142,3 +142,17 @@
   .bvb-apercu figcaption { display: none; }
   .bvb-draft { padding-bottom: 150px; }
 }
+
+/* Bibliothèque : fenêtre d'aperçu d'une carte en combat */
+[data-bvb-biblio] .bvb-carte { cursor: pointer; }
+[data-bvb-biblio] .bvb-carte:hover { transform: translateY(-4px); }
+.bvb-modale { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(8,10,24,.6); backdrop-filter: blur(4px); animation: bvb-fondu .2s ease; }
+.bvb-modale[hidden] { display: none; }
+.bvb-modale-boite { position: relative; width: min(460px, 100%); padding: 18px; border-radius: 24px; background: #fff; box-shadow: 0 24px 60px rgba(0,0,0,.35); animation: bvb-arrivee .35s cubic-bezier(.2,1.3,.4,1); }
+.bvb-modale-boite canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 16px; }
+.bvb-modale-fermer { position: absolute; top: 8px; right: 10px; z-index: 2; width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(10,14,40,.65); color: #fff; font-size: 22px; line-height: 34px; cursor: pointer; }
+#bvb-modale-carte { padding: 12px 4px 2px; text-align: center; }
+#bvb-modale-carte h3 { margin: 2px 0 4px; font-size: 22px; }
+#bvb-modale-carte p { margin: 0; color: #5d5b70; font-size: 15px; line-height: 1.4; }
+.bvb-modale-type { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+@keyframes bvb-fondu { from { opacity: 0; } }
