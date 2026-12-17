@@ -128,7 +128,7 @@
       if (b.y > TAILLE - b.r) { b.y = TAILLE - b.r; b.vy = -Math.abs(b.vy); mur = { x: b.x, y: TAILLE }; }
       if (mur) {
         ev.push({ quoi: "mur", place: b.place, x: mur.x, y: mur.y, boost: a(b, "rebond") });
-        if (a(b, "rebond")) b.boostFin = n + S(0.5);
+        if (a(b, "rebond")) b.boostFin = n + S(0.25);
         if (b.picsPret) {
           b.picsPret = false; b.prochain = n + REGLES.pics.tous;
           bs.pics.push({ x: mur.x, y: mur.y, place: b.place, n });
@@ -206,7 +206,7 @@
       const cle = i * 4 + k;
       if (n - (bs.dernierChoc[cle] ?? -1e9) < ATTENTE_CHOC) continue;
       bs.dernierChoc[cle] = n;
-      const bonus = (b) => (a(b, "epines") ? 3 : 0) + rage(b) + (b.attireFin > n ? REGLES.trou_noir.bonus : 0);   // Trou noir actif : +4 aux chocs
+      const bonus = (b) => (a(b, "epines") ? 3 : 0) + rage(b) + (b.attireFin > n ? REGLES.trou_noir.bonus : 0) + (b.boostFin > n ? 1 : 0);   // Rebond explosif lancé : +1   // Trou noir actif : +4 aux chocs
       const versW = DEGATS + bonus(u), versU = DEGATS + bonus(w);
       ev.push({ quoi: "choc", x: u.x + nx * u.r, y: u.y + ny * u.r, nx, ny, p1: u.place, p2: w.place, force: Math.max(versW, versU) });
       blesser(bs, w, versW, "choc", ev); blesser(bs, u, versU, "choc", ev);
