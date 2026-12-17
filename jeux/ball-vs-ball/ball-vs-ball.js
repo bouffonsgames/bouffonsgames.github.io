@@ -83,7 +83,8 @@
     tourelle: { tous: S(6), max: 2, tir: S(1.7), degats: 3, vitesse: 520, rayon: 6, vie: S(2) },
     missile: { tous: S(4.5), degats: 5, vitesse: 380, virage: 3.2, vie: S(3), rayon: 7 },
     blast: { tous: S(5), duree: S(2.5), degats: 5, attente: S(0.25), rotation: 0.8, pousse: 900, largeur: 12 },
-    ange: { degats: 3, attente: S(0.9), taille: 0.55, ecart: 1.45, recul: 0.65, courbe: S(0.6), evite: 3, portee: 4.5, virage: S(1.2), virageHasard: S(0.8) },
+    ange: { tous: S(6), charge: S(0.9), tir: S(0.8), degats: 5, attente: S(0.4), largeur: 16, visee: 4, virageMax: 2.2, virageChange: S(0.7), evite: 2, portee: 5.5,
+      taille: 0.55, ecart: 1.45, recul: 0.65 },   // taille/ecart/recul : seulement pour placer les ailes (décoratives)
     glace: { duree: S(1.5), attente: S(3), bonus: 6, virage: 4 },
     taureau: { tous: S(4.5), duree: S(1), vitesse: 2, bonus: 6 },
     feu: { duree: S(3), longueur: 70, degats: 2, brulure: S(3), tick: S(0.5), vitesse: 1.25, max: 6 },
@@ -115,7 +116,7 @@
     });
     bs.alea = alea(bs);
     for (const b of bs) {
-      if (a(b, "ange")) b.virage = REGLES.ange.virage + Math.floor(bs.alea() * REGLES.ange.virageHasard);
+      if (a(b, "ange")) { b.virage = 0; b.tourneV = 0; b.tourneCible = 0; b.laserFin = -1; b.chargeAngeFin = -1; b.visee = 0; }
       if (a(b, "blast")) b.blastA0 = bs.alea() * 6.283185307179586;
     }
     return bs;
@@ -168,18 +169,22 @@
     const pret = (cle, attente) => { if (n < (bs.cd[cle] ?? -1)) return false; bs.cd[cle] = n + attente; return true; };
     for (const b of bs) {
       if (!vivant(b)) continue;
-      // Ange : de temps en temps il prend un virage en douceur, et il évite un peu les adversaires devant lui
+      // Ange : il vole en faisant sans arrêt des courbes, esquive les adversaires devant lui, et s'arrête pour son rayon.
       if (a(b, "ange") && b.gelFin <= n) {
-        if (n >= b.virage) {
-          b.tourneV = (bs.alea() - 0.5) * 2.2 / REGLES.ange.courbe; b.tourneFin = n + REGLES.ange.courbe;
-          b.virage = n + REGLES.ange.virage + Math.floor(bs.alea() * REGLES.ange.virageHasard);
-          ev.push({ quoi: "virage", place: b.place });
+        if (b.laserFin > n) {   // concentre puis tire : ne bouge plus, mais tourne pour viser pendant la charge
+          if (n < b.chargeAngeFin) {
+            const w = bs.filter((x) => x !== b && vivant(x)).sort((u, v) => ((u.x - b.x) ** 2 + (u.y - b.y) ** 2) - ((v.x - b.x) ** 2 + (v.y - b.y) ** 2) || u.place - v.place)[0];
+            if (w) { let d = Math.atan2(w.y - b.y, w.x - b.x) - b.visee; d = Math.atan2(Math.sin(d), Math.cos(d)); const m = REGLES.ange.visee * PAS; b.visee += Math.max(-m, Math.min(m, d)); }
+          } else if (n === b.chargeAngeFin) ev.push({ quoi: "angeTir", place: b.place });
+          continue;
         }
-        let rot = b.tourneFin > n ? b.tourneV : 0;
+        if (n >= b.virage) { b.tourneCible = (bs.alea() - 0.5) * 2 * REGLES.ange.virageMax; b.virage = n + REGLES.ange.virageChange; }
+        b.tourneV += (b.tourneCible - b.tourneV) * 0.02;
+        let rot = b.tourneV * PAS;
         const w = bs.filter((x) => x !== b && vivant(x)).sort((u, v) => ((u.x - b.x) ** 2 + (u.y - b.y) ** 2) - ((v.x - b.x) ** 2 + (v.y - b.y) ** 2) || u.place - v.place)[0];
         if (w) {
           const dx = w.x - b.x, dy = w.y - b.y, d = Math.sqrt(dx * dx + dy * dy) || 1, [ux, uy] = versUnite(b.vx, b.vy), devant = (dx * ux + dy * uy) / d, portee = b.r * REGLES.ange.portee;
-          if (d < portee && devant > 0.2) rot += (ux * dy - uy * dx > 0 ? -1 : 1) * REGLES.ange.evite * PAS * (1 - d / portee) * devant;
+          if (d < portee && devant > 0) rot += (ux * dy - uy * dx > 0 ? -1 : 1) * REGLES.ange.evite * PAS * (1 - d / portee) * (0.4 + devant);
         }
         if (rot) { const c = Math.cos(rot), s = Math.sin(rot), vx = b.vx; b.vx = vx * c - b.vy * s; b.vy = vx * s + b.vy * c; }
       }
@@ -278,6 +283,10 @@
         b.prochain = n + REGLES.taureau.tous;
         const c = proche(b, []);
         if (c && b.gelFin <= n) { [b.vx, b.vy] = versUnite(c.x - b.x, c.y - b.y); b.chargeFin = n + REGLES.taureau.duree; normaliser(b, n); ev.push({ quoi: "charge", place: b.place }); }
+      } else if (a(b, "ange")) {
+        b.prochain = n + REGLES.ange.tous; b.chargeAngeFin = n + REGLES.ange.charge; b.laserFin = n + REGLES.ange.charge + REGLES.ange.tir;
+        const c = proche(b, []); b.visee = c ? Math.atan2(c.y - b.y, c.x - b.x) : Math.atan2(b.vy, b.vx);
+        ev.push({ quoi: "angeCharge", place: b.place });
       } else if (a(b, "bombe")) {
         b.prochain = n + REGLES.bombe.tous;
         bs.bombes.push({ id: ++bs.idObj, x: b.x, y: b.y, place: b.place, n, fin: n + REGLES.bombe.meche });
@@ -389,17 +398,14 @@
         }
       }
     }
-    // Ailes de l'Ange : un adversaire qui les touche rebondit et prend des dégâts (l'ange, lui, rien)
-    for (const b of bs) if (vivant(b) && a(b, "ange")) {
-      const rw = b.r * REGLES.ange.taille;
-      for (const [cx, cy] of ailes(b)) for (const w of bs) {
+    // Ange : gros rayon doré qui ne bouge pas une fois lancé
+    for (const b of bs) if (vivant(b) && a(b, "ange") && b.laserFin > n && n >= b.chargeAngeFin) {
+      const dx = Math.cos(b.visee), dy = Math.sin(b.visee), ox = b.x + dx * (b.r + 10), oy = b.y + dy * (b.r + 10);
+      for (const w of bs) {
         if (w === b || !vivant(w)) continue;
-        const dx = w.x - cx, dy = w.y - cy, d = Math.sqrt(dx * dx + dy * dy);
-        if (d >= rw + w.r || d === 0) continue;
-        const nx = dx / d, ny = dy / d, vn = w.vx * nx + w.vy * ny;
-        w.x = cx + nx * (rw + w.r); w.y = cy + ny * (rw + w.r);
-        if (vn < 0) { w.vx -= 2 * vn * nx; w.vy -= 2 * vn * ny; }
-        if (pret(`aile:${b.place}:${w.place}`, REGLES.ange.attente)) { ev.push({ quoi: "aile", place: b.place, cible: w.place, x: cx + nx * rw, y: cy + ny * rw }); blesser(bs, w, REGLES.ange.degats, "attaque", ev); }
+        const px = w.x - ox, py = w.y - oy, le = px * dx + py * dy;
+        if (le < 0 || Math.abs(px * -dy + py * dx) >= w.r + REGLES.ange.largeur) continue;
+        if (pret(`ange:${b.place}:${w.place}`, REGLES.ange.attente)) { ev.push({ quoi: "angeTouche", place: b.place, cible: w.place, x: w.x, y: w.y }); blesser(bs, w, REGLES.ange.degats, "attaque", ev); }
       }
     }
     // Parasites et brûlure : dégâts dans la durée
@@ -507,7 +513,9 @@
       case "mort": fx.mort(e.x, e.y, C(e.place), b.r); s.secousse = 22; s.flashEcran = 0.75; son("mort"); break;
       // --- nouveaux pouvoirs
       case "virage": for (let k = 0; k < 5; k++) fx.point(b.x, b.y, (Math.random() - 0.5) * 200, (Math.random() - 0.5) * 200, 0.4, 2.5, "#ffffff"); son("aile", 0.5, 120); break;
-      case "aile": fx.plumes(e.x, e.y); s.aile[e.place] = 1; son("aile", 1, 80); break;
+      case "angeCharge": son("angeCharge"); break;
+      case "angeTir": s.secousse = Math.max(s.secousse, 10); s.flashEcran = Math.max(s.flashEcran, 0.25); son("angeTir"); break;
+      case "angeTouche": for (let k = 0; k < 14; k++) fx.trait(e.x, e.y, (Math.random() - 0.5) * 600, (Math.random() - 0.5) * 600, 0.25, 3, k % 2 ? "#ffd76a" : "#ffffff"); fx.lueur(e.x, e.y, 90, 0.2, "#ffe08a"); son("zap", 1, 90); break;
       case "brule": fx.explosion(e.x, e.y, 0.35); son("feu", 1, 80); break;
       case "feuMur": fx.flammes(e.x, e.y); son("feu", 0.6, 120); break;
       case "fil": fx.anneau(e.x, e.y, 2, 18, 0.25, 2, "#ffffff"); s.filNeuf[e.place] = 1; son("toile", 1, 80); break;
@@ -534,7 +542,7 @@
   const borne01 = (v) => Math.max(0, Math.min(1, v));
   function progres(b, n) {   // chargement du pouvoir, de 0 à 1 (null = pas de pouvoir)
     if (a(b, "pics")) return b.picsPret ? 1 : borne01(1 - (b.prochain - n) / REGLES.pics.tous);
-    const id = ["eclair", "canon", "trou_noir", "tourelle", "missile", "blast", "taureau", "bombe"].find((c) => a(b, c));
+    const id = ["eclair", "canon", "trou_noir", "tourelle", "missile", "blast", "taureau", "bombe", "ange"].find((c) => a(b, c));
     return id ? borne01(1 - (b.prochain - n) / REGLES[id].tous) : null;
   }
   function emettre(s, dt) {
@@ -603,6 +611,10 @@
       if (b.chargeFin > n) {
         if (R() < 50 * dt) fx.fumee(b.x - ux * b.r, b.y - uy * b.r, -ux * 60 + (R() - 0.5) * 60, -uy * 60 + (R() - 0.5) * 60, 0.5, 9, 165);
         if (R() < 40 * dt) fx.trait(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.5) * b.r * 1.4, -ux * 650, -uy * 650, 0.16, 2.5, "#ff7a5a");
+      }
+      if (a(b, "ange") && b.laserFin > n && n < b.chargeAngeFin && R() < 60 * dt) {
+        const px = b.x + Math.cos(b.visee) * (b.r + 20), py = b.y + Math.sin(b.visee) * (b.r + 20), an = R() * 6.28, d = 40 + R() * 30;
+        fx.point(px + Math.cos(an) * d, py + Math.sin(an) * d, -Math.cos(an) * d * 3, -Math.sin(an) * d * 3, 0.3, 2.2, "#ffe08a");
       }
       if (a(b, "ange") && R() < 2.5 * dt) { const [x, y] = ailes(b)[R() < 0.5 ? 0 : 1]; fx.plume(x, y, b.r / 52); }
       if (b.blastFin > n) {   // étincelles au bout du rayon
@@ -929,6 +941,7 @@
         if (vivant(b)) devant(s, b, i, n, temps);
         if (avant > 0) fleche(b.x, b.y, Math.atan2(b.vy, b.vx), COULEURS[i].fond);
       });
+      for (const b of s.bs) if (vivant(b) && a(b, "ange")) dessinerRayonAnge(b, n, temps);   // par-dessus les boules
       s.fx.dessiner(ctx, pos);
       s.fx.dessinerTextes(ctx);
       if (s.flashEcran > 0) { ctx.fillStyle = `rgba(255,255,255,${s.flashEcran * 0.45})`; ctx.fillRect(0, 0, TAILLE, TAILLE); }
@@ -984,14 +997,30 @@
       dessinerRayon(ox, oy, ex, ey, Math.min(1, ecoule / 0.12, reste / 0.2));
     }
   }
-  function dessinerRayon(ox, oy, ex, ey, k) {
+  const RAYON_ROSE = { couches: [[34, "rgba(255,45,111,.18)"], [18, "rgba(255,60,130,.55)"], [8, "rgba(255,170,200,.9)"], [3.5, "#ffffff"]], bout: "#ff2d6f", taille: 40 };
+  const RAYON_OR = { couches: [[62, "rgba(255,190,40,.16)"], [36, "rgba(255,205,70,.45)"], [18, "rgba(255,230,140,.9)"], [7, "#ffffff"]], bout: "#ffd76a", taille: 70 };
+  function dessinerRayon(ox, oy, ex, ey, k, st = RAYON_ROSE) {
     const fl = 0.85 + Math.random() * 0.3;
     ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
-    for (const [w, c] of [[34, "rgba(255,45,111,.18)"], [18, "rgba(255,60,130,.55)"], [8, "rgba(255,170,200,.9)"], [3.5, "#ffffff"]]) {
-      ctx.strokeStyle = c; ctx.lineWidth = w * k * fl; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke();
-    }
-    ctx.globalAlpha = k; ctx.drawImage(BVB.halo("#ff2d6f"), ex - 40, ey - 40, 80, 80); ctx.drawImage(BVB.halo("#ffffff"), ox - 18, oy - 18, 36, 36);
+    for (const [w, c] of st.couches) { ctx.strokeStyle = c; ctx.lineWidth = w * k * fl; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke(); }
+    ctx.globalAlpha = k; ctx.drawImage(BVB.halo(st.bout), ex - st.taille, ey - st.taille, st.taille * 2, st.taille * 2); ctx.drawImage(BVB.halo("#ffffff"), ox - st.taille / 2, oy - st.taille / 2, st.taille, st.taille);
     ctx.restore();
+  }
+  // Ange : boule d'énergie qui grossit pendant la charge, puis rayon doré fixe
+  function dessinerRayonAnge(b, n, temps, bout) {
+    if (!(b.laserFin > n)) return;
+    const dx = Math.cos(b.visee), dy = Math.sin(b.visee), ox = b.x + dx * (b.r + 10), oy = b.y + dy * (b.r + 10);
+    if (n < b.chargeAngeFin) {
+      const f = 1 - (b.chargeAngeFin - n) / REGLES.ange.charge, rr = 7 + f * 24, px = b.x + dx * (b.r + 26), py = b.y + dy * (b.r + 26);
+      ctx.save(); ctx.setLineDash([5, 9]); ctx.lineDashOffset = -temps * 60; ctx.strokeStyle = `rgba(255,215,106,${0.15 + 0.35 * f})`; ctx.lineWidth = 2;
+      const [vx, vy] = bout || boutRayon(px, py, dx, dy); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(vx, vy); ctx.stroke(); ctx.setLineDash([]);
+      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 1; ctx.drawImage(BVB.halo("#ffd76a"), px - rr * 3, py - rr * 3, rr * 6, rr * 6); ctx.drawImage(BVB.halo("#ffffff"), px - rr * 1.4, py - rr * 1.4, rr * 2.8, rr * 2.8);
+      ctx.fillStyle = "#fffbe8"; ctx.beginPath(); ctx.arc(px, py, rr * (0.55 + 0.08 * Math.sin(temps * 30)), 0, 6.283); ctx.fill();
+      ctx.restore();
+    } else {
+      const reste = (b.laserFin - n) * PAS, ecoule = REGLES.ange.tir * PAS - reste, [ex, ey] = bout || boutRayon(ox, oy, dx, dy);
+      dessinerRayon(ox, oy, ex, ey, Math.min(1, ecoule / 0.08, reste / 0.2), RAYON_OR);
+    }
   }
   function dessinerTourelle(x, y, ang, recul, place, apparition = 1) {
     const c = COULEURS[place], e = ease(apparition), rc = recul > 0 ? Math.sin(recul * Math.PI) * 6 : 0;
@@ -1202,7 +1231,7 @@
     ctx.globalCompositeOperation = "lighter"; const t = 8 + Math.random() * 5; ctx.drawImage(BVB.halo("#ffd27a"), mx - t, my - t, t * 2, t * 2);
     ctx.restore();
   }
-  const COULEUR_POUVOIR = { pics: "#3ee08f", eclair: "#6fd0ff", canon: "#ffb347", trou_noir: "#b07bff", tourelle: "#9fb3c8", missile: "#ff5a5a", blast: "#ff2d6f", taureau: "#ff7a45", bombe: "#ffcf6a" };
+  const COULEUR_POUVOIR = { pics: "#3ee08f", eclair: "#6fd0ff", canon: "#ffb347", trou_noir: "#b07bff", tourelle: "#9fb3c8", missile: "#ff5a5a", blast: "#ff2d6f", taureau: "#ff7a45", bombe: "#ffcf6a", ange: "#ffd76a" };
   // Pics de poison : 3 cristaux verts qui tournent autour de la boule (combat et menu).
   function cristauxPics(b, temps) {
     const e = b.r / 70;
@@ -1350,7 +1379,8 @@
     const cycle = (sec, actif) => { const T = S(sec), ph = v.n % T; return ph < S(actif) ? v.n + S(actif) - ph : -1; };   // vrai pendant « actif » secondes toutes les « sec »
     const b = { x: cx, y: cy, r: R, cartes, pv: 45, pvmax: 100, vx: 0, vy: a1("ange") ? 1 : -1, poisonFin: -1, picsPret: false,
       prochain: v.n + (tous - (v.n % tous)), attireFin: a1("trou_noir") ? v.n + REGLES.trou_noir.duree / 2 : -1, boostFin: -1,
-      chargeFin: a1("taureau") ? cycle(3, 0.7) : -1, gelFin: -1, brulureFin: -1, blastA0: 0, blastFin: a1("blast") ? cycle(4.5, 2) : -1, parasites: [] };
+      chargeFin: a1("taureau") ? cycle(3, 0.7) : -1, visee: -2.2 + Math.sin(v.t * 0.5) * 0.9,
+      chargeAngeFin: a1("ange") && cycle(3.5, 1.7) > 0 ? v.n - (v.n % S(3.5)) + S(0.9) : -1, laserFin: a1("ange") ? cycle(3.5, 1.7) : -1, gelFin: -1, brulureFin: -1, blastA0: 0, blastFin: a1("blast") ? cycle(4.5, 2) : -1, parasites: [] };
     v.rot[pl] += dt * 0.6;
     // --- effets qui tournent en boucle
     if (a1("trou_noir") && R0() < 70 * dt) fx.spirale(0, R0() * 6.28, R + 60 + R0() * 70, 2.5, ["#b07bff", "#ff6ad5", "#7a5cff", "#ffffff"][Math.floor(R0() * 4)]);
@@ -1441,6 +1471,7 @@
       if (a1("turbo") || a1("rebond")) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.35; const t2 = R * 1.6; ctx.drawImage(BVB.halo(a1("rebond") ? "#ffd23d" : "#3fa9ff"), cx - t2, cy - t2, t2 * 2, t2 * 2); ctx.restore(); }
       dessinerBoule(cx, cy, m, pl, null, v.flash * 0.4, 0, R);
       devant(s, b, pl, v.n, temps);
+      if (a1("ange")) dessinerRayonAnge(b, v.n, temps, [cx + Math.cos(b.visee) * VT, cy + Math.sin(b.visee) * VT]);
       fx.dessiner(ctx, () => [cx, cy, R]);
     } finally { canvas = canvasJeu; ctx = ctxJeu; }
   }

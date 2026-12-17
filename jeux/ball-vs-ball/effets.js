@@ -149,6 +149,17 @@
       osc("sine", 320, 120, t, 0.002, 0.12, 0.25);
       bruit(t, 0.002, 0.1, 0.25, "lowpass", 1200, 300, 2);
     },
+    angeCharge() {   // l'énergie se concentre : chœur qui monte
+      const t = ac.currentTime;
+      [523, 659, 784].forEach((f, i) => osc("sine", f, f * 1.5, t + i * 0.04, 0.3, 0.6, 0.07, true));
+      bruit(t, 0.6, 0.3, 0.15, "bandpass", 1500, 6000, 3, true);
+    },
+    angeTir() {   // gros rayon doré
+      const t = ac.currentTime;
+      osc("sawtooth", 140, 90, t, 0.01, 0.8, 0.2, true);
+      osc("square", 1046, 1046, t, 0.01, 0.6, 0.06, true);
+      bruit(t, 0.005, 0.8, 0.45, "lowpass", 5000, 600, 0.8, true);
+    },
     zap() {   // champ de force qui touche : petit grésillement électrique
       const t = ac.currentTime;
       osc("sawtooth", 900, 300, t, 0.001, 0.09, 0.09);
