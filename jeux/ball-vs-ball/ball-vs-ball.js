@@ -83,7 +83,7 @@
     tourelle: { tous: S(6), max: 2, tir: S(1.7), degats: 3, vitesse: 520, rayon: 6, vie: S(2) },
     missile: { tous: S(4.5), degats: 5, vitesse: 380, virage: 3.2, vie: S(3), rayon: 7 },
     blast: { tous: S(5), duree: S(2.5), degats: 5, attente: S(0.25), rotation: 0.8, pousse: 900, largeur: 12 },
-    ange: { tous: S(6), charge: S(0.9), tir: S(0.8), degats: 5, attente: S(0.4), largeur: 16, visee: 4, virageMax: 2.2, virageChange: S(0.7), evite: 2, portee: 5.5,
+    ange: { tous: S(5), charge: S(0.9), tir: S(0.8), degats: 8, attente: S(0.4), largeur: 16, visee: 4, virageMax: 2.2, virageChange: S(0.7), evite: 6, portee: 5.5,
       taille: 0.55, ecart: 1.45, recul: 0.65 },   // taille/ecart/recul : seulement pour placer les ailes (décoratives)
     glace: { duree: S(1.5), attente: S(3), bonus: 6, virage: 4 },
     taureau: { tous: S(4.5), duree: S(1), vitesse: 2, bonus: 6 },
@@ -725,7 +725,7 @@
   const bandeauRang = (offre) => { const r = rangOffre(offre); if (r == null) return ""; const rg = BVB.RANGS[r]; return `<div class="bvb-bandeau rang-${r}" style="--rg:${rg.couleur}">${rg.emoji} Tour ${rg.nom}</div>`; };
   function renduDraft(p) {
     const m = moi(), mes = m.cartes || [], tour = mes.length;
-    if (m.place != null && tour !== dernierTour) { dernierTour = tour; selection = survol = null; if (tour < 3) { const r = rangOffre(m.offre); BVB.son(r == null ? "carte" : r ? "rangOr" : "rangArgent"); } }
+    if (m.place != null && tour !== dernierTour) { dernierTour = tour; selection = survol = null; if (tour < 3) { const r = rangOffre(m.offre); BVB.son(r == null ? "carte" : r === 2 ? "rangPrisma" : r ? "rangOr" : "rangArgent"); } }
     const autres = p.joueurs.filter((j) => j.id !== m.id).map((j) => `<span>${pastille(j, j.place)} ${esc(j.pseudo)} · ${(j.cartes || []).length >= 3 ? "✅" : `${(j.cartes || []).length}/3`}</span>`).join("");
     const zone = $("#bvb-draft");
     if (!zone.querySelector("#bvb-draft-haut")) zone.innerHTML = `<div id="bvb-draft-haut"></div>` +
@@ -766,12 +766,12 @@
   // Bibliothèque des cartes (accueil et salon)
   function renduBiblio() {
     document.querySelectorAll("[data-bvb-biblio]").forEach((el) => {
-      el.innerHTML = `<h2>Les cartes</h2><p class="bvb-biblio-aide">Avant chaque combat, chacun choisit 1 pouvoir, 1 passif et 1 amélioration (1 carte parmi 3 à chaque fois). Au tour des pouvoirs, tout le monde tombe sur le même rang : Argent ou Or.</p>` +
+      el.innerHTML = `<h2>Les cartes</h2><p class="bvb-biblio-aide">Avant chaque combat, chacun choisit 1 pouvoir, 1 passif et 1 amélioration (1 carte parmi 3 à chaque fois). Au tour des pouvoirs, tout le monde tombe sur le même rang : Argent, Or, ou rarement Prismatique.</p>` +
         BVB.TYPES.map((ty, i) => {
           const ids = Object.keys(BVB.CARTES).filter((id) => BVB.CARTES[id].type === i), grille = (l) => `<div class="bvb-biblio-grille">${l.map((id) => carteHTML(id, `data-apercu="${id}" title="Voir en combat"`)).join("")}</div>`;
           const rangs = [...new Set(ids.map((id) => BVB.CARTES[id].rang).filter((r) => r != null))].sort();
           return `<h3 style="color:${ty.couleur}">${ty.nom}s</h3>` + (rangs.length
-            ? rangs.map((r) => `<h4 class="bvb-biblio-rang" style="--rg:${BVB.RANGS[r].couleur}">${BVB.RANGS[r].emoji} ${BVB.RANGS[r].nom}</h4>` + grille(ids.filter((id) => BVB.CARTES[id].rang === r))).join("")
+            ? rangs.map((r) => `<h4 class="bvb-biblio-rang rang-${r}" style="--rg:${BVB.RANGS[r].couleur}">${BVB.RANGS[r].emoji} ${BVB.RANGS[r].nom}</h4>` + grille(ids.filter((id) => BVB.CARTES[id].rang === r))).join("")
             : grille(ids));
         }).join("");
     });

@@ -1,0 +1,2 @@
+-- Ball vs Ball : l'Ange passe Prismatique. Tour prismatique (10 %) : pouvoirs prismatiques, complétés par des Or s'il en manque.
+-- (appliquée sur Supabase sous le nom ball_vs_ball_prismatique ; voir bvb_cartes_rang, bvb_rang_tour, bvb_offre)

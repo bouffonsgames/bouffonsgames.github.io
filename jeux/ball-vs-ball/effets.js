@@ -229,6 +229,7 @@
     defaite() { const t = ac.currentTime; [392, 330, 262].forEach((f, i) => osc("triangle", f, f * 0.97, t + i * 0.16, 0.005, i === 2 ? 0.6 : 0.18, 0.13, true)); },
     rangArgent() { const t = ac.currentTime; [784, 988, 1175].forEach((f, i) => osc("triangle", f, f, t + i * 0.07, 0.004, 0.3, 0.1, true)); bruit(t, 0.03, 0.3, 0.12, "bandpass", 2000, 6000, 2); },
     rangOr() { const t = ac.currentTime; [659, 831, 988, 1319].forEach((f, i) => { osc("square", f, f, t + i * 0.08, 0.004, 0.32, 0.07, true); osc("sine", f * 2, f * 2, t + i * 0.08, 0.004, 0.4, 0.05, true); }); bruit(t, 0.05, 0.6, 0.2, "bandpass", 1500, 8000, 2, true); },
+    rangPrisma() { const t = ac.currentTime; [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => { osc("sine", f, f, t + i * 0.07, 0.004, 0.5, 0.08, true); osc("triangle", f * 1.5, f * 1.5, t + i * 0.07, 0.004, 0.4, 0.04, true); }); bruit(t, 0.1, 1, 0.22, "bandpass", 1200, 9000, 3, true); },
     carte() { const t = ac.currentTime; bruit(t, 0.03, 0.2, 0.18, "bandpass", 500, 3500, 2); },
     choix() { const t = ac.currentTime; osc("sine", 520, 1250, t, 0.002, 0.09, 0.22); osc("triangle", 1250, 1250, t + 0.07, 0.002, 0.15, 0.08, true); },
   };
