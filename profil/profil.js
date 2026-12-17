@@ -3,6 +3,7 @@
   const $ = (s) => document.querySelector(s);
   const echapper = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const JEUX = {
+    "en-rang": "En rang !",
     "point-barre": "Qui est le plus ?",
     "fausse-note": "Fausse Note",
     "roland-gamos": "Roland Gamos", casting: "Casting", undercover: "Undercover", "blind-test": "Blind Test",

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme-jeu="en-rang">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
+<title>En rang ! · Bouffons Games</title>
+<link rel="preload" href="../../fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://khepekzyzomkglswfnky.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="../../css/commun.css?v=bs-1">
+<script>try{var t=localStorage.getItem("bg_theme");if(/^(dark|minuit|neon|arcade|foret|volcan)$/.test(t)){var d=document.documentElement;d.dataset.theme="dark";d.dataset.sombre="";var c=localStorage.getItem("bg_sombre_css:"+location.pathname);if(c){var s=document.createElement("style");s.id="bg-sombre";s.textContent=c;document.head.appendChild(s)}}}catch(e){}</script>
+<meta name="description" content="Un nombre secret, un indice et des amis à mettre dans l’ordre. Un jeu coopératif pour 3 à 8 joueurs.">
+<link rel="preload" href="lagon.webp" as="image">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body data-ambiance="en-rang">
+<header>
+  <a href="../../" class="logo"><span class="pastille">B</span><span class="logo-nom">Bouffons<span> Games</span></span></a>
+  <nav>
+    <span class="nav-onglets"><a href="../../" aria-current="page"><svg class="ico" width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="5" height="5" rx="1.6" stroke="currentColor" stroke-width="1.6"/><rect x="9" y="2" width="5" height="5" rx="1.6" stroke="currentColor" stroke-width="1.6"/><rect x="2" y="9" width="5" height="5" rx="1.6" stroke="currentColor" stroke-width="1.6"/><rect x="9" y="9" width="5" height="5" rx="1.6" stroke="currentColor" stroke-width="1.6"/></svg><span>Jeux</span></a>
+    <a href="../../classement/"><svg class="ico" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M5 2.5h6v3.2a3 3 0 0 1-6 0zM5 3.6H2.8c0 2 .9 3 2.4 3.2M11 3.6h2.2c0 2-.9 3-2.4 3.2M8 8.7v2.6M5.5 13.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Classement</span></a>
+    <a href="../../amis/" data-nav="amis"><svg class="ico" width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="6" cy="5" r="2.6" stroke="currentColor" stroke-width="1.6"/><path d="M1.5 13.5c.5-2.6 2.3-4 4.5-4s4 1.4 4.5 4M11 2.8a2.4 2.4 0 0 1 0 4.6M12.5 9.7c1.2.6 1.9 1.9 2.1 3.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Amis</span></a></span>
+    <a href="#" class="connexion" id="bouton-connexion">Connexion</a>
+    <span class="badge" id="badge-joueur"><span class="initiale"></span><span class="pseudo"></span></span>
+  </nav>
+</header>
+<script>
+  try { const j = JSON.parse(localStorage.getItem("bg_joueur") || "null"); if (j && j.pseudo) {
+    document.body.classList.add("connecte");
+    const i = document.querySelector("#badge-joueur .initiale"); i.textContent = j.pseudo[0].toUpperCase();
+    if (j.avatar) { i.classList.add("a-photo"); i.style.backgroundImage = "url(\"" + j.avatar + "\")"; }
+    document.querySelector("#badge-joueur .pseudo").textContent = j.pseudo; } } catch (e) {}
+</script>
+
+
+<main id="er">
+  <div class="outils">
+    <button id="son" aria-label="Effets sonores" title="Effets sonores" aria-pressed="true"></button>
+    <button id="musique" aria-label="Musique" title="Musique" aria-pressed="false"></button>
+    <button id="aide" title="Règles du jeu" aria-label="Règles du jeu">?</button>
+  </div>
+  <section class="vue active" id="vue-accueil">
+    <div class="affiche">
+      <h1 class="titre" aria-label="En rang !"><span>EN</span> <em>RANG !</em></h1>
+      <div id="mascottes" aria-hidden="true"></div>
+      <div class="paillettes" aria-hidden="true"></div>
+    </div>
+    <div class="coque accueil">
+      <div class="pastilles"><span>3 à 8 joueurs</span><span>Coopération</span></div>
+      <h2>Qui passe devant ?</h2>
+      <p>Chacun reçoit une note secrète sur 100. Donne un indice, puis place-toi avec tes potes de la plus haute note à la plus basse.</p>
+      <button id="creer" class="action large">Créer un salon</button>
+      <div class="separe">ou</div>
+      <form id="form-rejoindre" autocomplete="off">
+        <input id="champ-code" aria-label="Code du salon" placeholder="CODE" required minlength="4" maxlength="4" spellcheck="false" autocapitalize="characters">
+        <button class="action bleu">Rejoindre</button>
+      </form>
+      <div role="alert" class="alerte" id="erreur-accueil"></div>
+      <button class="lien-er" id="essai"><span aria-hidden="true">▶</span> Essayer une manche en solo</button>
+    </div>
+  </section>
+
+  <section class="vue" id="vue-salon">
+    <div class="coque equi">
+      <div class="salon-entete"><h1>En rang !</h1><div><small>CODE DU SALON</small><strong id="salon-code"></strong></div></div>
+      <button id="copier-lien" class="lien-er">Copier le lien d'invitation</button>
+      <div id="salon-joueurs"></div>
+      <details class="changer"><summary>Changer de personnage</summary><div id="choix-perso"></div></details>
+      <div class="depart"><button class="action large" id="lancer">Lancer la partie</button><span id="salon-info"></span></div>
+      <div class="alerte" role="alert" id="erreur-salon"></div>
+      <button id="quitter" class="petit">Quitter le salon</button>
+      <div id="invites"><div id="inviter-amis"></div></div>
+    </div>
+    <div class="coque reglages">
+      <div class="entre"><h2>Les thèmes</h2><button class="petit" id="mix">Tout mélanger</button></div>
+      <p id="aide-themes"></p>
+      <div id="themes"></div>
+      <div id="exemple"></div>
+      <div id="regles-salon">
+        <div><b>Manches</b><div id="manches"></div></div>
+        <div><b>Temps par manche</b><div id="secondes"></div></div>
+        <div><b>Notes rapprochées</b><button id="serre" class="petit" aria-pressed="false">Non</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="vue" id="vue-jeu">
+    <div id="etat">
+      <div class="etape"><button class="petit" id="sortir-essai" hidden>× Quitter l’essai</button><span id="manche"></span><span id="score"></span></div>
+      <div id="horloge" role="timer"><span id="phase"></span><strong id="chrono"></strong></div>
+    </div>
+    <div class="question">
+      <span id="famille"></span>
+      <h2 id="question"></h2>
+    </div>
+    <div class="scene-jeu">
+      <div id="echelle"><span id="haut"></span><i></i><span id="bas"></span></div>
+      <div id="plateau" role="group" aria-label="Classement des joueurs"></div>
+      <div id="ordre-lecteur" class="sr" aria-live="polite"></div>
+    </div>
+    <div id="consigne" aria-live="polite"></div>
+    <div class="commandes" id="commandes">
+      <button id="secret" aria-label="Masquer ma note" title="Afficher ou cacher ma note">
+        <small>Ma note</small><span><b id="note">…</b><em>/100</em></span>
+      </button>
+      <div id="pupitre">
+        <form id="indice" autocomplete="off"><input id="texte" maxlength="44" placeholder="Ton indice, sans donner ta note…" aria-label="Ton indice" required><button class="action" id="envoyer">Envoyer</button></form>
+        <div id="deplacer" hidden>
+          <div class="fleches"><button id="avant" aria-label="Avancer d’une place">←</button><button id="apres" aria-label="Reculer d’une place">→</button></div>
+          <button id="valider" class="action">Je valide</button>
+        </div>
+      </div>
+      <button id="ouvrir-chat" aria-label="Discussion" title="Discussion"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 18Q2 17 2 13V8Q2 4 7 4h10q5 0 5 5v4q0 5-5 5h-6l-6 4Z"/><path d="M7 11h2m2 0h2m2 0h2"/></svg><i hidden></i></button>
+      <aside class="coque" id="chat" hidden>
+        <div class="entre"><b>Discussion</b><button class="fermeture" aria-label="Fermer la discussion">×</button></div>
+        <div id="messages" role="log"></div>
+        <div id="reactions"></div>
+        <form id="dire" autocomplete="off"><input maxlength="44" placeholder="Ton message…" aria-label="Ton message" required id="message"><button class="action bleu" aria-label="Envoyer le message">➤</button></form>
+      </aside>
+    </div>
+    <div class="reponse" id="solution" hidden>
+      <div><strong id="verdict"></strong><p id="correction"></p></div>
+      <button id="suite" class="action">Manche suivante</button>
+    </div>
+    <div id="erreur-jeu" class="alerte" role="alert"></div>
+  </section>
+
+  <section class="vue" id="vue-fin">
+    <div class="coque bilan">
+      <div id="celebration"></div>
+      <h1 id="titre-fin"></h1><p id="total"></p>
+      <div id="bilan"></div>
+      <button class="action large" id="rejouer">Rejouer ensemble</button>
+      <p id="suite-fin"></p>
+      <a href="./" class="lien-er">Quitter la partie</a>
+      <div id="erreur-fin" class="alerte" role="alert"></div>
+    </div>
+  </section>
+
+  <dialog id="regles" class="coque">
+    <div class="entre"><h2>Comment jouer ?</h2><button class="fermeture" aria-label="Fermer les règles">×</button></div>
+    <ol>
+      <li><b>Garde ta note secrète.</b> Tout le monde reçoit un nombre différent de 1 à 100. Plus il est haut, plus ta réponse doit se rapprocher du côté 100.</li>
+      <li><b>Réponds par un exemple.</b> Pour un penalty en finale, une grosse note peut donner « le meilleur buteur du championnat », une petite « le kiné ».</li>
+      <li><b>Déplace ton personnage.</b> Glisse-le, touche une place ou utilise les flèches. Classez-vous du plus grand au plus petit. Vous pouvez discuter pendant la manche.</li>
+      <li><b>Validez ensemble.</b> Un mouvement annule les validations. Les notes se dévoilent quand tout le monde valide ou à la fin du chrono.</li>
+    </ol>
+    <p>Un indice et une place correcte valent un point pour le groupe. Atteignez 60 % des places sur la partie pour gagner ensemble.</p>
+    <button class="action large" id="compris">C’est compris !</button>
+  </dialog>
+  <div id="pluie" aria-hidden="true"></div>
+</main>
+<div class="fenetre" id="fenetre-pseudo">
+  <form class="boite" id="form-pseudo" autocomplete="off">
+    <button type="button" class="fermer" id="fermer-pseudo" aria-label="Fermer">×</button>
+    <h2>Choisis ton pseudo</h2>
+    <p>Lié à cet appareil, modifiable dans ton profil.</p>
+    <input id="champ-pseudo" maxlength="20" placeholder="Ton pseudo" required>
+    <div class="erreur" id="erreur-pseudo"></div>
+    <button type="submit" id="valider-pseudo">C'est parti</button>
+  </form>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="../../js/config.js?v=mobile-1"></script>
+<script src="../../js/compte.js?v=direct-1"></script>
+<script src="../../js/perso.js?v=degrades-1"></script>
+<script src="../../js/amis.js?v=er-1"></script>
+<script src="../../js/partie-commune.js?v=er-1"></script>
+<script type="module" src="jeu.js?v=1"></script>
+</body>
+</html>

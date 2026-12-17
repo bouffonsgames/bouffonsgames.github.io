@@ -384,3 +384,5 @@ html[data-sombre] .carte.dispo[data-jeu]:hover .fleche { background: var(--jeu);
 .fortune-maintenance-message h2 { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-size: 22px; line-height: 1.2; margin: 0 0 8px; }
 .fortune-maintenance-message p { margin: 0 0 18px; color: #6b6b75; font-size: 15px; }
 .fortune-maintenance-message button { appearance: none; border: 0; border-radius: 999px; background: #111; color: #fff; padding: 11px 26px; font: inherit; font-weight: 700; cursor: pointer; }
+
+.carte[data-jeu="en-rang"] { --illu:url(../img/jeux/en-rang.webp); --jeu:#1567ee; --jeu-rgb:21 103 238; --jeu-texte:#fff; }

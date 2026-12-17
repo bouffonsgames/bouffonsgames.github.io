@@ -54,19 +54,27 @@
       const params = new URLSearchParams(location.search);
       params.set("code", p.code);
       history.replaceState(null, "", "?" + params.toString());
-      canal = BG.direct("partie:" + p.id, { ...(cfg.direct || {}), [cfg.table]: (e) => {
+      canal = BG.direct((cfg.sujetPrive || "partie") + ":" + p.id, { ...(cfg.direct || {}), [cfg.table]: (e) => {
           if (e.eventType === "DELETE") return quitterVue();
           recevoir(e.new);
-        } })
-        .subscribe((etat) => { tempsReelOk = etat === "SUBSCRIBED"; });
+        } }, !!cfg.sujetPrive)
+        .subscribe((etat) => {
+          tempsReelOk = etat === "SUBSCRIBED";
+          if (tempsReelOk && cfg.sujetPrive) relire();
+        });
       // Secours si le temps réel décroche : relecture toutes les 4 s, ou toutes les 12 s quand le temps réel marche.
       let tic = 0;
       sondage = setInterval(async () => {
         if (!jeu.partie || document.hidden) return;
         if (tempsReelOk && ++tic % 3) return;
-        const { data } = await BG.sb.from(cfg.table).select("*").eq("id", jeu.partie.id).maybeSingle();
-        if (data) recevoir(data); else quitterVue();
+        await relire();
       }, 4000);
+      async function relire() {
+        if (jeu.partie?.id !== p.id) return;
+        const { data, error } = await BG.sb.from(cfg.table).select("*").eq("id", p.id).maybeSingle();
+        if (error || jeu.partie?.id !== p.id) return;
+        if (data) recevoir(data); else quitterVue();
+      }
     }
 
     function arreterSuivi() {
