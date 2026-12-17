@@ -1092,8 +1092,8 @@
   function dessinerAiles(b, i, s, temps) {
     const fl = s.aile?.[i] || 0, e = b.r / 52;
     ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) - Math.PI / 2);   // les ailes partent vers l'arrière
-    ctx.save(); ctx.translate(0, b.r * 0.45); paireAiles(b.r, temps + 0.12, b.r * 1.1, "#eef4ff", 2.6 * e, [0.6], 0.9, 0); ctx.restore();
-    paireAiles(b.r, temps, b.r * 1.7, "#ffffff", 3 * e, [0.74, 0.48], 0, 0.15 + 0.6 * fl);
+    ctx.save(); ctx.translate(0, b.r * 0.45); paireAiles(b.r, temps + 0.12, b.r * 0.98, "#eef4ff", 2.6 * e, [0.6], 0.9, 0); ctx.restore();
+    paireAiles(b.r, temps, b.r * 1.5, "#ffffff", 3 * e, [0.74, 0.48], 0, 0.15 + 0.6 * fl);
     ctx.restore();
   }
   function dessinerAureole(b, temps) {
