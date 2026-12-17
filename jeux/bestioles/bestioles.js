@@ -1,9 +1,9 @@
 // Bestioles (en maintenance) : interface. Le serveur (public.bestioles) décide de tout : propositions, greffes,
 // postures, combats, PV, éliminations. Cet écran affiche l'état reçu et rejoue le journal des duels au même rythme
 // pour tout le monde (horloge du serveur), sans jamais rien tirer au hasard lui-même.
-import { bestiole, humeur, piece, teinte, areneDe, decor } from "./dessin.js?v=refonte-1";
-import * as R from "./regles.js?v=refonte-1";
-import { jouer, lancerMusique, arreterMusique, reglage, regler } from "./son.js?v=refonte-1";
+import { bestiole, humeur, piece, teinte, areneDe, decor } from "./dessin.js?v=refonte-2";
+import * as R from "./regles.js?v=refonte-2";
+import { jouer, lancerMusique, arreterMusique, reglage, regler } from "./son.js?v=refonte-2";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -335,7 +335,7 @@ function preparerDuel() {
     $(".bs-c-bulles", f).innerHTML = "";
     $(".bs-c-statuts", f).innerHTML = ""; $(".bs-c-statuts", f).dataset.h = "";
     const p = d.postures[reel], gagne = d.posture_gagne?.[reel];
-    $(".bs-c-posture", f).innerHTML = `<span class="bs-posture-puce ${p}${gagne ? " gagne" : ""}">${icone(p)}${R.POSTURES[p]?.nom || ""}${gagne ? ` <b>+${Math.round(cfg.posture_bonus * 100)} %</b>` : ""}</span>`;
+    $(".bs-c-posture", f).innerHTML = `<span class="bs-posture-puce ${p}${gagne ? " gagne" : ""}">${icone(p)}${R.POSTURES[p]?.nom || ""}${gagne ? ` <b>${cfg.posture_plus ? `+${cfg.posture_plus} dégât${(cfg.posture_tous || 1) > 1 ? " / 2 att." : ""}` : `+${Math.round(cfg.posture_bonus * 100)} %`}</b>` : ""}</span>`;
     $(".bs-c-combos", f).innerHTML = (d.combos?.[reel] || []).map((c) => `<span class="bs-combo-puce petit">${R.COMBOS[c.k]} ${R.ROMAINS[c.v]}</span>`).join("");
   }
   majBarres(d, d.pvmax, null);
@@ -357,12 +357,13 @@ function majBarres(d, pv, st) {
 }
 function statuts(s) {
   if (!s) return "";
-  const [pd, pt, et, vm, vt, em, et2, dr] = s;
+  const [pd, pt, et, vm, vt, em, et2, dr, am] = s;
   const r = [];
   if (pt > 0) r.push(`<span class="bs-statut poison" title="Empoisonné : ${pd} dégâts par tour">${icone("poison")}${pd}<small>×${pt}</small></span>`);
   if (et) r.push(`<span class="bs-statut etourdi" title="Étourdi : perd son prochain tour">${icone("etourdi")}Étourdi</span>`);
   if (vm > 0) r.push(`<span class="bs-statut lent" title="Vitesse réduite">${icone("vitesse")}−${vm}<small>${Math.max(1, vt - 1)} t</small></span>`);
   if (em > 0) r.push(`<span class="bs-statut colle" title="Esquive réduite">${icone("esquive")}−${em}<small>${Math.max(1, et2 - 1)} t</small></span>`);
+  if (am > 0) r.push(`<span class="bs-statut colle" title="Attaque réduite">${icone("defense")}Att. −${am}<small>${Math.max(1, et2 - 1)} t</small></span>`);
   if (dr > 0) r.push(`<span class="bs-statut ecrase" title="Défense réduite jusqu'à la fin du duel">${icone("defense")}−${dr}</span>`);
   return r.join("");
 }

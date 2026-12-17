@@ -62,7 +62,7 @@ export function stats(cfg, m) {
   const vt = versionCombo(cfg, m, "tortue"), vc = versionCombo(cfg, m, "crabe");
   return {
     pv: b.pv + cval(cfg, "tortue", vt, "pv") + Object.values(m || {}).reduce((t, p) => t + val(cfg, p.id, p.niv, "pv"), 0),
-    atq: b.atq,
+    atq: b.atq + Object.values(m || {}).reduce((t, p) => t + val(cfg, p.id, p.niv, "force"), 0),
     def: val(cfg, "carapace", niveau(m, "carapace"), "red") + cval(cfg, "crabe", vc, "red"),
     vit: b.vit + val(cfg, "lievre", niveau(m, "lievre"), "vit"),
     esq: Math.min(pl.esq, b.esq + val(cfg, "ailes", niveau(m, "ailes"), "esq") + val(cfg, "lievre", niveau(m, "lievre"), "esq")),
@@ -98,26 +98,28 @@ export function description(cfg, id, niv) {
   const v = (k) => val(cfg, id, niv, k);
   const tours = (n) => `${n} tour${n > 1 ? "s" : ""}`;
   const pv = v("pv") ? ` +${v("pv")} PV de combat.` : "";
-  return texte() + pv;
+  const force = v("force") ? ` +${v("force")} attaque.` : "";
+  return (texte() + pv + force).trim();
   function texte() {
   const tous = v("tous") || cfg.pieces[id]?.tous;
+  const rythme = (n, mot) => (n > 1 ? `Toutes les ${n} ${mot}s` : `À chaque ${mot}`);
   const mult = (x) => "×" + String(x).replace(".", ",");
   switch (id) {
     case "cornes": return `Premier coup du duel : +${v("plus")} dégâts.`;
-    case "oeil": return `Toutes les ${tous} attaques, la suivante gagne +${v("bonus")} points de chance de critique (${cfg.plafonds.crit} % max) et un critique fait ${mult(v("mult") || cfg.base.crit_mult)}.`;
+    case "oeil": return `${tous > 1 ? `Toutes les ${tous} attaques, la suivante` : "Chaque attaque"} : impossible à esquiver, +${v("bonus")} points de chance de critique (${cfg.plafonds.crit} % max), et un critique fait ${mult(v("mult") || cfg.base.crit_mult)}.`;
     case "crocs": return `Soigne ${pct(v("vol"))} des dégâts infligés.` + (v("bonus_bas") ? ` +${v("bonus_bas")} PV en plus quand l'adversaire est sous la moitié de ses PV (une fois par tour).` : "");
     case "pince": return `Chaque coup réussi retire ${v("vit")} de vitesse à l'adversaire pendant ${tours(v("tours"))}.`;
     case "griffes": return `Frappe 2 fois par attaque, chaque coup à ${v("pct")} % de l'attaque.`;
     case "tentacule": return `${pct(v("chance"))} de chance d'étourdir après une attaque réussie : l'adversaire perd son prochain tour.`;
-    case "carapace": return `Chaque coup reçu fait ${v("red")} dégâts de moins (au moins 1).`;
+    case "carapace": return v("red") ? `Chaque coup reçu fait ${v("red")} dégât${v("red") > 1 ? "s" : ""} de moins (au moins 1).` : "";
     case "ailes": return `+${v("esq")} points d'esquive.`;
     case "epines": return `Renvoie ${v("renvoi")} dégâts à chaque coup reçu (impossible à esquiver).`;
     case "lievre": return `+${v("vit")} vitesse et +${v("esq")} points d'esquive. Plus rapide : tu frappes en premier et tu esquives mieux.`;
-    case "ventouses": return `Chaque coup réussi retire ${v("esq")} points d'esquive à l'adversaire pendant ${tours(v("tours"))}.`;
-    case "sabots": return `Tous les ${v("tous")} coups réussis, l'adversaire perd ${v("red")} de défense jusqu'à la fin du duel (${cfg.plafonds.sabots} max).`;
+    case "ventouses": return `Chaque coup réussi retire ${v("esq")} points d'esquive${v("atq") ? ` et ${v("atq")} d'attaque` : ""} à l'adversaire pendant ${tours(v("tours"))}.`;
+    case "sabots": return `${v("tous") > 1 ? `Tous les ${v("tous")} coups réussis` : "À chaque coup réussi"}, l'adversaire perd ${v("red")} de défense jusqu'à la fin du duel (${cfg.plafonds.sabots} max).`;
     case "dard": return `Empoisonne : ${v("degats")} dégâts au début de chacun de ses tours pendant ${tours(v("tours"))}.`;
     case "massue": return `Toutes les ${tous} attaques, le premier coup fait +${v("plus")} dégâts.`;
-    case "lezard": return `Régénère ${v("regen")} PV au début de chacun de tes tours.`;
+    case "lezard": return `Régénère ${v("regen")} PV au début ${v("tous") > 1 ? `d'un tour sur ${v("tous")}` : "de chacun de tes tours"}.` + (v("soin_touche") ? ` +${v("soin_touche")} PV à chaque coup reçu.` : "");
   }
   return "";
   }
@@ -126,10 +128,10 @@ export function descriptionCombo(cfg, k, v) {
   const c = (cle) => cval(cfg, k, v, cle);
   switch (k) {
     case "guepe": return `Premier coup du duel ×${String(c("mult")).replace(".", ",")}.`;
-    case "crabe": return `+${c("red")} de protection.` + (c("vit") ? ` Les pinces retirent ${c("vit")} vitesse de plus.` : "");
+    case "crabe": return [c("red") ? `+${c("red")} de protection.` : "", c("vit") ? `Les pinces retirent ${c("vit")} vitesse de plus.` : ""].filter(Boolean).join(" ");
     case "predateur": return `+${c("pct")} % de dégâts contre un adversaire sous la moitié de ses PV.` + (c("vol") ? ` +${c("vol")} points de vampirisme dans ce cas.` : "");
     case "taureau": return `Premier coup du duel : +${c("plus")} dégâts.` + (c("ignore") ? ` Ce coup ignore ${c("ignore")} de défense.` : "");
-    case "pieuvre": return `+${c("chance")} points de chance d'étourdir.` + (c("vit") ? ` L'étourdi perd aussi ${c("vit")} vitesse.` : "");
+    case "pieuvre": return `+${c("chance")} points de chance d'étourdir.` + (c("atq") ? ` Les ventouses retirent ${c("atq")} attaque de plus.` : "") + (c("vit") ? ` L'étourdi perd aussi ${c("vit")} vitesse.` : "");
     case "tortue": return `+${c("pv")} PV de combat.` + (c("regen") ? ` +${c("regen")} régénération par tour.` : "");
   }
   return "";

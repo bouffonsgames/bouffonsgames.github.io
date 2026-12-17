@@ -6,6 +6,61 @@ simulations utilisent exactement les mêmes fonctions que les vraies parties (`b
 `bs_prive.appliquer`, `bs_prive.duels_manche`, `bs_prive.duel`, `bs_prive.sauvage`, `bs_prive.perte`,
 `bs_prive.resultats`, rassemblées dans `bs_prive.simuler_partie`).
 
+## Équilibrage n° 2 (18 décembre 2026) : valeurs actuelles
+
+Migration `supabase/20261218003500_bestioles_equilibrage_2.sql`. Chaque essai = **2 000 parties complètes**
+(500 à 2, 4, 6 et 8 joueurs, stratégies au hasard), soit environ 32 000 duels. Les pourcentages de pièces sont mesurés
+dans ces duels, quand un seul des deux côtés a la pièce et que les deux ont autant de niveaux (50 % = normal).
+
+### Avant / après (2 000 parties chacun)
+
+| | Avant | Après |
+|---|---|---|
+| Pièce la plus forte | Carapace 68 % | Carapace 56 % |
+| Pièce la plus faible | Ventouses 41 % | Griffes 45 % |
+| Combo le plus fort | Tortue 77 % (indice de partie 228) | Tortue 61 % (indice 145) |
+| Combo le plus faible | Pieuvre 38 % | Prédateur 52 % |
+| Bonne posture | 73 % | 66 % |
+| Duels jusqu'au 40e tour | 7,2 % | 4,8 % |
+| Manches (2 / 4 / 6 / 8 joueurs) | 6,9 / 7,7 / 8,3 / 8,5 | 7,0 / 7,8 / 8,1 / 8,4 |
+
+Pièces après réglage : Carapace 55,8 · Dard 54,4 · Lézard 53,7 · Piques 53,1 · Massue 52,4 · Crocs 50,0 ·
+Ailes 49,3 · Tentacules 48,7 · Ventouses 48,7 · Cornes 48,2 · Lièvre 48,1 · Sabots 46,8 · Œil 46,7 · Pinces 46,4 ·
+Griffes 44,8. Indice de victoire de partie de chaque pièce : entre 96 et 126 (avant : entre 80 et 159).
+Combos : Tortue 60,9 · Guêpe 60,3 · Crabe 57,5 · Taureau 55,3 · Pieuvre 55,1 · Prédateur 51,6.
+
+### Ce qui a changé
+
+| Pièce / règle | Avant | Après |
+|---|---|---|
+| Carapace | protection 1 / 2 / 2 (+6 PV) | +6 PV / protection 1 (+4 PV) / protection 2 |
+| Queue de lézard | régénération 1 / 2 / 3 par tour | 1 un tour sur 2 / 1 (+6 PV) / 2 (+4 PV) |
+| Piques | renvoi 1 / 2 / 2 (+6 PV) | 1 / 1 (+4 PV) / 2 |
+| Tortue | +4 / +6 et +1 régén. / +8 et +1 régén. | +4 / +6 / +8 PV |
+| Crabe blindé | protection +1 / +1 / +2, vitesse 0 / 1 / 1 | vitesse −1 / −2 / −2, protection +1 en version 3 |
+| Ventouses | esquive −12 / −18 / −24 | esquive −16 / −24 / −30, et −1 attaque aux niveaux 2 et 3 |
+| Pieuvre | étourdissement +3 / +5 / +5 | +5 partout, −1 attaque en plus en versions 2 et 3 |
+| Tentacules | 10 / 15 / 20 % | 15 / 20 / 25 % |
+| Troisième œil | attaque préparée toutes les 2 attaques | en plus impossible à esquiver ; au niveau 3, à chaque attaque |
+| Pinces | vitesse −2 / −2 / −3 | idem, et +1 attaque aux niveaux 2 et 3 |
+| Sabots | tous les 3 / 3 / 2 coups, −1 / −2 / −2 défense | tous les 2 / 2 / 1 coups, −1 défense ; +1 attaque aux niveaux 2 et 3 |
+| Pattes de lièvre | esquive +2 / +4 / +6 | +4 / +10 (+4 PV) / +16 (+6 PV) |
+| Cornes | +4 / +6 / +8 | +5 / +7 / +10 |
+| Queue massue | +4 / +7 / +9 | +3 / +6 / +9 |
+| Posture gagnante | +25 % de dégâts | +1 dégât, une attaque sur deux |
+
+Les essais intermédiaires (à chaque fois 2 000 parties) : le premier essai, avec −1 attaque sur tous les niveaux des
+ventouses, a rendu les Ventouses (67 %) et la Pieuvre (74 %) trop fortes ; le deuxième a trop renforcé l'attaque
+(Dard 63 %, Griffes 61 %, Guêpe 68 %, Tentacules et Ventouses retombés à 33-36 %) ; les trois suivants ont resserré
+l'écart jusqu'aux valeurs ci-dessus.
+
+### Ce qui reste un peu faible ou un peu fort
+- Griffes (45 %) et Pinces au niveau 1 (40 %) restent un peu faibles ; Ventouses et Sabots au niveau 1 aussi (39 %).
+- Le Dard au niveau 2 (61 %) et la Pieuvre en version 2 (70 %) sont un peu forts.
+- Les écarts restants sont de quelques points ; il vaut mieux attendre de vraies parties avant d'aller plus loin.
+
+# Équilibrage n° 1 (17 décembre 2026, remplacé)
+
 ## Comment les simulations ont été faites
 
 - Moteur : PostgreSQL 16 local avec le même fichier de migration que la base en ligne (aucune simulation n'a tourné

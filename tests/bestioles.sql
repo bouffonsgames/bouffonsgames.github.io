@@ -67,7 +67,7 @@ begin
   if bs_prive.version_combo(bs_prive.config(), '{"dos":{"id":"ailes","niv":2}}', 'guepe') <> 0 then raise exception 'ÉCHEC combo sans les deux pièces'; end if;
   -- Caractéristiques calculées à partir de la configuration (aucune valeur recopiée)
   r := bs_prive.stats('{"dos":{"id":"carapace","niv":3},"queue":{"id":"lezard","niv":3}}');
-  if (r->>'pv')::int <> (c->'base'->>'pv')::int + bs_prive.cval(c, 'tortue', 3, 'pv') + bs_prive.val(c, 'carapace', 3, 'pv')
+  if (r->>'pv')::int <> (c->'base'->>'pv')::int + bs_prive.cval(c, 'tortue', 3, 'pv') + bs_prive.val(c, 'carapace', 3, 'pv') + bs_prive.val(c, 'lezard', 3, 'pv')
      or (r->>'def')::int <> bs_prive.val(c, 'carapace', 3, 'red')
      or (r->>'regen')::int <> least((c->'plafonds'->>'regen')::int, bs_prive.val(c, 'lezard', 3, 'regen') + bs_prive.cval(c, 'tortue', 3, 'regen')) then
     raise exception 'ÉCHEC stats tortue v3 : %', r;
@@ -84,11 +84,11 @@ begin
   if bs_prive.perte(1, 1) <> 2 then raise exception 'ÉCHEC pénalité en solo'; end if;
 
   -- ---------------------------------------------------------------- Valeurs précises des pouvoirs
-  -- Charge des cornes niv 1 : première frappe 4 + 4 = 8 (12 en critique), postures neutres
+  -- Charge des cornes niv 1 : première frappe = attaque + bonus (×1,5 en critique), postures neutres
   for i in 1..30 loop
     d := bs_prive.duel('{"tete":{"id":"cornes","niv":1},"pattes":{"id":"lievre","niv":3}}', '{}', 'ruse', 'ruse');
     select x into ev from jsonb_array_elements(d->'journal') x where x->>'q' = '0' and x->>'k' in ('coup', 'esquive') limit 1;
-    if ev->>'k' = 'coup' and (ev->>'d')::int not in (8, 12) then raise exception 'ÉCHEC charge des cornes : %', ev; end if;
+    if ev->>'k' = 'coup' and (ev->>'d')::int not in (4 + bs_prive.val(c, 'cornes', 1, 'plus')::int, round((4 + bs_prive.val(c, 'cornes', 1, 'plus')) * 1.5)::int) then raise exception 'ÉCHEC charge des cornes : %', ev; end if;
   end loop;
   -- Carapace niv 3 : la défense est retirée de chaque frappe (minimum 1), critique compris
   n := bs_prive.val(c, 'carapace', 3, 'red');
@@ -109,7 +109,9 @@ begin
   if exists (select 1 from jsonb_array_elements(d->'journal') x where (x->'st'->1->>7)::int > (c->'plafonds'->>'sabots')::int) then raise exception 'ÉCHEC plafond des sabots'; end if;
   -- Posture gagnante : +25 % une seule fois (4 x 1,25 = 5 ; 7,5 -> 8 en critique)
   d := bs_prive.duel('{}', '{}', 'agressif', 'ruse');
-  if exists (select 1 from jsonb_array_elements(d->'journal') x where x->>'k' = 'coup' and x->>'q' = '0' and (x->>'d')::int not in (5, 8)) then raise exception 'ÉCHEC bonus de posture : %', d->'journal'; end if;
+  -- posture gagnante : +1 dégât une attaque sur deux (4 ou 5, 6 ou 8 en critique), jamais pour le perdant
+  if exists (select 1 from jsonb_array_elements(d->'journal') x where x->>'k' = 'coup' and x->>'q' = '0' and (x->>'d')::int not in (4, 5, 6, 8)) then raise exception 'ÉCHEC bonus de posture : %', d->'journal'; end if;
+  if exists (select 1 from jsonb_array_elements(d->'journal') x where x->>'k' = 'coup' and x->>'q' = '1' and (x->>'d')::int not in (4, 6)) then raise exception 'ÉCHEC posture perdante : %', d->'journal'; end if;
   if not (d->'posture_gagne'->>0)::boolean or (d->'posture_gagne'->>1)::boolean then raise exception 'ÉCHEC posture_gagne'; end if;
 
   -- ---------------------------------------------------------------- Invariants sur 400 duels au hasard
