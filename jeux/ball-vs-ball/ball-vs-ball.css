@@ -156,3 +156,15 @@
 #bvb-modale-carte p { margin: 0; color: #5d5b70; font-size: 15px; line-height: 1.4; }
 .bvb-modale-type { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
 @keyframes bvb-fondu { from { opacity: 0; } }
+
+/* Rangs des pouvoirs : Argent, Or (et Prismatique plus tard) */
+.bvb-carte.rang-0, .bvb-carte.rang-1, .bvb-carte.rang-2 { box-shadow: inset 0 0 0 3px var(--rg), 0 8px 22px rgba(20,20,60,.08); }
+.bvb-carte.rang-0, .bvb-carte.rang-1, .bvb-carte.rang-2 { background-image: linear-gradient(160deg, color-mix(in srgb, var(--rg) 22%, transparent), transparent 60%); }
+.bvb-rang { position: absolute; top: 8px; left: 10px; padding: 2px 8px; border-radius: 999px; background: var(--rg); color: #1b1930; font-size: 10px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
+.bvb-carte.rang-1 .bvb-rang { background: linear-gradient(90deg, #ffe08a, #ffbe2e, #ffe08a); }
+.bvb-carte.rang-0 .bvb-rang { background: linear-gradient(90deg, #e6ebf5, #aeb8cc, #e6ebf5); }
+.bvb-bandeau { display: inline-block; margin: 0 auto 4px; padding: 6px 18px; border-radius: 999px; font-weight: 900; font-size: 16px; color: #1b1930;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--rg) 55%, #fff), var(--rg), color-mix(in srgb, var(--rg) 55%, #fff)); box-shadow: 0 6px 20px color-mix(in srgb, var(--rg) 45%, transparent);
+  animation: bvb-bandeau .6s cubic-bezier(.2,1.5,.4,1) backwards; }
+@keyframes bvb-bandeau { from { opacity: 0; transform: scale(.4); } }
+.bvb-biblio-rang { margin: 14px 0 8px; font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; color: var(--rg); }

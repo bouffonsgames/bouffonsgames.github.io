@@ -71,41 +71,85 @@
   // Tout se compte en pas de simulation (240 par seconde) : mêmes nombres, mêmes calculs, même ordre partout.
   const S = (sec) => Math.round(sec * 240);
   const REGLES = {
-    pics: { tous: S(4), max: 4, rayon: 12, poison: 3, duree: S(3) },
-    eclair: { tous: S(4.5), degats: 5, rebond: 2 },
+    pics: { tous: S(3.5), max: 4, rayon: 12, poison: 4, duree: S(2.5), ralenti: 0.75 },
+    eclair: { tous: S(5), degats: 5, rebond: 2 },
     canon: { tous: S(3), degats: 5, vitesse: 640, rayon: 8, vie: S(3.5), rebonds: 2 },
     trou_noir: { tous: S(7), duree: S(2.5), force: 1500, bonus: 4 },
     champ: { taille: 2.25, degats: 2, tous: S(0.3) },   // rayon du champ = 2,25 × rayon de la boule
+    parasite: { duree: S(3), degats: 1 },
+    toile: { degats: 2, attente: S(1.8), max: 60, epais: 3 },
+    tourelle: { tous: S(6), max: 2, tir: S(1.7), degats: 3, vitesse: 520, rayon: 6, vie: S(2) },
+    missile: { tous: S(4.5), degats: 5, vitesse: 380, virage: 3.2, vie: S(3), rayon: 7 },
+    blast: { tous: S(5), duree: S(2.5), degats: 5, attente: S(0.25), rotation: 0.8, pousse: 900, largeur: 12 },
+    ange: { degats: 4, attente: S(0.8), taille: 0.5, ecart: 1.2, virage: S(1.2), virageHasard: S(0.8) },
+    glace: { duree: S(1.5), attente: S(3), bonus: 6, virage: 4 },
+    taureau: { tous: S(4.5), duree: S(1), vitesse: 2, bonus: 6 },
+    feu: { duree: S(3), longueur: 70, degats: 2, brulure: S(3), tick: S(0.5), vitesse: 1.25, max: 6 },
+    bombe: { tous: S(2.5), meche: S(2), rayon: 130, degats: 12 },
   };
+  // Hasard identique sur tous les écrans : graine tirée des départs (envoyés par le serveur).
+  function alea(bs) {
+    let h = 2166136261;
+    for (const b of bs) { h = Math.imul(h ^ Math.round(b.x * 1000), 16777619); h = Math.imul(h ^ Math.round(b.y * 1000), 16777619); h = Math.imul(h ^ Math.round(b.vx * 1000), 16777619); }
+    let x = h >>> 0;
+    return () => { x = (x + 0x6D2B79F5) >>> 0; let z = x; z = Math.imul(z ^ (z >>> 15), z | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
+  }
   const a = (b, id) => b.cartes.includes(id);
   const CANON_LONG = 30;   // longueur du canon qui dépasse de la boule
   function departs(p) {
-    return places(p).map((place) => {
+    const bs = places(p).map((place) => {
       const j = joueurPlace(p, place), d = j.depart || {}, cartes = j.cartes || [];
       const b = { place, x: +d.x, y: +d.y, cartes, r: RAYON, vitesse: VITESSE, pvmax: PV_DEPART,
-        prochain: 0, picsPret: false, poisonFin: -1, poisonDebut: 0, boostFin: -1, attireFin: -1 };
+        prochain: 0, picsPret: false, poisonFin: -1, poisonDebut: 0, boostFin: -1, attireFin: -1,
+        chargeFin: -1, gelFin: -1, gelOk: 0, brulureFin: -1, brulureDebut: 0, blastFin: -1, parasites: [] };
       if (cartes.includes("turbo")) b.vitesse *= 1.3;
       if (cartes.includes("geante")) { b.r = Math.round(RAYON * 1.25); b.vitesse *= 0.75; }
       if (cartes.includes("mini")) { b.r = Math.round(RAYON * 0.75); b.pvmax -= 5; b.vitesse *= 1.1; }
       b.pv = b.pvmax;
       b.vx = +d.dx * b.vitesse; b.vy = +d.dy * b.vitesse;
-      const pouvoir = cartes.find((c) => REGLES[c]);
+      const pouvoir = cartes.find((c) => REGLES[c]?.tous);
       b.prochain = pouvoir ? Math.round(REGLES[pouvoir].tous / 2) : Infinity;   // premier pouvoir à mi-délai
       return b;
     });
+    bs.alea = alea(bs);
+    for (const b of bs) {
+      if (a(b, "ange")) b.virage = REGLES.ange.virage + Math.floor(bs.alea() * REGLES.ange.virageHasard);
+      if (a(b, "blast")) b.blastA0 = bs.alea() * 6.283185307179586;
+    }
+    return bs;
   }
-  function vitesseVoulue(b, n) { return b.vitesse * (b.boostFin > n ? 2 : 1); }
+  // Angle du canon laser (Blast) : il tourne sans arrêt, au même rythme partout.
+  const angleBlast = (b, n) => b.blastA0 + REGLES.blast.rotation * n * PAS;
+  function vitesseVoulue(b, n) {
+    let v = b.vitesse * (b.boostFin > n ? 2 : 1);
+    if (b.chargeFin > n) v *= REGLES.taureau.vitesse;
+    if (b.poisonFin > n) v *= REGLES.pics.ralenti;
+    if (b.brulureFin > n) v *= REGLES.feu.vitesse;
+    return v;
+  }
   function normaliser(b, n) { const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1, cible = vitesseVoulue(b, n); b.vx = b.vx / v * cible; b.vy = b.vy / v * cible; }
   const vivant = (b) => b.pv > 0;
   // Dégâts : « choc » et « attaque » passent par la Carapace, pas le poison.
   function blesser(bs, cible, montant, type, ev) {
     if (!vivant(cible)) return;
-    if (type !== "poison" && a(cible, "carapace")) montant = Math.max(1, montant - 2);
+    if (type !== "poison" && type !== "parasite" && type !== "brulure" && a(cible, "carapace")) montant = Math.max(1, montant - 2);
     cible.pv = Math.max(0, cible.pv - montant);
     ev.push({ quoi: "degats", place: cible.place, montant, type, x: cible.x, y: cible.y });
     if (cible.pv === 0) ev.push({ quoi: "mort", place: cible.place, x: cible.x, y: cible.y });
   }
   const rage = (b) => a(b, "rage") ? Math.min(5, Math.floor((b.pvmax - b.pv) / 12)) : 0;
+  // Petites aides de géométrie (toujours les mêmes calculs, donc le même résultat partout)
+  const versUnite = (x, y) => { const d = Math.sqrt(x * x + y * y) || 1; return [x / d, y / d]; };
+  function distSegment(px, py, ax, ay, bx, by) {   // distance² d'un point à un segment
+    const vx = bx - ax, vy = by - ay, l = vx * vx + vy * vy;
+    let k = l ? ((px - ax) * vx + (py - ay) * vy) / l : 0; k = Math.max(0, Math.min(1, k));
+    const dx = px - (ax + vx * k), dy = py - (ay + vy * k); return dx * dx + dy * dy;
+  }
+  // Ailes de l'Ange : deux cercles de chaque côté de la boule, perpendiculaires à sa direction.
+  function ailes(b) {
+    const [ux, uy] = versUnite(b.vx, b.vy), e = b.r * REGLES.ange.ecart, rec = b.r * 0.15;
+    return [[b.x - uy * e - ux * rec, b.y + ux * e - uy * rec], [b.x + uy * e - ux * rec, b.y - ux * e - uy * rec]];
+  }
 
   // Un pas de simulation ; renvoie les événements (chocs, dégâts, éclairs…) pour les effets visuels.
   function pas(bs) {
@@ -118,17 +162,59 @@
       b.vx += dx / d * REGLES.trou_noir.force * PAS; b.vy += dy / d * REGLES.trou_noir.force * PAS;
     }
     // 2. Déplacement et murs
+    bs.cd ||= {}; bs.fils ||= []; bs.feux ||= []; bs.bombes ||= []; bs.tourelles ||= []; bs.projs ||= []; bs.idObj ||= 0;
+    const pret = (cle, attente) => { if (n < (bs.cd[cle] ?? -1)) return false; bs.cd[cle] = n + attente; return true; };
     for (const b of bs) {
       if (!vivant(b)) continue;
+      // Ange : change de direction tout seul de temps en temps
+      if (a(b, "ange") && n >= b.virage) {
+        const an = (bs.alea() - 0.5) * 2.2, c = Math.cos(an), s = Math.sin(an), vx = b.vx;
+        b.vx = vx * c - b.vy * s; b.vy = vx * s + b.vy * c;
+        b.virage = n + REGLES.ange.virage + Math.floor(bs.alea() * REGLES.ange.virageHasard);
+        ev.push({ quoi: "virage", place: b.place });
+      }
+      if (b.gelFin > n) continue;   // gelée : ne bouge plus
+      if (a(b, "glace")) {   // la boule de glace revient vers la boule qu'elle a gelée pour la briser
+        const g = bs.find((x) => x.gelFin > n && x.gelPar === b.place && vivant(x));
+        if (g) {
+          const voulu = Math.atan2(g.y - b.y, g.x - b.x), act = Math.atan2(b.vy, b.vx), v = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+          let d = voulu - act; d = Math.atan2(Math.sin(d), Math.cos(d));
+          const m = REGLES.glace.virage * PAS, an = act + Math.max(-m, Math.min(m, d));
+          b.vx = Math.cos(an) * v; b.vy = Math.sin(an) * v;
+        }
+      }
       normaliser(b, n);
       b.x += b.vx * PAS; b.y += b.vy * PAS;
       let mur = null;
-      if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx); mur = { x: 0, y: b.y }; }
-      if (b.x > TAILLE - b.r) { b.x = TAILLE - b.r; b.vx = -Math.abs(b.vx); mur = { x: TAILLE, y: b.y }; }
-      if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy); mur = { x: b.x, y: 0 }; }
-      if (b.y > TAILLE - b.r) { b.y = TAILLE - b.r; b.vy = -Math.abs(b.vy); mur = { x: b.x, y: TAILLE }; }
+      if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx); mur = { x: 0, y: b.y, cote: 0 }; }
+      if (b.x > TAILLE - b.r) { b.x = TAILLE - b.r; b.vx = -Math.abs(b.vx); mur = { x: TAILLE, y: b.y, cote: 1 }; }
+      if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy); mur = { x: b.x, y: 0, cote: 2 }; }
+      if (b.y > TAILLE - b.r) { b.y = TAILLE - b.r; b.vy = -Math.abs(b.vy); mur = { x: b.x, y: TAILLE, cote: 3 }; }
       if (mur) {
         ev.push({ quoi: "mur", place: b.place, x: mur.x, y: mur.y, boost: a(b, "rebond") });
+        // Maître du feu : un mur en feu brûle les autres boules qui le touchent
+        for (const f of bs.feux) {
+          if (f.place === b.place || f.fin <= n || f.cote !== mur.cote) continue;
+          const le = mur.cote < 2 ? Math.abs(mur.y - f.y) : Math.abs(mur.x - f.x);
+          if (le < REGLES.feu.longueur && pret(`feu:${f.place}:${b.place}`, S(0.5))) {
+            ev.push({ quoi: "brule", place: b.place, x: mur.x, y: mur.y });
+            blesser(bs, b, REGLES.feu.degats, "attaque", ev);
+            if (b.brulureFin <= n) b.brulureDebut = n;
+            b.brulureFin = n + REGLES.feu.brulure;
+          }
+        }
+        if (a(b, "feu")) {
+          bs.feux.push({ x: mur.x, y: mur.y, cote: mur.cote, place: b.place, n, fin: n + REGLES.feu.duree });
+          const miens = bs.feux.filter((f) => f.place === b.place);
+          if (miens.length > REGLES.feu.max) bs.feux.splice(bs.feux.indexOf(miens[0]), 1);
+          ev.push({ quoi: "feuMur", place: b.place, x: mur.x, y: mur.y });
+        }
+        if (a(b, "toile")) {   // Spiderman : un nouveau fil entre ce point du mur et la boule
+          bs.fils.push({ x: mur.x, y: mur.y, place: b.place, n });
+          const miens = bs.fils.filter((f) => f.place === b.place);
+          if (miens.length > REGLES.toile.max) bs.fils.splice(bs.fils.indexOf(miens[0]), 1);
+          ev.push({ quoi: "fil", place: b.place, x: mur.x, y: mur.y });
+        }
         if (a(b, "rebond")) b.boostFin = n + S(0.25);
         if (b.picsPret) {
           b.picsPret = false; b.prochain = n + REGLES.pics.tous;
@@ -164,6 +250,28 @@
       } else if (a(b, "trou_noir")) {
         b.prochain = n + REGLES.trou_noir.tous; b.attireFin = n + REGLES.trou_noir.duree;
         ev.push({ quoi: "trou", place: b.place });
+      } else if (a(b, "tourelle")) {
+        b.prochain = n + REGLES.tourelle.tous;
+        bs.tourelles.push({ id: ++bs.idObj, x: b.x, y: b.y, place: b.place, n, prochain: n + S(0.6) });
+        const miennes = bs.tourelles.filter((q) => q.place === b.place);
+        if (miennes.length > REGLES.tourelle.max) bs.tourelles.splice(bs.tourelles.indexOf(miennes[0]), 1);
+        ev.push({ quoi: "tourellePose", place: b.place, x: b.x, y: b.y });
+      } else if (a(b, "missile")) {
+        b.prochain = n + REGLES.missile.tous;
+        const c = proche(b, []), [dx, dy] = c ? versUnite(c.x - b.x, c.y - b.y) : versUnite(b.vx, b.vy), bout = b.r + CANON_LONG;
+        bs.projs.push({ id: ++bs.idObj, k: "missile", x: b.x + dx * bout, y: b.y + dy * bout, vx: dx * REGLES.missile.vitesse, vy: dy * REGLES.missile.vitesse, place: b.place, fin: n + REGLES.missile.vie });
+        ev.push({ quoi: "missileTir", place: b.place, x: b.x + dx * bout, y: b.y + dy * bout, dx, dy });
+      } else if (a(b, "blast")) {
+        b.prochain = n + REGLES.blast.tous; b.blastFin = n + REGLES.blast.duree;
+        ev.push({ quoi: "blast", place: b.place });
+      } else if (a(b, "taureau")) {
+        b.prochain = n + REGLES.taureau.tous;
+        const c = proche(b, []);
+        if (c && b.gelFin <= n) { [b.vx, b.vy] = versUnite(c.x - b.x, c.y - b.y); b.chargeFin = n + REGLES.taureau.duree; normaliser(b, n); ev.push({ quoi: "charge", place: b.place }); }
+      } else if (a(b, "bombe")) {
+        b.prochain = n + REGLES.bombe.tous;
+        bs.bombes.push({ id: ++bs.idObj, x: b.x, y: b.y, place: b.place, n, fin: n + REGLES.bombe.meche });
+        ev.push({ quoi: "bombePose", place: b.place, x: b.x, y: b.y });
       } else b.prochain = Infinity;
     }
     // 4. Billes de canon
@@ -200,6 +308,100 @@
         if (n >= (bs.champ[cle] || 0)) { bs.champ[cle] = n + REGLES.champ.tous; ev.push({ quoi: "champ", place: b.place, cible: w.place }); blesser(bs, w, REGLES.champ.degats, "attaque", ev); }
       } else bs.champ[cle] = 0;
     }
+    // Tourelles : tirent sur l'adversaire le plus proche
+    bs.tourelles = bs.tourelles.filter((q) => vivant(bs[q.place]));
+    for (const q of bs.tourelles) {
+      if (n < q.prochain) continue;
+      q.prochain = n + REGLES.tourelle.tir;
+      const c = bs.filter((x) => vivant(x) && x.place !== q.place).sort((u, v) => ((u.x - q.x) ** 2 + (u.y - q.y) ** 2) - ((v.x - q.x) ** 2 + (v.y - q.y) ** 2) || u.place - v.place)[0];
+      if (!c) continue;
+      const [dx, dy] = versUnite(c.x - q.x, c.y - q.y);
+      bs.projs.push({ id: ++bs.idObj, k: "balle", x: q.x + dx * 22, y: q.y + dy * 22, vx: dx * REGLES.tourelle.vitesse, vy: dy * REGLES.tourelle.vitesse, place: q.place, fin: n + REGLES.tourelle.vie });
+      ev.push({ quoi: "tourelleTir", place: q.place, id: q.id, x: q.x + dx * 22, y: q.y + dy * 22, dx, dy });
+    }
+    // Projectiles : balles de tourelle (tout droit) et missiles (qui tournent vers la cible)
+    for (const q of bs.projs) {
+      if (q.k === "missile") {
+        const c = bs.filter((x) => vivant(x) && x.place !== q.place).sort((u, v) => ((u.x - q.x) ** 2 + (u.y - q.y) ** 2) - ((v.x - q.x) ** 2 + (v.y - q.y) ** 2) || u.place - v.place)[0];
+        if (c) {
+          const voulu = Math.atan2(c.y - q.y, c.x - q.x), act = Math.atan2(q.vy, q.vx);
+          let d = voulu - act; d = Math.atan2(Math.sin(d), Math.cos(d));
+          const m = REGLES.missile.virage * PAS, an = act + Math.max(-m, Math.min(m, d));
+          q.vx = Math.cos(an) * REGLES.missile.vitesse; q.vy = Math.sin(an) * REGLES.missile.vitesse;
+        }
+      }
+      q.x += q.vx * PAS; q.y += q.vy * PAS;
+      const rq = q.k === "missile" ? REGLES.missile.rayon : REGLES.tourelle.rayon;
+      if (q.x < rq || q.x > TAILLE - rq || q.y < rq || q.y > TAILLE - rq) { q.fin = 0; ev.push({ quoi: q.k === "missile" ? "missileBoom" : "pschit", x: q.x, y: q.y, place: q.place }); continue; }
+      for (const b of bs) {
+        if (q.fin === 0 || b.place === q.place || !vivant(b)) continue;
+        const dx = b.x - q.x, dy = b.y - q.y;
+        if (dx * dx + dy * dy < (b.r + rq) ** 2) {
+          q.fin = 0; q.touche = true;
+          ev.push({ quoi: q.k === "missile" ? "missileBoom" : "balleTouche", x: q.x, y: q.y, place: q.place });
+          blesser(bs, b, q.k === "missile" ? REGLES.missile.degats : REGLES.tourelle.degats, "attaque", ev);
+        }
+      }
+    }
+    for (const q of bs.projs) if (q.fin > 0 && q.fin <= n) ev.push({ quoi: "pschit", x: q.x, y: q.y });
+    bs.projs = bs.projs.filter((q) => q.fin > n);
+    // Bombes : explosent au bout de leur mèche
+    for (const q of bs.bombes) if (n >= q.fin) {
+      ev.push({ quoi: "bombeBoom", place: q.place, x: q.x, y: q.y });
+      for (const b of bs) {
+        if (b.place === q.place || !vivant(b)) continue;
+        const dx = b.x - q.x, dy = b.y - q.y, lim = REGLES.bombe.rayon + b.r * 0.5;
+        if (dx * dx + dy * dy < lim * lim) blesser(bs, b, REGLES.bombe.degats, "attaque", ev);
+      }
+    }
+    bs.bombes = bs.bombes.filter((q) => n < q.fin);
+    // Fils de toile : tout adversaire qui en traverse un prend des dégâts
+    for (const b of bs) if (vivant(b) && a(b, "toile")) for (const w of bs) {
+      if (w === b || !vivant(w)) continue;
+      const lim = (w.r + REGLES.toile.epais) ** 2;
+      for (const f of bs.fils) if (f.place === b.place && distSegment(w.x, w.y, f.x, f.y, b.x, b.y) < lim) {
+        if (pret(`toile:${b.place}:${w.place}`, REGLES.toile.attente)) { ev.push({ quoi: "toile", place: b.place, cible: w.place, x: w.x, y: w.y }); blesser(bs, w, REGLES.toile.degats, "attaque", ev); }
+        break;
+      }
+    }
+    // Blast : le rayon laser balaie l'arène, fait mal et repousse
+    for (const b of bs) if (vivant(b) && b.blastFin > n) {
+      const an = angleBlast(b, n), dx = Math.cos(an), dy = Math.sin(an), ox = b.x + dx * (b.r + 20), oy = b.y + dy * (b.r + 20);
+      for (const w of bs) {
+        if (w === b || !vivant(w)) continue;
+        const px = w.x - ox, py = w.y - oy, le = px * dx + py * dy;
+        if (le < 0) continue;
+        const perp = px * -dy + py * dx;
+        if (Math.abs(perp) < w.r + REGLES.blast.largeur) {
+          const sg = perp < 0 ? -1 : 1;
+          w.vx += -dy * sg * REGLES.blast.pousse * PAS; w.vy += dx * sg * REGLES.blast.pousse * PAS;
+          if (pret(`blast:${b.place}:${w.place}`, REGLES.blast.attente)) { ev.push({ quoi: "blastTouche", place: b.place, cible: w.place, x: w.x - (-dy * sg) * w.r, y: w.y - dx * sg * w.r }); blesser(bs, w, REGLES.blast.degats, "attaque", ev); }
+        }
+      }
+    }
+    // Ailes de l'Ange : un adversaire qui les touche rebondit et prend des dégâts (l'ange, lui, rien)
+    for (const b of bs) if (vivant(b) && a(b, "ange")) {
+      const rw = b.r * REGLES.ange.taille;
+      for (const [cx, cy] of ailes(b)) for (const w of bs) {
+        if (w === b || !vivant(w)) continue;
+        const dx = w.x - cx, dy = w.y - cy, d = Math.sqrt(dx * dx + dy * dy);
+        if (d >= rw + w.r || d === 0) continue;
+        const nx = dx / d, ny = dy / d, vn = w.vx * nx + w.vy * ny;
+        w.x = cx + nx * (rw + w.r); w.y = cy + ny * (rw + w.r);
+        if (vn < 0) { w.vx -= 2 * vn * nx; w.vy -= 2 * vn * ny; }
+        if (pret(`aile:${b.place}:${w.place}`, REGLES.ange.attente)) { ev.push({ quoi: "aile", place: b.place, cible: w.place, x: cx + nx * rw, y: cy + ny * rw }); blesser(bs, w, REGLES.ange.degats, "attaque", ev); }
+      }
+    }
+    // Parasites et brûlure : dégâts dans la durée
+    for (const b of bs) {
+      if (!vivant(b)) continue;
+      if (b.parasites.length) {
+        b.parasites = b.parasites.filter((q) => q.fin > n);
+        const nb = b.parasites.filter((q) => (n - q.n0) % 240 === 239).length;
+        if (nb) blesser(bs, b, nb * REGLES.parasite.degats, "parasite", ev);
+      }
+      if (b.brulureFin > n && (n - b.brulureDebut) % REGLES.feu.tick === REGLES.feu.tick - 1) blesser(bs, b, 1, "brulure", ev);
+    }
     // 6. Chocs entre boules (toujours dans le même ordre)
     for (let i = 0; i < bs.length; i++) for (let k = i + 1; k < bs.length; k++) {
       const u = bs[i], w = bs[k];
@@ -216,10 +418,26 @@
       const cle = i * 4 + k;
       if (n - (bs.dernierChoc[cle] ?? -1e9) < ATTENTE_CHOC) continue;
       bs.dernierChoc[cle] = n;
-      const bonus = (b) => (a(b, "epines") ? 3 : 0) + rage(b) + (b.attireFin > n ? REGLES.trou_noir.bonus : 0);   // Trou noir actif : +4 aux chocs
-      const versW = DEGATS + bonus(u), versU = DEGATS + bonus(w);
+      const bonus = (b) => (a(b, "epines") ? 3 : 0) + rage(b) + (b.attireFin > n ? REGLES.trou_noir.bonus : 0) + (b.chargeFin > n ? REGLES.taureau.bonus : 0);
+      let versW = DEGATS + bonus(u), versU = DEGATS + bonus(w);
+      // Glace : cogner une boule gelée fait plus mal et la dégèle ; sinon le choc la gèle
+      const gele = [];
+      if (a(u, "glace") && w.gelFin > n) { versW += REGLES.glace.bonus; w.gelFin = n; ev.push({ quoi: "degel", place: w.place, x: w.x, y: w.y }); }
+      else if (a(u, "glace") && n >= w.gelOk) gele.push(w);
+      if (a(w, "glace") && u.gelFin > n) { versU += REGLES.glace.bonus; u.gelFin = n; ev.push({ quoi: "degel", place: u.place, x: u.x, y: u.y }); }
+      else if (a(w, "glace") && n >= u.gelOk) gele.push(u);
+      if (u.chargeFin > n) { u.chargeFin = n; ev.push({ quoi: "chargeChoc", place: u.place }); }
+      if (w.chargeFin > n) { w.chargeFin = n; ev.push({ quoi: "chargeChoc", place: w.place }); }
       ev.push({ quoi: "choc", x: u.x + nx * u.r, y: u.y + ny * u.r, nx, ny, p1: u.place, p2: w.place, force: Math.max(versW, versU) });
       blesser(bs, w, versW, "choc", ev); blesser(bs, u, versU, "choc", ev);
+      for (const g of gele) if (vivant(g)) {   // gelée : ne bouge plus et son pouvoir est en pause
+        g.gelFin = n + REGLES.glace.duree; g.gelOk = n + REGLES.glace.attente; g.gelPar = g === u ? w.place : u.place;
+        if (g.prochain !== Infinity) g.prochain += REGLES.glace.duree;
+        if (g.blastFin > n) g.blastFin = n;
+        ev.push({ quoi: "gel", place: g.place, x: g.x, y: g.y });
+      }
+      if (a(u, "parasite") && vivant(w)) { w.parasites.push({ n0: n, fin: n + REGLES.parasite.duree, ang: bs.alea() * 6.283185307179586 }); ev.push({ quoi: "parasite", place: w.place, x: w.x, y: w.y }); }
+      if (a(w, "parasite") && vivant(u)) { u.parasites.push({ n0: n, fin: n + REGLES.parasite.duree, ang: bs.alea() * 6.283185307179586 }); ev.push({ quoi: "parasite", place: u.place, x: u.x, y: u.y }); }
       for (const b of [u, w]) if (a(b, "vampire") && vivant(b)) { const avant = b.pv; b.pv = Math.min(b.pvmax, b.pv + 3); if (b.pv > avant) { const o = b === u ? w : u; ev.push({ quoi: "soin", place: b.place, montant: b.pv - avant, x: b.x, y: b.y, de: [o.x, o.y] }); } }
     }
     return ev;
@@ -233,7 +451,7 @@
     if (sim?.cle === cle) return sim;
     const bs = departs(p);
     sim = { cle, bs, n: 0, fini: false, envoye: false, fx: BVB.effets(), secousse: 0, flashEcran: 0, compte: null, fete: false,
-      flash: bs.map(() => 0), mort: bs.map(() => 0), traces: bs.map(() => []), ecrase: bs.map(() => ({ f: 0, a: 0 })), rot: bs.map(() => 0), elec: bs.map(() => 0), bouclier: bs.map(() => 0) };
+      flash: bs.map(() => 0), mort: bs.map(() => 0), traces: bs.map(() => []), ecrase: bs.map(() => ({ f: 0, a: 0 })), rot: bs.map(() => 0), elec: bs.map(() => 0), bouclier: bs.map(() => 0), ...etatPouvoirs(bs) };
     return sim;
   }
   function avancerSim(p, maintenant) {
@@ -251,7 +469,8 @@
       case "degats": {
         s.flash[e.place] = 1;
         const gros = e.montant >= 9, poison = e.type === "poison";
-        fx.texte(e.x, e.y - b.r - 16, `−${e.montant}`, poison ? "#58ff9e" : gros ? "#ffd23d" : "#ffffff", { taille: gros ? 36 : poison ? 22 : 28 });
+        const lent = poison || e.type === "parasite" || e.type === "brulure";
+        fx.texte(e.x, e.y - b.r - 16, `−${e.montant}`, poison ? "#58ff9e" : e.type === "parasite" ? "#b5e655" : e.type === "brulure" ? "#ff9a3c" : gros ? "#ffd23d" : "#ffffff", { taille: gros ? 36 : lent ? 21 : 28 });
         if (poison) { son("poison", 1, 60); for (let k = 0; k < 6; k++) fx.bulle(e.x + (Math.random() - 0.5) * b.r, e.y + (Math.random() - 0.5) * b.r, "#58ff9e"); }
         else if (a(b, "carapace")) s.bouclier[e.place] = 1;
         break;
@@ -276,24 +495,55 @@
       case "champ": { const o = s.bs[e.place], w = s.bs[e.cible], an = Math.atan2(w.y - o.y, w.x - o.x); fx.eclair([o.x + Math.cos(an) * o.r, o.y + Math.sin(an) * o.r], e.cible, "#c77dff", 0.16); son("zap", 1, 60); break; }
       case "trou": fx.ouvertureTrou(b.x, b.y); s.secousse = Math.max(s.secousse, 5); son("trou"); break;
       case "mort": fx.mort(e.x, e.y, C(e.place), b.r); s.secousse = 22; s.flashEcran = 0.75; son("mort"); break;
+      // --- nouveaux pouvoirs
+      case "virage": for (let k = 0; k < 5; k++) fx.point(b.x, b.y, (Math.random() - 0.5) * 200, (Math.random() - 0.5) * 200, 0.4, 2.5, "#ffffff"); son("aile", 0.5, 120); break;
+      case "aile": fx.plumes(e.x, e.y); s.aile[e.place] = 1; son("aile", 1, 80); break;
+      case "brule": fx.explosion(e.x, e.y, 0.35); son("feu", 1, 80); break;
+      case "feuMur": fx.flammes(e.x, e.y); son("feu", 0.6, 120); break;
+      case "fil": fx.anneau(e.x, e.y, 2, 18, 0.25, 2, "#ffffff"); s.filNeuf[e.place] = 1; son("toile", 1, 80); break;
+      case "toile": fx.anneau(e.x, e.y, 6, 40, 0.3, 2.5, "#eef2ff"); for (let k = 0; k < 6; k++) fx.trait(e.x, e.y, (Math.random() - 0.5) * 400, (Math.random() - 0.5) * 400, 0.2, 1.5, "#ffffff"); s.filFlash[e.place] = 1; son("zap", 0.7, 80); break;
+      case "tourellePose": fx.anneau(e.x, e.y, 6, 46, 0.35, 3, C(e.place)); for (let k = 0; k < 8; k++) fx.fumee(e.x, e.y, (Math.random() - 0.5) * 120, (Math.random() - 0.5) * 120, 0.6, 9, 140); son("pose"); break;
+      case "tourelleTir": s.tRecul[e.id] = 1; s.tAng[e.id] = Math.atan2(e.dy, e.dx); fx.lueur(e.x, e.y, 34, 0.12, C(e.place)); son("pew", 1, 40); break;
+      case "balleTouche": for (let k = 0; k < 8; k++) fx.trait(e.x, e.y, (Math.random() - 0.5) * 380, (Math.random() - 0.5) * 380, 0.2, 2, C(e.place)); son("choc", 0.35, 40); break;
+      case "missileTir": fx.tir(e.x, e.y, e.dx, e.dy, C(e.place)); s.recul[e.place] = 1; s.canonAng[e.place] = Math.atan2(e.dy, e.dx); son("missile"); break;
+      case "missileBoom": fx.explosion(e.x, e.y, 0.55); s.secousse = Math.max(s.secousse, 7); son("boom", 0.6); break;
+      case "blast": s.secousse = Math.max(s.secousse, 4); son("laser"); break;
+      case "blastTouche": for (let k = 0; k < 10; k++) fx.trait(e.x, e.y, (Math.random() - 0.5) * 520, (Math.random() - 0.5) * 520, 0.22, 2.5, k % 2 ? "#ff2d6f" : "#ffffff"); son("zap", 1, 90); break;
+      case "charge": fx.anneau(b.x, b.y, b.r, b.r + 40, 0.35, 4, "#ff5a3c"); for (let k = 0; k < 10; k++) fx.fumee(b.x - b.vx * 0.05, b.y - b.vy * 0.05, (Math.random() - 0.5) * 120, (Math.random() - 0.5) * 120, 0.7, 10, 170); son("taureau"); break;
+      case "chargeChoc": s.secousse = Math.max(s.secousse, 12); break;
+      case "bombePose": fx.anneau(e.x, e.y, 4, 26, 0.25, 2, "#ffb347"); son("pose", 0.6, 80); break;
+      case "bombeBoom": fx.explosion(e.x, e.y, 1.25); fx.anneau(e.x, e.y, 20, REGLES.bombe.rayon, 0.45, 6, "#ffcf6a"); s.secousse = Math.max(s.secousse, 14); s.flashEcran = Math.max(s.flashEcran, 0.2); son("boom", 1.2); break;
+      case "gel": fx.givre(e.x, e.y, b.r); son("gel"); break;
+      case "degel": fx.verre(e.x, e.y, b.r); s.secousse = Math.max(s.secousse, 10); son("degel"); break;
+      case "parasite": for (let k = 0; k < 6; k++) fx.point(e.x + (Math.random() - 0.5) * b.r, e.y + (Math.random() - 0.5) * b.r, (Math.random() - 0.5) * 120, (Math.random() - 0.5) * 120, 0.4, 3, "#9bd23d"); son("parasite", 1, 70); break;
     }
   }
+  // État d'affichage des nouveaux pouvoirs (angles des tourelles, reculs, éclats…)
+  const etatPouvoirs = (bs) => ({ canonAng: bs.map(() => 0), recul: bs.map(() => 0), aile: bs.map(() => 0), filFlash: bs.map(() => 0), filNeuf: bs.map(() => 0), tRecul: {}, tAng: {} });
   // Effets continus, à chaque image : traînées, flammes, bulles de poison, spirales du trou noir, mèches des bombes…
   const borne01 = (v) => Math.max(0, Math.min(1, v));
   function progres(b, n) {   // chargement du pouvoir, de 0 à 1 (null = pas de pouvoir)
     if (a(b, "pics")) return b.picsPret ? 1 : borne01(1 - (b.prochain - n) / REGLES.pics.tous);
-    const r = a(b, "eclair") ? REGLES.eclair : a(b, "canon") ? REGLES.canon : a(b, "trou_noir") ? REGLES.trou_noir : null;
-    return r ? borne01(1 - (b.prochain - n) / r.tous) : null;
+    const id = ["eclair", "canon", "trou_noir", "tourelle", "missile", "blast", "taureau", "bombe"].find((c) => a(b, c));
+    return id ? borne01(1 - (b.prochain - n) / REGLES[id].tous) : null;
   }
   function emettre(s, dt) {
     const fx = s.fx, R = Math.random, n = s.bs.n || 0;
     s.canonAng ||= s.bs.map(() => 0); s.recul ||= s.bs.map(() => 0);
+    const plusProche = (x, y, sauf) => s.bs.filter((o) => o.place !== sauf && vivant(o)).sort((u, v) => ((u.x - x) ** 2 + (u.y - y) ** 2) - ((v.x - x) ** 2 + (v.y - y) ** 2))[0];
     s.bs.forEach((b, i) => {
       s.recul[i] = Math.max(0, s.recul[i] - dt * 5);
-      if (!a(b, "canon") || !vivant(b)) return;
-      const c = s.bs.filter((x) => x !== b && vivant(x)).sort((u, v) => ((u.x - b.x) ** 2 + (u.y - b.y) ** 2) - ((v.x - b.x) ** 2 + (v.y - b.y) ** 2))[0];
+      s.aile[i] = Math.max(0, s.aile[i] - dt * 4); s.filFlash[i] = Math.max(0, s.filFlash[i] - dt * 4); s.filNeuf[i] = Math.max(0, s.filNeuf[i] - dt * 3);
+      if (!(a(b, "canon") || a(b, "missile")) || !vivant(b)) return;   // canon et lance-missiles visent l'adversaire le plus proche
+      const c = plusProche(b.x, b.y, b.place);
       if (c) s.canonAng[i] = tourner(s.canonAng[i], Math.atan2(c.y - b.y, c.x - b.x), dt * 10);
     });
+    for (const q of s.bs.tourelles || []) {   // les tourelles tournent vers leur cible
+      s.tRecul[q.id] = Math.max(0, (s.tRecul[q.id] || 0) - dt * 5);
+      const c = plusProche(q.x, q.y, q.place);
+      if (c) s.tAng[q.id] = tourner(s.tAng[q.id] ?? Math.atan2(c.y - q.y, c.x - q.x), Math.atan2(c.y - q.y, c.x - q.x), dt * 8);
+    }
+    emettreNouveaux(s, dt, n);
     s.bs.forEach((b, i) => {
       const tr = s.traces[i];
       if (vivant(b)) { tr.push([b.x, b.y]); if (tr.length > 12) tr.shift(); } else if (tr.length) tr.shift();
@@ -330,6 +580,44 @@
     }
     // Compte à rebours, GO, puis la fête à la fin
     s.flashEcran = Math.max(0, s.flashEcran - dt * 2.5);
+  }
+  function emettreNouveaux(s, dt, n) {
+    const fx = s.fx, R = Math.random;
+    for (const b of s.bs) {
+      if (!vivant(b)) continue;
+      const v = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / v, uy = b.vy / v;
+      if (b.brulureFin > n && R() < 30 * dt) { const an = R() * 6.28; fx.feu(b.x + Math.cos(an) * b.r * 0.8, b.y + Math.sin(an) * b.r * 0.8, -ux * 50 + (R() - 0.5) * 40, -uy * 50 - 40, 0.4, 10); }
+      if (a(b, "feu") && R() < 6 * dt) { const an = R() * 6.28; fx.point(b.x + Math.cos(an) * b.r, b.y + Math.sin(an) * b.r, (R() - 0.5) * 30, -40, 0.7, 2.2, "#ffb347"); }
+      if (a(b, "glace") && R() < 7 * dt) { const an = R() * 6.28; fx.point(b.x + Math.cos(an) * b.r * 1.05, b.y + Math.sin(an) * b.r * 1.05, (R() - 0.5) * 25, (R() - 0.5) * 25, 0.9, 2.4, "#bfeaff", { coeur: "#ffffff" }); }
+      if (b.gelFin > n && R() < 12 * dt) { const an = R() * 6.28; fx.point(b.x + Math.cos(an) * b.r, b.y + Math.sin(an) * b.r, 0, 0, 0.5, 2, "#ffffff"); }
+      if (b.chargeFin > n) {
+        if (R() < 50 * dt) fx.fumee(b.x - ux * b.r, b.y - uy * b.r, -ux * 60 + (R() - 0.5) * 60, -uy * 60 + (R() - 0.5) * 60, 0.5, 9, 165);
+        if (R() < 40 * dt) fx.trait(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.5) * b.r * 1.4, -ux * 650, -uy * 650, 0.16, 2.5, "#ff7a5a");
+      }
+      if (a(b, "ange") && R() < 2 * dt) { const [x, y] = ailes(b)[R() < 0.5 ? 0 : 1]; fx.point(x, y, (R() - 0.5) * 30, 25, 1.1, 2.6, "#ffffff", { gravite: 30, retrecit: false }); }
+      if (b.blastFin > n) {   // étincelles au bout du rayon
+        const an = angleBlast(b, n), [ex, ey] = boutRayon(b.x + Math.cos(an) * (b.r + 20), b.y + Math.sin(an) * (b.r + 20), Math.cos(an), Math.sin(an));
+        if (R() < 50 * dt) fx.trait(ex, ey, (R() - 0.5) * 500, (R() - 0.5) * 500, 0.2, 2, R() < 0.5 ? "#ff2d6f" : "#ffd0e0");
+      }
+    }
+    for (const f of s.bs.feux || []) if (f.fin > n && R() < 40 * dt) {   // flammes le long des murs en feu
+      const d = (R() - 0.5) * 2 * REGLES.feu.longueur, [nx, ny] = [[1, 0], [-1, 0], [0, 1], [0, -1]][f.cote];
+      const x = f.cote < 2 ? f.x : f.x + d, y = f.cote < 2 ? f.y + d : f.y;
+      fx.feu(x + nx * 4, y + ny * 4, nx * (40 + R() * 60), ny * (40 + R() * 60), 0.45, 9 + R() * 8);
+    }
+    for (const q of s.bs.projs || []) if (q.k === "missile") {   // traînée de fumée du missile
+      const v = Math.hypot(q.vx, q.vy) || 1, ux = q.vx / v, uy = q.vy / v;
+      fx.feu(q.x - ux * 13, q.y - uy * 13, -ux * 60 + (R() - 0.5) * 40, -uy * 60 + (R() - 0.5) * 40, 0.2, 7);
+      if (R() < 0.6) fx.fumee(q.x - ux * 14, q.y - uy * 14, (R() - 0.5) * 20, (R() - 0.5) * 20, 0.7, 6, 175);
+    }
+    for (const q of s.bs.bombes || []) if (R() < 0.5) {   // mèche des bombes posées
+      fx.point(q.x + 6, q.y - 14, (R() - 0.5) * 160, -R() * 140, 0.25, 1.5, "#ffd27a");
+    }
+  }
+  // Bout du rayon laser : là où il touche le bord de l'arène.
+  function boutRayon(ox, oy, dx, dy) {
+    const tx = dx > 0 ? (TAILLE - ox) / dx : dx < 0 ? -ox / dx : Infinity, ty = dy > 0 ? (TAILLE - oy) / dy : dy < 0 ? -oy / dy : Infinity, l = Math.max(0, Math.min(tx, ty));
+    return [ox + dx * l, oy + dy * l];
   }
   function finir(s) {
     if (s.envoye || moi().place == null) return;
@@ -405,21 +693,24 @@
   // ------------------------------------------------------------ Draft : 3 tours, 1 carte parmi 3 à chaque tour
   const carteHTML = (id, attrs = "") => {
     const c = BVB.CARTES[id]; if (!c) return "";
-    const ty = BVB.TYPES[c.type];
-    return `<button type="button" class="bvb-carte" style="--t:${ty.couleur}" ${attrs}><span class="bvb-carte-emoji">${c.emoji}</span>` +
+    const ty = BVB.TYPES[c.type], rg = c.rang != null ? BVB.RANGS[c.rang] : null;
+    return `<button type="button" class="bvb-carte${rg ? ` rang-${c.rang}` : ""}" style="--t:${ty.couleur}${rg ? `;--rg:${rg.couleur}` : ""}" ${attrs}>${rg ? `<span class="bvb-rang">${rg.nom}</span>` : ""}<span class="bvb-carte-emoji">${c.emoji}</span>` +
       `<span class="bvb-carte-type">${ty.nom}</span><b>${esc(c.nom)}</b><span class="bvb-carte-desc">${esc(c.desc)}</span></button>`;
   };
   let envoiChoix = false, dernierTour = null, selection = null, survol = null;
+  // Rang du tour (Argent, Or, Prismatique) : les 3 cartes proposées ont toutes le même.
+  const rangOffre = (offre = []) => { const r = offre.map((id) => BVB.CARTES[id]?.rang).filter((x) => x != null); return r.length ? Math.max(...r) : null; };
+  const bandeauRang = (offre) => { const r = rangOffre(offre); if (r == null) return ""; const rg = BVB.RANGS[r]; return `<div class="bvb-bandeau rang-${r}" style="--rg:${rg.couleur}">${rg.emoji} Tour ${rg.nom}</div>`; };
   function renduDraft(p) {
     const m = moi(), mes = m.cartes || [], tour = mes.length;
-    if (m.place != null && tour !== dernierTour) { dernierTour = tour; selection = survol = null; if (tour < 3) BVB.son("carte"); }
+    if (m.place != null && tour !== dernierTour) { dernierTour = tour; selection = survol = null; if (tour < 3) { const r = rangOffre(m.offre); BVB.son(r == null ? "carte" : r ? "rangOr" : "rangArgent"); } }
     const autres = p.joueurs.filter((j) => j.id !== m.id).map((j) => `<span>${pastille(j, j.place)} ${esc(j.pseudo)} · ${(j.cartes || []).length >= 3 ? "✅" : `${(j.cartes || []).length}/3`}</span>`).join("");
     const zone = $("#bvb-draft");
     if (!zone.querySelector("#bvb-draft-haut")) zone.innerHTML = `<div id="bvb-draft-haut"></div>` +
       `<figure class="bvb-apercu"><canvas id="bvb-apercu" width="300" height="300"></canvas><figcaption id="bvb-apercu-titre"></figcaption></figure>` +
       `<div id="bvb-draft-autres" class="bvb-autres"></div>`;
     jeu.poser("#bvb-draft-haut", m.place == null ? `<p>Les joueurs choisissent leurs cartes…</p>` : tour < 3
-      ? `<h2>Tour ${tour + 1} / 3 · Choisis ${BVB.TYPES[tour].choix}</h2><div class="bvb-offre">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`)).join("")}</div>` +
+      ? `${bandeauRang(m.offre)}<h2>Tour ${tour + 1} / 3 · Choisis ${BVB.TYPES[tour].choix}</h2><div class="bvb-offre">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`)).join("")}</div>` +
         `<p class="bvb-draft-aide">Clique sur une carte pour voir ta bille avec, puis valide.</p><button type="button" class="bouton plein" id="bvb-valider" hidden>Valider</button>`
       : `<h2>✅ Tes 3 cartes sont prêtes</h2><p class="bvb-attente">En attente des autres joueurs…</p>`);
     jeu.poser("#bvb-draft-autres", autres);
@@ -453,8 +744,14 @@
   // Bibliothèque des cartes (accueil et salon)
   function renduBiblio() {
     document.querySelectorAll("[data-bvb-biblio]").forEach((el) => {
-      el.innerHTML = `<h2>Les cartes</h2><p class="bvb-biblio-aide">Avant chaque combat, chacun choisit 1 pouvoir, 1 passif et 1 amélioration (1 carte parmi 3 à chaque fois).</p>` +
-        BVB.TYPES.map((ty, i) => `<h3 style="color:${ty.couleur}">${ty.nom}s</h3><div class="bvb-biblio-grille">${Object.keys(BVB.CARTES).filter((id) => BVB.CARTES[id].type === i).map((id) => carteHTML(id, `data-apercu="${id}" title="Voir en combat"`)).join("")}</div>`).join("");
+      el.innerHTML = `<h2>Les cartes</h2><p class="bvb-biblio-aide">Avant chaque combat, chacun choisit 1 pouvoir, 1 passif et 1 amélioration (1 carte parmi 3 à chaque fois). Au tour des pouvoirs, tout le monde tombe sur le même rang : Argent ou Or.</p>` +
+        BVB.TYPES.map((ty, i) => {
+          const ids = Object.keys(BVB.CARTES).filter((id) => BVB.CARTES[id].type === i), grille = (l) => `<div class="bvb-biblio-grille">${l.map((id) => carteHTML(id, `data-apercu="${id}" title="Voir en combat"`)).join("")}</div>`;
+          const rangs = [...new Set(ids.map((id) => BVB.CARTES[id].rang).filter((r) => r != null))].sort();
+          return `<h3 style="color:${ty.couleur}">${ty.nom}s</h3>` + (rangs.length
+            ? rangs.map((r) => `<h4 class="bvb-biblio-rang" style="--rg:${BVB.RANGS[r].couleur}">${BVB.RANGS[r].emoji} ${BVB.RANGS[r].nom}</h4>` + grille(ids.filter((id) => BVB.CARTES[id].rang === r))).join("")
+            : grille(ids));
+        }).join("");
     });
   }
   // Bibliothèque : clic sur une carte = petite fenêtre avec un vrai combat de démonstration en boucle.
@@ -614,6 +911,7 @@
       for (const b of s.bs) if (vivant(b) && b.attireFin > n) dessinerTrou(s, b, n, temps);
       s.bs.forEach((b, i) => dessinerTrace(s.traces[i], b, COULEURS[i].fond, b.boostFin > n));
       for (const q of s.bs.balles || []) dessinerBombe(q, temps);
+      dessinerSol(s, n, temps);
       const avant = new Date(p.debut).getTime() - t;
       s.bs.forEach((b, i) => {
         if (vivant(b)) derriere(s, b, i, n, temps);
@@ -636,6 +934,188 @@
     }
   }
 
+  // --- Dessins des nouveaux pouvoirs (objets posés dans l'arène, projectiles, rayon)
+  function dessinerSol(s, n, temps) {
+    const bs = s.bs;
+    // Murs en feu
+    for (const f of bs.feux || []) if (f.fin > n) {
+      const k = Math.min(1, (f.fin - n) * PAS / 0.4, (n - f.n) * PAS / 0.15), L = REGLES.feu.longueur, [nx, ny] = [[1, 0], [-1, 0], [0, 1], [0, -1]][f.cote];
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.85 * k;
+      const g = ctx.createLinearGradient(f.x, f.y, f.x + nx * 26, f.y + ny * 26); g.addColorStop(0, "rgba(255,170,60,.9)"); g.addColorStop(0.5, "rgba(255,90,30,.45)"); g.addColorStop(1, "rgba(255,60,20,0)");
+      ctx.fillStyle = g;
+      if (f.cote < 2) ctx.fillRect(Math.min(f.x, f.x + nx * 26), f.y - L, 26, L * 2); else ctx.fillRect(f.x - L, Math.min(f.y, f.y + ny * 26), L * 2, 26);
+      ctx.restore();
+    }
+    // Fils de toile : de leur point du mur jusqu'à la boule
+    for (const b of bs) if (vivant(b) && a(b, "toile")) {
+      const fl = s.filFlash?.[b.place] || 0;
+      ctx.save(); ctx.lineCap = "round";
+      for (const f of bs.fils || []) if (f.place === b.place) {
+        const neuf = Math.min(1, (n - f.n) * PAS / 0.15), x2 = f.x + (b.x - f.x) * neuf, y2 = f.y + (b.y - f.y) * neuf;
+        ctx.strokeStyle = `rgba(235,240,255,${0.18 + 0.35 * fl})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.strokeStyle = `rgba(250,252,255,${0.7 + 0.3 * fl})`; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.beginPath(); ctx.arc(f.x, f.y, 3.5, 0, 6.283); ctx.fill();
+      }
+      ctx.restore();
+    }
+    // Bombes posées
+    for (const q of bs.bombes || []) dessinerBombePosee(q, n, temps);
+    // Tourelles
+    for (const q of bs.tourelles || []) dessinerTourelle(q.x, q.y, s.tAng?.[q.id] ?? 0, s.tRecul?.[q.id] || 0, q.place, Math.min(1, (n - q.n) * PAS / 0.3));
+    // Projectiles
+    for (const q of bs.projs || []) {
+      if (q.k === "missile") dessinerMissile(q.x, q.y, Math.atan2(q.vy, q.vx), q.place, temps);
+      else { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.drawImage(BVB.halo(COULEURS[q.place].fond), q.x - 14, q.y - 14, 28, 28); ctx.restore(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(q.x, q.y, 3.5, 0, 6.283); ctx.fill(); }
+    }
+    // Rayons laser
+    for (const b of bs) if (vivant(b) && b.blastFin > n) {
+      const an = angleBlast(b, n), dx = Math.cos(an), dy = Math.sin(an), ox = b.x + dx * (b.r + 20), oy = b.y + dy * (b.r + 20);
+      const [ex, ey] = boutRayon(ox, oy, dx, dy), reste = (b.blastFin - n) * PAS, ecoule = REGLES.blast.duree * PAS - reste;
+      dessinerRayon(ox, oy, ex, ey, Math.min(1, ecoule / 0.12, reste / 0.2));
+    }
+  }
+  function dessinerRayon(ox, oy, ex, ey, k) {
+    const fl = 0.85 + Math.random() * 0.3;
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
+    for (const [w, c] of [[34, "rgba(255,45,111,.18)"], [18, "rgba(255,60,130,.55)"], [8, "rgba(255,170,200,.9)"], [3.5, "#ffffff"]]) {
+      ctx.strokeStyle = c; ctx.lineWidth = w * k * fl; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke();
+    }
+    ctx.globalAlpha = k; ctx.drawImage(BVB.halo("#ff2d6f"), ex - 40, ey - 40, 80, 80); ctx.drawImage(BVB.halo("#ffffff"), ox - 18, oy - 18, 36, 36);
+    ctx.restore();
+  }
+  function dessinerTourelle(x, y, ang, recul, place, apparition = 1) {
+    const c = COULEURS[place], e = ease(apparition), rc = recul > 0 ? Math.sin(recul * Math.PI) * 6 : 0;
+    ctx.save(); ctx.translate(x, y); ctx.scale(e * 1.2, e * 1.2);
+    ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(2, 5, 22, 20, 0, 0, 6.283); ctx.fill();
+    // socle octogonal
+    ctx.strokeStyle = "#07080f"; ctx.lineWidth = 2;
+    const g = ctx.createLinearGradient(0, -20, 0, 20); g.addColorStop(0, "#8a90ad"); g.addColorStop(0.5, "#3a3f58"); g.addColorStop(1, "#1a1c2c");
+    ctx.fillStyle = g; ctx.beginPath(); for (let k = 0; k < 8; k++) { const an = k * Math.PI / 4 + Math.PI / 8; ctx[k ? "lineTo" : "moveTo"](Math.cos(an) * 20, Math.sin(an) * 20); } ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = c.fond; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 15, 0, 6.283); ctx.stroke();
+    ctx.fillStyle = "#c9cde4"; for (let k = 0; k < 4; k++) { const an = k * Math.PI / 2 + Math.PI / 4; ctx.beginPath(); ctx.arc(Math.cos(an) * 17, Math.sin(an) * 17, 1.6, 0, 6.283); ctx.fill(); }
+    // tête qui tourne + canon
+    ctx.rotate(ang);
+    ctx.fillStyle = metalFut(-5, 5); ctx.strokeStyle = "#07080f"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(4 - rc, -4.5, 22, 9, 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = c.fond; ctx.beginPath(); ctx.roundRect(22 - rc, -6, 6, 12, 2); ctx.fill(); ctx.stroke();
+    const h = ctx.createRadialGradient(-3, -3, 1, 0, 0, 11); h.addColorStop(0, "#e6e9ff"); h.addColorStop(0.4, c.fond); h.addColorStop(1, c.bord);
+    ctx.fillStyle = h; ctx.beginPath(); ctx.arc(0, 0, 10, 0, 6.283); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.globalAlpha = 0.7 + 0.3 * Math.sin(performance.now() / 150); ctx.beginPath(); ctx.arc(0, 0, 2.5, 0, 6.283); ctx.fill();
+    ctx.restore();
+  }
+  const metalFut = (y0, y1) => { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, "#c4c9e0"); g.addColorStop(0.4, "#4a4f6c"); g.addColorStop(1, "#14162a"); return g; };
+  function dessinerMissile(x, y, ang, place, temps) {
+    const c = COULEURS[place];
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    ctx.globalCompositeOperation = "lighter"; const fl = 8 + Math.random() * 6; ctx.drawImage(BVB.halo("#ffb347"), -14 - fl, -fl / 2 - 4, fl * 2, fl + 8); ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = c.fond; ctx.strokeStyle = "#07080f"; ctx.lineWidth = 1.2;
+    for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-14, sg * 8); ctx.lineTo(-5, sg * 3); ctx.closePath(); ctx.fill(); ctx.stroke(); }   // ailerons
+    const g = ctx.createLinearGradient(0, -4, 0, 4); g.addColorStop(0, "#ffffff"); g.addColorStop(0.5, "#c9cde0"); g.addColorStop(1, "#6d728c");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-11, -3.8, 18, 7.6, 3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ff3b4e"; ctx.beginPath(); ctx.moveTo(7, -3.8); ctx.quadraticCurveTo(15, 0, 7, 3.8); ctx.closePath(); ctx.fill(); ctx.stroke();   // ogive
+    ctx.restore();
+  }
+  function dessinerBombePosee(q, n, temps) {
+    const pr = borne01((n - q.n) / (q.fin - q.n)), c = COULEURS[q.place], apparition = ease(Math.min(1, (n - q.n) * PAS / 0.2));
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,80,60,${0.12 + 0.35 * pr})`; ctx.lineWidth = 2; ctx.setLineDash([6, 8]); ctx.lineDashOffset = -temps * 30;
+    ctx.beginPath(); ctx.arc(q.x, q.y, REGLES.bombe.rayon, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+    ctx.translate(q.x, q.y); ctx.scale(apparition * 1.25, apparition * 1.25);
+    ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(2, 9, 13, 6, 0, 0, 6.283); ctx.fill();
+    const g = ctx.createRadialGradient(-4, -5, 1, 0, 0, 13); g.addColorStop(0, "#8a8fae"); g.addColorStop(0.45, "#2a2d40"); g.addColorStop(1, "#08090f");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 12, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = c.fond; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 12, 0.2, 2.9); ctx.stroke();
+    ctx.fillStyle = "#3a3d4a"; ctx.fillRect(-3.5, -15, 7, 5);
+    ctx.strokeStyle = "#c9a26b"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -15); ctx.quadraticCurveTo(5, -20, 6, -14); ctx.stroke();
+    const cl = Math.sin(pr * pr * 60) > 0;   // clignote de plus en plus vite
+    if (cl) { ctx.globalCompositeOperation = "lighter"; ctx.drawImage(BVB.halo("#ff3b2e"), -12, -12, 24, 24); ctx.globalCompositeOperation = "source-over"; }
+    ctx.fillStyle = cl ? "#ff5040" : "#5a1010"; ctx.beginPath(); ctx.arc(-4, -3, 2.6, 0, 6.283); ctx.fill();
+    ctx.restore();
+  }
+  // Modèles portés par la boule
+  function dessinerAiles(b, i, s, temps) {
+    const fl = s.aile?.[i] || 0, bat = Math.sin(temps * 9 + i) * 0.22;
+    ailes(b).forEach(([x, y], k) => {
+      const an = Math.atan2(y - b.y, x - b.x), rw = b.r * REGLES.ange.taille, sg = k ? 1 : -1;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(an);
+      const base = b.r * 0.75;
+      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.25 + 0.5 * fl; ctx.drawImage(BVB.halo("#dff3ff"), base - 6, -rw * 1.8, rw * 3.4, rw * 3.6); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+      for (let f = 0; f < 4; f++) {   // plumes en éventail
+        const a2 = (f - 1.5) * 0.42 * sg * -1 + bat * sg, L = rw * (1.55 - Math.abs(f - 1.2) * 0.16);
+        ctx.save(); ctx.translate(base, 0); ctx.rotate(a2);
+        const g = ctx.createLinearGradient(0, 0, L * 1.5, 0); g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#cfe6ff");
+        ctx.fillStyle = g; ctx.strokeStyle = "rgba(90,120,170,.55)"; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.ellipse(L * 0.75, 0, L * 0.78, rw * 0.32, 0, 0, 6.283); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    });
+  }
+  function dessinerCornes(b, temps) {
+    const an = Math.atan2(b.vy, b.vx), e = b.r / 48;
+    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(an); ctx.scale(e, e);
+    for (const sg of [-1, 1]) {
+      const g = ctx.createLinearGradient(30, sg * 30, 62, sg * 22); g.addColorStop(0, "#f3e6c8"); g.addColorStop(0.7, "#d9c49a"); g.addColorStop(1, "#3a2a1a");
+      ctx.fillStyle = g; ctx.strokeStyle = "#2a1d10"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(28, sg * 26); ctx.quadraticCurveTo(46, sg * 46, 64, sg * 24); ctx.quadraticCurveTo(48, sg * 32, 38, sg * 18); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function dessinerLanceur(b, ang, recul, place) {
+    const c = COULEURS[place], rc = recul > 0 ? Math.sin(recul * Math.PI) * 7 : 0;
+    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(ang);
+    const x0 = b.r - 8 - rc;
+    ctx.fillStyle = metalFut(-12, 12); ctx.strokeStyle = "#07080f"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(x0, -12, 32, 24, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = c.fond; ctx.fillRect(x0 + 6, -12, 5, 24);
+    for (const y of [-5.5, 5.5]) { ctx.fillStyle = "#05060c"; ctx.beginPath(); ctx.arc(x0 + 32, y, 4, 0, 6.283); ctx.fill(); ctx.fillStyle = "#ff3b4e"; ctx.beginPath(); ctx.arc(x0 + 30, y, 2, 0, 6.283); ctx.fill(); }
+    ctx.restore();
+  }
+  function dessinerEmetteur(b, n, place) {
+    const c = COULEURS[place], an = angleBlast(b, n), pr = progres(b, n) ?? 0, actif = b.blastFin > n;
+    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(an);
+    ctx.fillStyle = c.bord; ctx.strokeStyle = "#07080f"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(b.r - 4, 0, 12, 0, 6.283); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = metalFut(-7, 7); ctx.beginPath(); ctx.roundRect(b.r - 6, -7, 28, 14, 4); ctx.fill(); ctx.stroke();
+    for (const x of [b.r + 4, b.r + 11]) { ctx.fillStyle = actif || pr > 0.85 ? "#ff6fa3" : "#5a2a45"; ctx.fillRect(x, -7, 3, 14); }
+    const charge = actif ? 1 : Math.max(0, (pr - 0.8) / 0.2);
+    if (charge > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = charge; const t2 = 14 + charge * 12; ctx.drawImage(BVB.halo("#ff2d6f"), b.r + 20 - t2, -t2, t2 * 2, t2 * 2); }
+    ctx.restore();
+  }
+  function dessinerParasites(b, n, temps) {
+    const liste = (b.parasites || []).filter((q) => q.fin > n).slice(-14);
+    liste.forEach((q, k) => {
+      const an = q.ang + Math.sin(temps * 2 + k) * 0.15, x = b.x + Math.cos(an) * b.r * 0.92, y = b.y + Math.sin(an) * b.r * 0.92;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(an + Math.PI / 2); ctx.scale(1.4, 1.4);
+      for (let s2 = 3; s2 >= 0; s2--) {
+        const ox = s2 * 4.2, oy = Math.sin(temps * 8 + s2 + k) * 2;
+        ctx.fillStyle = s2 === 0 ? "#b5e655" : "#8cbf2f"; ctx.strokeStyle = "#3d5a10"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(ox, oy, 3.6 - s2 * 0.4, 0, 6.283); ctx.fill(); ctx.stroke();
+      }
+      ctx.fillStyle = "#1a1a1a"; ctx.beginPath(); ctx.arc(-1.2, -1.2, 1, 0, 6.283); ctx.fill();
+      ctx.restore();
+    });
+  }
+  function dessinerGele(b, n) {   // boule prise dans la glace
+    const reste = (b.gelFin - n) * PAS, k = Math.min(1, reste / 0.2);
+    ctx.save(); ctx.globalAlpha = k;
+    const g = ctx.createRadialGradient(b.x - b.r * 0.35, b.y - b.r * 0.4, 2, b.x, b.y, b.r + 6); g.addColorStop(0, "rgba(255,255,255,.75)"); g.addColorStop(0.5, "rgba(170,225,255,.45)"); g.addColorStop(1, "rgba(110,190,255,.6)");
+    ctx.fillStyle = g; ctx.strokeStyle = "rgba(230,248,255,.95)"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); for (let i = 0; i < 9; i++) { const an = i * 0.698 + 0.2, r = b.r + 6 + (i % 2) * 4; ctx[i ? "lineTo" : "moveTo"](b.x + Math.cos(an) * r, b.y + Math.sin(an) * r); } ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1.3;
+    for (const [a1, a2] of [[0.6, 2.2], [3.4, 4.3], [5.0, 0.2]]) { ctx.beginPath(); ctx.moveTo(b.x + Math.cos(a1) * b.r * 0.2, b.y + Math.sin(a1) * b.r * 0.2); ctx.lineTo(b.x + Math.cos(a2) * b.r * 0.9, b.y + Math.sin(a2) * b.r * 0.9); ctx.stroke(); }
+    ctx.restore();
+  }
+  function dessinerGivre(b, temps) {   // boule de glace : petits cristaux sur le bord
+    ctx.save(); ctx.strokeStyle = "rgba(200,240,255,.9)"; ctx.lineWidth = 2; ctx.lineCap = "round";
+    for (let k = 0; k < 8; k++) {
+      const an = k * 0.785 + temps * 0.3, x = b.x + Math.cos(an) * (b.r + 3), y = b.y + Math.sin(an) * (b.r + 3), l = 5 + (k % 2) * 3;
+      ctx.beginPath(); ctx.moveTo(x - Math.cos(an) * 2, y - Math.sin(an) * 2); ctx.lineTo(x + Math.cos(an) * l, y + Math.sin(an) * l); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + Math.cos(an + 0.9) * 3, y + Math.sin(an + 0.9) * 3); ctx.lineTo(x + Math.cos(an - 0.9) * 3, y + Math.sin(an - 0.9) * 3); ctx.stroke();
+    }
+    ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.25; const t2 = b.r * 1.6; ctx.drawImage(BVB.halo("#9fdcff"), b.x - t2, b.y - t2, t2 * 2, t2 * 2);
+    ctx.restore();
+  }
   // --- Dessins des pouvoirs
   const ease = (e) => { const c = 1.7, x = e - 1; return 1 + (c + 1) * x * x * x + c * x * x; };   // petit dépassement à l'arrivée
   function dessinerPic(q, n, temps) {
@@ -697,7 +1177,7 @@
     ctx.globalCompositeOperation = "lighter"; const t = 8 + Math.random() * 5; ctx.drawImage(BVB.halo("#ffd27a"), mx - t, my - t, t * 2, t * 2);
     ctx.restore();
   }
-  const COULEUR_POUVOIR = { pics: "#3ee08f", eclair: "#6fd0ff", canon: "#ffb347", trou_noir: "#b07bff" };
+  const COULEUR_POUVOIR = { pics: "#3ee08f", eclair: "#6fd0ff", canon: "#ffb347", trou_noir: "#b07bff", tourelle: "#9fb3c8", missile: "#ff5a5a", blast: "#ff2d6f", taureau: "#ff7a45", bombe: "#ffcf6a" };
   // Pics de poison : 3 cristaux verts qui tournent autour de la boule (combat et menu).
   function cristauxPics(b, temps) {
     const e = b.r / 70;
@@ -744,6 +1224,10 @@
     ctx.restore();
   }
   function derriere(s, b, i, n, temps) {
+    if (a(b, "ange") && vivant(b)) dessinerAiles(b, i, s, temps);
+    if (b.chargeFin > n) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.55; const t2 = b.r * 1.9; ctx.drawImage(BVB.halo("#ff4a2e"), b.x - t2, b.y - t2, t2 * 2, t2 * 2); ctx.restore(); }
+    if (b.brulureFin > n) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.4; const t2 = b.r * 1.7; ctx.drawImage(BVB.halo("#ff8a2e"), b.x - t2, b.y - t2, t2 * 2, t2 * 2); ctx.restore(); }
+    if (a(b, "feu") && vivant(b)) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.3 + 0.1 * Math.sin(temps * 11); const t2 = b.r * 1.65; ctx.drawImage(BVB.halo("#ff7a2e"), b.x - t2, b.y - t2, t2 * 2, t2 * 2); ctx.restore(); }
     if (a(b, "pics") && vivant(b)) cristauxPics(b, temps);
     if (a(b, "champ") && vivant(b)) champPlasma(b, temps);
     const rg = rage(b);
@@ -787,6 +1271,14 @@
   }
   function devant(s, b, i, n, temps) {
     if (a(b, "canon") && vivant(b) && s.canonAng) dessinerCanon(b, s.canonAng[i], s.recul[i], i);
+    if (a(b, "missile") && vivant(b) && s.canonAng) dessinerLanceur(b, s.canonAng[i], s.recul[i], i);
+    if (a(b, "blast") && vivant(b)) dessinerEmetteur(b, n, i);
+    if (a(b, "taureau") && vivant(b)) dessinerCornes(b, temps);
+    if (a(b, "glace") && vivant(b)) dessinerGivre(b, temps);
+    if (a(b, "ange") && vivant(b)) { ctx.save(); ctx.strokeStyle = "#ffd76a"; ctx.lineWidth = 4; ctx.globalAlpha = 0.95; ctx.beginPath(); ctx.ellipse(b.x, b.y - b.r - 8, b.r * 0.55, b.r * 0.16, 0, 0, 6.283); ctx.stroke(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; ctx.drawImage(BVB.halo("#ffd76a"), b.x - b.r * 0.8, b.y - b.r - 22, b.r * 1.6, 28); ctx.restore(); }
+    if (b.parasites?.length && vivant(b)) dessinerParasites(b, n, temps);
+    if (b.brulureFin > n && vivant(b)) { ctx.save(); ctx.fillStyle = `rgba(255,120,40,${0.22 + 0.1 * Math.sin(temps * 14)})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 2, 0, 6.283); ctx.fill(); ctx.restore(); }
+    if (b.gelFin > n && vivant(b)) dessinerGele(b, n);
     ctx.save();
     if (b.poisonFin > n) {
       ctx.fillStyle = `rgba(62,224,143,${0.34 + 0.12 * Math.sin(temps * 8)})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 2, 0, 6.283); ctx.fill();
@@ -829,9 +1321,11 @@
     const chaque = (cle2, sec, f) => { v.minuteurs[cle2] ??= sec * 0.35; v.minuteurs[cle2] -= dt; if (v.minuteurs[cle2] <= 0) { v.minuteurs[cle2] = sec; f(); } };
     const bord = (ang, d = 0) => [cx + Math.cos(ang) * (R + d), cy + Math.sin(ang) * (R + d)];
     // Fausse boule pour réutiliser les dessins du combat (Rage visible : on fait comme si elle avait perdu des PV).
-    const tous = a1("eclair") ? REGLES.eclair.tous : a1("canon") ? REGLES.canon.tous : a1("trou_noir") ? REGLES.trou_noir.tous : REGLES.pics.tous;
-    const b = { x: cx, y: cy, r: R, cartes, pv: 45, pvmax: 100, vx: 1, vy: -0.4, poisonFin: -1, picsPret: false,
-      prochain: v.n + (tous - (v.n % tous)), attireFin: a1("trou_noir") ? v.n + REGLES.trou_noir.duree / 2 : -1, boostFin: -1 };
+    const idp = cartes.find((c) => REGLES[c]?.tous && c !== "champ"), tous = idp ? REGLES[idp].tous : REGLES.pics.tous;
+    const cycle = (sec, actif) => { const T = S(sec), ph = v.n % T; return ph < S(actif) ? v.n + S(actif) - ph : -1; };   // vrai pendant « actif » secondes toutes les « sec »
+    const b = { x: cx, y: cy, r: R, cartes, pv: 45, pvmax: 100, vx: 0, vy: -1, poisonFin: -1, picsPret: false,
+      prochain: v.n + (tous - (v.n % tous)), attireFin: a1("trou_noir") ? v.n + REGLES.trou_noir.duree / 2 : -1, boostFin: -1,
+      chargeFin: a1("taureau") ? cycle(3, 0.7) : -1, gelFin: -1, brulureFin: -1, blastA0: 0, blastFin: a1("blast") ? cycle(4.5, 2) : -1, parasites: [] };
     v.rot[pl] += dt * 0.6;
     // --- effets qui tournent en boucle
     if (a1("trou_noir") && R0() < 70 * dt) fx.spirale(0, R0() * 6.28, R + 60 + R0() * 70, 2.5, ["#b07bff", "#ff6ad5", "#7a5cff", "#ffffff"][Math.floor(R0() * 4)]);
@@ -855,6 +1349,33 @@
     }
     v.bombes = v.bombes.filter((q) => !q.fin);
     emettrePassifs(fx, b, dt, performance.now() / 1000 % 600);
+    v.missiles ??= []; v.balles ??= []; v.bombesP ??= []; v.tAng ??= -0.5; v.tRecul ??= 0; v.aile ??= [0, 0, 0, 0];
+    if (a1("missile")) chaque("missile", 2, () => {
+      const a = v.canonAng[pl], [x, y] = bord(a, CANON_LONG);
+      v.missiles.push({ x, y, an: a, vire: (R0() < 0.5 ? -1 : 1) * (1 + R0()) });
+      fx.tir(x, y, Math.cos(a), Math.sin(a), COULEURS[pl].fond); v.recul[pl] = 1; v.vise = a + 1.5 + R0() * 2;
+    });
+    for (const q of v.missiles) {
+      q.an += q.vire * dt; q.x += Math.cos(q.an) * 210 * dt; q.y += Math.sin(q.an) * 210 * dt;
+      fx.feu(q.x - Math.cos(q.an) * 13, q.y - Math.sin(q.an) * 13, -Math.cos(q.an) * 50, -Math.sin(q.an) * 50, 0.2, 6);
+      if (R0() < 0.5) fx.fumee(q.x - Math.cos(q.an) * 14, q.y - Math.sin(q.an) * 14, 0, 0, 0.6, 5, 175);
+      if (Math.hypot(q.x - cx, q.y - cy) > 170) { fx.explosion(q.x, q.y, 0.4); q.fin = true; }
+    }
+    v.missiles = v.missiles.filter((q) => !q.fin);
+    const tx = cx + R + 44, ty = cy + R * 0.7;   // tourelle posée à côté de la bille
+    if (a1("tourelle")) {
+      v.tRecul = Math.max(0, v.tRecul - dt * 5); v.tVise ??= -0.4; v.tAng = tourner(v.tAng, v.tVise, dt * 6);
+      chaque("tourelle", 1.3, () => { const a = v.tAng; v.balles.push({ x: tx + Math.cos(a) * 24, y: ty + Math.sin(a) * 24, vx: Math.cos(a) * 320, vy: Math.sin(a) * 320 }); v.tRecul = 1; fx.lueur(tx + Math.cos(a) * 24, ty + Math.sin(a) * 24, 30, 0.12, COULEURS[pl].fond); v.tVise = -2.6 + R0() * 2.4; });
+    }
+    for (const q of v.balles) { q.x += q.vx * dt; q.y += q.vy * dt; if (q.x < 0 || q.y < 0 || q.x > VT || q.y > VT) q.fin = true; }
+    v.balles = v.balles.filter((q) => !q.fin);
+    if (a1("bombe")) chaque("bombe", 2.4, () => { const a = R0() * 6.28, d = R + 40 + R0() * 30; v.bombesP.push({ x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, t0: v.t }); });
+    for (const q of v.bombesP) { if (q.x < 20 || q.x > VT - 20) q.x = borne(q.x, 20, VT - 20); if (v.t - q.t0 > 1.8) { fx.explosion(q.x, q.y, 0.7); q.fin = true; } else if (R0() < 0.5) fx.point(q.x + 6, q.y - 14, (R0() - 0.5) * 160, -R0() * 140, 0.25, 1.5, "#ffd27a"); }
+    v.bombesP = v.bombesP.filter((q) => !q.fin);
+    if (a1("feu") && R0() < 24 * dt) { const a = R0() * 6.28; fx.feu(cx + Math.cos(a) * R * 0.95, cy + Math.sin(a) * R * 0.95, (R0() - 0.5) * 30, -55, 0.45, 10); }
+    if (a1("glace") && R0() < 9 * dt) { const a = R0() * 6.28; fx.point(cx + Math.cos(a) * R * 1.05, cy + Math.sin(a) * R * 1.05, (R0() - 0.5) * 25, 18, 1.2, 2.6, "#bfeaff", { coeur: "#ffffff" }); }
+    if (a1("ange") && R0() < 3 * dt) { const [x, y] = ailes(b)[R0() < 0.5 ? 0 : 1]; fx.point(x, y, (R0() - 0.5) * 30, 25, 1.2, 2.6, "#ffffff", { gravite: 30, retrecit: false }); }
+    if (a1("taureau") && b.chargeFin > v.n && R0() < 40 * dt) fx.fumee(cx + (R0() - 0.5) * R, cy + R, (R0() - 0.5) * 60, 60, 0.5, 9, 165);
     if (a1("carapace")) chaque("carapace", 2.2, () => { v.bouclier[pl] = 1; });
     v.bouclier[pl] = Math.max(0, v.bouclier[pl] - dt * 2.5);
     if (a1("rage")) { const rg = rage(b); if (R0() < (4 + rg * 4) * dt) { const a = R0() * 6.28; fx.feu(cx + Math.cos(a) * R * 0.9, cy + Math.sin(a) * R * 0.9, (R0() - 0.5) * 35, -45, 0.4, 7 + rg * 1.8, ["#ffe066", "#ff7a2e", "#ff2e2e", "#6a0010"]); } }   // mêmes flammes qu'en combat
@@ -869,10 +1390,28 @@
     canvas = cv; ctx = c2;
     try {
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(k, 0, 0, k, 0, 0);
-      const temps = performance.now() / 1000 % 600, s = { bs: [b], elec: v.elec, rot: v.rot, bouclier: v.bouclier, canonAng: v.canonAng, recul: v.recul };
+      const temps = performance.now() / 1000 % 600, s = { bs: [b], elec: v.elec, rot: v.rot, bouclier: v.bouclier, canonAng: v.canonAng, recul: v.recul, aile: v.aile };
       fx.dessinerFumee(ctx);
       if (a1("trou_noir")) dessinerTrou(s, b, v.n, temps);
       for (const q of v.bombes) dessinerBombe(q, temps);
+      if (a1("toile")) {   // fils de toile vers les bords
+        ctx.save(); ctx.lineCap = "round";
+        for (let k = 0; k < 7; k++) {
+          const an = k * 0.898 + 0.3, x = cx + Math.cos(an) * VT * 0.7, y = cy + Math.sin(an) * VT * 0.7, ox = Math.sin(temps * 1.3 + k) * 4;
+          ctx.strokeStyle = "rgba(235,240,255,.22)"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo((x + cx) / 2 + ox, (y + cy) / 2 - ox, cx, cy); ctx.stroke();
+          ctx.strokeStyle = "rgba(250,252,255,.8)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo((x + cx) / 2 + ox, (y + cy) / 2 - ox, cx, cy); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      for (const q of v.bombesP) dessinerBombePosee({ x: q.x, y: q.y, place: pl, n: 0, fin: S(1.8) }, S(v.t - q.t0), temps);
+      if (a1("tourelle")) dessinerTourelle(tx, ty, v.tAng, v.tRecul, pl);
+      for (const q of v.missiles) dessinerMissile(q.x, q.y, q.an, pl, temps);
+      for (const q of v.balles) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.drawImage(BVB.halo(COULEURS[pl].fond), q.x - 14, q.y - 14, 28, 28); ctx.restore(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(q.x, q.y, 3.5, 0, 6.283); ctx.fill(); }
+      if (a1("blast") && b.blastFin > v.n) {
+        const an = angleBlast(b, v.n), ox = cx + Math.cos(an) * (R + 20), oy = cy + Math.sin(an) * (R + 20);
+        dessinerRayon(ox, oy, cx + Math.cos(an) * VT, cy + Math.sin(an) * VT, Math.min(1, (b.blastFin - v.n) * PAS / 0.2, (S(2) - (b.blastFin - v.n)) * PAS / 0.12));
+      }
+      if (a1("parasite")) dessinerParasites({ x: cx, y: cy, r: R + 22, parasites: [0, 2.1, 4.2].map((an) => ({ ang: an + temps * 0.5, fin: Infinity })) }, v.n, temps);
       derriere(s, b, pl, v.n, temps);
       if (a1("turbo") || a1("rebond")) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.35; const t2 = R * 1.6; ctx.drawImage(BVB.halo(a1("rebond") ? "#ffd23d" : "#3fa9ff"), cx - t2, cy - t2, t2 * 2, t2 * 2); ctx.restore(); }
       dessinerBoule(cx, cy, m, pl, null, v.flash * 0.4, 0, R);
@@ -891,7 +1430,7 @@
     for (const b of bs) if (b.prochain !== Infinity) b.prochain = Math.min(b.prochain, S(0.6));   // le pouvoir part vite pour qu'on le voie
     if (id === "rage") bs[0].pv = 40;   // la Rage ne se voit que quand on a perdu des PV
     return { id, p, bs, n: 0, t: 0, fini: false, muet: true, fx: BVB.effets(), secousse: 0, flashEcran: 0,
-      flash: bs.map(() => 0), mort: bs.map(() => 0), traces: bs.map(() => []), ecrase: bs.map(() => ({ f: 0, a: 0 })), rot: bs.map(() => 0), elec: bs.map(() => 0), bouclier: bs.map(() => 0) };
+      flash: bs.map(() => 0), mort: bs.map(() => 0), traces: bs.map(() => []), ecrase: bs.map(() => ({ f: 0, a: 0 })), rot: bs.map(() => 0), elec: bs.map(() => 0), bouclier: bs.map(() => 0), ...etatPouvoirs(bs) };
   }
   function majDemoCarte(dt) {
     const cv = $("#bvb-modale-canvas");

@@ -88,6 +88,67 @@
       for (let i = 0; i < 9; i++) bruit(t + i * 0.022 + Math.random() * 0.02, 0.001, 0.025, 0.55, "highpass", 2500, 2500, 0.7);
       bruit(t, 0.004, 0.4, 0.3, "bandpass", 6000, 1200, 1.4, true);
     },
+    aile() {   // battement d'ailes : souffle doux
+      const t = ac.currentTime;
+      bruit(t, 0.02, 0.18, 0.22, "bandpass", 700, 1600, 1.2);
+      bruit(t + 0.1, 0.02, 0.15, 0.16, "bandpass", 900, 1800, 1.2);
+    },
+    feu() {   // « fwoosh »
+      const t = ac.currentTime;
+      bruit(t, 0.02, 0.45, 0.5, "lowpass", 600, 2600, 0.8, true);
+      osc("sine", 110, 70, t, 0.02, 0.35, 0.2);
+    },
+    toile() {   // « fwip » du fil
+      const t = ac.currentTime;
+      osc("sine", 1800, 500, t, 0.001, 0.09, 0.12);
+      bruit(t, 0.001, 0.07, 0.18, "highpass", 3500, 3500, 1);
+    },
+    pose() {   // objet posé : « clonk » métallique
+      const t = ac.currentTime;
+      osc("triangle", 420, 300, t, 0.001, 0.12, 0.22);
+      osc("sine", 1250, 1150, t, 0.001, 0.2, 0.08, true);
+      bruit(t, 0.001, 0.05, 0.25, "bandpass", 2500, 1500, 2);
+    },
+    pew() {   // tir de tourelle
+      const t = ac.currentTime;
+      osc("square", 1300, 380, t, 0.001, 0.09, 0.1);
+      bruit(t, 0.001, 0.04, 0.15, "highpass", 4000, 4000, 1);
+    },
+    missile() {   // départ de missile : souffle qui monte
+      const t = ac.currentTime;
+      bruit(t, 0.02, 0.5, 0.4, "bandpass", 400, 3000, 2.5, true);
+      osc("sawtooth", 140, 260, t, 0.02, 0.35, 0.08);
+    },
+    laser() {   // rayon laser : charge puis bourdonnement
+      const t = ac.currentTime;
+      osc("sawtooth", 200, 1600, t, 0.12, 0.05, 0.08);
+      const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
+      o.type = "sawtooth"; o.frequency.setValueAtTime(95, t + 0.15); f.type = "lowpass"; f.frequency.value = 1400;
+      g.gain.setValueAtTime(0.0001, t + 0.15); g.gain.exponentialRampToValueAtTime(0.16, t + 0.2); g.gain.setValueAtTime(0.16, t + 2.3); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.7);
+      o.connect(f); f.connect(g); g.connect(maitre); o.start(t + 0.15); o.stop(t + 2.8);
+      osc("sine", 1900, 1700, t + 0.15, 0.05, 2.4, 0.05);
+    },
+    taureau() {   // grognement + sabots
+      const t = ac.currentTime;
+      osc("sawtooth", 95, 60, t, 0.03, 0.4, 0.22);
+      bruit(t, 0.02, 0.35, 0.3, "lowpass", 500, 200, 1);
+      for (let i = 0; i < 3; i++) osc("sine", 180, 90, t + 0.12 + i * 0.09, 0.001, 0.06, 0.18);
+    },
+    gel() {   // ça gèle : cristal
+      const t = ac.currentTime;
+      [2100, 2650, 3150].forEach((f, i) => osc("sine", f, f * 0.98, t + i * 0.03, 0.002, 0.4, 0.07, true));
+      bruit(t, 0.002, 0.25, 0.2, "highpass", 6000, 3000, 1);
+    },
+    degel() {   // la glace se brise
+      const t = ac.currentTime;
+      for (let i = 0; i < 6; i++) osc("triangle", hasard(1800, 3800), hasard(900, 1500), t + i * 0.025, 0.001, 0.12, 0.09, true);
+      bruit(t, 0.001, 0.3, 0.45, "highpass", 3000, 1500, 0.8);
+    },
+    parasite() {   // « splotch »
+      const t = ac.currentTime;
+      osc("sine", 320, 120, t, 0.002, 0.12, 0.25);
+      bruit(t, 0.002, 0.1, 0.25, "lowpass", 1200, 300, 2);
+    },
     zap() {   // champ de force qui touche : petit grésillement électrique
       const t = ac.currentTime;
       osc("sawtooth", 900, 300, t, 0.001, 0.09, 0.09);
@@ -155,6 +216,8 @@
       [523, 659, 784, 1047].forEach((f, i) => { const d = i === 3 ? 0.6 : 0.16; osc("square", f, f, t + i * 0.11, 0.005, d, 0.1, true); osc("triangle", f * 2, f * 2, t + i * 0.11, 0.005, d, 0.06, true); });
     },
     defaite() { const t = ac.currentTime; [392, 330, 262].forEach((f, i) => osc("triangle", f, f * 0.97, t + i * 0.16, 0.005, i === 2 ? 0.6 : 0.18, 0.13, true)); },
+    rangArgent() { const t = ac.currentTime; [784, 988, 1175].forEach((f, i) => osc("triangle", f, f, t + i * 0.07, 0.004, 0.3, 0.1, true)); bruit(t, 0.03, 0.3, 0.12, "bandpass", 2000, 6000, 2); },
+    rangOr() { const t = ac.currentTime; [659, 831, 988, 1319].forEach((f, i) => { osc("square", f, f, t + i * 0.08, 0.004, 0.32, 0.07, true); osc("sine", f * 2, f * 2, t + i * 0.08, 0.004, 0.4, 0.05, true); }); bruit(t, 0.05, 0.6, 0.2, "bandpass", 1500, 8000, 2, true); },
     carte() { const t = ac.currentTime; bruit(t, 0.03, 0.2, 0.18, "bandpass", 500, 3500, 2); },
     choix() { const t = ac.currentTime; osc("sine", 520, 1250, t, 0.002, 0.09, 0.22); osc("triangle", 1250, 1250, t + 0.07, 0.002, 0.15, 0.08, true); },
   };
@@ -304,6 +367,22 @@
       rebond(x, y) {
         fx.anneau(x, y, 6, 60, 0.3, 4, "#ffc83d");
         for (let k = 0; k < 8; k++) { const ang = Math.random() * 6.28, v = hasard(150, 350); fx.trait(x, y, Math.cos(ang) * v, Math.sin(ang) * v, 0.25, 2, "#ffe066"); }
+      },
+      plumes(x, y) {   // plumes blanches qui volent
+        fx.lueur(x, y, 60, 0.18, "#ffffff");
+        for (let k = 0; k < 8; k++) { const ang = Math.random() * 6.28, v = hasard(60, 200); fx.eclat(x, y, Math.cos(ang) * v, Math.sin(ang) * v, hasard(0.6, 1), hasard(4, 7), "#f4f8ff"); }
+      },
+      flammes(x, y) {
+        for (let k = 0; k < 10; k++) { const ang = Math.random() * 6.28, v = hasard(40, 160); fx.feu(x, y, Math.cos(ang) * v, Math.sin(ang) * v, hasard(0.3, 0.55), hasard(10, 18)); }
+      },
+      givre(x, y, r) {   // la boule se fait geler
+        fx.lueur(x, y, r * 3, 0.3, "#bfeaff");
+        fx.anneau(x, y, r, r + 30, 0.4, 4, "#bfeaff");
+        for (let k = 0; k < 14; k++) { const ang = Math.random() * 6.28, v = hasard(60, 220); fx.point(x + Math.cos(ang) * r, y + Math.sin(ang) * r, Math.cos(ang) * v, Math.sin(ang) * v, hasard(0.4, 0.8), hasard(2, 3.5), "#dff6ff"); }
+      },
+      verre(x, y, r) {   // la glace éclate en morceaux
+        fx.lueur(x, y, r * 3.5, 0.25, "#ffffff");
+        for (let k = 0; k < 22; k++) { const ang = Math.random() * 6.28, v = hasard(150, 480); fx.eclat(x + Math.cos(ang) * r * 0.6, y + Math.sin(ang) * r * 0.6, Math.cos(ang) * v, Math.sin(ang) * v, hasard(0.5, 1), hasard(5, 10), k % 3 ? "#bfeaff" : "#ffffff"); }
       },
       poussiere(x, y) { for (let k = 0; k < 3; k++) fx.point(x, y, hasard(-60, 60), hasard(-60, 60), 0.3, hasard(1.5, 3), "#b9c6ff"); },
 
