@@ -8,7 +8,7 @@ set local role authenticated;
 do $test$
 declare
  ids uuid[]:=current_setting('er.fixtures')::uuid[]; p jsonb; z jsonb; c text; m jsonb;
- sol jsonb;notes int[];checklist text[]:='{}'; e bool; nombre int;
+ sol jsonb;notes int[];checklist text[]:='{}'; e bool; auteur text; autre text; cible text;
 begin
  perform set_config('request.jwt.claim.sub',ids[1]::text,true);
  p:=public.en_rang('creer');c:=p->>'code';
@@ -40,7 +40,49 @@ begin
    if m->>'note' is null or (m->>'note')::int not between 1 and 100 or (m->>'note')::int=any(notes) or m?'notes' then raise exception 'tirage';end if;
    notes:=array_append(notes,(m->>'note')::int);
    if p->>'resultat' is not null or p?'notes' then raise exception 'fuite';end if;
+  end loop;
+  if p->'file_indices' is distinct from p->'ordre' then raise exception 'ordre de passage';end if;
+  for i in 1..4 loop
+   auteur:=p->'file_indices'->>0;
+   autre:=case when auteur=ids[1]::text then ids[2] else ids[1] end;
+   perform set_config('request.jwt.claim.sub',autre,true);
+   e:=false;begin perform public.en_rang('indice',c,p||'{"texte":"avant mon tour"}'::jsonb);
+     exception when others then e:=sqlerrm like 'Ce n%';end;
+   if not e then raise exception 'indice prématuré';end if;
+   e:=false;begin perform public.en_rang('message',c,p||'{"texte":"mon indice"}'::jsonb);
+     exception when others then e:=sqlerrm like 'Le chat%';end;
+   if not e then raise exception 'chat prématuré';end if;
+   e:=false;begin perform public.en_rang('bouger',c,p||jsonb_build_object('cible',auteur,'place',0));
+     exception when others then e:=sqlerrm like 'Ce joueur%';end;
+   if not e then raise exception 'bouger sans mot';end if;
+   perform set_config('request.jwt.claim.sub',auteur,true);
    p:=public.en_rang('indice',c,p||jsonb_build_object('texte','indice '||i));
+   if i<4 and (p->>'statut'<>'indices' or p->'file_indices'->>0=auteur) then raise exception 'pas de passage immédiat';end if;
+   if i=4 and p->>'statut'<>'placement' then raise exception 'pas de classement final';end if;
+   foreach cible in array array['bouger','viser'] loop
+    e:=false;begin perform public.en_rang(cible,c,p||jsonb_build_object('cible',auteur,'place',0));
+     exception when others then e:=sqlerrm like 'Seuls les autres%';end;
+    if not e then raise exception 'auto-classement %',cible;end if;
+   end loop;
+   perform set_config('request.jwt.claim.sub',autre,true);
+   if i<4 then
+     e:=false;begin perform public.en_rang('bouger',c,p||jsonb_build_object('cible',auteur,'place',i));
+       exception when others then e:=sqlerrm like 'Place indisponible%';end;
+     if not e then raise exception 'sortie du classement';end if;
+   end if;
+   z:=p;
+   perform public.en_rang('viser',c,p||jsonb_build_object('cible',auteur,'place',0));
+   p:=public.en_rang('bouger',c,p||jsonb_build_object('cible',auteur,'place',0));
+   if p->'ordre'->>0 is distinct from auteur then raise exception 'insertion';end if;
+   if i=3 then
+     -- Un ancien indice reste déplaçable pendant que la dernière personne écrit.
+     cible:=p->'ordre'->>2;
+     perform set_config('request.jwt.claim.sub',auteur,true);
+     p:=public.en_rang('bouger',c,p||jsonb_build_object('cible',cible,'place',0));
+     if p->'ordre'->>0 is distinct from cible then raise exception 'ancien mot bloqué';end if;
+   end if;
+   if p->'file_indices'<>z->'file_indices' or p->>'fin_phase'<>z->>'fin_phase' then raise exception 'tour décalé';end if;
+   if jsonb_array_length(p->'file_indices')<>4-i then raise exception 'file';end if;
   end loop;
   if p->>'statut'<>'placement' then raise exception 'phase';end if;
   p:=public.en_rang('message',c,p||'{"texte":"🔥"}'::jsonb);
@@ -48,14 +90,18 @@ begin
   if jsonb_array_length(p->'prets')<>1 then raise exception 'validation';end if;
   z:=p;
   perform set_config('request.jwt.claim.sub',p->'ordre'->>0,true);
-  p:=public.en_rang('bouger',c,p||'{"place":3}'::jsonb);
+  e:=false;begin perform public.en_rang('bouger',c,p||jsonb_build_object('cible',p->'ordre'->>0,'place',3));
+   exception when others then e:=sqlerrm like 'Seuls les autres%';end;
+  if not e then raise exception 'auto-classement final';end if;
+  perform set_config('request.jwt.claim.sub',p->'ordre'->>1,true);
+  p:=public.en_rang('bouger',c,p||jsonb_build_object('cible',p->'ordre'->>0,'place',3));
   if p->'ordre'->>3<>z->'ordre'->>0 or p->'prets'<>'[]' then raise exception 'déplacement';end if;
   p:=public.en_rang('pret',c,z||'{"valide":true}'::jsonb);
   if p->'prets'<>'[]' then raise exception 'vote périmé';end if;
   select jsonb_agg(ids[i] order by notes[i] desc) into sol from generate_series(1,4) i;
   for i in 0..3 loop
-   perform set_config('request.jwt.claim.sub',sol->>i,true);
-   p:=public.en_rang('bouger',c,p||jsonb_build_object('place',i));
+   perform set_config('request.jwt.claim.sub',sol->>((i+1)%4),true);
+   p:=public.en_rang('bouger',c,p||jsonb_build_object('cible',sol->>i,'place',i));
   end loop;
   for i in 1..4 loop
    perform set_config('request.jwt.claim.sub',ids[i]::text,true);
@@ -85,9 +131,11 @@ reset role;
 do $timer$
 declare p jsonb;
 begin
- for i in 1..3 loop
+ for i in 1..10 loop
  update public.er_parties set fin_phase=now()-interval '2 seconds' where code=current_setting('er.c');
  p:=public.en_rang('temps',current_setting('er.c'));
+ if i=1 and p->'ordre'->>0 is distinct from p->'file_indices'->>0 then raise exception 'absent en tête';end if;
+ if i<=8 and jsonb_array_length(p->'file_indices')<>8-i then raise exception 'tour sauté';end if;
  end loop;
  if p->>'statut'<>'finie' or p->'resultat'->'justes'<>'[]' then raise exception 'chronomètre';end if;
  if (select count(*) from public.resultats where partie_id=current_setting('er.serie')::uuid and gagne)<>4 then raise exception 'résultats';end if;

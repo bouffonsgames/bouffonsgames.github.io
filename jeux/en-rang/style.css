@@ -191,9 +191,9 @@ body[data-vue=jeu] .outils{top:15px;right:3.5vw}
 #echelle i:after{content:"";position:absolute;right:0;top:-6px;border:8px solid transparent;border-left:13px solid white;border-right:none}
 #plateau{width:min(100%,calc(var(--n) * 255px));height:clamp(244px,34vh,375px);margin:auto;position:relative;isolation:isolate;user-select:none;-webkit-user-select:none}
 #er .pion{position:absolute;inset:0 auto 0 0;width:calc(100% / var(--n));height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:9px;transform:translate3d(calc(100% * var(--rang)),0,0);transition:transform .39s cubic-bezier(.23,.94,.33,1.1);-webkit-tap-highlight-color:transparent;border-radius:18px}
-#er .pion.soi{touch-action:none;cursor:grab;z-index:2}
+#er .pion.deplacable{touch-action:none;cursor:grab;z-index:2}
 #er .pion:disabled{cursor:default}
-#er #plateau.glisse .soi{z-index:4;transition:none;transform:translate3d(var(--suivi),-10px,0);cursor:grabbing}
+#er #plateau.glisse .traine{z-index:4;transition:none;transform:translate3d(var(--suivi),-10px,0);cursor:grabbing}
 #er .pion>*{pointer-events:none}
 #er .figurine{width:100%;position:relative;height:min(63%,calc(100% - 104px));display:flex;justify-content:flex-end;align-items:center;flex-direction:column;container-type:size}
 .figurine .mascotte{width:min(95cqw,97cqh);transition:scale .18s, translate .18s;margin-bottom:-2cqh}
@@ -201,9 +201,9 @@ body[data-vue=jeu] .outils{top:15px;right:3.5vw}
 .place{position:absolute;bottom:0;left:50%;transform:translate(-50%,35%);background:#193994;color:white;min-width:26px;height:26px;border:2px solid white;display:grid;place-items:center;border-radius:50%;font-weight:870;font-size:15px;z-index:2}
 .pion.soi .socle{filter:drop-shadow(0 0 6px #fff3a0)}
 .pion.soi .place,.pion.soi .identite{background:#ffdf4a;color:#202351}
-.pion:enabled:hover .mascotte,.glisse .soi .mascotte{translate:0 -6%;scale:1.07}
-#plateau.glisse .soi .pied.gauche{animation:marche .17s infinite alternate}
-#plateau.glisse .soi .pied.droit{animation:marche .17s -.17s infinite alternate-reverse}
+.pion:enabled:hover .mascotte,.glisse .traine .mascotte{translate:0 -6%;scale:1.07}
+#plateau.glisse .traine .pied.gauche{animation:marche .17s infinite alternate}
+#plateau.glisse .traine .pied.droit{animation:marche .17s -.17s infinite alternate-reverse}
 @keyframes marche{to{translate:0 -50%}}
 .identite{position:relative;display:flex;max-width:96%;align-items:center;justify-content:center;gap:5px;background:#12347f;color:white;box-shadow:0 4px 0 #072b7c8f;font-size:clamp(15px,1.43vw,21px);line-height:1.15;padding:6px 14px;border-radius:20px;margin-top:6px}
 .identite b{min-width:0;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
@@ -339,7 +339,7 @@ body[data-vue=jeu] .outils{top:15px;right:3.5vw}
   #er .pion{width:100%;height:calc(100% / var(--n));transform:translate3d(0,calc(100% * var(--rang)),0);display:grid;grid-template-columns:20% 27% minmax(0,1fr);grid-template-rows:100%;gap:5px;padding:3px 4px 3px 5px;text-align:left}
   #er .pion:before{content:"";position:absolute;inset:5px 0 4px 5%;border-radius:16px;background:#ffffffec;box-shadow:0 3px 0 #1b65c094,0 6px 10px #006ab233;z-index:-1}
   #er .pion.soi:before{background:#ffefb5;border:3px solid #ffbd1a}
-  #er #plateau.glisse .soi{transform:translate3d(0,var(--suivi),0);filter:drop-shadow(0 5px 8px #0e4897aa)}
+  #er #plateau.glisse .traine{transform:translate3d(0,var(--suivi),0);filter:drop-shadow(0 5px 8px #0e4897aa)}
   #er .pion .figurine{grid-column:1;grid-row:1;width:100%;height:100%;justify-content:center;transform:translateX(-4%)}
   .figurine .socle{display:none}
   .figurine .mascotte{width:min(109cqw,105cqh);margin:0}
@@ -403,3 +403,28 @@ body[data-vue=jeu] .outils{top:15px;right:3.5vw}
 #er .membre.absent{opacity:.6}
 #er .membre .tag-absent{grid-column:2;font-size:12px}
 #er #inviter-amis .ami-bouton{white-space:nowrap;flex-shrink:0}
+
+/* Pendant un tour, seul le pion qui vient de répondre peut être classé. */
+#er #attente{display:flex;flex:1;min-width:0;align-items:center;justify-content:center;gap:12px;padding:8px;text-align:center;overflow-wrap:anywhere;color:#173c8e;font:800 clamp(16px,1.7vw,22px)/1.14 var(--police-titre)}
+#attente:before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:#2863e7;box-shadow:0 0 0 5px #dceaff}
+#er .pion.en-file .mascotte{filter:saturate(.34);opacity:.69}
+#er .pion.en-file .indice{opacity:.68}
+#er .pion.en-file .socle{opacity:.5}
+#er .pion.en-file .place{background:#43639b;color:white}
+#er .pion.courant .indice,#er .pion.choisi .indice{background:#abffed;color:#093060;box-shadow:0 0 0 3px #fff,0 6px 0 #087997}
+#er .pion:is(.courant,.choisi) .indice:after{border-top-color:#abffed}
+#er .pion.choisi .mascotte{filter:drop-shadow(0 0 9px #79ffdf)}
+#er .pion.choisi .place{background:#153575;color:white;box-shadow:0 0 0 3px #65ffcc}
+#er .pion.soi:disabled{opacity:1}
+#er .pion.soi:disabled .identite b:after{content:" 🔒";font-size:.77em}
+#er .revele .pion.soi .identite b:after{content:none}
+#er .pion.courant .indice{background:#fff4bc;color:#7a4916;box-shadow:0 0 0 2px white}
+#er .pion.courant .indice:after{border-top-color:#fff4bc}
+@media(max-width:700px){
+  #er .pion:is(.courant,.choisi) .indice{background:none;box-shadow:none}
+  #er .pion:is(.courant,.choisi):before{background:#d6fff5;border:3px solid #1edbbb}
+  #er .pion.courant:before{background:#fff5cb;border-color:#ffc138}
+  #er .pion.en-file:before{opacity:.72}
+  #er #attente{gap:9px;font-size:15px}
+  #attente:before{width:7px;height:7px;box-shadow:0 0 0 3px #dceaff}
+}

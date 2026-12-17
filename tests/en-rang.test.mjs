@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { themes } from "../jeux/en-rang/themes.js";
-import { enonce, placer, score, entrainement } from "../jeux/en-rang/moteur.js";
+import { enonce, placer, score, entrainement, etape, peutBouger, peutEcrire } from "../jeux/en-rang/moteur.js";
 
 const source = path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 
@@ -44,9 +44,38 @@ test("Essais sans réseau, sans notes partagées avant validation",()=>{
     const d=entrainement(i);
     assert.equal(d.p.resultat,null);
     assert.equal(d.p.statut,"indices");
+    assert.ok(peutEcrire(d.p,"moi"));
     d.agir("indice",{texte:"Mon indice"});
+    assert.equal(peutEcrire(d.p,"moi"),false);
+    for(const [index,cible] of ["a","b","c"].entries()) {
+      assert.equal(etape(d.p).actif,cible);
+      assert.equal(Object.keys(d.p.indices).length,index+1);
+      const avant=[...d.p.ordre];
+      d.agir("bouger",{cible:"moi",place:1});
+      d.agir("bouger",{cible,place:0});
+      d.agir("indice",{texte:"Mon 2e indice"});
+      assert.equal(d.p.indices.moi,"Mon indice");
+      assert.deepEqual(d.p.ordre,avant);
+      d.agir("partenaire");
+      const prochain=etape(d.p).actif;
+      assert.notEqual(prochain,cible);
+      d.agir("bouger",{cible,place:index+2});
+      assert.deepEqual(d.p.ordre,avant);
+      d.agir("bouger",{cible,place:0});
+      assert.equal(d.p.ordre[0],cible);
+      assert.equal(etape(d.p).actif,prochain);
+    }
     assert.equal(d.p.statut,"placement");
-    d.agir("bouger",{place:[1,2,0,3][i]});
+    const avant=[...d.p.ordre];
+    d.agir("bouger",{cible:"moi",place:0});
+    assert.deepEqual(d.p.ordre,avant);
+    const notes={a:12,b:53,c:90};
+    for (const cible of ["a","b","c"]) {
+      if (notes[cible]>d.note) d.agir("bouger",{cible,place:0});
+    }
+    for (const cible of ["c","b","a"]) {
+      if (notes[cible]<d.note) d.agir("bouger",{cible,place:3});
+    }
     assert.equal(d.p.resultat,null);
     const p=d.agir("pret",{});
     assert.equal(p.statut,"revelation");
@@ -77,5 +106,31 @@ test("Les identifiants sont uniques et les contrôles du jeu existent",()=>{
   }
   for(const f of ["index.html","js/accueil.js","js/amis.js","js/groupe.js","classement/index.html","profil/profil.js","css/accueil.css"]){
     assert.ok(source(f).includes('"en-rang"'),f);
+  }
+});
+
+test("Seul l’auteur écrit, les autres classent, le pion personnel reste verrouillé",()=>{
+  for (let n=3;n<=8;n++) {
+    const ordre=Array.from({length:n},(_,i)=>String(i));
+    const p={ordre,statut:"indices",file_indices:[...ordre],indices:{}};
+    for (const [k,id] of ordre.entries()) {
+      assert.deepEqual(ordre.filter(m=>peutEcrire(p,m)),[id]);
+      assert.equal(etape(p).nbPlaces,k);
+      for (const m of ordre) {
+        const cibles=k<2?[]:ordre.slice(0,k).filter(c=>c!==m);
+        assert.deepEqual(ordre.filter(c=>peutBouger(p,m,c)),cibles);
+      }
+      p.indices[id]="Mot";
+      p.file_indices.shift();
+      if (!p.file_indices.length) p.statut="placement";
+      assert.equal(etape(p).nbPlaces,k+1);
+      assert.equal(peutEcrire(p,id),false);
+    }
+    for (const m of ordre) {
+      assert.deepEqual(ordre.filter(c=>peutBouger(p,m,c)),ordre.filter(c=>c!==m));
+      assert.ok(!peutEcrire(p,m));
+    }
+    p.statut="revelation";
+    for (const m of ordre) assert.ok(!ordre.some(c=>peutBouger(p,m,c)));
   }
 });

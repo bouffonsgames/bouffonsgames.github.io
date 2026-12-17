@@ -13,7 +13,7 @@
 <script>try{var t=localStorage.getItem("bg_theme");if(/^(dark|minuit|neon|arcade|foret|volcan)$/.test(t)){var d=document.documentElement;d.dataset.theme="dark";d.dataset.sombre="";var c=localStorage.getItem("bg_sombre_css:"+location.pathname);if(c){var s=document.createElement("style");s.id="bg-sombre";s.textContent=c;document.head.appendChild(s)}}}catch(e){}</script>
 <meta name="description" content="Un nombre secret, un indice et des amis à mettre dans l’ordre. Un jeu coopératif pour 3 à 8 joueurs.">
 <link rel="preload" href="lagon.webp" as="image">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=tours-3">
 </head>
 <body data-ambiance="en-rang">
 <header>
@@ -50,7 +50,7 @@
     <div class="coque accueil">
       <div class="pastilles"><span>3 à 8 joueurs</span><span>Coopération</span></div>
       <h2>Qui passe devant ?</h2>
-      <p>Chacun reçoit une note secrète sur 100. Donne un indice, puis place-toi avec tes potes de la plus haute note à la plus basse.</p>
+      <p>Une note secrète sur 100. À tour de rôle, donnez un indice et laissez les autres vous classer de la plus haute note à la plus basse.</p>
       <button id="creer" class="action large">Créer un salon</button>
       <div class="separe">ou</div>
       <form id="form-rejoindre" autocomplete="off">
@@ -80,7 +80,7 @@
       <div id="exemple"></div>
       <div id="regles-salon">
         <div><b>Manches</b><div id="manches"></div></div>
-        <div><b>Temps par manche</b><div id="secondes"></div></div>
+        <div><b>Temps par indice</b><div id="secondes"></div></div>
         <div><b>Notes rapprochées</b><button id="serre" class="petit" aria-pressed="false">Non</button></div>
       </div>
     </div>
@@ -106,10 +106,11 @@
         <small>Ma note</small><span><b id="note">…</b><em>/100</em></span>
       </button>
       <div id="pupitre">
-        <form id="indice" autocomplete="off"><input id="texte" maxlength="44" placeholder="Ton indice, sans donner ta note…" aria-label="Ton indice" required><button class="action" id="envoyer">Envoyer</button></form>
+        <form id="indice" autocomplete="off" hidden><input disabled id="texte" maxlength="44" placeholder="Ton indice, sans donner ta note…" aria-label="Ton indice" required><button class="action" id="envoyer">Envoyer</button></form>
         <div id="deplacer" hidden>
           <div class="fleches"><button id="avant" aria-label="Avancer d’une place">←</button><button id="apres" aria-label="Reculer d’une place">→</button></div>
-          <button id="valider" class="action">Je valide</button>
+          <div id="attente" role="status" hidden></div>
+          <button id="valider" class="action" hidden>Je valide</button>
         </div>
       </div>
       <button id="ouvrir-chat" aria-label="Discussion" title="Discussion"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 18Q2 17 2 13V8Q2 4 7 4h10q5 0 5 5v4q0 5-5 5h-6l-6 4Z"/><path d="M7 11h2m2 0h2m2 0h2"/></svg><i hidden></i></button>
@@ -143,9 +144,9 @@
     <div class="entre"><h2>Comment jouer ?</h2><button class="fermeture" aria-label="Fermer les règles">×</button></div>
     <ol>
       <li><b>Garde ta note secrète.</b> Tout le monde reçoit un nombre différent de 1 à 100. Plus il est haut, plus ta réponse doit se rapprocher du côté 100.</li>
-      <li><b>Réponds par un exemple.</b> Pour un penalty en finale, une grosse note peut donner « le meilleur buteur du championnat », une petite « le kiné ».</li>
-      <li><b>Déplace ton personnage.</b> Glisse-le, touche une place ou utilise les flèches. Classez-vous du plus grand au plus petit. Vous pouvez discuter pendant la manche.</li>
-      <li><b>Validez ensemble.</b> Un mouvement annule les validations. Les notes se dévoilent quand tout le monde valide ou à la fin du chrono.</li>
+      <li><b>Chacun son tour.</b> Donne un indice qui colle à ta note. Pour un penalty en finale, tu pourrais proposer « le meilleur buteur » ou « le kiné ».</li>
+      <li><b>Seuls les autres te classent.</b> À l’envoi de ton indice, le suivant écrit tout de suite. Pendant ce temps, chacun peut déplacer les autres qui ont répondu, en les faisant glisser ou avec les flèches.</li>
+      <li><b>Ajustez le classement final.</b> Déplace qui tu veux sauf toi, puis valide. Chaque déplacement annule les votes. Les notes apparaissent dès que tout le monde valide ou à la fin du chrono.</li>
     </ol>
     <p>Un indice et une place correcte valent un point pour le groupe. Atteignez 60 % des places sur la partie pour gagner ensemble.</p>
     <button class="action large" id="compris">C’est compris !</button>
@@ -170,6 +171,6 @@
 <script src="../../js/perso.js?v=degrades-1"></script>
 <script src="../../js/amis.js?v=er-1"></script>
 <script src="../../js/partie-commune.js?v=er-1"></script>
-<script type="module" src="jeu.js?v=1"></script>
+<script type="module" src="jeu.js?v=tours-3"></script>
 </body>
 </html>
