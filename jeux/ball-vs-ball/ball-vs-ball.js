@@ -290,7 +290,7 @@
       s.bouclier[i] = Math.max(0, s.bouclier[i] - dt * 3);
       if (!vivant(b)) return;
       const v = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / v, uy = b.vy / v;
-      s.rot[i] += v * dt / b.r;
+      s.rot[i] += dt * 0.6;   // rotation lente des épines (même vitesse que dans le menu)
       if (b.poisonFin > n && R() < 30 * dt) fx.bulle(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.3) * b.r, "#58ff9e");
       const rg = rage(b);
       if (rg > 0 && R() < (4 + rg * 4) * dt) { const an = R() * 6.28; fx.feu(b.x + Math.cos(an) * b.r * 0.9, b.y + Math.sin(an) * b.r * 0.9, -ux * 55 + (R() - 0.5) * 35, -uy * 55 - 45, 0.4, 7 + rg * 1.8, ["#ffe066", "#ff7a2e", "#ff2e2e", "#6a0010"]); }
