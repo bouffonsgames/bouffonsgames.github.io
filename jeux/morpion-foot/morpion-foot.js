@@ -1,4 +1,4 @@
-import {normaliser,chercherJoueurs,preparerRecherche,nouvellePartie,jouer,passer,correspond,remplitCritere} from "./moteur.js?v=repertoire-1";
+import {DUREE_TOUR,tempsRestant,actualiserTour,normaliser,chercherJoueurs,preparerRecherche,nouvellePartie,jouer,passer,correspond,remplitCritere} from "./moteur.js?v=chrono-30-1";
 import {chargerRepertoire} from "./repertoire.js?v=repertoire-1";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dialog=$("#dialog-joueur"),champ=$("#champ-joueur"),dialogCritere=$("#dialog-critere");
@@ -18,7 +18,7 @@ function entete(c,ligne=false,demo=false){const tag=demo?"div":"button";return '
 function symbole(equipe){return '<svg class="forme-equipe" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" aria-hidden="true" focusable="false">'+(equipe?'<circle cx="32" cy="32" r="21"/>':'<path d="M14 14 50 50M50 14 14 50"/>')+'</svg>';}
 function contenuCase(prise){const j=joueurs.get(prise.id);return '<span class="silhouette-foot" aria-hidden="true"></span>'+photo(j,"photo-footballeur")+'<span class="marque-equipe" aria-hidden="true">'+symbole(prise.equipe)+'</span><span class="nom-footballeur">'+esc(prise.nom)+'</span>';}
 function grilleHTML(p,demo=false){
- const active=p.statut==="jeu"&&monTour(p)&&!envoi;let html='<div class="coin-grille" aria-hidden="true"><b>↘</b><span>FAIS LE LIEN</span></div>';
+ const active=p.statut==="jeu"&&monTour(p)&&!envoi&&!horsDelai(p);let html='<div class="coin-grille" aria-hidden="true"><b>↘</b><span>FAIS LE LIEN</span></div>';
  for(const id of p.clubs)html+=entete(critere(id),false,demo);
  for(let row=0;row<3;row++){
   const c=critere(p.pays[row]);html+=entete(c,true,demo);
@@ -37,6 +37,49 @@ function rendreDemo(){
  ids.forEach((id,i)=>{if(id){const j=joueurs.get(id);p.cases[i]={id,nom:j.nom,equipe:i<3?0:1};}});
  poser("#demo-grille",grilleHTML(p,true));
 }
+const bandeTour=$(".bande-tour"), chronos=[...document.querySelectorAll(".chrono-tour")];
+const maintenant=()=>partieLocale?Date.now():jeu.maintenant();
+const horsDelai=p=>p.statut==="jeu" && p.fin_phase && tempsRestant(p,maintenant())===0;
+let derniereSeconde=null;
+function afficherChrono(p,t){
+ const actif=p.statut==="jeu" && !!p.fin_phase;
+ const reste=actif?tempsRestant(p,t):0;
+ const secondes=actif?Math.ceil(reste/1000):null;
+ if(actif)bandeTour.style.setProperty("--temps",reste/DUREE_TOUR);
+ if(secondes===derniereSeconde)return;
+ derniereSeconde=secondes;
+ const urgent=actif && secondes<=5;
+ bandeTour.classList.toggle("en-cours",actif);
+ bandeTour.classList.toggle("urgent",urgent);
+ for(const chrono of chronos){
+  chrono.hidden=!actif;
+  chrono.classList.toggle("urgent",urgent);
+  if(actif)chrono.lastElementChild.textContent=secondes+" s";
+ }
+ if(actif && !reste){
+  // La décision et la mise à jour des deux écrans appartiennent au serveur.
+  $("#passer").disabled=true;
+  $("#valider-joueur").disabled=true;
+  if(dialog.open)dialog.close();
+  if(dialogCritere.open)dialogCritere.close();
+  document.querySelectorAll("#grille .case-foot:not(.prise)").forEach(b=>b.disabled=true);
+ }
+}
+function ticLocal(){
+ if(partieLocale?.statut!=="jeu")return;
+ const t=Date.now(), suivant=actualiserTour(partieLocale,t);
+ if(suivant!==partieLocale){
+  partieLocale=suivant;
+  rendrePartie(suivant);
+ }else afficherChrono(partieLocale,t);
+}
+setInterval(ticLocal,150);
+function synchroniser(){
+ if(partieLocale)ticLocal();
+ else if(jeu?.partie?.statut==="jeu")afficherChrono(jeu.partie,jeu.maintenant());
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)synchroniser();});
+window.addEventListener("pageshow",synchroniser);
 function rendrePartie(p){
  if(!p||!catalogue)return;
  jeu.montrer("jeu");
@@ -44,7 +87,8 @@ function rendrePartie(p){
  if(matchAffiche!==match){matchAffiche=match;solutions=false;poseAnimee=null;window.scrollTo({top:0,behavior:"instant"});}
  if(nouveau&&avant&&avant.match===match){const i=p.cases.findIndex((c,i)=>c&&!avant.cases[i]);if(i>=0)poseAnimee={cle,i};}
  renduCle=cle;
- const fini=p.statut==="finie",active=!fini&&monTour(p)&&!envoi;
+ const fini=p.statut==="finie",active=!fini&&monTour(p)&&!envoi&&!horsDelai(p);
+ if(dialogCritere.open&&nouveau)dialogCritere.close();
  if(dialog.open&&(fini||versionChoisie!==p.version||(!monTour(p)&&!$("#recherche-joueur").hidden)))dialog.close();
  $("#mode-partie").textContent=(partieLocale?"DUEL SUR LE MÊME ÉCRAN":"DUEL EN LIGNE")+" · "+(p.reglages?.variante==="mix"?"MIX FOOT":"CLASSIQUE");
  $("#code-match").textContent=p.code?"SALON "+p.code:"MANCHE "+p.numero;
@@ -64,22 +108,24 @@ function rendrePartie(p){
  $("#sortir-local").hidden=!partieLocale;$("#retour-en-ligne").hidden=!!partieLocale||!fini;
  $("#resultat-match").hidden=!fini;
  if(fini){$("#resultat-icone").textContent=p.gagnant===null?"=":"★";$("#resultat-titre").textContent=p.gagnant===null?"Match nul. La revanche ?":p.joueurs[p.gagnant].pseudo+" remporte la manche !";$("#resultat-detail").textContent=p.gagnant===null?"Vous vous êtes neutralisés. Une nouvelle grille vous attend.":p.hote!==jeu.moi?.id&&!partieLocale?"L’hôte peut lancer la revanche.":"Trois alignés. Bien joué ! On remet ça ?";}
+ afficherChrono(p,maintenant());
  rendreHistorique(p);
- if(nouveau&&avant&&avant.match===match&&p.historique?.[0]?.tour!==avant.dernierTour){const h=p.historique?.[0];if(h?.type==="jouer"){afficherToast(h.valide?"Bien vu ! "+h.nom+" prend la case.":"Ce nom ne remplit pas les deux critères. La main passe.",!h.valide);son(h.valide?"juste":"rate");}}
+ if(nouveau&&avant&&avant.match===match&&p.historique?.[0]?.tour!==avant.dernierTour){const h=p.historique?.[0];if(h?.type==="temps"){afficherToast(fini?"Temps écoulé. Match nul !":"Temps écoulé pour "+p.joueurs[h.equipe].pseudo+".",true);son("rate");}if(h?.type==="jouer"){afficherToast(h.valide?"Bien vu ! "+h.nom+" prend la case.":"Ce nom ne remplit pas les deux critères. La main passe.",!h.valide);son(h.valide?"juste":"rate");}}
  if(fini&&p.gagnant!==null&&finAnimee!==match){finAnimee=match;confettis();son("victoire");}
  requestAnimationFrame(placerLigne);
  dernierEtat={match,cases:p.cases.map(c=>c?.id||null),dernierTour:p.historique?.[0]?.tour};
  if(partieLocale)sauverLocal();
 }
+function titreCoup(c){return c.type==="temps"?"Temps écoulé":c.type==="passer"?"Tour passé":c.nom;}
 function rendreHistorique(p){
  const h=p.historique||[];$("#nombre-coups").textContent=p.coups||0;
- poser("#historique-coups",h.length?h.slice(0,7).map(c=>'<div class="ligne-coup'+(!c.valide?' rate':'')+'" data-equipe="'+c.equipe+'"><span class="mini-marque">'+symbole(c.equipe)+'</span><span class="texte-coup"><b>'+esc(c.type==="passer"?"Tour passé":c.nom)+'</b><small>'+esc(p.joueurs[c.equipe]?.pseudo)+" · Tour "+c.tour+'</small></span><span class="statut-coup" aria-label="'+(c.valide?"Bonne réponse":"Tour passé ou réponse incorrecte")+'">'+(c.valide?"✓":c.type==="passer"?"↷":"×")+'</span></div>').join(""):'<p class="historique-vide">Les premières actions apparaîtront ici.</p>');
+ poser("#historique-coups",h.length?h.slice(0,7).map(c=>'<div class="ligne-coup'+(!c.valide?' rate':'')+'" data-equipe="'+c.equipe+'"><span class="mini-marque">'+symbole(c.equipe)+'</span><span class="texte-coup"><b>'+esc(titreCoup(c))+'</b><small>'+esc(p.joueurs[c.equipe]?.pseudo)+" · Tour "+c.tour+'</small></span><span class="statut-coup" aria-label="'+(c.valide?"Bonne réponse":"Tour passé ou réponse incorrecte")+'">'+(c.valide?"✓":c.type==="jouer"?"×":"↷")+'</span></div>').join(""):'<p class="historique-vide">Les premières actions apparaîtront ici.</p>');
  const c=h[0];
  if(!c){poser("#dernier-coup",'<div class="aucun-coup"><span aria-hidden="true">⚽</span><h2>Le match est lancé.</h2><p>Qui va ouvrir le score ?</p></div>');return;}
  const j=joueurs.get(c.joueur),nom=p.joueurs[c.equipe]?.pseudo||"Un joueur";
- let message=c.type==="passer"?"La main passe à l’adversaire.":c.valide?"La case appartient maintenant à "+nom+".":"Ce joueur ne relie pas les deux critères.";
+ let message=c.type!=="jouer"?(p.statut==="finie"?"Deux tours passés de suite. Match nul.":"La main passe à l’adversaire."):c.valide?"La case appartient maintenant à "+nom+".":"Ce joueur ne relie pas les deux critères.";
  if(c.type==="jouer"&&!c.valide&&j){const club=clubs.get(p.clubs[c.case%3]),r=critere(p.pays[Math.floor(c.case/3)]);message=!j.clubs.includes(club.id)?"Pas de passage en équipe première à "+club.nom+".":!remplitCritere(j,r.id)?"Le critère « "+r.nom+" » n’est pas rempli.":message;}
- poser("#dernier-coup",'<div class="retour-coup'+(!c.valide?' rate':'')+'">'+(j?'<div class="avatar-coup">'+photo(j,"",false)+'</div>':'<div class="avatar-coup"></div>')+'<div><span class="qui-joue">'+esc(nom)+'</span><h2>'+esc(c.type==="passer"?"Tour passé":c.nom)+'</h2><span class="etat-coup">'+(c.type==="passer"?"ON PASSE LA MAIN":c.valide?"CASE VALIDÉE ✓":"HORS JEU ×")+'</span></div><p class="message-coup">'+esc(message)+'</p></div>');
+ poser("#dernier-coup",'<div class="retour-coup'+(!c.valide?' rate':'')+'">'+(j?'<div class="avatar-coup">'+photo(j,"",false)+'</div>':'<div class="avatar-coup"></div>')+'<div><span class="qui-joue">'+esc(nom)+'</span><h2>'+esc(titreCoup(c))+'</h2><span class="etat-coup">'+(c.type==="temps"?"30 SECONDES ÉCOULÉES":c.type==="passer"?"ON PASSE LA MAIN":c.valide?"CASE VALIDÉE ✓":"HORS JEU ×")+'</span></div><p class="message-coup">'+esc(message)+'</p></div>');
 }
 function placerLigne(){
  const p=etat(),svg=$("#ligne-victoire"),line=svg.querySelector("line");
@@ -124,7 +170,7 @@ function choisirSuggestion(i){
 }
 function ouvrirCase(i){
  const p=etat();if(!p||envoi)return;
- const prise=p.cases[i];if(!prise&&(p.statut!=="jeu"||!monTour(p)))return;
+ const prise=p.cases[i];if(!prise&&(p.statut!=="jeu"||!monTour(p)||horsDelai(p)))return;
  celluleChoisie=i;versionChoisie=p.version;selection=null;propositions=[];indexSuggestion=-1;champ.value="";
  const a=critere(p.clubs[i%3]),b=critere(p.pays[Math.floor(i/3)]);
  poser("#criteres-dialog",[a,b].map((c,k)=>(k?'<span class="croisement" aria-hidden="true">×</span>':"")+'<div class="critere-dialog">'+visuel(c)+'<span class="texte-critere"><small>'+types[c.type]+'</small><b>'+esc(c.court||c.nom)+'</b></span></div>').join(""));
@@ -154,7 +200,9 @@ champ.addEventListener("keydown",e=>{
 });
 $("#form-joueur").addEventListener("submit",e=>{e.preventDefault();if(!selection){const q=normaliser(champ.value),exacts=catalogue.joueurs.filter(j=>normaliser(j.nom)===q||normaliser(j.alias)===q),other=exacts.length?exacts:catalogue.joueurs.filter(j=>q.length>=3&&normaliser(j.nom).endsWith(" "+q));if(other.length===1)selection=other[0];}if(!selection){$("#erreur-reponse").textContent="Choisis un joueur dans la liste.";return;}if(dejaJoue(selection)){$("#erreur-reponse").textContent="Ce joueur a déjà sa case. Choisis un autre nom.";return;}actionMatch("jouer",{case:celluleChoisie,joueur:selection.id});});
 async function actionMatch(action,options={}){
- const p=etat();if(!p||envoi)return;envoi=true;$("#erreur-jeu").textContent="";$("#valider-joueur").disabled=true;
+ const p=etat();if(!p||envoi)return;
+ if(horsDelai(p)){synchroniser();return;}
+ envoi=true;$("#erreur-jeu").textContent="";$("#valider-joueur").disabled=true;
  champ.disabled=true;rendrePartie(p);
  try{
   if(partieLocale){if(action==="jouer"){if(versionChoisie!==p.version)throw Error("La grille a changé. Choisis à nouveau ta case.");partieLocale=jouer(p,options.case,joueurs.get(options.joueur));}if(action==="passer")partieLocale=passer(p);if(action==="rejouer"){partieLocale=nouvellePartie(catalogue,p.joueurs,p);solutions=false;finAnimee=null;}if(dialog.open)dialog.close();rendrePartie(partieLocale);}
@@ -170,7 +218,7 @@ $("#sortir-local").addEventListener("click",()=>{if(dialog.open)dialog.close();s
 function sauverLocal(){if(!partieLocale)return;try{sessionStorage.setItem("bg_mf_local_v2",JSON.stringify(partieLocale));}catch{}}
 function lireLocal(){try{const p=JSON.parse(sessionStorage.getItem("bg_mf_local_v2"));if(p&&["jeu","finie"].includes(p.statut)&&p.cases?.length===9&&p.joueurs?.length===2&&p.clubs?.every(c=>clubs.has(c))&&p.pays?.every(c=>criteres.has(c))&&p.cases.every(c=>!c||joueurs.has(c.id)))return p;}catch{}return null;}
 function verifierSauvegarde(){$("#reprendre-local").hidden=!lireLocal();}
-$("#reprendre-local").addEventListener("click",()=>{const p=lireLocal();if(p){partieLocale=p;dernierEtat=null;matchAffiche=null;rendrePartie(p);}});
+$("#reprendre-local").addEventListener("click",()=>{const p=lireLocal();if(p){partieLocale=actualiserTour(p);dernierEtat=null;matchAffiche=null;rendrePartie(p);}});
 document.addEventListener("error",e=>{if(e.target instanceof HTMLImageElement){e.target.hidden=true;e.target.parentElement?.classList.add("image-indisponible");}},true);
 window.addEventListener("resize",()=>requestAnimationFrame(placerLigne));
 new ResizeObserver(()=>requestAnimationFrame(placerLigne)).observe($("#grille"));
@@ -182,7 +230,7 @@ async function demarrer(){
   catalogue.criteres.forEach(c=>criteres.set(c.id,c));catalogue.joueurs.forEach(j=>joueurs.set(j.id,j));
   $("#taille-catalogue").textContent=catalogue.joueurs.length+" footballeurs dans le répertoire.";$("#nombre-grilles").textContent=new Intl.NumberFormat("fr-FR").format(catalogue.grilles.length);
   rendreDemo();
-  if(window.BG?.partieCommune){jeu=BG.partieCommune({rpc:"morpion_foot",table:"mf_parties",minJoueurs:2,rendu:{salon:rendreSalon,jeu:rendrePartie,fin:rendrePartie}});}
+  if(window.BG?.partieCommune){jeu=BG.partieCommune({rpc:"morpion_foot",table:"mf_parties",minJoueurs:2,graceMs:0,tic:afficherChrono,rendu:{salon:rendreSalon,jeu:rendrePartie,fin:rendrePartie}});}
   else{jeu={moi:null,montrer(n){document.querySelectorAll(".vue").forEach(v=>v.classList.toggle("active",v.id==="vue-"+n));document.body.dataset.vue=n;}};$("#erreur-accueil").textContent="La connexion en ligne est indisponible. Le mode sur le même écran reste accessible.";$("#creer").disabled=$("#rejoindre").disabled=true;}
   $("#lancer-local").disabled=$("#meme-ecran").disabled=false;if(window.BG?.partieCommune)$("#creer").disabled=$("#rejoindre").disabled=false;
   if(window.BG?.joueur?.pseudo)$("#nom-croix").value=BG.joueur.pseudo;verifierSauvegarde();

@@ -4,6 +4,12 @@ Deux joueurs alignent trois footballeurs qui croisent un club en colonne et un c
 
 Le répertoire contient **28 158 joueurs distincts**, 449 grilles classiques et 720 grilles Mix. Les 257 identifiants historiques sont conservés pour les sauvegardes et salons existants. Chaque grille admet neuf réponses distinctes.
 
+## Chronomètre
+
+Chaque tour dure 30 secondes dès le changement de joueur, en ligne et sur le même écran. Rechercher un nom, changer de case ou recharger la page ne redonne pas de temps. Après expiration, la main passe et la case reste libre. Deux tours passés d’affilée, par choix ou par expiration, font match nul.
+
+En ligne, `mf_parties.fin_phase` est l’échéance commune. La fonction `morpion_foot` la vérifie après verrouillage du match. Les deux clients peuvent signaler une expiration sans passer deux fois le même tour. En local, la sauvegarde contient la date de fin du tour.
+
 ## Origine et couverture
 
 L'extension utilise [dcaribou/transfermarkt-datasets](https://github.com/dcaribou/transfermarkt-datasets), données CC0, instantané du 6 juillet 2026 : 50 149 profils et 1 894 350 apparitions examinés. L'admission exige une apparition en équipe première d'un club couvert par le jeu de données. Les inscriptions sans match, équipes de jeunes et réserves seules ne suffisent pas. Les ligues couvertes sont principalement européennes, depuis 2012 ; ce catalogue n'est pas une liste exhaustive de tous les professionnels du monde.

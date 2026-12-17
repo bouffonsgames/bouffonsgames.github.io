@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chargerRepertoire} from '../repertoire.js';
-import {LIGNES,nouvellePartie,jouer,passer,chercherJoueurs,normaliser,correspond,remplitCritere} from '../moteur.js';
+import {DUREE_TOUR,tempsRestant,actualiserTour,LIGNES,nouvellePartie,jouer,passer,chercherJoueurs,normaliser,correspond,remplitCritere} from '../moteur.js';
 
 const root=path.dirname(fileURLToPath(new URL('../catalogue.json',import.meta.url)));
 const catalogue=await chargerRepertoire(JSON.parse(fs.readFileSync(path.join(root,'catalogue.json'),'utf8')),async fichier=>JSON.parse(fs.readFileSync(path.join(root,fichier),'utf8')));
@@ -97,4 +97,45 @@ test('les identités fusionnent les anciens noms sans confondre les homonymes',(
  assert.equal(catalogue.joueurs.filter(p=>p.nom==='Hugo Lloris').length,1);
  for(const p of catalogue.joueurs)if(/^[a-z]{2}$/.test(p.pays))assert.equal(new Intl.Locale('und-'+p.pays.toUpperCase()).region,p.pays.toUpperCase(),p.pays);
  const vitinhaOM=catalogue.joueurs.find(p=>p.id==='tm-586853');assert(vitinhaOM.clubs.includes('om'));assert(!vitinhaOM.clubs.includes('psg'));
+});
+
+test("30 secondes dès le coup d’envoi, sans réinitialisation à la reprise",()=>{
+ const t=1_800_000_000_000,p=nouvellePartie(factice,joueurs,null,{},t);
+ assert.equal(DUREE_TOUR,30000);
+ assert.equal(tempsRestant(p,t),30000);
+ const sauve=JSON.parse(JSON.stringify(p));
+ assert.equal(actualiserTour(sauve,t+29999),sauve);
+ assert.equal(tempsRestant(sauve,t+29999),1);
+ const q=actualiserTour(sauve,t+30000);
+ assert.equal(q.tour,1);assert.equal(q.passes,1);assert.equal(q.coups,1);
+ assert.equal(q.historique[0].type,"temps");
+ assert.equal(tempsRestant(q,t+30000),30000);
+ assert.equal(actualiserTour(q,t+30000),q);
+ assert.deepEqual(p.cases,q.cases);assert.deepEqual(p.scores,q.scores);
+ assert.equal(tempsRestant(actualiserTour({...p,fin_phase:undefined},t),t),30000);
+});
+test("la limite est stricte et chaque nouveau tour dispose de ses propres 30 secondes",()=>{
+ const t=1_800_000_000_000,p=nouvellePartie(factice,joueurs,null,{},t);
+ const tard=jouer(p,0,foot(1),t+30000);
+ assert.equal(tard.cases[0],null);assert.equal(tard.historique[0].type,"temps");
+ const juste=jouer(p,0,foot(1),t+29999);
+ assert.equal(juste.cases[0].equipe,0);assert.equal(tempsRestant(juste,t+29999),30000);
+ const rate=jouer(tard,1,{...foot(2),pays:"de"},t+40000);
+ assert.equal(rate.passes,0);assert.equal(rate.tour,0);assert.equal(tempsRestant(rate,t+40000),30000);
+ const passe=passer(rate,t+43000);
+ assert.equal(passe.historique[0].type,"passer");assert.equal(tempsRestant(passe,t+43000),30000);
+ const nul=actualiserTour(passe,t+73000);
+ assert.equal(nul.statut,"finie");assert.equal(nul.fin_phase,null);
+ assert.equal(actualiserTour(nul,t+96000),nul);
+ const revanche=nouvellePartie(factice,joueurs,nul,{},t+100000);
+ assert.equal(tempsRestant(revanche,t+100000),30000);assert.equal(revanche.passes,0);
+});
+test("deux expirations font nul et une victoire arrête le chrono",()=>{
+ const t=1_800_000_000_000;
+ let p=nouvellePartie(factice,joueurs,null,{},t);
+ const nul=actualiserTour(actualiserTour(p,t+30000),t+60000);
+ assert.equal(nul.statut,"finie");assert.equal(nul.coups,2);assert.equal(nul.gagnant,null);
+ assert.equal(tempsRestant(nul,t+60000),0);
+ for(let i=0;i<3;i++){p=jouer(p,i,foot(i),t+2000*i);if(i<2)p=passer(p,t+2000*i+1000);}
+ assert.equal(p.gagnant,0);assert.equal(p.fin_phase,null);assert.equal(actualiserTour(p,t+60000),p);
 });

@@ -224,3 +224,29 @@ dialog[open]{animation:ouvrir-fiche .22s ease both}dialog h2{font-size:38px;lett
  #grille .marque-equipe .forme-equipe{width:84%;height:84%}
 }
 @media(max-width:359px){#grille .case-foot .marque-equipe{width:34px;height:34px;top:4px;left:4px;border-radius:10px}}
+
+/* Temps du tour sur le terrain et dans les deux fenêtres. */
+.bande-tour{position:relative}
+.bande-tour .tour{min-width:0;overflow-wrap:anywhere}
+.bande-tour.en-cours::after{content:"";position:absolute;inset:auto 0 -2px;height:4px;
+ background:#d8f56a;border-radius:4px;transform-origin:left;transform:scaleX(var(--temps,1));transition:transform .2s linear}
+.terrain[data-tour="1"] .bande-tour.en-cours::after{background:#a6e2ff}
+.bande-tour.en-cours.urgent::after,.terrain[data-tour="1"] .bande-tour.en-cours.urgent::after{background:#ffb5a3}
+.chrono-tour{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+ min-width:78px;padding:7px 10px;border-radius:12px;background:#e4ffb2;color:#163f2f;
+ font:800 17px/1 var(--police-titre);font-variant-numeric:tabular-nums;white-space:nowrap}
+.terrain[data-tour="1"] .chrono-tour{background:#cdf0ff;color:#113e55}
+.titre-chrono{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.titre-chrono h2{min-width:0;overflow-wrap:anywhere}
+dialog .chrono-tour{background:#e5efce}
+#dialog-critere .chrono-tour{position:absolute;left:16px;top:17px}
+.chrono-tour.urgent,.terrain[data-tour="1"] .chrono-tour.urgent{background:#ffe5dc;color:#a52713}
+@media(max-width:599px){
+ .bande-tour.en-cours #compteur-cases{display:none}
+ .bande-tour .chrono-tour{margin-left:auto}
+ .chrono-tour{min-width:65px;font-size:15px;gap:4px;padding:6px 8px;border-radius:10px}
+ .chrono-tour svg{width:16px;height:16px}
+ .titre-chrono h2{font-size:clamp(23px,7vw,33px)}
+ #dialog-critere .chrono-tour{left:12px;top:12px}
+}
+@media(prefers-reduced-motion:reduce){.bande-tour.en-cours::after{transition:none}}
