@@ -9,6 +9,7 @@ function shell(g,color,rows){
  put(g,geo,color,0,0,0)
 }
 
+let net=null
 let player=model(chosen)
 // The glass and paint share the same light field as the player.
 const trafficColors=[0xf2eeec,0x184fa2,0x272239,0xffac20,0xa7aabe,0x184558,0xf5ebdf,0xb21629].map(c=>lacquer(c,.095))
@@ -169,15 +170,16 @@ function advancePhases(dt){
  }
 }
 function start(){
+ if(net&&!net.solo)return
  if(showroom.active||state!=='ready'&&state!=='pause')return
  wakeAudio()
  show(state==='ready'?'launch':'run')
  last=nextFrame=performance.now()
 }
-function pause(){if(state==='run')show('pause');else if(state==='pause')start()}
+function pause(){if(net?.active){net.askExit();return}if(state==='run')show('pause');else if(state==='pause')start()}
 $('go').onclick=start;$('pause').onclick=pause
 onkeydown=e=>{
- if(showroom.key(e))return
+ if(showroom.key(e)||e.target.tagName==='INPUT')return
  if(document.querySelector('dialog[open]')||e.target.type==='range'||e.target.tagName==='A')return
  if(e.target.tagName==='BUTTON'&&state!=='run'&&(e.key===' '||e.key==='Enter'))return
  if(e.ctrlKey||e.altKey||e.metaKey)return
@@ -189,15 +191,17 @@ onkeydown=e=>{
  keys[k]=true
 }
 onkeyup=e=>keys[e.key.toLowerCase()]=false
-onblur=()=>{keys={};if(state==='run')pause()}
+onblur=()=>{keys={};if(state==='run'&&!net?.active)pause()}
 function step(dt,elapsed=dt){
  let brake=keys.arrowdown||keys.s,gas=keys.arrowup||keys.z||keys.w
  const oldSpeed=speed
+ if(net?.active&&net.slow)gas=false
  speed=T.MathUtils.clamp(speed+dt*carRate(speed,gas,brake),0,spec.max)
  let steer=Number(!!(keys.arrowright||keys.d))-Number(!!(keys.arrowleft||keys.q||keys.a))
  drive(dt,steer,(speed-oldSpeed)/(dt*3.6))
  let move=speed*dt/3.6;distance+=move;points+=move*.8
  trackProgress(elapsed,move)
+ if(net?.active){net.step();return}
  if(settings.mode==='time'){
   remaining=Math.max(0,remaining-elapsed)
   if(remaining<.00001){finish('Temps écoulé');return}
@@ -266,13 +270,14 @@ function draw(dt=.016){
   cam.updateProjectionMatrix()
  }
  cityFrame(dt,staging,t)
+ net?.render(dt,t)
  if(staging)garageScene.reflect(t)
  const gear=[58,103,148,192,238,281,Infinity].findIndex(s=>speed<s)+1
  const rpm=Math.min(1,(speed+6)/[62,108,153,197,243,286,spec.max+10][gear-1])
  updateSound(gear,rpm)
  if(view==='cockpit'){
   writeLabel('tripKm',(distance/1000).toFixed(2).replace('.',',')+' km')
-  $('tripMode').textContent=$('mode').selectedOptions[0].textContent.toUpperCase()
+  $('tripMode').textContent=net?.active?'COURSE':$('mode').selectedOptions[0].textContent.toUpperCase()
   dashboard(gear,rpm,dt)
  }
  raceTick(gear,rpm,dt)
@@ -295,9 +300,10 @@ function frame(now){
  if(now<nextFrame-.5)return
  nextFrame=Math.max(now,Math.min(nextFrame+period,now+period))
  const elapsed=Math.max(0,(now-last)/1000),dt=Math.min(.1,elapsed);last=now
- if(state!=='run')advancePhases(Math.min(elapsed,.2))
+ if(net?.active&&state==='launch')net.launch()
+ else if(state!=='run')advancePhases(Math.min(elapsed,.2))
  else if(dt>0){
-  let t=dt
+  let t=net?.active?Math.min(elapsed,.35):dt
   while(t>1e-8&&state==='run'){let part=Math.min(t,1/180);step(part,part*elapsed/dt);t-=part}
  }
  if(dirty&&now-lastSave>2000)saveStats()

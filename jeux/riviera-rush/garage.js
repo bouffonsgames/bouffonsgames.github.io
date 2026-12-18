@@ -177,7 +177,7 @@ const garageScene=(()=>{
   const flash=Math.exp(-Math.pow((t-.52)/.22,2))
   const outdoors=ease(d,7,17)
   const shimmer=.003*Math.sin(t*56)*flash
-  bay.position.z=d
+  bay.position.z=d;bay.position.x=lights.position.x=x
   bay.visible=d<22
   roadWorld.visible=t>.42
   lights.visible=d<20&&!showroom.active
@@ -198,6 +198,7 @@ const garageScene=(()=>{
   cam.position.set(Math.sin(angle)*radius,T.MathUtils.lerp(1.51+portrait*.64,chase.y,pull)+shimmer,
    T.MathUtils.lerp(radius*Math.cos(angle),chase.z,pull))
   cam.rotation.set(T.MathUtils.lerp(showroom.active?-.12:-.069,chase.pitch,pull),angle+.054*(1-align),0,'YXZ')
+  cam.position.x+=x
   cam.fov=T.MathUtils.lerp(44,chase.fov,pull)
   cam.updateProjectionMatrix()
  }
