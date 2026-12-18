@@ -19,6 +19,7 @@ net=(()=>{
  }
  async function db(){
   if(client)return client
+  if(parent!==window&&parent.BG?.sb)return client=parent.BG.sb
   if(!window.supabase)await new Promise((ok,no)=>{
    const script=el('script');script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js'
    script.onload=ok;script.onerror=()=>{script.remove();no(Error('Connexion impossible. Réessaie.'))}
@@ -57,12 +58,13 @@ net=(()=>{
     minPing=Infinity
     const sb=await db()
     const {data:{session}}=await sb.auth.getSession()
+    if(!session)parent.document.getElementById("bouton-connexion")?.click()
     if(!session)throw Error('Choisis ton pseudo sur Bouffons Games avant de jouer en ligne.')
    }
    const data=await call(op,payload,pin)
    if(token===epoch){
     accept(data)
-    if(!active)history.replaceState(null,'','?code='+room.code)
+    if(!active)parent.history.replaceState(null,'','?code='+room.code)
    }
   }catch(e){if(token===epoch)message(e.message)}
   finally{if(token===epoch){busy=false;updateLocks()}}
@@ -98,19 +100,19 @@ net=(()=>{
  async function leave(warn=''){
   ++epoch
   if(room&&!warn){busy=true;updateLocks();await call('leave',{},room.code).catch(()=>{})}
-  if(active){location.replace(location.pathname);return}
-  busy=false;room=null;history.replaceState(null,'',location.pathname)
+  if(active){parent.location.replace(parent.location.pathname);return}
+  busy=false;room=null;parent.history.replaceState(null,'',parent.location.pathname)
   $('pit').hidden=true;$('introRace').hidden=false
   updateLocks();message(warn)
  }
  $('enterRace').onsubmit=e=>{e.preventDefault();action('join',{car:chosen},code.value.toUpperCase())}
  code.oninput=()=>code.value=code.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4)
  $('createRace').onclick=()=>action('create',{car:chosen})
- $('soloRace').onclick=()=>{if(!busy){solo=true;body.classList.add('solo');history.replaceState(null,'',location.pathname)}}
+ $('soloRace').onclick=()=>{if(!busy){solo=true;body.classList.add('solo');parent.history.replaceState(null,'',parent.location.pathname)}}
  $('modesBack').onclick=()=>{solo=false;body.classList.remove('solo');message('')}
  $('leaveGrid').onclick=()=>leave()
  $('copyCode').onclick=async()=>{
-  try{await navigator.clipboard.writeText(location.href);message('Lien copié !')}
+  try{await navigator.clipboard.writeText(parent.location.href);message('Lien copié !')}
   catch{message('Code de la partie · '+room.code)}
   setTimeout(()=>message(''),2600)
  }
