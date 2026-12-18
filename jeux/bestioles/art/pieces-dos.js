@@ -1,7 +1,7 @@
 // Bestioles · art : pièces du DOS (Carapace, Ailes, Piques), niveaux 1 à 3.
 // Ancrage : le dos (autour de (96, 86)) ; carapace par-dessus le corps (« devant »),
 // ailes et piques derrière (« arriere ») pour ne jamais passer devant les yeux.
-import { effile, lueur, brillance, scintille } from "./materiaux.js?v=design-1";
+import { effile, lueur, brillance, scintille } from "./materiaux.js?v=v4-1";
 
 export const carapace = (n, u) => {
   // carapace de tortue en dôme qui épouse le dos : bord épais, écailles hexagonales, reflet

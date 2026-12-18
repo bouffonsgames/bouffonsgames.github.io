@@ -24,22 +24,26 @@ d'une partie créée par eux peut la rejoindre.
 | `son.js` | Effets sonores et musique d'ambiance générés en Web Audio, réglages musique / effets / muet |
 | `bestioles.css` | Style (console sombre propre au jeu, n'utilise que les jetons de `tokens.css` ; les deux fichiers sont exclus de la conversion automatique de `js/perso.js`) |
 | `EQUILIBRAGE.md` | Résultats des simulations et historique des réglages |
-| `../../supabase/20261217170000_bestioles_refonte.sql` | Toutes les règles côté serveur |
+| `apercu.js`, `art/mannequin.js` | Aperçu animé d'une carte sur le mannequin d'entraînement (écran de greffe) |
+| `../../supabase/20261217170000_bestioles_refonte.sql` | Déroulé des parties côté serveur (salon, greffe, combats, fin) |
+| `../../supabase/20261218150000_bestioles_v4_guerrier.sql` | v4 : configuration, pièces, offres, choix des robots, calcul des duels |
 | `../../tests/bestioles.sql`, `../../tests/bestioles.test.mjs` | Tests |
 
-## Règles (résumé)
+## Règles (résumé) : v4, le monstre guerrier
 
-- 5 emplacements : tête, bras, dos, jambes, queue. 3 pièces possibles par emplacement, 3 niveaux par pièce.
-- Greffe : à chaque manche, 2 améliorations sur 2 emplacements différents, appliquées ensemble à la fin du chrono
-  (45 s, ou dès que tout le monde est prêt). Emplacement vide : nouvelle pièce au niveau 1. Emplacement occupé :
-  la même pièce monte d'un niveau (3 max). Jamais de remplacement. S'il ne reste qu'un emplacement améliorable, on
-  peut le prendre deux fois.
-- Posture secrète : Agressif bat Rusé, Rusé bat Prudent, Prudent bat Agressif (+25 % de dégâts tout le duel).
-- 15 pouvoirs et 6 combos (version du combo = plus petit niveau des deux pièces). Valeurs exactes :
-  `bs_prive.config()`.
+- 3 emplacements : **arme** (ce qui fait mal), **armure** (comment on encaisse), **pouvoir** (effet spécial).
+  Armes : pince, griffes, dard, massue, crocs. Armures : carapace, piques, écailles, casque à cornes.
+  Pouvoirs : ailes, troisième œil, pattes de lièvre, sabots. 3 niveaux par pièce.
+- Greffe : à chaque manche, 3 cartes (une par emplacement) et **une seule à prendre**, appliquée à la fin du chrono
+  (35 s, ou dès que tout le monde est prêt). Emplacement vide : nouvelle pièce au niveau 1. Emplacement occupé : la
+  même pièce fusionne et monte d'un niveau (3 max). Une carte = un nom, une phrase de 12 mots au plus, 1 à 3 repères
+  chiffrés ; la carte survolée ou choisie est montrée en action sur un mannequin d'entraînement (`apercu.js`).
+- Posture secrète : Agressif bat Rusé, Rusé bat Prudent, Prudent bat Agressif (+1 dégât une attaque sur deux).
+- 6 combos (une arme avec une armure ou un pouvoir) : Guêpe, Crabe blindé, Taureau, Prédateur, Hérisson, Dragon.
+  Version du combo = plus petit niveau des deux pièces. Valeurs exactes : `bs_prive.config()`.
 - 15 PV de partie. Défaite : `2 + (manche − 1) / 2`, plus un supplément tant qu'il reste beaucoup de bestioles
-  (jamais à la manche 1). Nombre impair : une bestiole sauvage complète.
-- Temps écoulé : choix légaux et posture tirés au hasard par le serveur, le joueur est prévenu.
+  (jamais à la manche 1). Nombre impair : une bestiole sauvage construite avec les mêmes règles.
+- Temps écoulé : carte et posture tirées au hasard par le serveur, le joueur est prévenu.
 
 ## Fonctionnement
 
@@ -57,4 +61,5 @@ d'une partie créée par eux peut la rejoindre.
 ```bash
 node --test tests/bestioles.test.mjs          # règles côté interface = règles du serveur, dessins
 psql -f tests/bestioles.sql                   # règles SQL, invariants de 400 duels, partie complète (annulé à la fin)
+psql -At -f tests/bestioles-cas.sql > tests/bestioles-cas.json   # régénère les cas de référence après un changement de config
 ```

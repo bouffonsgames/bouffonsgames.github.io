@@ -1,6 +1,6 @@
 // Bestioles · art : pièces de la TÊTE (Cornes, Troisième œil, Crocs), niveaux 1 à 3.
 // Chaque fonction (niveau, u) renvoie les couches à dessiner : loin (derrière le corps), tete (par-dessus le visage).
-import { effile, lueur } from "./materiaux.js?v=design-1";
+import { effile, lueur } from "./materiaux.js?v=v4-1";
 
 export const cornes = (n, u) => {
   if (n === 1) return {

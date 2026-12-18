@@ -1,7 +1,7 @@
 // Bestioles · art : pièces des JAMBES (Pattes de lièvre, Ventouses, Sabots), niveaux 1 à 3.
 // Ancrage : jambe éloignée centrée en x = 98, jambe proche en x = 136, pieds au sol vers y = 192-199.
-import { jambe } from "./corps.js?v=design-1";
-import { effile, lueur, brillance } from "./materiaux.js?v=design-1";
+import { jambe } from "./corps.js?v=v4-1";
+import { effile, lueur, brillance } from "./materiaux.js?v=v4-1";
 
 export const lievre = (n, u) => {
   // pieds de lièvre puissants : niv. 2 touffes de fourrure, niv. 3 chevillères dorées et traits de vitesse

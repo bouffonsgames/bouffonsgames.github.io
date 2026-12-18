@@ -6,6 +6,28 @@ simulations utilisent exactement les mêmes fonctions que les vraies parties (`b
 `bs_prive.appliquer`, `bs_prive.duels_manche`, `bs_prive.duel`, `bs_prive.sauvage`, `bs_prive.perte`,
 `bs_prive.resultats`, rassemblées dans `bs_prive.simuler_partie`).
 
+## v4, le monstre guerrier (18 décembre 2026) : valeurs actuelles
+
+Migration `supabase/20261218150000_bestioles_v4_guerrier.sql`. Nouveau concept : 3 emplacements (arme, armure,
+pouvoir), 1 carte à prendre parmi 3 par manche. Réglé en 9 séries de 2 000 parties (même méthode qu'avant).
+
+Résultat final (2 000 parties, pièce présente d'un seul côté, même nombre de niveaux des deux côtés) :
+
+- Pièces : Lièvre 53,1 · Écailles 52,7 · Dard 51,9 · Sabots 51,4 · Carapace 50,7 · Œil 50,1 · Massue 49,9 ·
+  Piques 49,0 · Ailes 48,4 · Casque 48,3 · Pince 46,4 · Griffes 45,6 · Crocs 44,5.
+- Combos : Taureau 57,7 · Guêpe 57,2 · Crabe 56,6 · Prédateur 55,0 · Hérisson 54,1 · Dragon 46,8.
+- Stratégies des robots (indice de victoire de partie, 100 = normal) : mixte 119, offensif 105, fusion 98,
+  combos 97, défensif 93, au hasard 87.
+- Manches (2 / 4 / 6 / 8 joueurs) : 6,9 / 7,7 / 8,1 / 8,4. Duel moyen : 12,9 tours, 0,6 % jusqu'au 40e tour.
+  Bonne posture : 64 %. Bestiole sauvage : 45 % de victoires.
+
+Principaux réglages pendant la série : attaque de base 4 → 5 (une arme vaut par son effet, pas par ses chiffres
+bruts), étourdissement de la pince 1 touche sur 3 → 4 au niveau 1, dard plus fort au niveau 2, PV ajoutés à la
+carapace et aux pattes de lièvre, combos Prédateur, Crabe et Taureau nettement réduits (ils montaient à 70-76 %).
+
+Limites connues : les niveaux 1 sont plus dispersés (35 à 63 %) que les totaux, car à ce stade chaque bestiole n'a
+qu'une pièce. Les simulations ne savent pas « contrer » l'adversaire comme un joueur humain.
+
 ## Équilibrage n° 2 (18 décembre 2026) : valeurs actuelles
 
 Migration `supabase/20261218003500_bestioles_equilibrage_2.sql`. Chaque essai = **2 000 parties complètes**

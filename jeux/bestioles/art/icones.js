@@ -1,6 +1,6 @@
 // Bestioles · art : icônes (statistiques, statuts, postures, emplacements, combos, états).
 // Une seule famille : 32×32, formes pleines et arrondies, dégradé doux + reflet, sans contour noir.
-import { nouvelId } from "./materiaux.js?v=design-1";
+import { nouvelId } from "./materiaux.js?v=v4-1";
 
 // Palette d'icône : [clair, moyen, foncé]
 const T = {
@@ -46,6 +46,10 @@ const D = {
   dos: (g) => `<path d="M16 26 C9 26 4 21 4 14 C4 7 10 3 16 3 C22 3 28 7 28 14 C28 21 23 26 16 26Z" fill="${g}"/><path d="M16 5 v20 M6 13 h20 M9 7 l14 14 M23 7 L9 21" stroke="#fff" stroke-width="1.6" opacity=".35"/>`,
   pattes: (g) => `<path d="M7 4 h8 v14 q8 0 12 4 q2 4 -2 6 h-18 q-3 0 -3 -3Z" fill="${g}"/>` + reflet(10, 8, 2, 3),
   queue: (g) => `<path d="M4 26 C4 16 10 12 18 12 C24 12 26 8 24 4 C30 6 31 14 26 18 C22 21 15 20 12 24 C10 26 8 28 4 26Z" fill="${g}"/>` + reflet(20, 14, 3, 1.5),
+  // ---------------- emplacements v4 : arme, armure, pouvoir
+  arme: (g, a, c) => `<path d="M24 3 L29 3 L29 8 L14 23 L9 18Z" fill="${g}"/><path d="M7 16 L16 25 M5 23 L9 27" stroke="${c}" stroke-width="3" stroke-linecap="round"/><path d="M8 21 L3 26 L6 29 L11 24Z" fill="${g}"/>` + reflet(25, 6, 2.2, 1.1),
+  armure: (g, a, c) => `<path d="M16 2 L28 6.5 L27 16 C26 23 21.5 27.5 16 30 C10.5 27.5 6 23 5 16 L4 6.5Z" fill="${g}"/><path d="M16 6 L16 26 M8 12 L24 12" stroke="${c}" stroke-width="1.8" opacity=".5"/><circle cx="16" cy="12" r="3" fill="#fff" opacity=".55"/>`,
+  pouvoir: (g) => `<path d="M18 2 L7 18 L15 18 L12 30 L25 12 L17 12Z" fill="${g}"/>` + reflet(17, 8, 2, 3),
   // ---------------- combos (emblèmes)
   guepe: (g, a, c) => `<ellipse cx="9" cy="11" rx="7" ry="4.5" fill="#E8F4FF" opacity=".9" transform="rotate(-30 9 11)"/><ellipse cx="23" cy="11" rx="7" ry="4.5" fill="#E8F4FF" opacity=".9" transform="rotate(30 23 11)"/><ellipse cx="16" cy="18" rx="6" ry="9" fill="${g}"/><path d="M10.5 16 h11 M10.5 20.5 h11" stroke="#2A1608" stroke-width="2.4"/><path d="M14 26 L16 31 L18 26Z" fill="#2A1608"/>`,
   crabe: (g) => `<ellipse cx="16" cy="19" rx="9" ry="7" fill="${g}"/><path d="M6 13 C2 10 3 4 7 4 L8 8 L10 5 C12 9 10 13 7 14Z M26 13 C30 10 29 4 25 4 L24 8 L22 5 C20 9 22 13 25 14Z" fill="${g}"/><path d="M8 24 l-4 4 M11 26 l-2 4 M24 24 l4 4 M21 26 l2 4" stroke="${g}" stroke-width="2.2" stroke-linecap="round"/><circle cx="13" cy="15" r="1.6" fill="#fff"/><circle cx="19" cy="15" r="1.6" fill="#fff"/>`,
@@ -53,6 +57,8 @@ const D = {
   taureau: (g, a, c) => `<path d="M3 6 C3 12 7 14 11 13 L9 10 C6 10 5 8 3 6Z M29 6 C29 12 25 14 21 13 L23 10 C26 10 27 8 29 6Z" fill="#FFF1D6"/><path d="M9 12 Q16 9 23 12 L22 24 Q16 30 10 24Z" fill="${g}"/><ellipse cx="16" cy="24" rx="4.5" ry="3" fill="${c}" opacity=".6"/><circle cx="12.5" cy="17" r="1.6" fill="#fff"/><circle cx="19.5" cy="17" r="1.6" fill="#fff"/>`,
   pieuvre: (g) => `<path d="M16 3 C23 3 26 8 26 13 C26 16 25 18 24 19 C26 22 28 25 27 28 C25 26 23 24 21 22 C21 25 20 28 18 30 C17 27 16.5 24 16 22 C15.5 24 15 27 14 30 C12 28 11 25 11 22 C9 24 7 26 5 28 C4 25 6 22 8 19 C7 18 6 16 6 13 C6 8 9 3 16 3Z" fill="${g}"/><circle cx="12.5" cy="12" r="2" fill="#fff"/><circle cx="19.5" cy="12" r="2" fill="#fff"/>`,
   tortue: (g, a, c) => `<ellipse cx="15" cy="17" rx="10" ry="8" fill="${g}"/><path d="M15 9 v16 M6 17 h18 M9 11 l12 12 M21 11 L9 23" stroke="${c}" stroke-width="1.5" opacity=".55"/><circle cx="27" cy="14" r="3.6" fill="${g}"/><path d="M8 24 v4 M22 24 v4" stroke="${g}" stroke-width="3" stroke-linecap="round"/>`,
+  herisson: (g) => `<path d="M4 24 Q4 12 16 10 Q26 10 28 20 L28 24Z" fill="${g}"/>${[[6, 14, 3, 6], [10, 10, 9, 3], [16, 9, 16, 1], [22, 10, 24, 3], [26, 14, 30, 8]].map(([x, y, tx, ty]) => `<path d="M${x - 2} ${y + 2} L${tx} ${ty} L${x + 3} ${y + 1}Z" fill="#FFF1D6"/>`).join("")}<circle cx="24" cy="19" r="1.6" fill="#fff"/>`,
+  dragon: (g, a, c) => `<path d="M4 26 C6 16 12 12 18 13 L22 8 L23 13 C27 14 29 18 28 22 L24 20 L22 26Z" fill="${g}"/><path d="M10 15 L4 6 L13 11Z M14 13 L12 3 L18 10Z" fill="${g}" opacity=".75"/><circle cx="24" cy="16" r="1.5" fill="#fff"/><path d="M28 22 l3 1" stroke="${c}" stroke-width="2"/>`,
   // ---------------- états
   pret: (g) => `<circle cx="16" cy="16" r="13" fill="${g}"/><path d="M10 16 l4 4 l8 -9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`,
   attente: (g) => `<circle cx="16" cy="16" r="13" fill="${g}"/><path d="M16 9 v7 l5 3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
@@ -73,13 +79,13 @@ const TEINTE = {
   pv: "rouge", attaque: "orange", defense: "bleu", vitesse: "cyan", esquive: "cyan", critique: "or", regen: "vert",
   soin: "vert", poison: "vert", etourdi: "or", renvoi: "cyan", lent: "bleu", colle: "rose", ecrase: "rouge", faible: "violet",
   agressif: "rouge", prudent: "vert", ruse: "violet",
-  tete: "ivoire", bras: "rouge", dos: "vert", pattes: "ivoire", queue: "or",
-  guepe: "or", crabe: "rouge", predateur: "rouge", taureau: "orange", pieuvre: "violet", tortue: "vert",
+  tete: "ivoire", bras: "rouge", dos: "vert", pattes: "ivoire", queue: "or", arme: "rouge", armure: "bleu", pouvoir: "violet",
+  guepe: "or", crabe: "rouge", predateur: "rouge", taureau: "orange", pieuvre: "violet", tortue: "vert", herisson: "ivoire", dragon: "vert",
   pret: "vert", attente: "gris", elimine: "rouge", robot: "cyan", couronne: "or", chrono: "orange", copier: "gris", lien: "gris",
   son: "gris", muet: "gris", aide: "violet", arene: "violet",
 };
 // Couleur d'accent de chaque combo (badges, lueur thématique)
-export const COULEURS_COMBOS = { guepe: "#FFC23A", crabe: "#FF5A5A", predateur: "#ED3A5A", taureau: "#FF9B38", pieuvre: "#A66BFF", tortue: "#5FD892" };
+export const COULEURS_COMBOS = { guepe: "#FFC23A", crabe: "#FF5A5A", predateur: "#ED3A5A", taureau: "#FF9B38", herisson: "#EAD4A8", dragon: "#5FD892", pieuvre: "#A66BFF", tortue: "#5FD892" };
 
 export const ICONES = Object.keys(D);
 export function ico(nom, taille = 20, { teinte, titre = "" } = {}) {

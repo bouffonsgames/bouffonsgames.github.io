@@ -1,9 +1,10 @@
 // Bestioles (en maintenance) : interface. Le serveur (public.bestioles) décide de tout : propositions, greffes,
 // postures, combats, PV, éliminations. Cet écran affiche l'état reçu et rejoue le journal des duels au même rythme
 // pour tout le monde (horloge du serveur), sans jamais rien tirer au hasard lui-même.
-import { bestiole, humeur, piece, teinte, areneDe, decor, ARENES, EFFETS, ico, COULEURS_COMBOS } from "./dessin.js?v=design-1";
-import * as R from "./regles.js?v=design-1";
-import { jouer, lancerMusique, arreterMusique, reglage, regler } from "./son.js?v=design-1";
+import { bestiole, humeur, piece, teinte, areneDe, decor, ARENES, EFFETS, ico, COULEURS_COMBOS } from "./dessin.js?v=v4-1";
+import * as R from "./regles.js?v=v4-1";
+import { creerApercu } from "./apercu.js?v=v4-1";
+import { jouer, lancerMusique, arreterMusique, reglage, regler } from "./son.js?v=v4-1";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -118,7 +119,7 @@ const ICONES = {
 // Icônes en couleur de la famille commune (art/icones.js) pour les statistiques, statuts, postures et emplacements
 const ICONES_ART = new Set(["poison", "etourdi", "vitesse", "esquive", "defense", "agressif", "prudent", "ruse", "couronne"]);
 const icone = (n, taille) => (ICONES_ART.has(n) ? ico(n, taille || (["agressif", "prudent", "ruse"].includes(n) ? 30 : 15)) : ICONES[n] || "");
-const EMP_ICO = { tete: "tete", bras: "bras", dos: "dos", pattes: "pattes", queue: "queue" };
+const EMP_ICO = { arme: "arme", armure: "armure", pouvoir: "pouvoir" };
 
 // Petite barre de PV de partie
 function barrePartie(pv) {
@@ -173,9 +174,12 @@ function renduSalon() {
 }
 
 // ---------------------------------------------------------------- Greffe
+// v4 : 3 cartes (arme, armure, pouvoir), une seule à prendre. La carte survolée ou choisie est montrée en action
+// sur un mannequin d'entraînement (aperçu animé, à gauche).
 let selection = { emplacements: [], posture: null };
 let survol = null;   // emplacement survolé (aperçu)
 let monChoixCharge = null;
+let apercu = null;
 function renduGreffe() {
   montrer("greffe");
   const j = moiJ(), k = indexDe(moi.id);
@@ -184,48 +188,50 @@ function renduGreffe() {
   const choisis = pret && monChoixCharge ? monChoixCharge.emplacements : selection.emplacements;
   const posture = pret && monChoixCharge ? monChoixCharge.posture : selection.posture;
 
-  // --- Zone 1 : ma bestiole (aperçu avec les choix en cours, ou avec la carte survolée)
-  let essai = [...choisis];
-  if (!pret && survol && essai.length < offres.requis && (!essai.includes(survol) || offres.liste.length === 1)) essai.push(survol);
-  const apercu = vivant ? R.appliquer(j.morceaux, offres, essai) : { morceaux: j.morceaux, nouveaux: [] };
-  const cle = JSON.stringify([apercu.morceaux, k, j.vivant]);
-  const zone = $("#ma-bestiole");
-  if (zone.dataset.cle !== cle) {
-    zone.dataset.cle = cle;
-    zone.innerHTML = bestiole(apercu.morceaux, couleurDe(k), { taille: 260, humeur: vivant ? "neutre" : "ko", surbrillance: apercu.nouveaux.map((x) => x.e), titre: "Ta bestiole" });
-  }
-  humeur($("svg", zone), !vivant ? "ko" : pret ? "determine" : offres.requis && choisis.length >= offres.requis ? "joie" : survol ? "surprise" : "neutre");
-  $("#ma-bestiole-titre").innerHTML = `<b>${echapper(j.pseudo)}</b>` + (essai.length ? `<span class="bs-apercu-tag">Aperçu après greffe</span>` : "");
+  // --- Zone 1 : ma bestiole, et l'aperçu animé de la carte survolée (sinon de la carte choisie)
+  const montree = !pret && vivant ? (survol || choisis[0]) : null;
+  const carteMontree = montree && offres.liste.find((o) => o.e === montree);
+  const essai = carteMontree ? [carteMontree.e] : pret ? [] : [...choisis];
+  const apres = vivant ? R.appliquer(j.morceaux, offres, essai) : { morceaux: j.morceaux, nouveaux: [] };
+  if (!apercu) apercu = creerApercu($("#ma-bestiole"), () => cfg);
+  // Sur téléphone, l'aperçu se place juste au-dessus des cartes (on le voit en touchant une carte, sans défiler)
+  const etroit = matchMedia("(max-width: 860px)").matches, scene = $("#ma-bestiole");
+  if (etroit && scene.parentElement.id !== "greffe-centre") $("#greffe-centre").insertBefore(scene, $("#offres"));
+  else if (!etroit && scene.parentElement.id === "greffe-centre") $("#ma-bestiole-titre").after(scene);
+  apercu.montrer(apres.morceaux, couleurDe(k), carteMontree ? { id: carteMontree.id, niv: carteMontree.niv } : null, {
+    humeur: !vivant ? "ko" : pret ? "determine" : choisis.length ? "joie" : "neutre",
+    surbrillance: carteMontree ? [] : apres.nouveaux.map((x) => x.e), titre: "Ta bestiole",
+  });
+  $("#ma-bestiole-titre").innerHTML = `<b>${echapper(j.pseudo)}</b>` +
+    (carteMontree ? `<span class="bs-apercu-tag">Aperçu : ${echapper(R.nomPiece(carteMontree.id, carteMontree.niv))}</span>` : "");
   $("#mes-emplacements").innerHTML = R.EMPLACEMENTS.map((e) => {
-    const m = apercu.morceaux[e], neuf = apercu.nouveaux.find((x) => x.e === e);
+    const m = apres.morceaux[e], neuf = apres.nouveaux.find((x) => x.e === e);
     return `<li class="${m ? "plein n" + m.niv : "vide"}${neuf ? " neuf" : ""}"><span class="bs-emp-nom">${ico(EMP_ICO[e], 16)}${R.NOMS_EMPLACEMENTS[e]}</span>` +
       (m ? `<span class="bs-emp-piece">${echapper(R.nomPiece(m.id, m.niv))}</span>${niveaux(m.niv)}` : `<span class="bs-emp-piece vide">Vide</span>`) + `</li>`;
   }).join("");
-  const s = R.stats(cfg, apercu.morceaux), s0 = R.stats(cfg, j.morceaux);
-  const ligne = (i, nom, v, v0, suffixe = "") => `<div><dt>${ico(i, 16)}${nom}</dt><dd>${v}${suffixe}${v !== v0 ? `<em class="${v > v0 ? "plus" : "moins"}">${v > v0 ? "+" : ""}${Math.round((v - v0) * 10) / 10}</em>` : ""}</dd></div>`;
-  $("#mes-stats").innerHTML = ligne("pv", "PV", s.pv, s0.pv) + ligne("attaque", "Attaque", s.atq, s0.atq) + ligne("defense", "Défense", s.def, s0.def) + ligne("vitesse", "Vitesse", s.vit, s0.vit) +
-    ligne("esquive", "Esquive", s.esq, s0.esq, " %") + ligne("critique", "Critique", s.crit, s0.crit, " %") + (s.regen ? ligne("regen", "Régénération", s.regen, s0.regen) : "");
+  const s = R.stats(cfg, apres.morceaux), s0 = R.stats(cfg, j.morceaux);
+  const ligne = (i, nom, v, v0, texte) => `<div><dt>${ico(i, 16)}${nom}</dt><dd>${texte ?? v}${v !== v0 ? `<em class="${v > v0 ? "plus" : "moins"}">${v > v0 ? "+" : ""}${Math.round((v - v0) * 10) / 10}</em>` : ""}</dd></div>`;
+  $("#mes-stats").innerHTML = ligne("pv", "PV", s.pv, s0.pv) + ligne("attaque", "Attaque", s.atq * s.frappes, s0.atq * s0.frappes, s.frappes > 1 ? `${s.atq} × ${s.frappes}` : s.atq) +
+    ligne("defense", "Armure", s.def, s0.def) + (s.regen || s0.regen ? ligne("regen", "Régén.", s.regen, s0.regen) : "");
   $("#ma-vie").innerHTML = `<span class="bs-barre-etiquette">PV de partie</span>${barrePartie(j.pv)}`;
   $("#mes-combos").innerHTML = s.combos.length ? s.combos.map((c) => comboPuce(c.k, c.v, "", R.descriptionCombo(cfg, c.k, c.v))).join("") : `<span class="bs-aide">Aucun combo pour l'instant.</span>`;
 
-  // --- Zone 2 : cartes
+  // --- Zone 2 : les 3 cartes
   const requis = offres.requis;
   const centre = $("#greffe-centre");
   centre.classList.toggle("verrouille", pret);
+  $("#ma-selection").innerHTML = "";
   if (!vivant) {
     $("#greffe-consigne").innerHTML = `<b>Ta bestiole est éliminée.</b> Tu regardes la suite de la partie.`;
-    $("#offres").innerHTML = ""; $("#ma-selection").innerHTML = ""; $("#bloc-postures").hidden = true; $("#valider").hidden = true;
+    $("#offres").innerHTML = ""; $("#bloc-postures").hidden = true; $("#valider").hidden = true;
     BG.texte("#greffe-compteur", "");
   } else {
     $("#bloc-postures").hidden = false; $("#valider").hidden = pret;
     BG.texte("#greffe-compteur", requis ? `${Math.min(choisis.length, requis)}/${requis}` : "");
-    $("#greffe-consigne").innerHTML = pret ? `<b>Choix verrouillés.</b> Ils seront appliqués à la fin du chrono, en même temps que ceux des autres.`
-      : requis === 0 ? `<b>Ta bestiole est complète</b> : toutes ses pièces sont au niveau 3. Choisis seulement ta posture.`
-      : requis === 1 ? `<b>Choisis 1 amélioration.</b> Il ne reste qu'un seul niveau possible.`
-      : offres.liste.length === 1 ? `<b>Un seul emplacement peut encore évoluer</b> : prends-le deux fois pour gagner deux niveaux.`
-      : `<b>Choisis 2 améliorations</b> sur deux emplacements différents. Elles s'appliqueront toutes les deux à la fin de la phase.`;
+    $("#greffe-consigne").innerHTML = pret ? `<b>Choix verrouillé.</b> Il sera appliqué à la fin du chrono, en même temps que ceux des autres.`
+      : requis === 0 ? `<b>Ta bestiole est complète</b> : ses 3 pièces sont au niveau 3. Choisis seulement ta posture.`
+      : `<b>Prends 1 carte.</b> Passe sur une carte pour la voir en action.`;
     const html = offres.liste.map((o) => carte(o, j, choisis, pret, offres)).join("");
-    renduSelection(offres, choisis, j, pret);
     const cleCartes = JSON.stringify([offres, choisis, pret]);
     if ($("#offres").dataset.cle !== cleCartes) { $("#offres").dataset.cle = cleCartes; $("#offres").innerHTML = html; }
   }
@@ -238,7 +244,7 @@ function renduGreffe() {
   const valide = R.choixValide(offres, selection.emplacements) && !!selection.posture;
   v.disabled = !valide || envoi;
   const manque = requis - selection.emplacements.length;
-  BG.texte(v, envoi ? "Envoi…" : manque > 0 ? `Choisis encore ${pluriel(manque, "amélioration")}` : !selection.posture ? "Choisis ta posture" : "Valider mes choix");
+  BG.texte(v, envoi ? "Envoi…" : manque > 0 ? "Choisis une carte" : !selection.posture ? "Choisis ta posture" : "Valider");
 
   // Prêts
   const vivants = partie.joueurs.filter((x) => x.vivant), prets = vivants.filter((x) => x.pret).length;
@@ -255,56 +261,31 @@ const niveaux = (n) => `<span class="bs-niv" aria-label="Niveau ${n}">${[1, 2, 3
 function comboPuce(k, v, classe = "", titre = "") {
   return `<span class="bs-combo-puce ${classe}" style="--cc:${COULEURS_COMBOS[k] || "#FFC23A"}"${titre ? ` title="${echapper(titre)}"` : ""}>${ico(k, classe ? 15 : 18)}${R.COMBOS[k]}${v ? ` <i>${R.ROMAINS[v]}</i>` : ""}</span>`;
 }
-// Panneau « Ta sélection » : les deux choix de la manche, dans l'ordre (1/2 puis 2/2)
-function renduSelection(offres, choisis, j, pret) {
-  const requis = offres.requis;
-  const z = $("#ma-selection");
-  if (!requis) { z.innerHTML = ""; return; }
-  const cases = [];
-  for (let i = 0; i < requis; i++) {
-    const e = choisis[i], o = e && offres.liste.find((x) => x.e === e);
-    if (!o) { cases.push(`<div class="bs-choix vide"><span class="bs-choix-rang">${i + 1}/${requis}</span><span class="bs-choix-texte">${i === 0 ? "Premier choix" : "Deuxième choix"}</span></div>`); continue; }
-    const double = choisis.filter((x) => x === e).length === 2 && i === 1;
-    const niv = double ? Math.min(3, o.niv + 1) : o.niv;
-    cases.push(`<div class="bs-choix n${niv}"><span class="bs-choix-rang">${i + 1}/${requis}</span><span class="bs-choix-illu">${piece(o.id, niv, { taille: 64 })}</span>` +
-      `<span class="bs-choix-texte"><b>${echapper(R.nomPiece(o.id, niv))}</b><small>${ico(EMP_ICO[o.e], 13)}${R.NOMS_EMPLACEMENTS[o.e]} · ${o.type === "fusion" || double ? `fusion niv. ${niv}` : "nouvelle pièce"}</small></span></div>`);
-  }
-  const html = `<span class="bs-selection-titre">Ta sélection${pret ? " · verrouillée" : ""}</span><div class="bs-selection-cases">${cases.join("")}</div>`;
-  if (z.dataset.h !== html) { z.dataset.h = html; z.innerHTML = html; }
-}
+// Une carte : emplacement, dessin, nom, pouvoir, UNE phrase, 2-3 repères chiffrés, combo débloqué
 function carte(o, j, choisis, pret, offres) {
-  const nb = choisis.filter((e) => e === o.e).length;
+  const choisie = choisis.includes(o.e);
   const actuel = j.morceaux?.[o.e];
-  const niv = o.niv + (nb === 2 ? 1 : 0) - 0;
   const futur = R.appliquer(j.morceaux, offres, [o.e]).morceaux;
   const gagnes = R.combosGagnes(cfg, j.morceaux, futur);
-  const ordre = choisis.indexOf(o.e);
-  return `<button type="button" class="bs-carte n${o.niv}${nb ? " choisie" : ""}${o.type === "fusion" ? " fusion" : ""}" data-e="${o.e}" ${pret ? "disabled" : ""} aria-pressed="${nb > 0}" style="--n:${o.niv}">` +
-    (nb ? `<span class="bs-carte-ordre" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>${nb === 2 ? "×2" : ordre + 1}</span>` : "") +
-    `<span class="bs-carte-haut"><span class="bs-carte-emp">${ico(EMP_ICO[o.e], 15)}${R.NOMS_EMPLACEMENTS[o.e]}</span><span class="bs-carte-type">${o.type === "fusion" ? `Fusion · niv. ${o.niv}` : "Nouvelle pièce"}</span></span>` +
-    `<span class="bs-carte-illu">${piece(o.id, nb === 2 ? Math.min(3, niv) : o.niv, { taille: 150, couleur: "#6A6378" })}<span class="bs-carte-niv">Niv. ${o.niv}</span></span>` +
+  const reperes = R.reperes(cfg, o.id, o.niv).map((r) => `<span class="bs-repere" title="${r.titre}">${ico(r.i, 15)}${r.t}</span>`).join("");
+  return `<button type="button" class="bs-carte n${o.niv} e-${o.e}${choisie ? " choisie" : ""}${o.type === "fusion" ? " fusion" : ""}" data-e="${o.e}" ${pret ? "disabled" : ""} aria-pressed="${choisie}" style="--n:${o.niv}">` +
+    (choisie ? `<span class="bs-carte-ordre" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>` : "") +
+    `<span class="bs-carte-haut"><span class="bs-carte-emp">${ico(EMP_ICO[o.e], 16)}${R.NOMS_EMPLACEMENTS[o.e]}</span>` +
+    `<span class="bs-carte-type">${o.type === "fusion" ? `Niv. ${actuel?.niv || o.niv - 1} → ${o.niv}` : "Nouveau"}</span></span>` +
+    `<span class="bs-carte-illu">${piece(o.id, o.niv, { taille: 150, couleur: "#6A6378" })}</span>` +
     `<span class="bs-carte-nom">${echapper(R.nomPiece(o.id, o.niv))}</span>` +
     `<span class="bs-carte-pouvoir">${R.PIECES[o.id].pouvoir} ${niveaux(o.niv)}</span>` +
     `<span class="bs-carte-desc">${echapper(R.description(cfg, o.id, o.niv))}</span>` +
-    (o.type === "fusion" && actuel ? `<span class="bs-carte-avant">Avant : ${echapper(R.description(cfg, o.id, actuel.niv))}</span>` : "") +
-    (gagnes.length ? `<span class="bs-carte-combos">${gagnes.map((c) => comboPuce(c.k, c.v, "petit")).join("")}</span>` : "") +
+    `<span class="bs-reperes">${reperes}</span>` +
+    (gagnes.length ? `<span class="bs-carte-combos">${gagnes.map((c) => comboPuce(c.k, c.v, "petit", R.descriptionCombo(cfg, c.k, c.v))).join("")}</span>` : "") +
     `</button>`;
 }
 let envoi = false;
 function choisirCarte(e) {
   const j = moiJ(), offres = j.offres;
-  if (!offres || j.pret || !j.vivant) return;
-  const s = selection.emplacements;
-  if (offres.liste.length === 1) {
-    // Un seul emplacement : on l'ajoute jusqu'au nombre requis, puis un nouveau clic remet à zéro
-    selection.emplacements = s.length >= offres.requis ? [] : [...s, e];
-  } else if (s.includes(e)) {
-    selection.emplacements = s.filter((x) => x !== e);
-  } else if (s.length >= offres.requis) {
-    jouer("erreur");
-    toast("Tu as déjà choisi 2 améliorations. Retire-en une pour changer.", "info", 2600);
-    return;
-  } else selection.emplacements = [...s, e];
+  if (!offres || j.pret || !j.vivant || !offres.requis) return;
+  // une seule carte : un clic la choisit (ou la retire si elle l'était déjà)
+  selection.emplacements = selection.emplacements[0] === e ? [] : [e];
   jouer("choix");
   renduGreffe();
 }
@@ -313,10 +294,10 @@ function choisirCarte(e) {
 let combat = null;   // { cle, duel (index regardé), joues (index du dernier événement affiché par duel), fini }
 let humeurs = [null, null];   // minuteurs de retour à l'expression neutre
 const LIBELLES = {
-  charge: "Charge", taureau: "Taureau", guepe: "Guêpe", predateur: "Prédateur", impact: "Impact", premonition: "Prémonition",
-  venin: "Venin", etreinte: "Étreinte", adherence: "Adhérence", ecrasement: "Écrasement",
+  charge: "Charge", premonition: "Prémonition", venin: "Venin", etreinte: "Étreinte", ecrasement: "Coup écrasant",
+  bond: "Bond", riposte: "Riposte",
 };
-const SPECTACULAIRES = new Set(["guepe", "taureau", "predateur"]);
+const SPECTACULAIRES = new Set([]);
 function nomCote(d, cote) { const k = cote === 0 ? d.a : d.b; return k < 0 ? "Bestiole sauvage" : partie.joueurs[k]?.pseudo || "?"; }
 function morceauxCote(d, cote) { const k = cote === 0 ? d.a : d.b; return k < 0 ? d.sauvage : partie.joueurs[k]?.morceaux; }
 const debutDuel = () => new Date(partie.debut).getTime();
@@ -441,7 +422,11 @@ function jouerEvenement(d, e, anime) {
       const a = ecranDe(e.q), c = 1 - a;
       animer(a, "attaque"); animer(c, e.x.crit ? "touche-fort" : "touche");
       expression(c, "douleur", 520); expression(a, "determine", 0);
-      effet(c, e.x.crit ? "critique" : "impact", e.x.crit ? 760 : 560);
+      // effet propre à l'arme de l'attaquant (pince, griffes, dard, massue, crocs) ; critique et coup écrasant en plus
+      const arme = morceauxCote(d, e.q)?.arme?.id, p = e.x.p || [];
+      const fx = p.includes("riposte") ? "impact" : p.includes("ecrasement") ? "massue" : EFFETS[arme] ? arme : "impact";
+      effet(c, fx, fx === "impact" ? 560 : 640);
+      if (e.x.crit) effet(c, "critique", 760);
       bulle(c, `−${e.d}`, e.x.crit ? "crit" : "degat");
       if (e.x.crit) bulle(c, "Critique !", "info crit-txt", 80);
       const pouvoirs = (e.x.p || []).filter((p) => LIBELLES[p]);
@@ -696,12 +681,12 @@ function horloge() {
 
 // ================================================================== Accueil, guide et réglages
 const ETAPES = [
-  ["Ta bestiole", "Tout le monde part de la même petite bestiole ronde. Au fil des manches, tu lui greffes des pièces sur 5 emplacements : tête, bras, dos, jambes et queue."],
-  ["La greffe", "À chaque manche, choisis 2 améliorations sur deux emplacements différents. Emplacement vide : nouvelle pièce au niveau 1. Emplacement occupé : la même pièce fusionne et monte d'un niveau (3 au maximum). On ne remplace jamais une pièce."],
-  ["Les pouvoirs", "Chaque pièce donne un pouvoir : charge des cornes, venin du dard, régénération du lézard, esquive des ailes… Plus le niveau est haut, plus il est fort."],
-  ["Les combos", "Certaines paires de pièces débloquent un combo : Guêpe (ailes + dard), Taureau (cornes + sabots), Tortue (carapace + lézard)… Sa version dépend du plus petit niveau des deux pièces."],
+  ["Ton monstre guerrier", "Tout le monde part de la même petite bestiole ronde. Tu l'équipes sur 3 emplacements : une arme (ce qui fait mal), une armure (comment tu encaisses) et un pouvoir (ton effet spécial)."],
+  ["La greffe", "À chaque manche, 3 cartes : une arme, une armure, un pouvoir. Prends-en une seule. Passe sur une carte pour voir ta bestiole s'en servir sur le mannequin."],
+  ["La fusion", "Si l'emplacement est déjà équipé, sa carte est la même pièce au niveau suivant : elle fusionne, change de look et devient plus forte (niveau 3 au maximum)."],
+  ["Les combos", "Certaines paires débloquent un combo : Guêpe (dard + ailes), Taureau (massue + sabots), Dragon (griffes + ailes)… Sa force suit le plus petit niveau des deux pièces."],
   ["La posture", "Choisis aussi une posture secrète : Agressif bat Rusé, Rusé bat Prudent, Prudent bat Agressif. La posture gagnante frappe plus fort pendant tout le duel."],
-  ["Le combat", "Les bestioles s'affrontent en duel automatique, deux par deux (une bestiole sauvage complète si vous êtes en nombre impair). Les PV de combat repartent au maximum à chaque duel."],
+  ["Le combat", "Les bestioles s'affrontent en duel automatique, deux par deux (une bestiole sauvage si vous êtes en nombre impair). Les PV de combat repartent au maximum à chaque duel."],
   ["La partie", "Chaque défaite coûte des PV de partie (15 au départ), un peu plus à chaque manche. À 0, ta bestiole est éliminée. La dernière debout gagne."],
 ];
 let etape = 0;
@@ -720,11 +705,11 @@ function majGuide() {
   $("#guide-points").innerHTML = ETAPES.map((_, i) => `<i class="${i === etape ? "on" : ""}"></i>`).join("");
   $("#guide-precedent").disabled = etape === 0;
   BG.texte("#guide-suivant", etape === ETAPES.length - 1 ? "C'est parti" : "Suivant");
+  const G = (a, an, b, bn, c, cn) => Object.assign({}, a ? { arme: { id: a, niv: an } } : {}, b ? { armure: { id: b, niv: bn } } : {}, c ? { pouvoir: { id: c, niv: cn } } : {});
   const exemples = [
-    [{}, "neutre"], [{ tete: { id: "cornes", niv: 1 }, bras: { id: "pince", niv: 2 } }, "joie"], [{ queue: { id: "dard", niv: 3 }, dos: { id: "ailes", niv: 2 } }, "neutre"],
-    [{ tete: { id: "cornes", niv: 2 }, pattes: { id: "sabots", niv: 2 }, dos: { id: "carapace", niv: 1 } }, "victoire"], [{ tete: { id: "oeil", niv: 2 }, bras: { id: "griffes", niv: 1 } }, "surprise"],
-    [{ bras: { id: "tentacule", niv: 2 }, pattes: { id: "ventouses", niv: 2 }, queue: { id: "massue", niv: 1 } }, "douleur"],
-    [{ tete: { id: "cornes", niv: 3 }, bras: { id: "pince", niv: 3 }, dos: { id: "epines", niv: 3 }, pattes: { id: "lievre", niv: 3 }, queue: { id: "lezard", niv: 3 } }, "victoire"],
+    [{}, "neutre"], [G("pince", 1, "cornes", 1, "ailes", 1), "joie"], [G("griffes", 1, "carapace", 2), "determine"],
+    [G("massue", 3, "carapace", 3), "victoire"], [G("dard", 2, null, 0, "ailes", 2), "surprise"],
+    [G("crocs", 2, "epines", 2, "oeil", 2), "douleur"], [G("pince", 3, "cornes", 3, "oeil", 3), "victoire"],
   ];
   $("#guide-dessin").innerHTML = bestiole(exemples[etape][0], teinte(etape), { taille: 200, humeur: exemples[etape][1] });
 }
@@ -848,8 +833,8 @@ async function demarrer(joueur) {
 }
 function initialiser() {
   $(".bs-accueil-arene").innerHTML = decor(ARENES[0]);
-  $("#accueil-dessin").innerHTML = bestiole({ tete: { id: "cornes", niv: 2 }, bras: { id: "pince", niv: 2 }, dos: { id: "ailes", niv: 2 }, pattes: { id: "sabots", niv: 1 }, queue: { id: "dard", niv: 3 } }, teinte(0), { taille: 300, humeur: "determine", titre: "Une bestiole" });
-  $("#accueil-dessin-2").innerHTML = bestiole({ tete: { id: "crocs", niv: 2 }, bras: { id: "tentacule", niv: 2 }, dos: { id: "epines", niv: 2 }, pattes: { id: "lievre", niv: 1 }, queue: { id: "lezard", niv: 2 } }, teinte(1), { taille: 220, humeur: "joie" });
+  $("#accueil-dessin").innerHTML = bestiole({ arme: { id: "pince", niv: 3 }, armure: { id: "cornes", niv: 2 }, pouvoir: { id: "ailes", niv: 2 } }, teinte(0), { taille: 300, humeur: "determine", titre: "Une bestiole" });
+  $("#accueil-dessin-2").innerHTML = bestiole({ arme: { id: "massue", niv: 2 }, armure: { id: "carapace", niv: 2 }, pouvoir: { id: "sabots", niv: 1 } }, teinte(1), { taille: 220, humeur: "joie" });
   $$("button.bs-rond[data-guide]").forEach((b) => { b.innerHTML = icone("aide"); });
   $$("#postures [data-posture]").forEach((b) => { $(".bs-pi", b).innerHTML = icone(b.dataset.posture); });
   relier();

@@ -12,7 +12,7 @@ const { config: cfg, cas } = JSON.parse(readFileSync(new URL("./bestioles-cas.js
 test("caractéristiques identiques au serveur", () => {
   for (const c of cas) {
     const s = R.stats(cfg, c.m);
-    for (const k of ["pv", "atq", "def", "vit", "esq", "crit", "regen"]) assert.equal(s[k], +c.stats[k], `${k} pour ${JSON.stringify(c.m)}`);
+    for (const k of ["pv", "atq", "frappes", "def", "crit", "regen"]) assert.equal(s[k], +c.stats[k], `${k} pour ${JSON.stringify(c.m)}`);
   }
 });
 test("combos identiques au serveur", () => {
@@ -48,7 +48,14 @@ test("descriptions avec les vrais chiffres", () => {
     assert.ok(d.length > 10 && !/undefined|NaN/.test(d), `${id} ${n} : ${d}`);
   }
   for (const k of Object.keys(cfg.combos)) for (const v of [1, 2, 3]) assert.ok(!/undefined|NaN/.test(R.descriptionCombo(cfg, k, v)));
-  assert.match(R.description(cfg, "cornes", 2), new RegExp(`\\+${cfg.pieces.cornes.niv[1].plus} dégâts`));
+  assert.match(R.description(cfg, "sabots", 2), new RegExp(`\\+${cfg.pieces.sabots.niv[1].plus} dégâts`));
+  // cartes courtes : une phrase de 12 mots au plus, 3 repères chiffrés au plus
+  for (const id of Object.keys(cfg.pieces)) for (const n of [1, 2, 3]) {
+    const mots = R.description(cfg, id, n).split(/\s+/).filter((w) => /\p{L}|\d/u.test(w)).length;
+    assert.ok(mots <= 12, `${id} ${n} : ${mots} mots`);
+    const r = R.reperes(cfg, id, n);
+    assert.ok(r.length >= 1 && r.length <= 3 && r.every((x) => !/undefined|NaN/.test(x.t)), `${id} ${n}`);
+  }
 });
 test("pénalités", () => {
   assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9].map((m) => R.perte(cfg, m, 2)), [2, 2, 3, 3, 4, 4, 5, 5, 6]);
@@ -90,7 +97,7 @@ test("les pièces gardent leur matière : jamais la couleur du joueur", async ()
     assert.ok(!apresDefs.toLowerCase().includes("123456"), `${id} ${n}`);
   }
   // une créature complète avec 5 pièces de niveau 3 : toutes les couches présentes, sans valeur cassée
-  const complet = D.bestiole({ tete: { id: "cornes", niv: 3 }, bras: { id: "pince", niv: 3 }, dos: { id: "ailes", niv: 3 }, pattes: { id: "sabots", niv: 3 }, queue: { id: "dard", niv: 3 } }, c);
-  assert.equal((complet.match(/<g class="bs-p /g) || []).length >= 5, true);
+  const complet = D.bestiole({ arme: { id: "pince", niv: 3 }, armure: { id: "cornes", niv: 3 }, pouvoir: { id: "ailes", niv: 3 } }, c);
+  assert.equal(new Set((complet.match(/data-e="[a-z]+"/g) || [])).size, 3);
   assert.ok(!/undefined|NaN/.test(complet));
 });

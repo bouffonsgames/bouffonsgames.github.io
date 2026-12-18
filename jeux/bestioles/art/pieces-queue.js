@@ -1,7 +1,7 @@
 // Bestioles · art : pièces de la QUEUE (Dard, Queue massue, Queue de lézard), niveaux 1 à 3.
 // Ancrage : le croupion (74, 154), la queue part vers l'arrière (gauche), derrière le corps (« arriere »).
 // Exception : le dard de scorpion (niv. 3) passe au-dessus de la tête ; sa pointe est dans la couche « tete ».
-import { tube, effile, lueur, brillance, scintille } from "./materiaux.js?v=design-1";
+import { tube, effile, lueur, brillance, scintille } from "./materiaux.js?v=v4-1";
 
 export const dard = (n, u) => {
   let s = `<g class="bs-a-queue">`, dessus = "";

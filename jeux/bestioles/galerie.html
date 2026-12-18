@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Bestioles · galerie de contrôle</title>
-<link rel="stylesheet" href="tokens.css?v=design-1">
-<link rel="stylesheet" href="bestioles.css?v=design-1">
+<link rel="stylesheet" href="tokens.css?v=v4-1">
+<link rel="stylesheet" href="bestioles.css?v=v4-1">
 <style>
   body { margin: 0; background: #120A24; color: #F4EEFF; font: 14px/1.4 Nunito, system-ui, sans-serif; }
   h2 { margin: 28px 16px 8px; font-size: 18px; }
@@ -24,7 +24,7 @@
 <h1 style="margin:16px">Galerie de contrôle des dessins</h1>
 <div id="z"></div>
 <script type="module">
-import * as D from "./dessin.js?v=design-1";
+import * as D from "./dessin.js?v=v4-1";
 const z = document.getElementById("z");
 const PIECES = Object.keys(D.EMPLACEMENT);
 const section = (t, html) => z.insertAdjacentHTML("beforeend", `<h2>${t}</h2>${html}`);
@@ -38,22 +38,26 @@ if (partie === "tout" || partie === "vignettes") {
   section("Vignettes de cartes", `<div class="g">${PIECES.flatMap((id) => [1, 2, 3].map((n) => `<div class="c">${D.piece(id, n, { taille: 96 })}${id} ${n}</div>`)).join("")}</div>`);
 }
 if (partie === "tout" || partie === "couleurs") {
-  section("8 couleurs guides + sauvage", `<div class="g">${[...D.TEINTES, D.TEINTE_SAUVAGE].map((c, i) => `<div class="c">${D.bestiole({ tete: { id: "cornes", niv: 2 }, bras: { id: "pince", niv: 1 }, pattes: { id: "sabots", niv: 1 } }, c, { taille: 140, anime: false })}${D.NOMS_TEINTES[i] || "Sauvage"}</div>`).join("")}</div>`);
+  section("8 couleurs guides + sauvage", `<div class="g">${[...D.TEINTES, D.TEINTE_SAUVAGE].map((c, i) => `<div class="c">${D.bestiole({ arme: { id: "pince", niv: 1 }, armure: { id: "cornes", niv: 2 }, pouvoir: { id: "sabots", niv: 1 } }, c, { taille: 140, anime: false })}${D.NOMS_TEINTES[i] || "Sauvage"}</div>`).join("")}</div>`);
   section("8 expressions", `<div class="g">${D.EXPRESSIONS.map((h, i) => `<div class="c">${D.bestiole({}, D.TEINTES[i], { taille: 140, humeur: h, anime: false })}${h}</div>`).join("")}</div>`);
 }
 if (partie === "tout" || partie === "combos") {
+  const P = (a, an, b, bn, c, cn) => Object.assign({}, a ? { arme: { id: a, niv: an } } : {}, b ? { armure: { id: b, niv: bn } } : {}, c ? { pouvoir: { id: c, niv: cn } } : {});
   const combos = [
-    ["guêpe", { dos: { id: "ailes", niv: 2 }, queue: { id: "dard", niv: 2 } }],
-    ["crabe", { bras: { id: "pince", niv: 2 }, dos: { id: "carapace", niv: 2 } }],
-    ["prédateur", { tete: { id: "crocs", niv: 3 }, bras: { id: "griffes", niv: 3 } }],
-    ["taureau", { tete: { id: "cornes", niv: 3 }, pattes: { id: "sabots", niv: 3 } }],
-    ["pieuvre", { bras: { id: "tentacule", niv: 3 }, pattes: { id: "ventouses", niv: 3 } }],
-    ["tortue", { dos: { id: "carapace", niv: 3 }, queue: { id: "massue", niv: 3 } }],
-    ["complet 1", { tete: { id: "oeil", niv: 3 }, bras: { id: "pince", niv: 3 }, dos: { id: "ailes", niv: 3 }, pattes: { id: "lievre", niv: 3 }, queue: { id: "dard", niv: 3 } }],
-    ["complet 2", { tete: { id: "cornes", niv: 2 }, bras: { id: "tentacule", niv: 2 }, dos: { id: "epines", niv: 3 }, pattes: { id: "ventouses", niv: 2 }, queue: { id: "lezard", niv: 3 } }],
-    ["complet 3", { tete: { id: "crocs", niv: 1 }, bras: { id: "griffes", niv: 2 }, dos: { id: "carapace", niv: 1 }, pattes: { id: "sabots", niv: 2 }, queue: { id: "massue", niv: 2 } }],
+    ["guêpe", P("dard", 2, null, 0, "ailes", 2)],
+    ["crabe blindé", P("pince", 2, "carapace", 2)],
+    ["taureau", P("massue", 3, null, 0, "sabots", 3)],
+    ["prédateur", P("crocs", 3, null, 0, "oeil", 3)],
+    ["hérisson", P("griffes", 2, "epines", 2)],
+    ["dragon", P("griffes", 3, "ecailles", 3, "ailes", 3)],
+    ["guerrier 1", P("pince", 3, "cornes", 3, "oeil", 3)],
+    ["guerrier 2", P("massue", 2, "carapace", 3, "lievre", 2)],
+    ["guerrier 3", P("dard", 3, "ecailles", 2, "sabots", 3)],
+    ["guerrier 4", P("crocs", 2, "epines", 3, "ailes", 1)],
+    ["guerrier 5", P("griffes", 1, "cornes", 1, "lievre", 3)],
+    ["guerrier 6", P("dard", 1, "carapace", 1, "oeil", 2)],
   ];
-  section("Combos et créatures complètes", `<div class="g">${combos.map(([n, m], i) => `<div class="c">${D.bestiole(m, D.TEINTES[i % 8], { taille: 190, anime: false, humeur: i % 2 ? "determine" : "joie" })}${n}</div>`).join("")}</div>`);
+  section("Combos et guerriers complets", `<div class="g">${combos.map(([n, m], i) => `<div class="c">${D.bestiole(m, D.TEINTES[i % 8], { taille: 190, anime: false, humeur: i % 2 ? "determine" : "joie" })}${n}</div>`).join("")}</div>`);
 }
 if (partie === "zoom") {
   const ids = (q.get("ids") || "").split(",").filter(Boolean);

@@ -1,29 +1,31 @@
 // Bestioles : règles côté interface. Les chiffres ne sont PAS recopiés ici : ils viennent de la configuration
 // du serveur (public.bestioles_regles(), même source que les combats). Ce module ne sert qu'à afficher
-// (noms, descriptions, caractéristiques, aperçu des greffes) ; le serveur reste seul juge des résultats.
+// (noms, descriptions courtes, caractéristiques, aperçu des greffes) ; le serveur reste seul juge des résultats.
+//
+// v4, le monstre guerrier : 3 emplacements (arme, armure, pouvoir), 3 cartes par manche (une par emplacement),
+// une seule à choisir. Reprendre la même pièce la fait fusionner (niveau 2 puis 3).
 
-export const EMPLACEMENTS = ["tete", "bras", "dos", "pattes", "queue"];
-export const NOMS_EMPLACEMENTS = { tete: "Tête", bras: "Bras", dos: "Dos", pattes: "Jambes", queue: "Queue" };
+export const EMPLACEMENTS = ["arme", "armure", "pouvoir"];
+export const NOMS_EMPLACEMENTS = { arme: "Arme", armure: "Armure", pouvoir: "Pouvoir" };
+export const ROLES_EMPLACEMENTS = { arme: "ce qui fait mal", armure: "comment tu encaisses", pouvoir: "ton effet spécial" };
 
 export const PIECES = {
-  cornes:    { noms: ["Cornes", "Grandes cornes", "Cornes de démon"], pouvoir: "Charge" },
-  oeil:      { noms: ["Troisième œil", "Œil perçant", "Œil omniscient"], pouvoir: "Prémonition" },
-  crocs:     { noms: ["Crocs", "Crocs de vampire", "Mâchoire vorace"], pouvoir: "Vampirisme" },
-  pince:     { noms: ["Pinces", "Pinces dentelées", "Pinces broyeuses"], pouvoir: "Étreinte" },
-  griffes:   { noms: ["Griffes", "Griffes acérées", "Griffes de lame"], pouvoir: "Double frappe" },
-  tentacule: { noms: ["Tentacules", "Tentacules à ventouses", "Kraken"], pouvoir: "Étourdissement" },
-  carapace:  { noms: ["Carapace", "Carapace écaillée", "Forteresse"], pouvoir: "Protection" },
-  ailes:     { noms: ["Ailes", "Grandes ailes", "Ailes de tempête"], pouvoir: "Vol" },
-  epines:    { noms: ["Piques", "Piques acérées", "Piques de cristal"], pouvoir: "Réflexion" },
-  lievre:    { noms: ["Pattes de lièvre", "Pattes de guépard", "Pattes éclair"], pouvoir: "Vitesse" },
-  ventouses: { noms: ["Ventouses", "Ventouses doubles", "Ventouses titan"], pouvoir: "Adhérence" },
-  sabots:    { noms: ["Sabots", "Sabots ferrés", "Sabots de fer"], pouvoir: "Écrasement" },
-  dard:      { noms: ["Dard", "Dard venimeux", "Dard de scorpion"], pouvoir: "Venin" },
-  massue:    { noms: ["Queue massue", "Massue cloutée", "Masse d'armes"], pouvoir: "Impact" },
-  lezard:    { noms: ["Queue de lézard", "Queue d'iguane", "Queue de basilic"], pouvoir: "Régénération" },
+  pince:    { noms: ["Pince", "Pince dentelée", "Pince broyeuse"], pouvoir: "Étreinte" },
+  griffes:  { noms: ["Griffes", "Griffes acérées", "Griffes de lame"], pouvoir: "Multi-frappe" },
+  dard:     { noms: ["Dard", "Dard venimeux", "Dard de scorpion"], pouvoir: "Venin" },
+  massue:   { noms: ["Queue massue", "Massue cloutée", "Masse d'armes"], pouvoir: "Coup écrasant" },
+  crocs:    { noms: ["Crocs", "Crocs de vampire", "Mâchoire vorace"], pouvoir: "Vampirisme" },
+  carapace: { noms: ["Carapace", "Carapace écaillée", "Forteresse"], pouvoir: "Protection" },
+  epines:   { noms: ["Piques", "Piques acérées", "Piques de cristal"], pouvoir: "Réflexion" },
+  ecailles: { noms: ["Écailles", "Écailles de lézard", "Écailles de dragon"], pouvoir: "Régénération" },
+  cornes:   { noms: ["Casque à cornes", "Casque de bélier", "Heaume de démon"], pouvoir: "Robustesse" },
+  ailes:    { noms: ["Ailes", "Grandes ailes", "Ailes de tempête"], pouvoir: "Envol" },
+  oeil:     { noms: ["Troisième œil", "Œil perçant", "Œil omniscient"], pouvoir: "Prémonition" },
+  lievre:   { noms: ["Pattes de lièvre", "Pattes de guépard", "Pattes éclair"], pouvoir: "Bond" },
+  sabots:   { noms: ["Sabots", "Sabots ferrés", "Sabots de fer"], pouvoir: "Charge" },
 };
 export const COMBOS = {
-  guepe: "Guêpe", crabe: "Crabe blindé", predateur: "Prédateur", taureau: "Taureau", pieuvre: "Pieuvre", tortue: "Tortue",
+  guepe: "Guêpe", crabe: "Crabe blindé", taureau: "Taureau", predateur: "Prédateur", herisson: "Hérisson", dragon: "Dragon",
 };
 export const POSTURES = {
   agressif: { nom: "Agressif", bat: "ruse" },
@@ -33,7 +35,8 @@ export const POSTURES = {
 export const ROMAINS = ["", "I", "II", "III"];
 
 export const nomPiece = (id, niv = 1) => PIECES[id]?.noms[Math.max(1, Math.min(3, niv)) - 1] || id;
-const pct = (v) => `${String(+v).replace(".", ",")} %`;
+const nb = (x) => String(+x).replace(".", ",");
+const pl = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
 // Valeur d'une pièce à un niveau
 export function val(cfg, id, niv, cle) {
@@ -58,16 +61,15 @@ export function combos(cfg, morceaux) {
 
 // Mêmes calculs que bs_prive.stats (vérifiés par tests/bestioles.test.mjs)
 export function stats(cfg, m) {
-  const b = cfg.base, pl = cfg.plafonds;
-  const vt = versionCombo(cfg, m, "tortue"), vc = versionCombo(cfg, m, "crabe");
+  const arme = m?.arme;
+  const atq = (arme && val(cfg, arme.id, arme.niv, "atq")) || cfg.base.atq;
   return {
-    pv: b.pv + cval(cfg, "tortue", vt, "pv") + Object.values(m || {}).reduce((t, p) => t + val(cfg, p.id, p.niv, "pv"), 0),
-    atq: b.atq + Object.values(m || {}).reduce((t, p) => t + val(cfg, p.id, p.niv, "force"), 0),
-    def: val(cfg, "carapace", niveau(m, "carapace"), "red") + cval(cfg, "crabe", vc, "red"),
-    vit: b.vit + val(cfg, "lievre", niveau(m, "lievre"), "vit"),
-    esq: Math.min(pl.esq, b.esq + val(cfg, "ailes", niveau(m, "ailes"), "esq") + val(cfg, "lievre", niveau(m, "lievre"), "esq")),
-    crit: b.crit,
-    regen: Math.min(pl.regen, val(cfg, "lezard", niveau(m, "lezard"), "regen") + cval(cfg, "tortue", vt, "regen")),
+    pv: cfg.base.pv + Object.values(m || {}).reduce((t, p) => t + val(cfg, p.id, p.niv, "pv"), 0),
+    atq,
+    frappes: Math.max(1, arme ? val(cfg, arme.id, arme.niv, "frappes") : 0),
+    def: val(cfg, "carapace", niveau(m, "carapace"), "red") + cval(cfg, "crabe", versionCombo(cfg, m, "crabe"), "red"),
+    regen: val(cfg, "ecailles", niveau(m, "ecailles"), "regen"),
+    crit: cfg.base.crit,
     combos: combos(cfg, m),
   };
 }
@@ -88,51 +90,58 @@ export function appliquer(morceaux, offres, choix) {
 export function choixValide(offres, choix) {
   const requis = offres?.requis || 0, liste = offres?.liste || [];
   if ((choix || []).length !== requis) return false;
-  if (!choix.every((e) => liste.some((o) => o.e === e))) return false;
-  if (liste.length >= 2 && requis === 2 && choix[0] === choix[1]) return false;
-  return true;
+  return choix.every((e) => liste.some((o) => o.e === e)) && new Set(choix).size === choix.length;
 }
 
-// Description d'une pièce à un niveau, avec les vrais chiffres
+// Effet d'une pièce en une phrase courte, avec les vrais chiffres
 export function description(cfg, id, niv) {
   const v = (k) => val(cfg, id, niv, k);
-  const tours = (n) => `${n} tour${n > 1 ? "s" : ""}`;
-  const pv = v("pv") ? ` +${v("pv")} PV de combat.` : "";
-  const force = v("force") ? ` +${v("force")} attaque.` : "";
-  return (texte() + pv + force).trim();
-  function texte() {
-  const tous = v("tous") || cfg.pieces[id]?.tous;
-  const rythme = (n, mot) => (n > 1 ? `Toutes les ${n} ${mot}s` : `À chaque ${mot}`);
-  const mult = (x) => "×" + String(x).replace(".", ",");
+  const pv = v("pv") && id !== "cornes" ? ` +${v("pv")} PV.` : "";
   switch (id) {
-    case "cornes": return `Premier coup du duel : +${v("plus")} dégâts.`;
-    case "oeil": return `${tous > 1 ? `Toutes les ${tous} attaques, la suivante` : "Chaque attaque"} : impossible à esquiver, +${v("bonus")} points de chance de critique (${cfg.plafonds.crit} % max), et un critique fait ${mult(v("mult") || cfg.base.crit_mult)}.`;
-    case "crocs": return `Soigne ${pct(v("vol"))} des dégâts infligés.` + (v("bonus_bas") ? ` +${v("bonus_bas")} PV en plus quand l'adversaire est sous la moitié de ses PV (une fois par tour).` : "");
-    case "pince": return `Chaque coup réussi retire ${v("vit")} de vitesse à l'adversaire pendant ${tours(v("tours"))}.`;
-    case "griffes": return `Frappe 2 fois par attaque, chaque coup à ${v("pct")} % de l'attaque.`;
-    case "tentacule": return `${pct(v("chance"))} de chance d'étourdir après une attaque réussie : l'adversaire perd son prochain tour.`;
-    case "carapace": return v("red") ? `Chaque coup reçu fait ${v("red")} dégât${v("red") > 1 ? "s" : ""} de moins (au moins 1).` : "";
-    case "ailes": return `+${v("esq")} points d'esquive.`;
-    case "epines": return `Renvoie ${v("renvoi")} dégâts à chaque coup reçu (impossible à esquiver).`;
-    case "lievre": return `+${v("vit")} vitesse et +${v("esq")} points d'esquive. Plus rapide : tu frappes en premier et tu esquives mieux.`;
-    case "ventouses": return `Chaque coup réussi retire ${v("esq")} points d'esquive${v("atq") ? ` et ${v("atq")} d'attaque` : ""} à l'adversaire pendant ${tours(v("tours"))}.`;
-    case "sabots": return `${v("tous") > 1 ? `Tous les ${v("tous")} coups réussis` : "À chaque coup réussi"}, l'adversaire perd ${v("red")} de défense jusqu'à la fin du duel (${cfg.plafonds.sabots} max).`;
-    case "dard": return `Empoisonne : ${v("degats")} dégâts au début de chacun de ses tours pendant ${tours(v("tours"))}.`;
-    case "massue": return `Toutes les ${tous} attaques, le premier coup fait +${v("plus")} dégâts.`;
-    case "lezard": return `Régénère ${v("regen")} PV au début ${v("tous") > 1 ? `d'un tour sur ${v("tous")}` : "de chacun de tes tours"}.` + (v("soin_touche") ? ` +${v("soin_touche")} PV à chaque coup reçu.` : "");
+    case "pince": return `Toutes les ${v("tous")} touches, l'adversaire perd son tour.`;
+    case "griffes": return `Frappe ${v("frappes")} fois à chaque attaque.`;
+    case "dard": return `Empoisonne : −${v("poison")} PV par tour pendant ${pl(v("tours"), "tour")}.`;
+    case "massue": return `Toutes les ${cfg.pieces.massue.tous} attaques : +${v("plus")} dégâts qui traversent l'armure.`;
+    case "crocs": return `Récupère ${v("vol")} % des dégâts infligés.`;
+    case "carapace": return `Chaque coup reçu fait ${v("red")} de moins.${pv}`;
+    case "epines": return `Renvoie ${pl(v("renvoi"), "dégât")} à chaque coup reçu.`;
+    case "ecailles": return `Récupère ${v("regen")} PV à chacun de tes tours.`;
+    case "cornes": return `+${v("pv")} PV de combat.${v("anti_etourdi") ? " Jamais étourdi." : ""}`;
+    case "ailes": return `Esquive 1 attaque sur ${v("tous")}.${v("riposte") ? ` Puis riposte : ${v("riposte")} dégâts.` : ""}`;
+    case "oeil": return `Toutes les ${v("tous")} attaques : critique ×${nb(v("mult"))} impossible à esquiver.`;
+    case "lievre": return `Frappe en premier, rejoue toutes les ${v("tous")} attaques.${pv}`;
+    case "sabots": return `Premier coup du duel : +${v("plus")} dégâts${v("etourdit") ? " et étourdit" : ""}.`;
   }
   return "";
-  }
+}
+// Petits repères chiffrés montrés sur la carte (icône + valeur), au plus 3
+export function reperes(cfg, id, niv) {
+  const v = (k) => val(cfg, id, niv, k);
+  const r = [];
+  if (v("atq")) r.push({ i: "attaque", t: v("frappes") > 1 ? `${v("atq")} × ${v("frappes")}` : `${v("atq")}`, titre: "Dégâts d'un coup" });
+  if (v("poison")) r.push({ i: "poison", t: `${v("poison")} × ${v("tours")}`, titre: "Poison" });
+  if (v("vol")) r.push({ i: "soin", t: `${v("vol")} %`, titre: "Vol de vie" });
+  if (v("red")) r.push({ i: "defense", t: `−${v("red")}`, titre: "Dégâts en moins par coup" });
+  if (v("renvoi")) r.push({ i: "renvoi", t: `${v("renvoi")}`, titre: "Dégâts renvoyés" });
+  if (v("regen")) r.push({ i: "regen", t: `+${v("regen")}`, titre: "PV par tour" });
+  if (v("pv")) r.push({ i: "pv", t: `+${v("pv")}`, titre: "PV de combat" });
+  if (id === "pince") r.push({ i: "etourdi", t: `1 / ${v("tous")}`, titre: "Étourdit une touche sur" });
+  if (id === "massue") r.push({ i: "critique", t: `+${v("plus")}`, titre: "Coup écrasant" });
+  if (id === "ailes") r.push({ i: "esquive", t: `1 / ${v("tous")}`, titre: "Esquive une attaque sur" });
+  if (id === "oeil") r.push({ i: "critique", t: `×${nb(v("mult"))}`, titre: "Critique préparé" });
+  if (id === "lievre") r.push({ i: "vitesse", t: `1 / ${v("tous")}`, titre: "Attaque bonus une fois sur" });
+  if (id === "sabots") r.push({ i: "vitesse", t: `+${v("plus")}`, titre: "Dégâts de la charge" });
+  return r.slice(0, 3);
 }
 export function descriptionCombo(cfg, k, v) {
   const c = (cle) => cval(cfg, k, v, cle);
   switch (k) {
-    case "guepe": return `Premier coup du duel ×${String(c("mult")).replace(".", ",")}.`;
-    case "crabe": return [c("red") ? `+${c("red")} de protection.` : "", c("vit") ? `Les pinces retirent ${c("vit")} vitesse de plus.` : ""].filter(Boolean).join(" ");
-    case "predateur": return `+${c("pct")} % de dégâts contre un adversaire sous la moitié de ses PV.` + (c("vol") ? ` +${c("vol")} points de vampirisme dans ce cas.` : "");
-    case "taureau": return `Premier coup du duel : +${c("plus")} dégâts.` + (c("ignore") ? ` Ce coup ignore ${c("ignore")} de défense.` : "");
-    case "pieuvre": return `+${c("chance")} points de chance d'étourdir.` + (c("atq") ? ` Les ventouses retirent ${c("atq")} attaque de plus.` : "") + (c("vit") ? ` L'étourdi perd aussi ${c("vit")} vitesse.` : "");
-    case "tortue": return `+${c("pv")} PV de combat.` + (c("regen") ? ` +${c("regen")} régénération par tour.` : "");
+    case "guepe": return [c("poison") ? `Venin +${c("poison")} par tour.` : "", c("tours") ? `Venin +${pl(c("tours"), "tour")}.` : ""].filter(Boolean).join(" ");
+    case "crabe": return [c("tous") ? `La pince étourdit ${c("tous")} touche plus tôt.` : "", c("red") ? `Encore −${c("red")} par coup reçu.` : ""].filter(Boolean).join(" ");
+    case "taureau": return `Charge : +${c("plus")} dégâts.`;
+    case "predateur": return `Les prémonitions volent +${c("vol")} % de PV.`;
+    case "herisson": return `Les piques renvoient +${c("renvoi")}.`;
+    case "dragon": return `Après une esquive, riposte de ${c("riposte")} dégâts.`;
   }
   return "";
 }

@@ -1,7 +1,7 @@
 // Bestioles · art : pièces des BRAS (Pinces, Griffes, Tentacules), niveaux 1 à 3.
 // Bras proche : part de l'épaule (150, 156) vers l'avant (couche « devant ») ;
 // bras éloigné : part de (84, 134) vers l'arrière, derrière le corps (couche « loin »).
-import { tube, lueur, brillance } from "./materiaux.js?v=design-1";
+import { tube, lueur, brillance } from "./materiaux.js?v=v4-1";
 
 const brasProche = (u, r = 8) => tube([150, 156, 162, 160, 172, 160, 180, 156], r, r - 0.5, u("membre")).svg;
 const brasLoin = (u, r = 7) => tube([84, 132, 72, 126, 64, 120, 56, 112], r, r - 0.5, u("loin")).svg;

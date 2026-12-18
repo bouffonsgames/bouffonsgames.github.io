@@ -1,6 +1,6 @@
 // Bestioles · art : les 4 arènes (décor de fond du combat), une par tranche de 2 manches.
 // Décor en SVG pur, 800×300, cadré par le bas ; quelques particules animées (lucioles, braises).
-import { nouvelId } from "./materiaux.js?v=design-1";
+import { nouvelId } from "./materiaux.js?v=v4-1";
 
 // ------------------------------------------------------------------ Arènes
 export const ARENES = [

@@ -5,7 +5,7 @@
 // Le haut du corps (corps, visage, tête, bras, dos, queue) est dessiné dans un groupe décalé de DECALAGE_HAUT
 // vers le haut ; les jambes sont dans le repère normal. Les points d'ancrage ci-dessous sont ceux des pièces.
 
-import { nuance, tube, brillance, etoile } from "./materiaux.js?v=design-1";
+import { nuance, tube, brillance, etoile } from "./materiaux.js?v=v4-1";
 
 export const DECALAGE_HAUT = -9;
 export const CORPS = { cx: 118, cy: 120, rx: 56, ry: 52 };   // dans le repère du haut du corps
