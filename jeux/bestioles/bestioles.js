@@ -1,9 +1,9 @@
 // Bestioles (en maintenance) : interface. Le serveur (public.bestioles) décide de tout : propositions, greffes,
 // postures, combats, PV, éliminations. Cet écran affiche l'état reçu et rejoue le journal des duels au même rythme
 // pour tout le monde (horloge du serveur), sans jamais rien tirer au hasard lui-même.
-import { bestiole, humeur, piece, teinte, areneDe, decor } from "./dessin.js?v=refonte-2";
-import * as R from "./regles.js?v=refonte-2";
-import { jouer, lancerMusique, arreterMusique, reglage, regler } from "./son.js?v=refonte-2";
+import { bestiole, humeur, piece, teinte, areneDe, decor } from "./dessin.js?v=refonte-3";
+import * as R from "./regles.js?v=refonte-3";
+import { jouer, lancerMusique, arreterMusique, reglage, regler } from "./son.js?v=refonte-3";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -287,6 +287,7 @@ function choisirCarte(e) {
 
 // ---------------------------------------------------------------- Combat
 let combat = null;   // { cle, duel (index regardé), joues (index du dernier événement affiché par duel), fini }
+let humeurs = [null, null];   // minuteurs de retour à l'expression neutre
 const LIBELLES = {
   charge: "Charge", taureau: "Taureau", guepe: "Guêpe", predateur: "Prédateur", impact: "Impact", premonition: "Prémonition",
   venin: "Venin", etreinte: "Étreinte", adherence: "Adhérence", ecrasement: "Écrasement",
@@ -330,6 +331,10 @@ function preparerDuel() {
     const reel = cote(ecran), k = reel === 0 ? d.a : d.b;
     const f = $(`#c${ecran}`);
     f.className = "bs-combattant" + (ecran === 1 ? " droite" : "");
+    // Repartir d'une bestiole « propre » : sans ça, l'état K.O. / vaincu / empoisonné du duel précédent
+    // (même emplacement à l'écran) restait affiché sur le nouvel adversaire (bestiole grise et transparente)
+    $(".bs-c-corps", f).className = "bs-c-corps";
+    clearTimeout(humeurs[ecran]);
     $(".bs-c-nom", f).innerHTML = `${echapper(nomCote(d, reel))}${k === iMoi ? " <small>toi</small>" : ""}`;
     $(".bs-c-dessin", f).innerHTML = bestiole(morceauxCote(d, reel), couleurDe(k), { taille: 250, humeur: "neutre", titre: nomCote(d, reel), surbrillance: k === iMoi ? (moiJ().nouveaux || []).map((x) => x.e) : [] });
     $(".bs-c-bulles", f).innerHTML = "";
@@ -381,7 +386,6 @@ function animer(ecran, classe) {
   const el = $(`#c${ecran} .bs-c-corps`);
   el.classList.remove(classe); void el.offsetWidth; el.classList.add(classe);
 }
-let humeurs = [null, null];
 function expression(ecran, h, duree = 600) {
   const svg = $(`#c${ecran} .bs-c-dessin svg`);
   humeur(svg, h);
