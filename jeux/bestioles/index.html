@@ -12,7 +12,8 @@
 <link rel="stylesheet" href="../../css/commun.css?v=bs-1">
 <script>try{var t=localStorage.getItem("bg_theme");if(/^(dark|minuit|neon|arcade|foret|volcan)$/.test(t)){var d=document.documentElement;d.dataset.theme="dark";d.dataset.sombre="";var c=localStorage.getItem("bg_sombre_css:"+location.pathname);if(c){var s=document.createElement("style");s.id="bg-sombre";s.textContent=c;document.head.appendChild(s)}}}catch(e){}</script>
 <link rel="stylesheet" href="../../css/chaine.css?v=202612040135">
-<link rel="stylesheet" href="bestioles.css?v=refonte-3">
+<link rel="stylesheet" href="tokens.css?v=design-1">
+<link rel="stylesheet" href="bestioles.css?v=design-1">
 </head>
 <body data-compte-requis data-ambiance="bestioles">
 
@@ -41,6 +42,7 @@
   </div>
 </section>
 <main class="scene bs" data-maintenance-jeu hidden>
+<div class="bs-console">
 
   <!-- ---------- Barre de phase (pendant la partie) ---------- -->
   <div class="bs-barre" id="barre-jeu" hidden>
@@ -64,9 +66,9 @@
       </div>
       <div class="bs-accueil-texte">
         <span class="bs-surtitre">Arène de mutants · 1 à 8 joueurs</span>
-        <h1>Bestioles</h1>
-        <p class="bs-intro">Greffe des pièces à ta bestiole, fais-les fusionner, débloque des combos et envoie-la combattre dans l'arène. La dernière debout gagne.</p>
-        <button class="bs-bouton principal grand" id="creer">Créer une partie</button>
+        <h1 class="bs-logo" aria-label="Bestioles"><span class="bs-logo-feuille g" aria-hidden="true"></span><span class="bs-logo-mot" aria-hidden="true">Bestioles</span><span class="bs-logo-feuille d" aria-hidden="true"></span></h1>
+        <p class="bs-intro">Construis ta créature, greffe-lui des pièces, fais-les fusionner et affronte les autres dans l'arène. La dernière debout gagne.</p>
+        <button class="bs-bouton principal grand" id="creer"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>Créer une partie</button>
         <form class="bs-rejoindre" id="form-rejoindre" autocomplete="off">
           <label for="champ-code">Rejoindre avec un code</label>
           <div><input id="champ-code" maxlength="4" placeholder="CODE" spellcheck="false" autocapitalize="characters" inputmode="text" aria-describedby="erreur-accueil">
@@ -85,7 +87,7 @@
   <section class="vue" id="vue-salon">
     <div class="bs-salon">
       <div class="bs-panneau bs-salon-code">
-        <span class="bs-surtitre">Code de la partie</span>
+        <span class="bs-surtitre">Salon · code de la partie</span>
         <div class="bs-code" id="salon-code"></div>
         <div class="bs-salon-copier">
           <button type="button" class="bs-bouton leger petit" id="copier-code">Copier le code</button>
@@ -120,6 +122,7 @@
         <div class="bs-entete"><h2>Greffe</h2><span class="bs-compteur" id="greffe-compteur"></span></div>
         <p class="bs-consigne" id="greffe-consigne"></p>
         <div class="bs-cartes" id="offres"></div>
+        <div class="bs-selection" id="ma-selection" aria-label="Ta sélection"></div>
         <div class="bs-postures-bloc" id="bloc-postures">
           <div class="bs-entete"><h3>Posture du duel <small>secrète jusqu'au combat</small></h3></div>
           <div class="bs-postures" id="postures" role="group" aria-label="Posture">
@@ -142,24 +145,30 @@
   <!-- ---------- Combat ---------- -->
   <section class="vue" id="vue-combat">
     <div class="bs-combat">
+      <div class="bs-combat-gauche">
       <div class="bs-arene" id="arene">
         <div class="bs-arene-decor" id="arene-decor"></div>
         <div class="bs-arene-haut"><span class="bs-arene-nom" id="arene-nom"></span><h2 id="duel-titre"></h2><span class="bs-arene-etat" id="combat-etat"></span></div>
         <div class="bs-duel" id="duel">
           <div class="bs-combattant" id="c0">
-            <div class="bs-c-tete"><div class="bs-c-nom"></div><div class="bs-c-pv"><i></i><span></span></div><div class="bs-c-statuts"></div></div>
+            <div class="bs-c-tete"><div class="bs-c-nom"></div><div class="bs-c-pv-ligne"><span class="bs-c-pv-titre">PV de combat</span><div class="bs-c-pv"><i></i><span></span></div></div><div class="bs-c-statuts"></div></div>
             <div class="bs-c-corps"><div class="bs-c-dessin"></div><div class="bs-c-bulles" aria-hidden="true"></div></div>
             <div class="bs-c-pied"><div class="bs-c-posture"></div><div class="bs-c-combos"></div></div>
           </div>
           <div class="bs-vs" aria-hidden="true">VS</div>
           <div class="bs-combattant droite" id="c1">
-            <div class="bs-c-tete"><div class="bs-c-nom"></div><div class="bs-c-pv"><i></i><span></span></div><div class="bs-c-statuts"></div></div>
+            <div class="bs-c-tete"><div class="bs-c-nom"></div><div class="bs-c-pv-ligne"><span class="bs-c-pv-titre">PV de combat</span><div class="bs-c-pv"><i></i><span></span></div></div><div class="bs-c-statuts"></div></div>
             <div class="bs-c-corps"><div class="bs-c-dessin"></div><div class="bs-c-bulles" aria-hidden="true"></div></div>
             <div class="bs-c-pied"><div class="bs-c-posture"></div><div class="bs-c-combos"></div></div>
           </div>
         </div>
         <div class="bs-eclat" id="eclat" aria-hidden="true"></div>
         <div class="bs-resultat" id="resultat" role="status"></div>
+      </div>
+      <section class="bs-panneau bs-journal" aria-label="Journal du combat">
+        <div class="bs-entete"><h2>Journal du combat</h2><span class="bs-compteur" id="journal-tour"></span></div>
+        <ol class="bs-journal-liste" id="journal" role="log"></ol>
+      </section>
       </div>
       <aside class="bs-panneau bs-duels" aria-label="Tous les duels">
         <div class="bs-entete"><h2>Duels de la manche</h2></div>
@@ -174,6 +183,7 @@
     <div class="bs-fin">
       <div class="bs-panneau bs-fin-haut">
         <span class="bs-surtitre">Partie terminée</span>
+        <div class="bs-banniere" id="fin-banniere" hidden><span>Victoire !</span></div>
         <h1 id="fin-titre"></h1>
         <p class="bs-intro" id="fin-sous-titre"></p>
         <div class="bs-podium" id="podium"></div>
@@ -227,6 +237,7 @@
     <label>Effets <input type="range" id="vol-sfx" min="0" max="1" step="0.05"></label>
     <label class="bs-case"><input type="checkbox" id="son-muet"> Tout couper</label>
   </div>
+</div>
   <div class="bs-toasts" id="bs-toasts" aria-live="polite"></div>
 </main>
 
@@ -244,10 +255,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="../../js/config.js?v=mobile-1"></script>
 <script src="../../js/compte.js?v=direct-1"></script>
-<script src="../../js/perso.js?v=bs-sombre-1"></script>
+<script src="../../js/perso.js?v=bs-sombre-2"></script>
 <script src="../../js/amis.js?v=bs-1"></script>
 <script src="../../js/bandeau-session.js?v=direct-1"></script>
 <script src="../../js/maintenance-jeu.js?v=2"></script>
-<script type="module" src="bestioles.js?v=refonte-3"></script>
+<script type="module" src="bestioles.js?v=design-1"></script>
 </body>
 </html>

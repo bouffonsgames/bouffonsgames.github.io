@@ -13,9 +13,16 @@ d'une partie créée par eux peut la rejoindre.
 | `index.html` | Page (accueil, salon, greffe, combat, fin, guide, réglages du son) |
 | `bestioles.js` | Application (module) : appels au serveur, synchronisation, écrans, lecture des combats |
 | `regles.js` | Noms, descriptions et calculs d'affichage (mêmes résultats que le serveur, vérifiés par les tests) |
-| `dessin.js` | Bestioles en SVG 2.5D (15 pièces × 3 niveaux, 7 expressions), cartes, 4 arènes |
+| `dessin.js` | Assembleur des bestioles (même API qu'avant : `bestiole`, `humeur`, `piece`, `decor`…) ; ré-exporte les assets de `art/` |
+| `art/materiaux.js` | 8 couleurs guides, dégradés (matières des pièces), outils de dessin |
+| `art/corps.js` | Corps commun, points d'ancrage, ordre des couches, visage et 8 expressions (neutre, déterminé, joie, surprise, douleur, peur, victoire, K.O.) |
+| `art/pieces-tete.js` … `art/pieces-queue.js` | Les 15 pièces × 3 niveaux, rangées par emplacement ; les pièces ne prennent jamais la couleur du joueur |
+| `art/icones.js` | Icônes (statistiques, statuts, postures, emplacements, 6 combos, états) |
+| `art/arenes.js`, `art/effets.js` | 4 arènes, effets de combat (impact, critique, esquive, soin, poison, étourdi, renvoi, bouclier, greffe, K.O.) |
+| `tokens.css` | Jetons visuels `--bst-*` (couleurs, rayons, espacements, ombres, mouvements) du dossier de design |
+| `galerie.html` | Page de contrôle (non indexée) : toutes les pièces, couleurs, expressions, combos, arènes, effets, icônes |
 | `son.js` | Effets sonores et musique d'ambiance générés en Web Audio, réglages musique / effets / muet |
-| `bestioles.css` | Style (thème sombre propre au jeu, exclu de la conversion automatique de `js/perso.js`) |
+| `bestioles.css` | Style (console sombre propre au jeu, n'utilise que les jetons de `tokens.css` ; les deux fichiers sont exclus de la conversion automatique de `js/perso.js`) |
 | `EQUILIBRAGE.md` | Résultats des simulations et historique des réglages |
 | `../../supabase/20261217170000_bestioles_refonte.sql` | Toutes les règles côté serveur |
 | `../../tests/bestioles.sql`, `../../tests/bestioles.test.mjs` | Tests |

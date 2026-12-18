@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bestioles · galerie de contrôle</title>
+<link rel="stylesheet" href="tokens.css?v=design-1">
+<link rel="stylesheet" href="bestioles.css?v=design-1">
+<style>
+  body { margin: 0; background: #120A24; color: #F4EEFF; font: 14px/1.4 Nunito, system-ui, sans-serif; }
+  h2 { margin: 28px 16px 8px; font-size: 18px; }
+  .g { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 16px; }
+  .c { background: #24163F; border-radius: 14px; padding: 6px; text-align: center; font-size: 11px; }
+  .c svg { display: block; margin: auto; }
+  .ar { width: 380px; height: 160px; position: relative; overflow: hidden; border-radius: 14px; }
+  .ar svg { width: 100%; height: 100%; }
+  .ef { width: 90px; height: 90px; }
+  .ef svg { width: 100%; height: 100%; }
+  .rang { display: grid; grid-template-columns: 90px repeat(3, 150px); gap: 8px; align-items: center; padding: 0 16px; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<h1 style="margin:16px">Galerie de contrôle des dessins</h1>
+<div id="z"></div>
+<script type="module">
+import * as D from "./dessin.js?v=design-1";
+const z = document.getElementById("z");
+const PIECES = Object.keys(D.EMPLACEMENT);
+const section = (t, html) => z.insertAdjacentHTML("beforeend", `<h2>${t}</h2>${html}`);
+const q = new URLSearchParams(location.search), partie = q.get("p") || "tout";
+if (partie === "tout" || partie === "pieces") {
+  let h = "";
+  for (const id of PIECES) h += `<div class="rang"><b>${id}</b>${[1, 2, 3].map((n) => `<div class="c">${D.bestiole({ [D.EMPLACEMENT[id]]: { id, niv: n } }, D.TEINTES[(PIECES.indexOf(id)) % 8], { taille: 150, anime: false })}niv. ${n}</div>`).join("")}</div>`;
+  section("15 pièces × 3 niveaux", h);
+}
+if (partie === "tout" || partie === "vignettes") {
+  section("Vignettes de cartes", `<div class="g">${PIECES.flatMap((id) => [1, 2, 3].map((n) => `<div class="c">${D.piece(id, n, { taille: 96 })}${id} ${n}</div>`)).join("")}</div>`);
+}
+if (partie === "tout" || partie === "couleurs") {
+  section("8 couleurs guides + sauvage", `<div class="g">${[...D.TEINTES, D.TEINTE_SAUVAGE].map((c, i) => `<div class="c">${D.bestiole({ tete: { id: "cornes", niv: 2 }, bras: { id: "pince", niv: 1 }, pattes: { id: "sabots", niv: 1 } }, c, { taille: 140, anime: false })}${D.NOMS_TEINTES[i] || "Sauvage"}</div>`).join("")}</div>`);
+  section("8 expressions", `<div class="g">${D.EXPRESSIONS.map((h, i) => `<div class="c">${D.bestiole({}, D.TEINTES[i], { taille: 140, humeur: h, anime: false })}${h}</div>`).join("")}</div>`);
+}
+if (partie === "tout" || partie === "combos") {
+  const combos = [
+    ["guêpe", { dos: { id: "ailes", niv: 2 }, queue: { id: "dard", niv: 2 } }],
+    ["crabe", { bras: { id: "pince", niv: 2 }, dos: { id: "carapace", niv: 2 } }],
+    ["prédateur", { tete: { id: "crocs", niv: 3 }, bras: { id: "griffes", niv: 3 } }],
+    ["taureau", { tete: { id: "cornes", niv: 3 }, pattes: { id: "sabots", niv: 3 } }],
+    ["pieuvre", { bras: { id: "tentacule", niv: 3 }, pattes: { id: "ventouses", niv: 3 } }],
+    ["tortue", { dos: { id: "carapace", niv: 3 }, queue: { id: "massue", niv: 3 } }],
+    ["complet 1", { tete: { id: "oeil", niv: 3 }, bras: { id: "pince", niv: 3 }, dos: { id: "ailes", niv: 3 }, pattes: { id: "lievre", niv: 3 }, queue: { id: "dard", niv: 3 } }],
+    ["complet 2", { tete: { id: "cornes", niv: 2 }, bras: { id: "tentacule", niv: 2 }, dos: { id: "epines", niv: 3 }, pattes: { id: "ventouses", niv: 2 }, queue: { id: "lezard", niv: 3 } }],
+    ["complet 3", { tete: { id: "crocs", niv: 1 }, bras: { id: "griffes", niv: 2 }, dos: { id: "carapace", niv: 1 }, pattes: { id: "sabots", niv: 2 }, queue: { id: "massue", niv: 2 } }],
+  ];
+  section("Combos et créatures complètes", `<div class="g">${combos.map(([n, m], i) => `<div class="c">${D.bestiole(m, D.TEINTES[i % 8], { taille: 190, anime: false, humeur: i % 2 ? "determine" : "joie" })}${n}</div>`).join("")}</div>`);
+}
+if (partie === "zoom") {
+  const ids = (q.get("ids") || "").split(",").filter(Boolean);
+  section("Zoom", `<div class="g">${ids.map((x, i) => { const [id, n, h] = x.split(":"); return `<div class="c">${D.bestiole({ [D.EMPLACEMENT[id]]: { id, niv: +n } }, D.TEINTES[i % 8], { taille: 320, anime: false, humeur: h || "neutre" })}${x}</div>`; }).join("")}</div>`);
+}
+if (partie === "tout" || partie === "decor") {
+  section("Arènes", `<div class="g">${D.ARENES.map((a) => `<div class="c"><div class="ar">${D.decor(a)}</div>${a.nom}</div>`).join("")}</div>`);
+  section("Effets", `<div class="g">${Object.keys(D.EFFETS).map((k) => `<div class="c"><div class="ef">${D.EFFETS[k]()}</div>${k}</div>`).join("")}</div>`);
+  section("Icônes", `<div class="g">${D.ICONES.map((k) => `<div class="c" style="width:64px">${D.ico(k, 32)}<br>${k}</div>`).join("")}</div>`);
+}
+</script>
+</body>
+</html>

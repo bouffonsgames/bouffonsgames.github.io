@@ -68,6 +68,29 @@ test("le dessin produit un SVG pour toutes les pièces, tous les niveaux et tout
     const formes = [1, 2, 3].map((n) => D.piece(id, n).replace(/bs[0-9a-z]+-/g, ""));
     assert.equal(new Set(formes).size, 3, id);
   }
-  for (const h of ["neutre", "joie", "douleur", "surprise", "peur", "victoire", "ko"]) assert.match(D.bestiole({}, "#FF8A3D", { humeur: h }), new RegExp(`data-humeur="${h}"`));
+  assert.deepEqual(D.EXPRESSIONS, ["neutre", "determine", "joie", "surprise", "douleur", "peur", "victoire", "ko"]);
+  for (const h of D.EXPRESSIONS) {
+    const svg = D.bestiole({}, "#FF8A3D", { humeur: h });
+    assert.match(svg, new RegExp(`data-humeur="${h}"`));
+    assert.match(svg, new RegExp(`class="bs-h bs-h-${h}">`), `expression ${h} visible`);
+  }
   for (const a of D.ARENES) assert.match(D.decor(a), /<svg/);
+  for (const k of Object.keys(D.EFFETS)) assert.match(D.EFFETS[k](), /<svg/, k);
+  for (const k of D.ICONES) assert.ok(!/undefined|NaN/.test(D.ico(k, 20)), k);
+});
+test("les pièces gardent leur matière : jamais la couleur du joueur", async () => {
+  const D = await import("../jeux/bestioles/dessin.js");
+  const c = "#123456";
+  for (const id of Object.keys(cfg.pieces)) for (const n of [1, 2, 3]) {
+    const svg = D.bestiole({ [D.EMPLACEMENT[id]]: { id, niv: n } }, c, { anime: false });
+    const groupes = svg.match(/<g class="bs-p [^"]*" data-e="[a-z]+">/g) || [];
+    assert.ok(groupes.length >= 1, `${id} ${n} dessinée`);
+    // la couleur du joueur n'apparaît que dans les dégradés du corps (defs), jamais en dur dans une pièce
+    const apresDefs = svg.slice(svg.indexOf("</defs>"));
+    assert.ok(!apresDefs.toLowerCase().includes("123456"), `${id} ${n}`);
+  }
+  // une créature complète avec 5 pièces de niveau 3 : toutes les couches présentes, sans valeur cassée
+  const complet = D.bestiole({ tete: { id: "cornes", niv: 3 }, bras: { id: "pince", niv: 3 }, dos: { id: "ailes", niv: 3 }, pattes: { id: "sabots", niv: 3 }, queue: { id: "dard", niv: 3 } }, c);
+  assert.equal((complet.match(/<g class="bs-p /g) || []).length >= 5, true);
+  assert.ok(!/undefined|NaN/.test(complet));
 });

@@ -1,9 +1,9 @@
 // Bestioles (en maintenance) : interface. Le serveur (public.bestioles) décide de tout : propositions, greffes,
 // postures, combats, PV, éliminations. Cet écran affiche l'état reçu et rejoue le journal des duels au même rythme
 // pour tout le monde (horloge du serveur), sans jamais rien tirer au hasard lui-même.
-import { bestiole, humeur, piece, teinte, areneDe, decor } from "./dessin.js?v=refonte-3";
-import * as R from "./regles.js?v=refonte-3";
-import { jouer, lancerMusique, arreterMusique, reglage, regler } from "./son.js?v=refonte-3";
+import { bestiole, humeur, piece, teinte, areneDe, decor, ARENES, EFFETS, ico, COULEURS_COMBOS } from "./dessin.js?v=design-1";
+import * as R from "./regles.js?v=design-1";
+import { jouer, lancerMusique, arreterMusique, reglage, regler } from "./son.js?v=design-1";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -115,7 +115,10 @@ const ICONES = {
   esquive: `<svg viewBox="0 0 16 16" width="13" height="13" fill="none"><path d="M3 13c0-5 4-9 10-10-1 6-5 10-10 10Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>`,
   defense: `<svg viewBox="0 0 16 16" width="13" height="13" fill="none"><path d="M8 2 3 4v4c0 3 2 5 5 6 3-1 5-3 5-6V4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m5.5 5.5 5 5" stroke="currentColor" stroke-width="1.7"/></svg>`,
 };
-const icone = (n) => ICONES[n] || "";
+// Icônes en couleur de la famille commune (art/icones.js) pour les statistiques, statuts, postures et emplacements
+const ICONES_ART = new Set(["poison", "etourdi", "vitesse", "esquive", "defense", "agressif", "prudent", "ruse", "couronne"]);
+const icone = (n, taille) => (ICONES_ART.has(n) ? ico(n, taille || (["agressif", "prudent", "ruse"].includes(n) ? 30 : 15)) : ICONES[n] || "");
+const EMP_ICO = { tete: "tete", bras: "bras", dos: "dos", pattes: "pattes", queue: "queue" };
 
 // Petite barre de PV de partie
 function barrePartie(pv) {
@@ -154,11 +157,10 @@ function renduSalon() {
   BG.texte("#salon-compte", `${n}/8`);
   $("#salon-joueurs").innerHTML = partie.joueurs.map((j, k) => {
     const co = j.bot || enLigne.has(j.id) || j.id === moi.id;
-    return `<li class="bs-joueur${j.bot ? " robot" : ""}">` + avatar(j, k) +
+    return `<li class="bs-joueur${j.bot ? " robot" : ""}" style="--c:${couleurDe(k)}"><span class="bs-mini-bestiole">${bestiole(j.morceaux || {}, couleurDe(k), { taille: 58, anime: false, sansOmbre: true, humeur: k % 3 ? "neutre" : "joie" })}</span>` +
       `<span class="bs-joueur-nom"><b ${j.bot ? "" : `data-joueur="${j.id}"`}>${echapper(j.pseudo)}</b>` +
       `<small>${j.bot ? "Robot" : j.id === partie.hote ? "Hôte" : "Joueur"}${j.id === moi.id ? " · toi" : ""}</small></span>` +
-      `<span class="bs-pastille-couleur" style="--c:${couleurDe(k)}" title="Couleur de sa bestiole"></span>` +
-      (j.bot ? "" : `<span class="bs-connexion${co ? " oui" : ""}" title="${co ? "Connecté" : "Pas connecté pour l'instant"}"></span>`) +
+      `<span class="bs-puce-etat ${j.bot ? "robot" : co ? "pret" : "attente"}">${j.bot ? "Robot" : co ? "Connecté" : "En attente"}</span>` +
       (j.id === partie.hote ? `<span class="bs-hote" title="Hôte">${icone("couronne")}</span>` : "") +
       (j.bot && hote ? `<button type="button" class="bs-retirer" data-robot="${j.id}" aria-label="Retirer ${echapper(j.pseudo)}">×</button>` : "") + `</li>`;
   }).join("");
@@ -192,18 +194,19 @@ function renduGreffe() {
     zone.dataset.cle = cle;
     zone.innerHTML = bestiole(apercu.morceaux, couleurDe(k), { taille: 260, humeur: vivant ? "neutre" : "ko", surbrillance: apercu.nouveaux.map((x) => x.e), titre: "Ta bestiole" });
   }
+  humeur($("svg", zone), !vivant ? "ko" : pret ? "determine" : offres.requis && choisis.length >= offres.requis ? "joie" : survol ? "surprise" : "neutre");
   $("#ma-bestiole-titre").innerHTML = `<b>${echapper(j.pseudo)}</b>` + (essai.length ? `<span class="bs-apercu-tag">Aperçu après greffe</span>` : "");
   $("#mes-emplacements").innerHTML = R.EMPLACEMENTS.map((e) => {
     const m = apercu.morceaux[e], neuf = apercu.nouveaux.find((x) => x.e === e);
-    return `<li class="${m ? "plein" : "vide"}${neuf ? " neuf" : ""}"><span class="bs-emp-nom">${R.NOMS_EMPLACEMENTS[e]}</span>` +
+    return `<li class="${m ? "plein n" + m.niv : "vide"}${neuf ? " neuf" : ""}"><span class="bs-emp-nom">${ico(EMP_ICO[e], 16)}${R.NOMS_EMPLACEMENTS[e]}</span>` +
       (m ? `<span class="bs-emp-piece">${echapper(R.nomPiece(m.id, m.niv))}</span>${niveaux(m.niv)}` : `<span class="bs-emp-piece vide">Vide</span>`) + `</li>`;
   }).join("");
   const s = R.stats(cfg, apercu.morceaux), s0 = R.stats(cfg, j.morceaux);
-  const ligne = (nom, v, v0, suffixe = "") => `<div><dt>${nom}</dt><dd>${v}${suffixe}${v !== v0 ? `<em class="${v > v0 ? "plus" : "moins"}">${v > v0 ? "+" : ""}${Math.round((v - v0) * 10) / 10}</em>` : ""}</dd></div>`;
-  $("#mes-stats").innerHTML = ligne("PV", s.pv, s0.pv) + ligne("Attaque", s.atq, s0.atq) + ligne("Défense", s.def, s0.def) + ligne("Vitesse", s.vit, s0.vit) +
-    ligne("Esquive", s.esq, s0.esq, " %") + ligne("Critique", s.crit, s0.crit, " %") + (s.regen ? ligne("Régénération", s.regen, s0.regen) : "");
+  const ligne = (i, nom, v, v0, suffixe = "") => `<div><dt>${ico(i, 16)}${nom}</dt><dd>${v}${suffixe}${v !== v0 ? `<em class="${v > v0 ? "plus" : "moins"}">${v > v0 ? "+" : ""}${Math.round((v - v0) * 10) / 10}</em>` : ""}</dd></div>`;
+  $("#mes-stats").innerHTML = ligne("pv", "PV", s.pv, s0.pv) + ligne("attaque", "Attaque", s.atq, s0.atq) + ligne("defense", "Défense", s.def, s0.def) + ligne("vitesse", "Vitesse", s.vit, s0.vit) +
+    ligne("esquive", "Esquive", s.esq, s0.esq, " %") + ligne("critique", "Critique", s.crit, s0.crit, " %") + (s.regen ? ligne("regen", "Régénération", s.regen, s0.regen) : "");
   $("#ma-vie").innerHTML = `<span class="bs-barre-etiquette">PV de partie</span>${barrePartie(j.pv)}`;
-  $("#mes-combos").innerHTML = s.combos.length ? s.combos.map((c) => `<span class="bs-combo-puce" title="${echapper(R.descriptionCombo(cfg, c.k, c.v))}">${R.COMBOS[c.k]} <i>${R.ROMAINS[c.v]}</i></span>`).join("") : `<span class="bs-aide">Aucun combo pour l'instant.</span>`;
+  $("#mes-combos").innerHTML = s.combos.length ? s.combos.map((c) => comboPuce(c.k, c.v, "", R.descriptionCombo(cfg, c.k, c.v))).join("") : `<span class="bs-aide">Aucun combo pour l'instant.</span>`;
 
   // --- Zone 2 : cartes
   const requis = offres.requis;
@@ -211,7 +214,7 @@ function renduGreffe() {
   centre.classList.toggle("verrouille", pret);
   if (!vivant) {
     $("#greffe-consigne").innerHTML = `<b>Ta bestiole est éliminée.</b> Tu regardes la suite de la partie.`;
-    $("#offres").innerHTML = ""; $("#bloc-postures").hidden = true; $("#valider").hidden = true;
+    $("#offres").innerHTML = ""; $("#ma-selection").innerHTML = ""; $("#bloc-postures").hidden = true; $("#valider").hidden = true;
     BG.texte("#greffe-compteur", "");
   } else {
     $("#bloc-postures").hidden = false; $("#valider").hidden = pret;
@@ -222,6 +225,7 @@ function renduGreffe() {
       : offres.liste.length === 1 ? `<b>Un seul emplacement peut encore évoluer</b> : prends-le deux fois pour gagner deux niveaux.`
       : `<b>Choisis 2 améliorations</b> sur deux emplacements différents. Elles s'appliqueront toutes les deux à la fin de la phase.`;
     const html = offres.liste.map((o) => carte(o, j, choisis, pret, offres)).join("");
+    renduSelection(offres, choisis, j, pret);
     const cleCartes = JSON.stringify([offres, choisis, pret]);
     if ($("#offres").dataset.cle !== cleCartes) { $("#offres").dataset.cle = cleCartes; $("#offres").innerHTML = html; }
   }
@@ -244,10 +248,30 @@ function renduGreffe() {
   $("#autres").innerHTML = partie.joueurs.map((x, i) => x.id === moi.id ? "" :
     `<li class="bs-autre${x.vivant ? "" : " elimine"}"><span class="bs-autre-dessin">${bestiole(x.morceaux, couleurDe(i), { taille: 72, anime: false, sansOmbre: true, humeur: x.vivant ? "neutre" : "ko" })}</span>` +
     `<span class="bs-autre-info"><b ${x.bot ? "" : `data-joueur="${x.id}"`}>${echapper(x.pseudo)}</b>${x.vivant ? barrePartie(x.pv) : `<small>Éliminé à la manche ${x.elimine}</small>`}</span>` +
-    `<span class="bs-etat ${!x.vivant ? "" : x.pret ? "pret" : "reflechit"}">${!x.vivant ? "" : x.pret ? "Prêt" : "Réfléchit"}</span></li>`).join("") ||
+    `<span class="bs-etat ${!x.vivant ? "elimine" : x.pret ? "pret" : "reflechit"}">${!x.vivant ? ico("elimine", 14) + "Éliminé" : x.pret ? ico("pret", 14) + "Prêt" : "Réfléchit"}</span></li>`).join("") ||
     `<li class="bs-aide">Tu joues seul : ton adversaire sera une bestiole sauvage.</li>`;
 }
 const niveaux = (n) => `<span class="bs-niv" aria-label="Niveau ${n}">${[1, 2, 3].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span>`;
+function comboPuce(k, v, classe = "", titre = "") {
+  return `<span class="bs-combo-puce ${classe}" style="--cc:${COULEURS_COMBOS[k] || "#FFC23A"}"${titre ? ` title="${echapper(titre)}"` : ""}>${ico(k, classe ? 15 : 18)}${R.COMBOS[k]}${v ? ` <i>${R.ROMAINS[v]}</i>` : ""}</span>`;
+}
+// Panneau « Ta sélection » : les deux choix de la manche, dans l'ordre (1/2 puis 2/2)
+function renduSelection(offres, choisis, j, pret) {
+  const requis = offres.requis;
+  const z = $("#ma-selection");
+  if (!requis) { z.innerHTML = ""; return; }
+  const cases = [];
+  for (let i = 0; i < requis; i++) {
+    const e = choisis[i], o = e && offres.liste.find((x) => x.e === e);
+    if (!o) { cases.push(`<div class="bs-choix vide"><span class="bs-choix-rang">${i + 1}/${requis}</span><span class="bs-choix-texte">${i === 0 ? "Premier choix" : "Deuxième choix"}</span></div>`); continue; }
+    const double = choisis.filter((x) => x === e).length === 2 && i === 1;
+    const niv = double ? Math.min(3, o.niv + 1) : o.niv;
+    cases.push(`<div class="bs-choix n${niv}"><span class="bs-choix-rang">${i + 1}/${requis}</span><span class="bs-choix-illu">${piece(o.id, niv, { taille: 64 })}</span>` +
+      `<span class="bs-choix-texte"><b>${echapper(R.nomPiece(o.id, niv))}</b><small>${ico(EMP_ICO[o.e], 13)}${R.NOMS_EMPLACEMENTS[o.e]} · ${o.type === "fusion" || double ? `fusion niv. ${niv}` : "nouvelle pièce"}</small></span></div>`);
+  }
+  const html = `<span class="bs-selection-titre">Ta sélection${pret ? " · verrouillée" : ""}</span><div class="bs-selection-cases">${cases.join("")}</div>`;
+  if (z.dataset.h !== html) { z.dataset.h = html; z.innerHTML = html; }
+}
 function carte(o, j, choisis, pret, offres) {
   const nb = choisis.filter((e) => e === o.e).length;
   const actuel = j.morceaux?.[o.e];
@@ -255,15 +279,15 @@ function carte(o, j, choisis, pret, offres) {
   const futur = R.appliquer(j.morceaux, offres, [o.e]).morceaux;
   const gagnes = R.combosGagnes(cfg, j.morceaux, futur);
   const ordre = choisis.indexOf(o.e);
-  return `<button type="button" class="bs-carte${nb ? " choisie" : ""}${o.type === "fusion" ? " fusion" : ""}" data-e="${o.e}" ${pret ? "disabled" : ""} aria-pressed="${nb > 0}" style="--n:${o.niv}">` +
-    (nb ? `<span class="bs-carte-ordre">${nb === 2 ? "×2" : ordre + 1}</span>` : "") +
-    `<span class="bs-carte-haut"><span class="bs-carte-emp">${R.NOMS_EMPLACEMENTS[o.e]}</span><span class="bs-carte-type">${o.type === "fusion" ? `Fusion · niveau ${o.niv}` : "Nouvelle pièce"}</span></span>` +
-    `<span class="bs-carte-illu">${piece(o.id, nb === 2 ? Math.min(3, niv) : o.niv, { taille: 150, couleur: "#6A6378" })}</span>` +
+  return `<button type="button" class="bs-carte n${o.niv}${nb ? " choisie" : ""}${o.type === "fusion" ? " fusion" : ""}" data-e="${o.e}" ${pret ? "disabled" : ""} aria-pressed="${nb > 0}" style="--n:${o.niv}">` +
+    (nb ? `<span class="bs-carte-ordre" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>${nb === 2 ? "×2" : ordre + 1}</span>` : "") +
+    `<span class="bs-carte-haut"><span class="bs-carte-emp">${ico(EMP_ICO[o.e], 15)}${R.NOMS_EMPLACEMENTS[o.e]}</span><span class="bs-carte-type">${o.type === "fusion" ? `Fusion · niv. ${o.niv}` : "Nouvelle pièce"}</span></span>` +
+    `<span class="bs-carte-illu">${piece(o.id, nb === 2 ? Math.min(3, niv) : o.niv, { taille: 150, couleur: "#6A6378" })}<span class="bs-carte-niv">Niv. ${o.niv}</span></span>` +
     `<span class="bs-carte-nom">${echapper(R.nomPiece(o.id, o.niv))}</span>` +
     `<span class="bs-carte-pouvoir">${R.PIECES[o.id].pouvoir} ${niveaux(o.niv)}</span>` +
     `<span class="bs-carte-desc">${echapper(R.description(cfg, o.id, o.niv))}</span>` +
     (o.type === "fusion" && actuel ? `<span class="bs-carte-avant">Avant : ${echapper(R.description(cfg, o.id, actuel.niv))}</span>` : "") +
-    (gagnes.length ? `<span class="bs-carte-combo">${gagnes.map((c) => `Combo ${R.COMBOS[c.k]} ${R.ROMAINS[c.v]}`).join(" · ")}</span>` : "") +
+    (gagnes.length ? `<span class="bs-carte-combos">${gagnes.map((c) => comboPuce(c.k, c.v, "petit")).join("")}</span>` : "") +
     `</button>`;
 }
 let envoi = false;
@@ -336,15 +360,18 @@ function preparerDuel() {
     $(".bs-c-corps", f).className = "bs-c-corps";
     clearTimeout(humeurs[ecran]);
     $(".bs-c-nom", f).innerHTML = `${echapper(nomCote(d, reel))}${k === iMoi ? " <small>toi</small>" : ""}`;
-    $(".bs-c-dessin", f).innerHTML = bestiole(morceauxCote(d, reel), couleurDe(k), { taille: 250, humeur: "neutre", titre: nomCote(d, reel), surbrillance: k === iMoi ? (moiJ().nouveaux || []).map((x) => x.e) : [] });
+    const neuves = k === iMoi ? (moiJ().nouveaux || []).map((x) => x.e) : [];
+    $(".bs-c-dessin", f).innerHTML = bestiole(morceauxCote(d, reel), couleurDe(k), { taille: 250, humeur: "determine", titre: nomCote(d, reel), surbrillance: neuves });
     $(".bs-c-bulles", f).innerHTML = "";
+    if (neuves.length && !reduit()) setTimeout(() => effet(ecran, "greffe", 900), 150);
     $(".bs-c-statuts", f).innerHTML = ""; $(".bs-c-statuts", f).dataset.h = "";
     const p = d.postures[reel], gagne = d.posture_gagne?.[reel];
     $(".bs-c-posture", f).innerHTML = `<span class="bs-posture-puce ${p}${gagne ? " gagne" : ""}">${icone(p)}${R.POSTURES[p]?.nom || ""}${gagne ? ` <b>${cfg.posture_plus ? `+${cfg.posture_plus} dégât${(cfg.posture_tous || 1) > 1 ? " / 2 att." : ""}` : `+${Math.round(cfg.posture_bonus * 100)} %`}</b>` : ""}</span>`;
-    $(".bs-c-combos", f).innerHTML = (d.combos?.[reel] || []).map((c) => `<span class="bs-combo-puce petit">${R.COMBOS[c.k]} ${R.ROMAINS[c.v]}</span>`).join("");
+    $(".bs-c-combos", f).innerHTML = (d.combos?.[reel] || []).map((c) => comboPuce(c.k, c.v, "petit")).join("");
   }
   majBarres(d, d.pvmax, null);
   $("#resultat").className = "bs-resultat"; $("#resultat").innerHTML = "";
+  $("#journal").innerHTML = ""; $("#journal").dataset.n = "-1"; BG.texte("#journal-tour", "");
   combat.joues[combat.duel] = -1;
   combat.intro = false;
   $("#duel").classList.remove("intro");
@@ -356,7 +383,7 @@ function majBarres(d, pv, st) {
     const barre = $(".bs-c-pv", f);
     $("i", barre).style.width = (v / max * 100) + "%";
     barre.classList.toggle("bas", v / max < 0.3);
-    BG.texte($("span", barre), `${v} / ${max} PV`);
+    BG.texte($("span", barre), `${v} / ${max}`);
     if (st) { const h = statuts(st[reel]), z = $(".bs-c-statuts", f); if (z.dataset.h !== h) { z.dataset.h = h; z.innerHTML = h; } }
   }
 }
@@ -366,10 +393,10 @@ function statuts(s) {
   const r = [];
   if (pt > 0) r.push(`<span class="bs-statut poison" title="Empoisonné : ${pd} dégâts par tour">${icone("poison")}${pd}<small>×${pt}</small></span>`);
   if (et) r.push(`<span class="bs-statut etourdi" title="Étourdi : perd son prochain tour">${icone("etourdi")}Étourdi</span>`);
-  if (vm > 0) r.push(`<span class="bs-statut lent" title="Vitesse réduite">${icone("vitesse")}−${vm}<small>${Math.max(1, vt - 1)} t</small></span>`);
-  if (em > 0) r.push(`<span class="bs-statut colle" title="Esquive réduite">${icone("esquive")}−${em}<small>${Math.max(1, et2 - 1)} t</small></span>`);
-  if (am > 0) r.push(`<span class="bs-statut colle" title="Attaque réduite">${icone("defense")}Att. −${am}<small>${Math.max(1, et2 - 1)} t</small></span>`);
-  if (dr > 0) r.push(`<span class="bs-statut ecrase" title="Défense réduite jusqu'à la fin du duel">${icone("defense")}−${dr}</span>`);
+  if (vm > 0) r.push(`<span class="bs-statut lent" title="Vitesse réduite">${ico("lent", 15)}Vit. −${vm}<small>${Math.max(1, vt - 1)} t</small></span>`);
+  if (em > 0) r.push(`<span class="bs-statut colle" title="Esquive réduite">${ico("colle", 15)}Esq. −${em}<small>${Math.max(1, et2 - 1)} t</small></span>`);
+  if (am > 0) r.push(`<span class="bs-statut faible" title="Attaque réduite">${ico("faible", 15)}Att. −${am}<small>${Math.max(1, et2 - 1)} t</small></span>`);
+  if (dr > 0) r.push(`<span class="bs-statut ecrase" title="Défense réduite jusqu'à la fin du duel">${ico("ecrase", 15)}Déf. −${dr}</span>`);
   return r.join("");
 }
 function bulle(ecran, texte, classe, delai = 0, y = 0) {
@@ -390,7 +417,17 @@ function expression(ecran, h, duree = 600) {
   const svg = $(`#c${ecran} .bs-c-dessin svg`);
   humeur(svg, h);
   clearTimeout(humeurs[ecran]);
-  if (duree) humeurs[ecran] = setTimeout(() => humeur(svg, "neutre"), duree);
+  if (duree) humeurs[ecran] = setTimeout(() => humeur(svg, "determine"), duree);
+}
+// Effet visuel posé sur une bestiole (impact, critique, esquive, soin, poison, étourdi, renvoi, greffe)
+function effet(ecran, nom, duree = 650) {
+  if (!EFFETS[nom]) return;
+  const zone = $(`#c${ecran} .bs-c-bulles`);
+  const el = document.createElement("span");
+  el.className = "bs-vfx " + nom; el.innerHTML = EFFETS[nom]();
+  el.style.animationDuration = duree + "ms";
+  zone.appendChild(el);
+  setTimeout(() => el.remove(), duree + 60);
 }
 function eclat(texte, classe) {
   const el = $("#eclat");
@@ -403,7 +440,8 @@ function jouerEvenement(d, e, anime) {
     if (e.k === "coup") {
       const a = ecranDe(e.q), c = 1 - a;
       animer(a, "attaque"); animer(c, e.x.crit ? "touche-fort" : "touche");
-      expression(c, "douleur", 520); expression(a, "neutre", 0);
+      expression(c, "douleur", 520); expression(a, "determine", 0);
+      effet(c, e.x.crit ? "critique" : "impact", e.x.crit ? 760 : 560);
       bulle(c, `−${e.d}`, e.x.crit ? "crit" : "degat");
       if (e.x.crit) bulle(c, "Critique !", "info crit-txt", 80);
       const pouvoirs = (e.x.p || []).filter((p) => LIBELLES[p]);
@@ -417,19 +455,19 @@ function jouerEvenement(d, e, anime) {
       jouer(e.x.crit ? "crit" : "coup");
     } else if (e.k === "esquive") {
       const a = ecranDe(e.q), c = 1 - a;
-      animer(a, "attaque"); animer(c, "esquive"); expression(c, "surprise", 500);
+      animer(a, "attaque"); animer(c, "esquive"); expression(c, "surprise", 500); effet(c, "esquive", 520);
       bulle(c, "Esquive", "info"); jouer("esquive");
     } else if (e.k === "poison") {
-      const c = ecranDe(e.q); animer(c, "touche"); bulle(c, `−${e.d}`, "poison"); jouer("poison");
+      const c = ecranDe(e.q); animer(c, "touche"); bulle(c, `−${e.d}`, "poison"); effet(c, "poison", 700); expression(c, "douleur", 420); jouer("poison");
     } else if (e.k === "regen") {
-      const c = ecranDe(e.q); bulle(c, `+${e.d}`, "soin"); animer(c, "soigne"); jouer("soin");
+      const c = ecranDe(e.q); bulle(c, `+${e.d}`, "soin"); animer(c, "soigne"); effet(c, "soin", 800); expression(c, "joie", 600); jouer("soin");
     } else if (e.k === "etourdi") {
-      const c = ecranDe(e.q); bulle(c, "Tour perdu", "info etourdi"); expression(c, "peur", 700); animer(c, "etourdi"); jouer("etourdi");
+      const c = ecranDe(e.q); bulle(c, "Tour perdu", "info etourdi"); expression(c, "peur", 700); animer(c, "etourdi"); effet(c, "etourdi", 900); jouer("etourdi");
     } else if (e.k === "etourdit") {
       const c = 1 - ecranDe(e.q); bulle(c, "Étourdi !", "info etourdi"); jouer("etourdi");
     } else if (e.k === "renvoi") {
       const proprio = ecranDe(e.q), a = 1 - proprio;
-      bulle(a, `−${e.d}`, "renvoi"); bulle(proprio, "Réflexion", "pouvoir reflexion"); animer(a, "touche"); jouer("renvoi");
+      bulle(a, `−${e.d}`, "renvoi"); bulle(proprio, "Réflexion", "pouvoir reflexion"); animer(a, "touche"); effet(proprio, "renvoi", 600); expression(a, "douleur", 420); jouer("renvoi");
     }
   }
   majBarres(d, e.pv, e.st);
@@ -443,6 +481,8 @@ function finDuel(d, anime) {
   $(`#c${pEcran} .bs-c-corps`).classList.add(ko ? "ko" : "vaincu");
   $(`#c${gEcran} .bs-c-corps`).classList.add("vainqueur");
   expression(pEcran, ko ? "ko" : "douleur", 0); expression(gEcran, "victoire", 0);
+  if (ko && anime) effet(pEcran, "ko", 1400);
+  ajouterJournal(`<b>${echapper(nomCote(d, d.gagnant))}</b> gagne le duel${ko ? " par K.O." : " aux PV restants"}.`, "fin");
   const kG = d.gagnant === 0 ? d.a : d.b, concerne = d.a === iMoi || d.b === iMoi;
   const r = $("#resultat");
   const raison = ko ? "" : `<small>Fin au tour ${d.tours} : victoire aux PV restants.</small>`;
@@ -478,6 +518,43 @@ function majAutresDuels(t) {
     el.classList.toggle("fini", fini);
   });
 }
+// Journal du combat : une ligne lisible par événement du duel regardé (le plus récent en haut)
+const LIGNES_MAX = 40;
+function texteEvenement(d, e) {
+  const n = (q) => `<b>${echapper(nomCote(d, q))}</b>`;
+  const pouvoirs = (e.x?.p || []).filter((p) => LIBELLES[p]).map((p) => LIBELLES[p]);
+  const extra = pouvoirs.length ? ` <span class="bs-j-pouvoir">${pouvoirs.join(" · ")}</span>` : "";
+  switch (e.k) {
+    case "coup": return [`${n(e.q)} frappe ${n(1 - e.q)} : <strong>−${e.d}</strong>${e.x.crit ? " <em>critique</em>" : ""}${e.x.v > 0 ? ` <span class="bs-j-soin">+${e.x.v}</span>` : ""}${extra}`, e.x.crit ? "crit" : "coup"];
+    case "esquive": return [`${n(1 - e.q)} esquive l'attaque de ${n(e.q)}`, "esquive"];
+    case "poison": return [`${n(e.q)} subit le poison : <strong>−${e.d}</strong>`, "poison"];
+    case "regen": return [`${n(e.q)} se régénère : <span class="bs-j-soin">+${e.d}</span>`, "soin"];
+    case "etourdi": return [`${n(e.q)} est étourdi et perd son tour`, "etourdi"];
+    case "etourdit": return [`${n(e.q)} étourdit ${n(1 - e.q)}`, "etourdi"];
+    case "renvoi": return [`${n(e.q)} renvoie <strong>${e.d}</strong> dégât${e.d > 1 ? "s" : ""} à ${n(1 - e.q)}`, "renvoi"];
+    default: return [null, ""];
+  }
+}
+const ICO_JOURNAL = { coup: "attaque", crit: "critique", esquive: "esquive", poison: "poison", soin: "soin", etourdi: "etourdi", renvoi: "renvoi", fin: "couronne" };
+function ajouterJournal(html, type) {
+  const ol = $("#journal");
+  const li = document.createElement("li");
+  li.className = "bs-j " + type;
+  li.innerHTML = `<span class="bs-j-ico">${ico(ICO_JOURNAL[type] || "attaque", 18)}</span><span class="bs-j-texte">${html}</span>`;
+  ol.prepend(li);
+  while (ol.children.length > LIGNES_MAX) ol.lastChild.remove();
+}
+function majJournal(d, jusqua) {
+  const ol = $("#journal");
+  const deja = +(ol.dataset.n ?? -1);
+  if (jusqua <= deja) return;
+  const debut = jusqua - deja > LIGNES_MAX ? jusqua - LIGNES_MAX : deja + 1;
+  for (let i = debut; i <= jusqua; i++) { const [t, type] = texteEvenement(d, d.journal[i]); if (t) ajouterJournal(t, type); }
+  ol.dataset.n = jusqua;
+  const coups = d.journal.slice(0, jusqua + 1).filter((e) => e.k === "coup" || e.k === "esquive").length;
+  BG.texte("#journal-tour", coups ? `${pluriel(coups, "attaque")}` : "");
+}
+
 // Lecture du duel regardé à l'instant t (même horloge que le serveur)
 function lireCombat(t) {
   const d = partie.duels[combat.duel];
@@ -491,9 +568,11 @@ function lireCombat(t) {
       if (!reduit()) jouer("versus");
     }
     BG.texte("#combat-etat", "Préparez-vous…");
+    if (!$("#journal").children.length) $("#journal").innerHTML = `<li class="bs-j vide">Le duel va commencer.</li>`;
     return;
   }
   $("#duel").classList.remove("intro");
+  $(".bs-j.vide")?.remove();
   const ecoule = (t - debut) / f;
   const deja = combat.joues[combat.duel];
   let dernier = deja;
@@ -503,6 +582,7 @@ function lireCombat(t) {
     const rattrapage = dernier - deja > 2;
     for (let i = deja + 1; i <= dernier; i++) jouerEvenement(d, d.journal[i], !rattrapage || i === dernier);
     combat.joues[combat.duel] = dernier;
+    majJournal(d, dernier);
   }
   const fini = ecoule >= d.duree;
   BG.texte("#combat-etat", fini ? "Duel terminé" : "Combat !");
@@ -523,7 +603,9 @@ function renduFin() {
     $("#vue-fin").dataset.cle = cle;
     if (!seul && premier.j.vivant) jouer(premier.k === iMoi ? "sacre" : "victoire");
   }
-  BG.texte("#fin-titre", seul ? `Tu as tenu ${pluriel(partie.manche, "manche")}` : premier.j.vivant ? `${premier.j.pseudo} gagne la partie` : "Fin de partie");
+  const victoire = !seul && premier.j.vivant && premier.k === iMoi;
+  $("#fin-banniere").hidden = !victoire;
+  BG.texte("#fin-titre", victoire ? "Tu gagnes la partie" : seul ? `Tu as tenu ${pluriel(partie.manche, "manche")}` : premier.j.vivant ? `${premier.j.pseudo} gagne la partie` : "Fin de partie");
   BG.texte("#fin-sous-titre", seul ? `${pluriel(premier.j.stats?.victoires || 0, "duel gagné", "duels gagnés")} contre les bestioles sauvages.` : `${pluriel(partie.manche, "manche")} de combat.`);
   // Podium
   const places = seul ? [ordre[0]] : ordre.slice(0, 3);
@@ -531,7 +613,7 @@ function renduFin() {
   $("#podium").innerHTML = ordrePodium.map((p) => {
     const rang = ordre.indexOf(p) + 1;
     return `<div class="bs-marche r${rang}"><div class="bs-marche-dessin">${bestiole(p.j.morceaux, couleurDe(p.k), { taille: rang === 1 ? 210 : 150, humeur: rang === 1 && p.j.vivant ? "victoire" : rang === 1 ? "neutre" : "ko" })}</div>` +
-      `<b ${p.j.bot ? "" : `data-joueur="${p.j.id}"`}>${echapper(p.j.pseudo)}</b><span class="bs-marche-socle">${rang}</span></div>`;
+      `<b ${p.j.bot ? "" : `data-joueur="${p.j.id}"`}>${rang === 1 && p.j.vivant ? ico("couronne", 18) : ""}${echapper(p.j.pseudo)}</b><span class="bs-marche-socle">${rang}</span></div>`;
   }).join("");
   $("#fin-classement").innerHTML = ordre.map(({ j, k }, r) => {
     const s = j.stats || {};
@@ -547,7 +629,7 @@ function renduFin() {
     [["Manches jouées", j.elimine || partie.manche], ["Duels gagnés", s.victoires || 0], ["Duels perdus", s.defaites || 0], ["Dégâts infligés", s.degats || 0],
      ["Pièces obtenues", s.pieces || pieces.length], ["Fusions", s.fusions || 0], ["Combos activés", (s.combos || []).length]]
       .map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("") + `</dl>` +
-    `<div class="bs-resume-pieces">${pieces.map((m) => `<span class="bs-piece-puce n${m.niv}">${echapper(R.nomPiece(m.id, m.niv))}</span>`).join("")}${(s.combos || []).map((c) => `<span class="bs-combo-puce petit">${R.COMBOS[c]}</span>`).join("")}</div>`;
+    `<div class="bs-resume-pieces">${pieces.map((m) => `<span class="bs-piece-puce n${m.niv}">${echapper(R.nomPiece(m.id, m.niv))}</span>`).join("")}${(s.combos || []).map((c) => comboPuce(c, 0, "petit")).join("")}</div>`;
   $("#rejouer").hidden = partie.hote !== moi.id;
   BG.texte("#fin-attente", partie.hote === moi.id ? "" : "L'hôte peut relancer une partie avec les mêmes joueurs.");
 }
@@ -763,8 +845,9 @@ async function demarrer(joueur) {
   catch (err) { montrer("accueil"); $("#erreur-accueil").textContent = err.message; }
 }
 function initialiser() {
-  $("#accueil-dessin").innerHTML = bestiole({ tete: { id: "cornes", niv: 2 }, bras: { id: "pince", niv: 2 }, dos: { id: "ailes", niv: 2 }, pattes: { id: "sabots", niv: 1 }, queue: { id: "dard", niv: 3 } }, teinte(0), { taille: 300, humeur: "joie", titre: "Une bestiole" });
-  $("#accueil-dessin-2").innerHTML = bestiole({ tete: { id: "crocs", niv: 2 }, bras: { id: "tentacule", niv: 2 }, dos: { id: "epines", niv: 2 }, pattes: { id: "lievre", niv: 1 }, queue: { id: "lezard", niv: 2 } }, teinte(1), { taille: 220, humeur: "neutre" });
+  $(".bs-accueil-arene").innerHTML = decor(ARENES[0]);
+  $("#accueil-dessin").innerHTML = bestiole({ tete: { id: "cornes", niv: 2 }, bras: { id: "pince", niv: 2 }, dos: { id: "ailes", niv: 2 }, pattes: { id: "sabots", niv: 1 }, queue: { id: "dard", niv: 3 } }, teinte(0), { taille: 300, humeur: "determine", titre: "Une bestiole" });
+  $("#accueil-dessin-2").innerHTML = bestiole({ tete: { id: "crocs", niv: 2 }, bras: { id: "tentacule", niv: 2 }, dos: { id: "epines", niv: 2 }, pattes: { id: "lievre", niv: 1 }, queue: { id: "lezard", niv: 2 } }, teinte(1), { taille: 220, humeur: "joie" });
   $$("button.bs-rond[data-guide]").forEach((b) => { b.innerHTML = icone("aide"); });
   $$("#postures [data-posture]").forEach((b) => { $(".bs-pi", b).innerHTML = icone(b.dataset.posture); });
   relier();

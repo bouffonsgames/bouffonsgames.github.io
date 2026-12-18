@@ -1,0 +1,83 @@
+/* =====================================================================================
+   Bestioles · jetons visuels (source unique des couleurs, rayons, espacements, ombres, mouvements).
+   Repris du dossier de design (04_design-tokens.css), limités à la page du jeu : ils ne touchent ni le
+   fond de la page ni les autres jeux. bestioles.css n'utilise que ces variables.
+   ===================================================================================== */
+html[data-theme-jeu="bestioles"] {
+  /* Fonds de la console du jeu */
+  --bst-bg: #100D1A;
+  --bst-bg-raised: #171123;
+  --bst-surface: #21182E;
+  --bst-surface-raised: #2B203B;
+  --bst-surface-hover: #352647;
+  --bst-border: #4B3A61;
+  --bst-border-strong: #73558F;
+
+  /* Texte */
+  --bst-text: #F7F1FF;
+  --bst-text-soft: #C8BDD7;
+  --bst-text-muted: #9387A4;
+  --bst-text-disabled: #675D75;
+
+  /* Accents */
+  --bst-orange: #FF9B38;
+  --bst-gold: #FFD15C;
+  --bst-violet: #A66BFF;
+  --bst-magenta: #ED62B4;
+  --bst-cyan: #42D4E8;
+  --bst-green: #70DFA0;
+  --bst-red: #FF626D;
+
+  /* Couleurs des joueurs (les mêmes que art/materiaux.js) */
+  --bst-player-coral: #FF654F;
+  --bst-player-blue: #4C91FF;
+  --bst-player-yellow: #FFC247;
+  --bst-player-green: #55CC82;
+  --bst-player-purple: #A879F7;
+  --bst-player-pink: #F16CBA;
+  --bst-player-cyan: #35C9DA;
+  --bst-player-amber: #FF9B42;
+
+  /* Niveaux des pièces : 1 gris, 2 bleu, 3 or */
+  --bst-niv-1: #9AA3B5;
+  --bst-niv-2: #4FB8FF;
+  --bst-niv-3: #FFD24A;
+
+  /* Statuts */
+  --bst-success: #70DFA0;
+  --bst-warning: #FFC247;
+  --bst-danger: #FF626D;
+  --bst-info: #42D4E8;
+
+  /* Formes et espacements */
+  --bst-radius-sm: 10px;
+  --bst-radius-md: 16px;
+  --bst-radius-lg: 22px;
+  --bst-radius-xl: 28px;
+  --bst-space-1: 4px;
+  --bst-space-2: 8px;
+  --bst-space-3: 12px;
+  --bst-space-4: 16px;
+  --bst-space-5: 20px;
+  --bst-space-6: 24px;
+  --bst-space-8: 32px;
+
+  /* Ombres et halos (réservés aux éléments mis en avant) */
+  --bst-shadow-panel: 0 12px 32px rgb(0 0 0 / 28%);
+  --bst-shadow-card: 0 5px 16px rgb(0 0 0 / 22%);
+  --bst-glow-orange: 0 0 10px rgb(255 155 56 / 38%), 0 0 28px rgb(255 155 56 / 16%);
+  --bst-glow-violet: 0 0 12px rgb(166 107 255 / 36%), 0 0 30px rgb(166 107 255 / 15%);
+  --bst-glow-cyan: 0 0 10px rgb(66 212 232 / 34%), 0 0 26px rgb(66 212 232 / 14%);
+  --bst-glow-gold: 0 0 10px rgb(255 210 74 / 42%), 0 0 26px rgb(255 210 74 / 16%);
+
+  /* Mouvement */
+  --bst-motion-fast: 120ms;
+  --bst-motion-base: 200ms;
+  --bst-motion-slow: 340ms;
+  --bst-ease: cubic-bezier(.2, .75, .25, 1);
+  --bst-spring: cubic-bezier(.34, 1.5, .5, 1);
+
+  /* Typographie (polices déjà chargées par le site) */
+  --bst-font: var(--police, Inter, system-ui, sans-serif);
+  --bst-font-title: var(--police-titre, "Bricolage Grotesque", system-ui, sans-serif);
+}

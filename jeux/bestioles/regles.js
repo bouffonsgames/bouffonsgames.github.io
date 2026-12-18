@@ -20,7 +20,7 @@ export const PIECES = {
   sabots:    { noms: ["Sabots", "Sabots ferrés", "Sabots de fer"], pouvoir: "Écrasement" },
   dard:      { noms: ["Dard", "Dard venimeux", "Dard de scorpion"], pouvoir: "Venin" },
   massue:    { noms: ["Queue massue", "Massue cloutée", "Masse d'armes"], pouvoir: "Impact" },
-  lezard:    { noms: ["Queue de lézard", "Queue de salamandre", "Queue de phénix"], pouvoir: "Régénération" },
+  lezard:    { noms: ["Queue de lézard", "Queue d'iguane", "Queue de basilic"], pouvoir: "Régénération" },
 };
 export const COMBOS = {
   guepe: "Guêpe", crabe: "Crabe blindé", predateur: "Prédateur", taureau: "Taureau", pieuvre: "Pieuvre", tortue: "Tortue",
