@@ -1,0 +1,99 @@
+<!doctype html><html lang="fr"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1,user-scalable=no"><title>Riviera Rush · Solo | Bouffons Games</title><meta name="theme-color" content="#101116">
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}body{height:100vh;margin:0;background:radial-gradient(circle at 54% 32%,#fffde1 0 3%,#ffda91 3.2%,transparent 14%),linear-gradient(#685aa7,#ed8c92 20%,#ffc587 36%,#ffd1ad 50%,#383445);color:white;font:700 14px Arial;overflow:hidden}canvas{position:absolute;inset:0;z-index:-2}body:before{content:'';position:absolute;inset:0;background:linear-gradient(#12102988,transparent 24%,transparent 65%,#08091caa);z-index:-1}
+header,footer{position:absolute;left:4%;right:4%;display:flex;align-items:center;gap:20px;text-shadow:0 2px 6px #10102b}header{top:4%}footer{bottom:5%;justify-content:space-between;align-items:end}b{font:italic 1000 clamp(22px,3vw,48px) Arial;letter-spacing:-.06em}em{color:#ffdc63}small{display:block;font:800 11px Arial;letter-spacing:2px;text-transform:uppercase}#points{margin-left:auto;text-align:right}button{border:1px solid #fff6;color:white;background:#10142ba6;padding:14px 19px;font:bold 16px Arial;cursor:pointer;border-radius:10px}button:hover,button:active{background:#664e66}#speed{font-size:clamp(48px,7vw,100px);line-height:1}i{display:block;height:5px;background:#ffdc63;transform:skew(-22deg);margin:8px 0;width:150px;transform-origin:left}
+main{position:absolute;top:21%;width:100%;text-align:center;text-shadow:0 3px 20px #211431}h1{font:italic 1000 clamp(36px,6vw,90px)/1 Arial;letter-spacing:-.065em;margin:10px}#go{background:#ffdf65;color:#1b1729;transform:skew(-9deg);padding:16px 38px;border:none;margin:10px;box-shadow:0 6px 24px #290e2544}p{display:table;margin:6px auto;background:#13172ac9;padding:9px 16px;border-radius:6px;font-size:13px}#msg{position:absolute;top:22%;text-align:center;width:100%;color:#fff7be;text-shadow:0 2px 12px #481e39}@media(max-width:760px){header{gap:7px}header button{padding:10px}p{display:none}small{font-size:9px}main{top:16%}}body{background:linear-gradient(transparent 46%,#f8a48c55 70%,#ffb294d4 93%),#f8b18f url(sky.webp) no-repeat center bottom 52vh;background-size:max(100vw,108vh) clamp(60vh,53vw,90vh)}body:before{background:radial-gradient(ellipse at center,transparent 58%,#120c2b47),linear-gradient(#10123645,transparent 19%,transparent 73%,#08091c99)}canvas{filter:saturate(1.13) contrast(1.04)}main{top:13%;text-shadow:0 3px 14px #29182f88}h1{font-size:min(6.7vw,9vh);letter-spacing:-.055em;line-height:1.04;margin:.8vh auto;text-shadow:0 4px 0 #44283970,0 6px 22px #210e28aa}#best{display:inline-block;background:#111429a1;border-radius:20px;padding:8px 18px;font-size:10px}#go{margin:.65vh 0;background:#ffdd4c;border-radius:5px;font-weight:900}#go:hover{background:#ffed93}p{font-size:12px;background:#141429bd;border-radius:4px}button{border-radius:8px}#sound,#pause{font-size:14px;padding:12px 15px}#sound{min-width:88px}#speed{letter-spacing:-.045em}footer em{font-size:12px}#msg{font-size:min(6vh,5vw)}@media(max-height:560px){p{display:none}main{top:18%}#go{padding:9px 22px}}@media(max-width:600px){header{left:3%;right:3%}header>b{font-size:4.7vw}#sound,#pause{font-size:11px;padding:9px;min-width:0}main{top:18%}h1{font-size:10vw}#speed{font-size:37px}footer{bottom:3%;font-size:10px}i{width:100px}} .audio{position:relative}#volume{position:absolute;top:calc(100% + 6px);right:0;width:112px;accent-color:#ffdd4c;margin:0;cursor:pointer}
+#cabin{display:none;position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.inside #cabin{display:block}
+.inside footer,.inside header>b{display:none}
+.inside header{top:2%;left:2%;right:2%;gap:10px}
+.inside #points{margin:0 auto 0 0;display:flex;align-items:center;gap:12px}
+.inside #msg{top:16%}
+.inside{background-position:center bottom 64vh}
+#dashLayer{position:absolute;inset:0;container-type:size}
+#dashArt{width:100%;height:100%;position:absolute}
+#steering{position:absolute;width:37%;height:98.6%;left:26.6%;top:48.2%;transform-origin:50% 30%;will-change:transform}
+#instrument{position:absolute;top:58.3%;left:39.6%;width:11%;height:10%;display:flex;flex-direction:column;justify-content:center;text-align:center;color:#e3fcff;filter:drop-shadow(0 0 5px #00aaff90)}
+#digital{font-size:3.3cqw;line-height:1}
+#instrument small{font-size:.77cqw;letter-spacing:.08em;margin-top:.22cqw}
+#screen{position:absolute;left:62.15%;top:61.1%;width:12.81%;height:22.3%;transform:skewX(4deg);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;border-radius:8%;text-align:center;background:radial-gradient(ellipse at 50% 10%,#3a223a,#100f20 76%);color:#fff7ec;padding:0 .45cqw}
+#cover{width:44%;height:39%;background:linear-gradient(transparent 62%,#211744bb),linear-gradient(#9351ad,#ff9055 56%,#342158 57%);border-radius:10%;box-shadow:0 0 14px #f86c894d;margin:0 auto .35cqw}
+#tripName,#tripKm{max-width:100%;line-height:1.16;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+#tripName{font-size:1.02cqw}
+#tripKm{font-size:.8cqw;color:#e1c0d8;margin-top:.25cqw}
+#tripMode{font-size:.57cqw;letter-spacing:.11em;color:#ff987c;margin-top:.48cqw;border-top:1px solid #ffffff36;width:85%;padding-top:.36cqw}
+#cabin canvas{z-index:0;inset:auto;transform:scaleX(-1);background:#ebb29c}
+#mirror{left:63.74%!important;top:18.9%!important;width:18.15%;height:7.8%;border-radius:48% 47% 42% 42% / 54% 54% 50% 50%;filter:brightness(.77)}
+#wing{left:9.55%!important;top:34.5%!important;width:7.65%;height:7.6%;clip-path:polygon(0 30%,27% 10%,58% 0,85% 4%,100% 32%,98% 73%,85% 96%,53% 96%,24% 76%);filter:brightness(.77)}
+header{gap:12px}#camera{padding:12px 14px;font-size:14px}#camera[aria-pressed=true]{border-color:#ffdc63;color:#ffdc63}
+@media(max-aspect-ratio: 3/2){#dashLayer{left:50%;width:150vh;transform:translateX(-47%)}}
+@media(max-aspect-ratio: 1/1){#dashLayer{width:128vh;transform:translateX(-51%)}#camera{padding:8px;font-size:11px}header{gap:5px}}
+@media(max-width:540px){header>b{display:none}#points{margin:0 auto 0 0}.inside #points small{display:none}}
+@media(min-aspect-ratio:2/1){#dashLayer{width:100%;height:54vw;top:-3vw}}
+</style><link rel="stylesheet" href="ui.css">
+<body data-phase="boot"><div id=cabin><div id=dashLayer>
+<img id=dashArt src="cockpit.webp" alt="">
+<canvas id=mirror width=420 height=110></canvas><canvas id=wing width=170 height=95></canvas>
+<div id=instrument><b id=digital>0</b><small id=trans>KM/H · M1</small></div>
+<div id=screen><div id=cover></div><div id=tripName>Riviera Rush</div><div id=tripKm>0,00 km</div><div id=tripMode>TRAJET</div></div>
+<img id=steering src="volant.webp" alt="">
+</div></div>
+<header><b>RIVIERA <em>RUSH</em></b><button id=records>Statistiques</button><div id=clock hidden></div><div id=points><small>Score</small><b id=score>0</b></div><button id=camera title="C · Cockpit / Poursuite     V · Trois quarts" aria-pressed="false">Cockpit · C</button><div class="audio"><button id=sound aria-pressed="true">Moteur ON</button><input id=volume type=range min=0 max=100 value=15 aria-label="Volume moteur" hidden></div><button id=fullscreen title="Plein écran" aria-label="Plein écran">⛶</button><button id=pause aria-label="Pause">Ⅱ</button></header>
+<footer><div><b id=speed>0</b> KM/H<i id=rev></i><small id=gear>RAPPORT 1</small></div><div style="text-align:right"><small>Distance</small><b id=dist>0,00</b> KM</div></footer>
+
+<b id=msg></b>
+<main id=menu>
+ <small id=best></small>
+ <h1 id=title hidden>PAUSE</h1>
+ <button id=go>DÉMARRER</button>
+ <button id=home hidden>Retour au garage</button>
+</main>
+<section id=modeList aria-label="Modes de jeu"><label><span>Mode de jeu</span><select id="mode"><option value="free">Trafic infini</option><option value="time">Chrono · 90 s</option><option value="both">Double sens</option></select></label></section>
+<nav id=dock>
+ <a id="catalogue" href="../../" aria-label="Retour à Bouffons Games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Bouffons Games</span></a>
+ <button id=garage><svg viewBox="0 0 24 24"><path d="M2 21V7l10-4 10 4v14M6 21V10h12v11M6 14h12M6 18h12"/></svg>Garage</button>
+ <button id=settings><svg viewBox="0 0 24 24"><path d="M2 7h5m5 0h10M2 17h10m5 0h5"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>Options</button>
+ <button id=conditions><svg viewBox="0 0 24 24"><path d="M7 20h11a4 4 0 0 0 0-8 6 6 0 0 0-11.7-.5A4.3 4.3 0 0 0 7 20ZM2 9H1M4 4 3 3M9 2V1M15 4l1-1"/></svg>Trafic &amp; météo</button>
+</nav>
+<div id=result role=status></div><div id=blackout></div>
+<dialog id=stats><form method="dialog"><button class="dismiss" aria-label="Fermer">×</button></form><h2>Statistiques</h2>
+ <dl><dt>Distance totale</dt><dd id="totalKm"></dd><dt>Temps de conduite</dt><dd id="totalTime"></dd><dt>Vitesse maximale</dt><dd id="maxSpeed"></dd><dt>Dépassements</dt><dd id="passes"></dd></dl>
+</dialog>
+<dialog id=setup><form method="dialog"><button class="dismiss" aria-label="Fermer">×</button></form><h2>Trafic &amp; météo</h2>
+ 
+ <label><span>Trafic</span><select id="density"><option value="light">Fluide</option><option value="mid" selected>Modéré</option><option value="hard">Dangereux</option></select></label>
+ <label><span>Météo</span><select id="weather"><option value="clear">Dégagé</option><option value="rain">Pluie</option><option value="mist">Brume</option></select></label>
+ <label><span>Ambiance</span><select id="light"><option value="day">Jour</option><option value="sunset" selected>Crépuscule</option><option value="night">Nuit</option></select></label>
+ 
+ <form method=dialog><button class=confirm>Valider</button></form>
+</dialog>
+<dialog id="prefs">
+ <form method="dialog"><button class="dismiss" aria-label="Fermer">×</button></form>
+ <h2>Options</h2>
+ <label>Rendu graphique<select id="quality"><option value="fast">Performance</option><option value="arcade">Arcade</option></select></label>
+ <label>Limite d’images par seconde<select id="fps"><option value="60">60 FPS</option><option value="144">144 FPS</option></select></label>
+ <label>Direction <output id="sensValue"></output><input id="sens" type="range" min="65" max="135" step="5" value="100"></label>
+ <label>Volume moteur <output id="motorValue"></output><input id="motorLevel" type="range" min="0" max="100" value="15"></label>
+ <div class="help">Solo · Clavier<br>↑ Accélérer　↓ Freiner　← → Diriger<br>C Cockpit　 V Trois quarts　 P Pause</div>
+ <div class="credits"><a href="CREDITS-audio.txt" target="_blank" rel="noopener">Crédits audio</a> · <a href="LICENSE-three.txt" target="_blank" rel="noopener">Three.js</a></div>
+ <button id="accept">Terminé</button>
+</dialog>
+<section id="collection" hidden aria-label="Choix de la voiture">
+ <button id="backGarage" aria-label="Retour sans changer de voiture"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Retour</button>
+ <div id="carInfo" aria-live="polite">
+  <div id="brand"></div><div id="model"></div>
+  <div id="ratings">
+   <div><small>0 – 100 km/h</small><strong id="zero100"></strong></div>
+   <div><small>Vitesse max.</small><strong id="vmax"></strong></div>
+   <div><small>Freinage 200 – 0 km/h</small><strong id="stop200"></strong></div>
+   <div><small>Maniabilité</small><strong id="agility"></strong></div>
+  </div>
+ </div>
+ <div id="selector">
+  <button id="previous" aria-label="Voiture précédente"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button>
+  <button id="choose"></button>
+  <button id="following" aria-label="Voiture suivante"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
+ </div>
+ <div id="dots" aria-hidden="true"><span></span><span></span><span></span></div>
+</section>
+<script src="three.min.js"></script><script src="engine.js"></script><script src="motorcar.js"></script><script src="fronds.js"></script><script src="coast.js"></script><script src="flat6.js"></script><script src="v12.js"></script><script src="mclaren.js"></script><script src="sound.js"></script><script src="v12dash.js"></script><script src="rsdash.js"></script><script src="cockpit.js"></script><script src="options.js"></script><script src="atelier.js"></script><script src="garage.js"></script><script src="batches.js"></script><script src="race.js"></script><script src="aventador.js"></script><script src="gt3rs.js"></script><script src="collection.js"></script><script src="game.js"></script></html>
