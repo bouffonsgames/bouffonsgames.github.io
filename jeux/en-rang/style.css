@@ -172,12 +172,9 @@ body[data-vue=jeu] #er{padding:12px 3.5vw 25px;align-items:stretch}
 body[data-vue=jeu] .outils{top:15px;right:3.5vw}
 #vue-jeu{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,1.3vh,17px)}
 #etat{position:absolute;top:15px;left:3.5vw;display:flex;gap:10px;align-items:center}
-.etape,#horloge{display:flex;align-items:center;gap:14px;border:2px solid #ffffff7d;background:#fff;color:#184497;padding:9px 16px;border-radius:20px;font:800 16px/1.1 var(--police-titre);box-shadow:0 3px 0 #1258af63}
+.etape,#phase{display:flex;align-items:center;gap:14px;border:2px solid #ffffff7d;background:#fff;color:#184497;padding:9px 16px;border-radius:20px;font:800 16px/1.1 var(--police-titre);box-shadow:0 3px 0 #1258af63}
 #score:not(:empty){border-left:2px solid #cfe0fc;padding-left:13px}
-#horloge{background:#11378a;color:white;border-color:#2159b4}
-#horloge strong{color:#ffe27c;font-variant-numeric:tabular-nums}
-#horloge.urgent{background:#bf2744;border-color:#ff8c9c}
-#chrono:empty{display:none}
+#phase{background:#11378a;color:white;border-color:#2159b4}
 #er #sortir-essai{background:none;color:#2950ac;padding:0}
 .question{text-align:center;margin:47px auto 2px;max-width:min(91vw,1000px)}
 #famille{display:inline-block;color:#133982;background:#fffffffa;box-shadow:0 3px 0 #5383bf4f;font-size:16px;letter-spacing:-.2px}
@@ -270,7 +267,7 @@ body[data-vue=jeu] .outils{top:15px;right:3.5vw}
   .identite small{font-size:9px;padding:2px 3px}
   #plateau:is([data-taille="6"],[data-taille="7"],[data-taille="8"]) :is(.identite,.indice){font-size:13px;padding:6px;max-width:97%}
   #plateau:is([data-taille="6"],[data-taille="7"],[data-taille="8"]) .figurine{height:14vw}
-  #er .etape,#horloge{font-size:14px}
+  #er .etape,#phase{font-size:14px}
 }
 @media(min-width:701px) and (max-height:785px){
   #er{padding-bottom:25px}
@@ -320,7 +317,7 @@ body[data-vue=jeu] .outils{top:15px;right:3.5vw}
   body[data-vue=jeu] #er .outils button{width:29px;height:29px}
   #vue-jeu{gap:7px;width:100%;max-width:520px;min-width:0;margin-inline:auto}
   #etat{position:static;width:100%;padding-right:100px;justify-content:flex-start;gap:5px}
-  #er .etape,#er #horloge{font-size:12px;padding:6px 9px;white-space:nowrap;gap:6px;letter-spacing:-.3px}
+  #er .etape,#er #phase{font-size:12px;padding:6px 9px;white-space:nowrap;gap:6px;letter-spacing:-.3px}
   #er #manche{font-size:12px}
   #score:not(:empty){display:none}
   #er #sortir-essai{font-size:12px}
@@ -379,7 +376,7 @@ body[data-vue=jeu] .outils{top:15px;right:3.5vw}
  #er .commandes{gap:5px;padding:6px}
  #er #secret{min-width:50px}
  #er #regles-salon [data-cle]{min-width:24px;padding:7px 6px;font-size:12px}
- #er .etape,#er #horloge{padding:6px}
+ #er .etape,#er #phase{padding:6px}
 }
 @media(prefers-reduced-motion:reduce){
  #er *,#er *:before,#er *:after{animation:none!important;transition:none!important}

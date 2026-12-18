@@ -13,7 +13,7 @@
 <script>try{var t=localStorage.getItem("bg_theme");if(/^(dark|minuit|neon|arcade|foret|volcan)$/.test(t)){var d=document.documentElement;d.dataset.theme="dark";d.dataset.sombre="";var c=localStorage.getItem("bg_sombre_css:"+location.pathname);if(c){var s=document.createElement("style");s.id="bg-sombre";s.textContent=c;document.head.appendChild(s)}}}catch(e){}</script>
 <meta name="description" content="Un nombre secret, un indice et des amis à mettre dans l’ordre. Un jeu coopératif pour 3 à 8 joueurs.">
 <link rel="preload" href="lagon.webp" as="image">
-<link rel="stylesheet" href="style.css?v=tours-3">
+<link rel="stylesheet" href="style.css?v=libre-1">
 </head>
 <body data-ambiance="en-rang">
 <header>
@@ -50,7 +50,7 @@
     <div class="coque accueil">
       <div class="pastilles"><span>3 à 8 joueurs</span><span>Coopération</span></div>
       <h2>Qui passe devant ?</h2>
-      <p>Une note secrète sur 100. À tour de rôle, donnez un indice et laissez les autres vous classer de la plus haute note à la plus basse.</p>
+      <p>Une note secrète sur 100. Donne un indice à ton tour, puis laisse les autres te classer. Prenez tout votre temps !</p>
       <button id="creer" class="action large">Créer un salon</button>
       <div class="separe">ou</div>
       <form id="form-rejoindre" autocomplete="off">
@@ -80,7 +80,6 @@
       <div id="exemple"></div>
       <div id="regles-salon">
         <div><b>Manches</b><div id="manches"></div></div>
-        <div><b>Temps par indice</b><div id="secondes"></div></div>
         <div><b>Notes rapprochées</b><button id="serre" class="petit" aria-pressed="false">Non</button></div>
       </div>
     </div>
@@ -89,7 +88,7 @@
   <section class="vue" id="vue-jeu">
     <div id="etat">
       <div class="etape"><button class="petit" id="sortir-essai" hidden>× Quitter l’essai</button><span id="manche"></span><span id="score"></span></div>
-      <div id="horloge" role="timer"><span id="phase"></span><strong id="chrono"></strong></div>
+      <div id="phase" role="status"></div>
     </div>
     <div class="question">
       <span id="famille"></span>
@@ -143,10 +142,10 @@
   <dialog id="regles" class="coque">
     <div class="entre"><h2>Comment jouer ?</h2><button class="fermeture" aria-label="Fermer les règles">×</button></div>
     <ol>
-      <li><b>Garde ta note secrète.</b> Tout le monde reçoit un nombre différent de 1 à 100. Plus il est haut, plus ta réponse doit se rapprocher du côté 100.</li>
-      <li><b>Chacun son tour.</b> Donne un indice qui colle à ta note. Pour un penalty en finale, tu pourrais proposer « le meilleur buteur » ou « le kiné ».</li>
+      <li><b>Garde ta note secrète.</b> Chacun reçoit une note de 0 à 100. Plus elle est haute, plus ton exemple doit être proche du côté 100.</li>
+      <li><b>Chacun son tour.</b> Pas de limite de temps. Pour « Ton fast-food préféré ? », réponds par exemple « BK », « Subway » ou « Rien » si ta note est très basse.</li>
       <li><b>Seuls les autres te classent.</b> À l’envoi de ton indice, le suivant écrit tout de suite. Pendant ce temps, chacun peut déplacer les autres qui ont répondu, en les faisant glisser ou avec les flèches.</li>
-      <li><b>Ajustez le classement final.</b> Déplace qui tu veux sauf toi, puis valide. Chaque déplacement annule les votes. Les notes apparaissent dès que tout le monde valide ou à la fin du chrono.</li>
+      <li><b>Ajustez le classement final.</b> Déplace qui tu veux sauf toi, puis valide. Chaque déplacement annule les votes. Les notes apparaissent quand tout le monde a validé.</li>
     </ol>
     <p>Un indice et une place correcte valent un point pour le groupe. Atteignez 60 % des places sur la partie pour gagner ensemble.</p>
     <button class="action large" id="compris">C’est compris !</button>
@@ -171,6 +170,6 @@
 <script src="../../js/perso.js?v=degrades-1"></script>
 <script src="../../js/amis.js?v=er-1"></script>
 <script src="../../js/partie-commune.js?v=er-1"></script>
-<script type="module" src="jeu.js?v=tours-3"></script>
+<script type="module" src="jeu.js?v=libre-1"></script>
 </body>
 </html>

@@ -15,7 +15,9 @@ test("200 questions complètes et uniques, index identiques au tirage SQL",()=>{
   for (const t of themes) {
     assert.equal(taille[t.id],t.questions.length);
     t.questions.forEach(([q,b,h],i)=>{
-      assert.ok(q.endsWith("?") && b && h && b!==h);
+      assert.ok(q.endsWith(" ?") && b && h && b!==h);
+      assert.ok(q.length<=40,"Question trop longue pour mobile • "+q);
+      assert.ok(b.length<=20 && h.length<=20,"Bornes trop longues • "+q);
       assert.equal(enonce(t.id+":"+i).question,q);
       assert.equal(questions.has(q),false);
       questions.add(q);
@@ -133,4 +135,23 @@ test("Seul l’auteur écrit, les autres classent, le pion personnel reste verro
     p.statut="revelation";
     for (const m of ordre) assert.ok(!ordre.some(c=>peutBouger(p,m,c)));
   }
+});
+
+test("Exemples courts et première question du thème À table",()=>{
+  assert.equal(enonce("food:0").question,"Ton fast-food préféré ?");
+  assert.equal(enonce("food:0").bas,"Rien");
+  assert.equal(enonce("lol:0").question,"Tu joues qui au top ?");
+  const d=entrainement(0);
+  assert.equal(d.p.question,"food:0");
+  d.agir("indice",{texte:"Rien"});
+  assert.equal(d.p.indices.moi,"Rien");
+  assert.equal(etape(d.p).actif,"a");
+});
+
+test("Le salon et le jeu n’affichent plus de limite de temps",()=>{
+  const html=source("jeux/en-rang/index.html");
+  assert.doesNotMatch(html,/role="timer"|id="(?:secondes|chrono|horloge)"|fin du chrono/i);
+  assert.match(html,/0 à 100/);
+  const jeu=source("jeux/en-rang/jeu.js");
+  assert.doesNotMatch(jeu,/fin_phase|Temps écoulé|!data\?\.note|!note\b/);
 });

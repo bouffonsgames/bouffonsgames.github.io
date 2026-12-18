@@ -1,5 +1,5 @@
-import { themes } from "./themes.js";
-import { placer, score, enonce, entrainement, etape, peutEcrire, peutBouger } from "./moteur.js?v=tours-3";
+import { themes } from "./themes.js?v=libre-1";
+import { placer, score, enonce, entrainement, etape, peutEcrire, peutBouger } from "./moteur.js?v=libre-1";
 import { ambiance, mascotte, persos, son, feter } from "./effets.js";
 
 const $ = s => document.querySelector(s);
@@ -72,14 +72,12 @@ function salon(p) {
     return `<button title="${s}" aria-label="${s}" aria-pressed="${occupant?.id===moi()}" data-perso="${i}" ${occupant?"disabled":""}>${mascotte(i)}</button>`;
   }).join("");
   $("#mix").disabled=!hote; $("#mix").setAttribute("aria-pressed",!selection.length);
-  texte("#aide-themes",hote?"Choisis un ou plusieurs thèmes.":"L’hôte choisit les thèmes et le rythme.");
+  texte("#aide-themes",hote?"Choisis un ou plusieurs thèmes.":"L’hôte choisit les thèmes et le nombre de manches.");
   $("#themes").innerHTML=themes.map(t=>`<button data-theme-id="${t.id}" aria-pressed="${selection.includes(t.id)}" ${hote?"":"disabled"}><span>${t.icone}</span>${t.nom}</button>`).join("");
   const q=themes.find(t=>t.id===selection.at(-1))||themes[0];
   const nb=themes.filter(t=>!selection.length || selection.includes(t.id)).reduce((s,t)=>s+t.questions.length,0);
   $("#exemple").innerHTML=`<b>${nb} questions</b><span>${q.questions[0][0]}</span>`;
-  for (const [k,v] of [["manches",[1,3,5,7]],["secondes",[60,90,120]]]) {
-    $("#"+k).innerHTML=v.map(n=>`<button aria-pressed="${r[k]===n}" data-cle="${k}" data-valeur="${n}" ${hote?"":"disabled"}>${k==="secondes"?n/3+" s":n}</button>`).join("");
-  }
+  $("#manches").innerHTML=[1,3,5,7].map(n=>`<button aria-pressed="${r.manches===n}" data-cle="manches" data-valeur="${n}" ${hote?"":"disabled"}>${n}</button>`).join("");
   $("#serre").disabled=!hote; $("#serre").setAttribute("aria-pressed",r.serre); texte("#serre",r.serre?"Oui":"Non");
 }
 // Respecter les sélections rapides et ne lancer qu'une fois le dernier réglage confirmé.
@@ -114,7 +112,7 @@ async function lireNote(p) {
   const k=cle(p);
   try {
     const {data,error}=await BG.sb.rpc("en_rang_moi",{p_id:p.id});
-    if (error || !data?.note) throw Error("Reconnexion…");
+    if (error || data?.note==null) throw Error("Reconnexion…");
     if (k===tourVu && cle(data)===k && enCours(partie())) { note=data.note; montrerNote(); }
   } catch { if(tourVu===k) {dateEssai=Date.now()+1400;texte("#note","…");} }
   finally { lecture=false; }
@@ -122,7 +120,7 @@ async function lireNote(p) {
 function montrerNote() {
   texte("#note",masque?"••":note??"…");
   $("#secret").setAttribute("aria-label",masque?"Afficher ma note":"Masquer ma note");
-  $("#texte").disabled=$("#envoyer").disabled=!note || !peutEcrire(partie(),moi());
+  $("#texte").disabled=$("#envoyer").disabled=note==null || !peutEcrire(partie(),moi());
 }
 $("#secret").onclick=()=>{masque=!masque;montrerNote();};
 
@@ -218,7 +216,7 @@ function rendre(p) {
     construire(p); son("depart");
     texte("#famille",famille.icone+"  "+famille.nom);
     texte("#question",question);
-    $("#haut").innerHTML="<b>100</b> "+haut;$("#bas").innerHTML=bas+" <b>1</b>";
+    $("#haut").innerHTML="<b>100</b> "+haut;$("#bas").innerHTML=bas+" <b>0</b>";
     if (!document.querySelector("dialog[open]")) window.scrollTo({top:0,behavior:"instant"});
   }
   if (essai) $("#vue-jeu").dataset.statut=p.statut;
@@ -250,7 +248,6 @@ function rendre(p) {
   const {points,total}=score(p);
   texte("#score",essai?"":`${points} / ${total} pts`);
   texte("#phase",fin?"Résultat":final?"Final":actif?"Mot "+(position+1)+"/"+p.ordre.length:"Indices");
-  if (essai) { texte("#chrono",""); $("#horloge").classList.remove("urgent"); }
   if (!fin) lireNote(p);
   rendrePions(p);
   const ok=p.prets.includes(moi()), manipulation=peutBouger(p,moi(),selection);
@@ -272,7 +269,7 @@ function rendre(p) {
       const k=tourVu;
       setTimeout(()=>{if (k===tourVu && partie()?.statut==="revelation"){ son(parfait?"succes":"rate"); if (parfait) feter(); }},p.ordre.length*180+200);
     }
-    texte("#consigne",p.hote===moi()?"":"La suite démarre automatiquement.");
+    texte("#consigne",p.hote===moi()?"":"L’hôte choisit quand continuer.");
   } else {
     $("#valider").disabled=!manipulation || !!mouvement || !!drag;
     $("#valider").classList.toggle("deja",ok);
@@ -280,7 +277,7 @@ function rendre(p) {
     const aBouge=derniereValidation && !ok && derniereValidation!==p.ordre.join() && !nouvelle;
     derniereValidation=ok?p.ordre.join():"";
     let consigne;
-    if (saisie) consigne="À toi ! Donne un indice qui correspond à ta note.";
+    if (saisie) consigne="À toi ! Donne une réponse à la hauteur de ta note.";
     else if (final) {
       consigne=aBouge?"L’ordre a changé. Valide de nouveau.":ok?"Validé ! En attente des autres…":
         "Ajustez le classement. Chacun peut déplacer les autres.";
@@ -294,12 +291,9 @@ function rendre(p) {
     texte("#consigne",consigne);
   }
 }
-function tic(p,t) {
-  if (essai) return;
-  if (enCours(p) && !note) lireNote(p);
-  const s=Math.max(0,Math.ceil((Date.parse(p.fin_phase)-t)/1000));
-  texte("#chrono",s+" s");
-  $("#horloge").classList.toggle("urgent",s<=8);
+// Relire uniquement la note privée en cas de coupure du réseau.
+function tic(p) {
+  if (!essai && enCours(p) && note==null) lireNote(p);
 }
 
 function fin(p) {
@@ -436,7 +430,7 @@ function envoyer(form,champ,type) {
     input.blur();bouton.disabled=true;
     const succes=await action(type,{texte:val});
     if (succes && (type==="message" || partie()?.indices?.[moi()])) {input.value=""; son("clic");}
-    else if (succes && enCours(partie())) erreur("Temps écoulé. Le tour est terminé.");
+    else if (succes && enCours(partie())) erreur("La partie a changé. Vérifie ton tour.");
     bouton.disabled=type==="indice" && !peutEcrire(partie(),moi());
   };
 }
@@ -476,7 +470,7 @@ function discussion(p) {
 if (window.BG?.sb && BG.partieCommune) {
   jeu=BG.partieCommune({
     rpc:"en_rang", table:"er_parties", sujetPrive:"en-rang", direct:{er_apercu:apercu}, minJoueurs:3, salonJoueursPerso:true,
-    graceMs:120, rendu:{salon,jeu:rendre,fin},tic,
+    rendu:{salon,jeu:rendre,fin},tic,
     avantRendu(p){essai=null;if (p.statut==="salon") tourVu="";}
   });
   if (new URLSearchParams(location.search).has("code")) BG.pret.then(()=>{if(!BG.joueur) BG.ouvrirPseudo();});

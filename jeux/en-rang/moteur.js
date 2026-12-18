@@ -1,4 +1,4 @@
-import { themes } from "./themes.js";
+import { themes } from "./themes.js?v=libre-1";
 
 export function enonce(cle) {
   const [id, n] = cle.split(":");
@@ -43,10 +43,10 @@ export function score(p) {
 
 // Petit tutoriel autonome. Les trois partenaires sont fictifs, les résultats ne sont pas publiés.
 const exemples = [
-  ["foot:0", ["Le gardien remplaçant", "Le meilleur buteur de L2", "Le Ballon d’or"]],
-  ["cine:0", ["Un diapo de vacances", "Un film de course", "Une odyssée spatiale en 3D"]],
-  ["food:0", ["Du dentifrice", "Des champignons", "De la burrata fraîche"]],
-  ["potes:0", ["J’ai oublié l’heure", "Le bus est passé en avance", "J’ai aidé un voisin blessé"]],
+  ["food:0", ["Rien", "Subway", "BK"]],
+  ["foot:0", ["Mon voisin", "Le capitaine", "Le meilleur buteur"]],
+  ["cine:0", ["Une pub", "Un film sympa", "Mon film d’enfance"]],
+  ["potes:0", ["Chacun sur son téléphone", "Un bowling", "Une fête sur la plage"]],
 ];
 export function entrainement(tour) {
   const [question, indices] = exemples[tour % exemples.length];

@@ -15,6 +15,7 @@ begin
  e:=false;begin perform public.en_rang('lancer',c);exception when others then e:=sqlerrm like 'Il faut%';end;
  if not e then raise exception 'minimum';end if;
  p:=public.en_rang('configurer',c,'{"themes":["lol"],"manches":3,"secondes":60}');
+ if (p->'reglages')?'secondes' then raise exception 'ancien réglage de durée';end if;
  p:=public.en_rang('perso',c,'{"perso":4}');
  for i in 2..4 loop
   perform set_config('request.jwt.claim.sub',ids[i]::text,true);
@@ -37,15 +38,17 @@ begin
   for i in 1..4 loop
    perform set_config('request.jwt.claim.sub',ids[i]::text,true);
    m:=public.en_rang_moi((p->>'id')::uuid);
-   if m->>'note' is null or (m->>'note')::int not between 1 and 100 or (m->>'note')::int=any(notes) or m?'notes' then raise exception 'tirage';end if;
+   if m->>'note' is null or (m->>'note')::int not between 0 and 100 or (m->>'note')::int=any(notes) or m?'notes' then raise exception 'tirage';end if;
    notes:=array_append(notes,(m->>'note')::int);
    if p->>'resultat' is not null or p?'notes' then raise exception 'fuite';end if;
   end loop;
   if p->'file_indices' is distinct from p->'ordre' then raise exception 'ordre de passage';end if;
   for i in 1..4 loop
+   if p->>'fin_phase' is not null then raise exception 'chrono sur la saisie';end if;
    auteur:=p->'file_indices'->>0;
    autre:=case when auteur=ids[1]::text then ids[2] else ids[1] end;
    perform set_config('request.jwt.claim.sub',autre,true);
+   if public.en_rang('temps',c) is distinct from p then raise exception 'tour sauté';end if;
    e:=false;begin perform public.en_rang('indice',c,p||'{"texte":"avant mon tour"}'::jsonb);
      exception when others then e:=sqlerrm like 'Ce n%';end;
    if not e then raise exception 'indice prématuré';end if;
@@ -85,6 +88,7 @@ begin
    if jsonb_array_length(p->'file_indices')<>4-i then raise exception 'file';end if;
   end loop;
   if p->>'statut'<>'placement' then raise exception 'phase';end if;
+  if p->>'fin_phase' is not null or public.en_rang('temps',c) is distinct from p then raise exception 'chrono sur le classement';end if;
   p:=public.en_rang('message',c,p||'{"texte":"🔥"}'::jsonb);
   p:=public.en_rang('pret',c,p||'{"valide":true}'::jsonb);
   if jsonb_array_length(p->'prets')<>1 then raise exception 'validation';end if;
@@ -109,6 +113,7 @@ begin
   end loop;
   if p->>'statut'<>'revelation' or p->'resultat'->'justes'<>sol then raise exception 'révélation';end if;
   perform set_config('request.jwt.claim.sub',ids[1]::text,true);
+  if p->>'fin_phase' is not null or public.en_rang('temps',c) is distinct from p then raise exception 'chrono après révélation';end if;
   p:=public.en_rang('suite',c,p);
  end loop;
  if p->>'statut'<>'finie' or jsonb_array_length(p->'bilan')<>3 then raise exception 'fin';end if;
@@ -128,17 +133,21 @@ begin
  perform set_config('er.c',c,true);
 end $test$;
 reset role;
-do $timer$
-declare p jsonb;
+do $illimite$
+declare p jsonb; z jsonb; c text:=current_setting('er.c'); uid text; k uuid;
 begin
- for i in 1..10 loop
- update public.er_parties set fin_phase=now()-interval '2 seconds' where code=current_setting('er.c');
- p:=public.en_rang('temps',current_setting('er.c'));
- if i=1 and p->'ordre'->>0 is distinct from p->'file_indices'->>0 then raise exception 'absent en tête';end if;
- if i<=8 and jsonb_array_length(p->'file_indices')<>8-i then raise exception 'tour sauté';end if;
- end loop;
- if p->>'statut'<>'finie' or p->'resultat'->'justes'<>'[]' then raise exception 'chronomètre';end if;
+ -- Même une requête provenant d’une ancienne page avec un délai expiré ne peut plus avancer.
+ update public.er_parties set fin_phase=now()-interval '2 days' where code=c returning id, file_indices->>0 into k,uid;
+ p:=public.en_rang('temps',c);
+ if p->'file_indices'->>0<>uid or jsonb_array_length(p->'file_indices')<>8 then raise exception 'horloge obsolète';end if;
+ -- Vérifier spécifiquement qu’une note de zéro est lisible et que « Rien » est un indice valide.
+ update en_rang_prive.tirages set notes=jsonb_set(notes,array[uid],'0') where partie=k;
+ perform set_config('request.jwt.claim.sub',uid,true);
+ if public.en_rang_moi(k)->>'note' is distinct from '0' then raise exception 'note zéro';end if;
+ z:=public.en_rang('indice',c,p||'{"texte":"Rien"}'::jsonb);
+ if z->'indices'->>uid is distinct from 'Rien' or z->>'fin_phase' is not null or jsonb_array_length(z->'file_indices')<>7
+ then raise exception 'passage de main';end if;
  if (select count(*) from public.resultats where partie_id=current_setting('er.serie')::uuid and gagne)<>4 then raise exception 'résultats';end if;
-end $timer$;
+end $illimite$;
 select true as tests_ok,public.salon_table('en-rang') as table_jeu;
 rollback;
