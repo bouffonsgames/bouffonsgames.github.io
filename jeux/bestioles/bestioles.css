@@ -622,9 +622,11 @@ html[data-theme-jeu="bestioles"] {
 @keyframes bs-vfx-tourne { 0% { opacity: 0; transform: scale(.6) rotate(-40deg); } 20% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: rotate(40deg); } }
 
 /* Journal du combat : lisible, le plus récent en haut */
-.bs-journal { padding: 16px 18px; }
+/* Hauteur fixe dès le départ et hors de l'ancrage de défilement : les nouvelles lignes ne font jamais bouger l'écran. */
+.bs-journal { padding: 16px 18px; overflow-anchor: none; contain: layout paint; }
 .bs-journal .bs-entete { margin-bottom: 8px; }
-.bs-journal-liste { list-style: none; display: grid; gap: 5px; max-height: 236px; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
+.bs-journal-liste { list-style: none; display: flex; flex-direction: column; gap: 5px; height: 236px; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; padding-right: 4px; scrollbar-width: thin; }
+.bs-journal-liste > li { flex: none; }
 .bs-j { display: flex; align-items: center; gap: 9px; padding: 6px 10px 6px 6px; border-radius: 12px; font-size: 13.5px; line-height: 1.35; color: var(--bst-text-soft);
   background: rgb(255 255 255 / 4%); animation: bs-j-entree .3s var(--bst-ease); }
 .bs-j:first-child { background: rgb(166 107 255 / 14%); color: var(--bst-text); box-shadow: inset 0 0 0 1px rgb(166 107 255 / 35%); }
@@ -636,7 +638,7 @@ html[data-theme-jeu="bestioles"] {
 .bs-j-soin { color: var(--bst-green); font-weight: 800; }
 .bs-j-pouvoir { font-size: 11.5px; font-weight: 800; padding: 1px 7px; border-radius: 999px; color: #241326; background: linear-gradient(135deg, #FFE9A8, var(--bst-gold)); }
 .bs-j.fin { color: var(--bst-text); background: rgb(255 209 92 / 14%); box-shadow: inset 0 0 0 1px rgb(255 209 92 / 45%); }
-@keyframes bs-j-entree { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes bs-j-entree { from { opacity: 0; } }
 .bs-mini-duel { background: var(--bst-surface-raised); box-shadow: inset 0 0 0 1px var(--bst-border); }
 .bs-mini-duel.regarde { box-shadow: inset 0 0 0 2px var(--bst-orange), var(--bst-glow-orange); }
 .bs-mini-pv i { background: var(--bst-green); }
@@ -744,7 +746,7 @@ html[data-theme-jeu="bestioles"] {
   .bs-selection-cases { grid-template-columns: 1fr 1fr; }
   .bs-choix { flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 8px 6px; }
   .bs-choix-illu svg { width: 52px; }
-  .bs-journal-liste { max-height: 190px; }
+  .bs-journal-liste { height: 176px; }
   .bs-j { font-size: 12.5px; }
   .bs-vfx { width: 90px; height: 90px; margin: -45px 0 0 -45px; }
   .bs-postures .bs-pi { width: 44px; height: 44px; }

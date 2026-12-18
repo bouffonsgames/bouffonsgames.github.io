@@ -538,11 +538,13 @@ function texteEvenement(d, e) {
 const ICO_JOURNAL = { coup: "attaque", crit: "critique", esquive: "esquive", poison: "poison", soin: "soin", etourdi: "etourdi", renvoi: "renvoi", fin: "couronne" };
 function ajouterJournal(html, type) {
   const ol = $("#journal");
+  const enHaut = ol.scrollTop < 40;   // si le joueur relit des lignes plus anciennes, on ne le déplace pas
   const li = document.createElement("li");
   li.className = "bs-j " + type;
   li.innerHTML = `<span class="bs-j-ico">${ico(ICO_JOURNAL[type] || "attaque", 18)}</span><span class="bs-j-texte">${html}</span>`;
   ol.prepend(li);
   while (ol.children.length > LIGNES_MAX) ol.lastChild.remove();
+  if (enHaut) ol.scrollTop = 0;
 }
 function majJournal(d, jusqua) {
   const ol = $("#journal");
