@@ -301,7 +301,7 @@
       b.souffles--; b.pv = V(b, "dernier_souffle", "pv"); b.invincibleFin = b.t + S(V(b, "dernier_souffle", "duree"));
       E(bs, { quoi: "dernierSouffle", place: b.place, x: b.x, y: b.y }); return;
     }
-    b.pv = 0;
+    b.pv = 0; b.mortN = bs.n;   // l'instant de l'élimination : le classement des manches à 3 joueurs ou plus
     E(bs, { quoi: "mort", place: b.place, x: b.x, y: b.y, de: de ? de.place : -1, carte: src.carte || src.type });
     bs.clones = bs.clones.filter((c) => c.proprio !== b.place);
     if (de && de !== b && vivant(de) && nv(de, "gros_coeur") === 3) { de.pvmax += REGLES.gros_coeur.parElimination; de.pv += REGLES.gros_coeur.parElimination; }
@@ -1424,6 +1424,9 @@
     return bs.ev;
   }
   const termine = (bs) => bs.filter(vivant).length <= 1;
+  // Classement d'une manche : la position de chaque place (0 = 1ᵉʳ). Éliminées au même instant = même position.
+  const finDe = (b) => (vivant(b) ? Infinity : b.mortN ?? -1);
+  const classement = (bs) => bs.map((b) => bs.filter((w) => w !== b && finDe(w) > finDe(b)).length);
 
   // Jauge de recharge du pouvoir, de 0 à 1 (null = rien à afficher).
   function progres(b) {
@@ -1450,7 +1453,7 @@
   }
 
   const SIM = { PAS, TAILLE, MILIEU, RAYON, VITESSE, DEGATS, PV_DEPART, S, M, REGLES, POUVOIRS, SANS_TAILLE,
-    creer, pas, termine, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, segmentFil, arcMiroir, dansMiroir, simuler, facteurTemps, unite };
+    creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, segmentFil, arcMiroir, dansMiroir, simuler, facteurTemps, unite };
   if (typeof window !== "undefined") (window.BVB = window.BVB || {}).sim = SIM;
   if (typeof module !== "undefined" && module.exports) module.exports = SIM;
 })();

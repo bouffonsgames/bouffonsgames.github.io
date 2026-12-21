@@ -1,6 +1,57 @@
-# Ball vs Ball : suivi du chapitre 1 (les cartes)
+# Ball vs Ball : suivi de la grosse mise à jour
 
 Liste « fait / reste à faire », pour reprendre sans rien oublier si le travail est coupé.
+
+# Chapitre 2 : les manches et le draft
+
+## Fait
+- **Supabase** (`supabase/81_ball_vs_ball_chapitre2.sql`, appliquée sous le nom `ball_vs_ball_chapitre2`) :
+  - nouvelles colonnes de `bvb_parties` : `mode` (`rapide` ou `classique`, `rapide` par défaut), `manche`, `historique`, `rang_choix`, `partis` ;
+  - nouveau statut `choix` (l'écran entre deux manches) ;
+  - par joueur : `score`, `victoires`, `bonus` (rerolls gagnés en perdant), `rerolls`, `choix_fait`, `dernier_choix` ;
+  - nouvelles actions : `mode`, `reroll`, `ameliorer` ; `choisir` sert aussi au nouveau passif des manches 2 et 4 ;
+  - `fin` reçoit aussi le classement de la manche et le numéro du combat (un vieux résultat est ignoré) ;
+  - `temps` : choix au hasard si le temps est écoulé, et un combat trop long en Classique est une égalité ;
+  - les parties déjà commencées restent en Partie rapide et se jouent comme avant ;
+  - tout testé dans un bloc qui s'annule : BO5 complet, 4 joueurs aux points, égalités, temps écoulé, abandons, Revanche, Partie rapide.
+- **Client** :
+  - choix du mode dans le salon (hôte), avec le calendrier des manches ;
+  - score de la partie toujours visible en Classique (« Manche 3 · Adam 2 – 1 Bille test 1 », ou les points à 3 joueurs et plus) ;
+  - écran entre les manches : le résultat seul pendant 4 s, puis le choix (nouveau passif parmi 3, ou amélioration d'une carte), avec 30 s et l'aperçu de la bille ;
+  - bouton reroll au draft et aux manches 2 et 4 ;
+  - message « Égalité : on rejoue la manche » au placement ;
+  - écran de fin : vainqueur de la partie, score, médailles à plusieurs, et les manches une par une ; la Revanche relance une partie complète ;
+  - la simulation note l'instant de chaque élimination (`mortN`) et donne le classement (`classement`), sans changer le combat.
+- **Tests** dans le banc d'essai (faux serveur qui reprend la logique de la migration) : un BO5 complet en 1 contre 1, une partie à 4 aux points, sur ordinateur et sur téléphone, avec une capture de chaque écran. Partie rapide et mode test vérifiés aussi.
+
+## Reste à faire
+- [ ] Tes réponses aux questions ci-dessous (surtout Explosion finale).
+- [ ] Chapitres 3 à 11.
+
+## Valeurs par défaut appliquées (à confirmer)
+- Points à 3 joueurs et plus : 1ᵉʳ 3, 2ᵉ 2, 3ᵉ 1, 4ᵉ 0. Les ex æquo (éliminés au même instant) ont les mêmes points.
+- Égalité dans une manche (personne ne survit) : la manche est rejouée avec les mêmes cartes, sans nouveau choix. Un combat de plus de 5 minutes aussi.
+- Temps pour choisir entre les manches : 30 s (plus 4 s pour lire le résultat). À la fin du temps, choix au hasard.
+- Joueur qui quitte une partie Classique : il perd les manches restantes. En 1 contre 1, l'autre gagne la partie ; à plusieurs, les autres continuent, et la manche en cours reprend au placement si un combat était lancé.
+
+## Décisions prises en attendant (à valider)
+1. **Reroll bonus du perdant** : si le choix suivant est une amélioration (où un reroll ne sert à rien), il est gardé jusqu'au prochain choix de carte. Les bonus s'additionnent.
+2. **Le perdant à 3 joueurs et plus** : le dernier de la manche (tous les ex æquo).
+3. **Rerolls en Partie rapide** : oui, 1 par choix de carte, comme en Classique. Pas de reroll en mode test (toutes les cartes sont déjà proposées).
+4. **Un reroll** propose 3 autres cartes du même rang, sans celles qu'on voit. S'il n'en reste pas assez (Prismatiques), l'offre est complétée en Or.
+5. **Égalité de points à la fin** (3 joueurs et plus) : le plus de manches gagnées l'emporte, sinon c'est une égalité.
+6. **Mode par défaut du salon** : Partie rapide (rien ne change pour ceux qui ne touchent à rien).
+7. **Mode test en Classique** : aux manches 2 et 4, tous les passifs sont proposés, avec le choix du niveau.
+8. **Si plus rien ne peut être amélioré** (tout au niveau 3, possible en mode test), le choix est passé.
+
+## Questions pour toi
+1. **Explosion finale et les égalités** : en mourant, l'Explosion tue souvent le dernier adversaire au même instant, donc égalité. En 1 contre 1, cela arrive dans 24 à 42 % des duels avec Explosion finale, contre 2 % sans. Avec « égalité = manche rejouée », un joueur qui a cette carte transforme environ 4 défaites sur 10 en manche rejouée. Dans le test à 4 joueurs, la manche 5 a été rejouée 3 fois de suite. Pistes :
+   - (a) garder comme ça ;
+   - (b) à égalité, celui qui est mort en dernier gagne : l'Explosion ne sauve plus une manche, mais ne sert alors presque plus en 1 contre 1 ;
+   - (c) limiter les manches rejouées (par exemple 2 fois), puis départager aux PV restants juste avant la fin.
+2. **Égalité à 3 joueurs et plus** : faut-il vraiment rejouer, ou donner simplement la 1ʳᵉ place aux deux dernières billes ?
+
+# Chapitre 1 : les cartes
 
 ## Fait
 - **Supabase** (`supabase/80_ball_vs_ball_chapitre1.sql`, appliquée sous le nom `ball_vs_ball_chapitre1`) :
