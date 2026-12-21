@@ -141,7 +141,5 @@ Object.assign(window.BVB, {
       niv2: "La bulle se reforme toutes les 7 s.", niv3: "Toutes les 5 s, et en éclatant elle repousse les ennemis autour (6 dégâts)." },
   },
   // Cartes pas encore codées en combat (le chapitre 1 est en cours) : affichées avec un badge « En construction ».
-  EN_COURS: new Set(["puante", "ballon", "onde", "miroir", "teleporteur", "oeil", "chrono", "roi", "samourai", "poseidon",
-    "gros_coeur", "regen", "lourde", "stabilisateur", "sang_froid", "glu", "premier_sang", "riposte", "critique", "recharge", "explosion",
-    "insaisissable", "echo", "dernier_souffle", "demesure", "crescendo", "bulle"]),
+  EN_COURS: new Set([]),   // (vide : toutes les cartes du chapitre 1 sont codées)
 });

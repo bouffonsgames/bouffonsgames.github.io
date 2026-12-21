@@ -230,6 +230,34 @@
     rangArgent() { const t = ac.currentTime; [784, 988, 1175].forEach((f, i) => osc("triangle", f, f, t + i * 0.07, 0.004, 0.3, 0.1, true)); bruit(t, 0.03, 0.3, 0.12, "bandpass", 2000, 6000, 2); },
     rangOr() { const t = ac.currentTime; [659, 831, 988, 1319].forEach((f, i) => { osc("square", f, f, t + i * 0.08, 0.004, 0.32, 0.07, true); osc("sine", f * 2, f * 2, t + i * 0.08, 0.004, 0.4, 0.05, true); }); bruit(t, 0.05, 0.6, 0.2, "bandpass", 1500, 8000, 2, true); },
     rangPrisma() { const t = ac.currentTime; [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => { osc("sine", f, f, t + i * 0.07, 0.004, 0.5, 0.08, true); osc("triangle", f * 1.5, f * 1.5, t + i * 0.07, 0.004, 0.4, 0.04, true); }); bruit(t, 0.1, 1, 0.22, "bandpass", 1200, 9000, 3, true); },
+    // --- Chapitre 1 : sons des nouvelles cartes
+    crit() { const t = ac.currentTime; osc("square", 880, 1760, t, 0.002, 0.12, 0.12); bruit(t, 0.001, 0.1, 0.4, "highpass", 3000, 3000, 1); osc("sine", 160, 60, t, 0.002, 0.18, 0.5); },
+    puante() { const t = ac.currentTime; bruit(t, 0.08, 0.6, 0.22, "lowpass", 400, 900, 2); for (let i = 0; i < 4; i++) osc("sine", hasard(90, 140), hasard(60, 80), t + i * 0.09, 0.01, 0.12, 0.12); },
+    pfffrrt() {   // le ballon se vide
+      const t = ac.currentTime, o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
+      o.type = "sawtooth"; o.frequency.setValueAtTime(240, t); o.frequency.exponentialRampToValueAtTime(70, t + 1.6);
+      const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 28; lg.gain.value = 40; lfo.connect(lg); lg.connect(o.frequency);
+      f.type = "bandpass"; f.frequency.value = 700; f.Q.value = 1.2; enveloppe(g, t, 0.02, 0.18, 1.6);
+      o.connect(f); f.connect(g); g.connect(maitre); o.start(t); o.stop(t + 1.7); lfo.start(t); lfo.stop(t + 1.7);
+      bruit(t, 0.02, 1.5, 0.25, "highpass", 2500, 1200, 1);
+    },
+    pop(f = 1) { const t = ac.currentTime; bruit(t, 0.001, 0.06 * f, 0.6 * f, "bandpass", 1800, 600, 1.5); osc("sine", 420 * f, 120, t, 0.001, 0.08, 0.4 * Math.min(1, f)); },
+    onde() { const t = ac.currentTime; osc("sine", 70, 35, t, 0.005, 0.5, 0.8); bruit(t, 0.005, 0.45, 0.5, "lowpass", 1400, 120, 1, true); osc("triangle", 300, 900, t, 0.002, 0.2, 0.1); },
+    miroir(f = 1) { const t = ac.currentTime; [2400, 3200].forEach((x, i) => osc("sine", x, x * 1.02, t + i * 0.02, 0.002, 0.35, 0.07 * f, true)); },
+    vwoosh(f = 1) { const t = ac.currentTime; bruit(t, 0.06, 0.3, 0.45 * f, "bandpass", 300, 3500, 3, true); osc("sine", 600, 1800, t, 0.05, 0.25, 0.08 * f); },
+    bourdon(f = 1) { const t = ac.currentTime; osc("sawtooth", 180 * f, 220 * f, t, 0.01, 0.16, 0.05); osc("sine", 360 * f, 440 * f, t, 0.01, 0.16, 0.05); },
+    chrono() { const t = ac.currentTime; osc("sine", 1600, 200, t, 0.01, 0.9, 0.12, true); bruit(t, 0.05, 0.8, 0.2, "bandpass", 3000, 400, 2, true); },
+    tictac() { const t = ac.currentTime, aigu = Math.random() < 0.5; osc("square", aigu ? 2200 : 1700, aigu ? 2200 : 1700, t, 0.001, 0.025, 0.07); bruit(t, 0.001, 0.02, 0.2, "highpass", 4000, 4000, 1); },
+    rembobine() { const t = ac.currentTime; osc("sawtooth", 300, 1400, t, 0.01, 0.4, 0.08); bruit(t, 0.01, 0.4, 0.2, "bandpass", 800, 4000, 3); },
+    garde(f = 1) { const t = ac.currentTime; osc("triangle", 900, 700, t, 0.001, 0.12, 0.15 * f, true); bruit(t, 0.001, 0.05, 0.3 * f, "bandpass", 3500, 2000, 3); },
+    katana(f = 1) { const t = ac.currentTime; bruit(t, 0.005, 0.16 * f, 0.4 * Math.min(1.4, f), "highpass", 5000, 2200, 1.4); osc("sine", 2600, 1900, t, 0.002, 0.18, 0.05, true); },
+    vent(f = 1) { const t = ac.currentTime; bruit(t, 0.3, 1.6 * f, 0.3, "bandpass", 300, 1200, 2.5, true); bruit(t + 0.4, 0.3, 1.2 * f, 0.2, "bandpass", 600, 300, 2.5, true); },
+    vague(f = 1) { const t = ac.currentTime; bruit(t, 0.35, 1.3, 0.55 * f, "lowpass", 500, 2600, 0.8, true); bruit(t + 0.3, 0.05, 0.9, 0.35 * f, "highpass", 2500, 900, 0.7); osc("sine", 80, 50, t, 0.3, 1, 0.3 * f); },
+    esquive() { const t = ac.currentTime; bruit(t, 0.01, 0.15, 0.3, "bandpass", 1200, 4500, 3); },
+    bulle() { const t = ac.currentTime; for (let i = 0; i < 6; i++) osc("triangle", hasard(1800, 3600), hasard(900, 1600), t + i * 0.02, 0.001, 0.1, 0.07, true); bruit(t, 0.001, 0.2, 0.35, "highpass", 3500, 1500, 0.8); },
+    bulleForme() { const t = ac.currentTime; osc("sine", 500, 1500, t, 0.05, 0.25, 0.08, true); },
+    souffle() { const t = ac.currentTime; [523, 784, 1047, 1568].forEach((f, i) => osc("sine", f, f, t + i * 0.06, 0.005, 0.6, 0.08, true)); bruit(t, 0.05, 0.8, 0.2, "bandpass", 2000, 8000, 2, true); },
+    glu() { const t = ac.currentTime; osc("sine", 220, 90, t, 0.01, 0.2, 0.2); bruit(t, 0.01, 0.15, 0.2, "lowpass", 800, 300, 3); },
     carte() { const t = ac.currentTime; bruit(t, 0.03, 0.2, 0.18, "bandpass", 500, 3500, 2); },
     choix() { const t = ac.currentTime; osc("sine", 520, 1250, t, 0.002, 0.09, 0.22); osc("triangle", 1250, 1250, t + 0.07, 0.002, 0.15, 0.08, true); },
   };
@@ -317,6 +345,7 @@
       eclat(x, y, vx, vy, vie, taille, couleur) { ajout({ k: "eclat", x, y, vx, vy, vie, max: vie, taille, couleur, rot: Math.random() * 6, vr: hasard(-12, 12), frein: 0.94 }); },
       goutte(x, y, vx, vy, cible, couleur) { ajout({ k: "goutte", x, y, vx, vy, vie: 1.2, max: 1.2, cible, couleur, taille: hasard(2.4, 3.8), doux: true }); },
       spirale(centre, ang, rayon, vie, couleur) { ajout({ k: "spirale", centre, ang, rayon, r0: rayon, vie, max: vie, couleur, taille: hasard(2, 4.5) }); },
+      croix(x, y, couleur) { ajout({ k: "croix", x, y, vx: hasard(-6, 6), vy: hasard(-45, -30), vie: hasard(0.7, 1), max: 1, taille: hasard(3.5, 5), couleur, frein: 0.99 }); },
       bulle(x, y, couleur) { ajout({ k: "bulle", x, y, vx: hasard(-15, 15), vy: hasard(-60, -25), vie: hasard(0.5, 0.9), max: 0.9, taille: hasard(2.5, 6), couleur, frein: 0.98 }); },
       plume(x, y, e = 1) { ajout({ k: "plume", x, y, vx: hasard(-20, 20), vy: hasard(10, 30), vie: hasard(1.6, 2.4), max: 2.4, rot: Math.random() * 6, vr: hasard(-2, 2), taille: 9 * e, frein: 0.99, phase: Math.random() * 6 }); },
       confetti(x, y) { const c = ["#ff4d5e", "#3fa9ff", "#3ee08f", "#ffc83d", "#b07bff", "#fff"][Math.floor(Math.random() * 6)]; ajout({ k: "confetti", x, y, vx: hasard(-260, 260), vy: hasard(-520, -180), vie: hasard(1.6, 2.6), max: 2.6, couleur: c, rot: Math.random() * 6, vr: hasard(-10, 10), taille: hasard(6, 11), frein: 0.985 }); },
@@ -447,6 +476,11 @@
             ctx.beginPath(); ctx.ellipse(0, 0, p.taille * 0.42, p.taille, 0, 0, 6.283); ctx.fill(); ctx.stroke();
             ctx.beginPath(); ctx.moveTo(0, -p.taille); ctx.lineTo(0, p.taille * 1.25); ctx.stroke();
             ctx.restore();
+          }
+          if (p.k === "croix") {   // petite croix verte qui monte (Régénération)
+            const f = Math.min(1, p.vie / p.max * 2), t = p.taille;
+            ctx.save(); ctx.globalAlpha = f; ctx.fillStyle = p.couleur; ctx.strokeStyle = "rgba(10,40,20,.7)"; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.rect(p.x - t * 0.35, p.y - t, t * 0.7, t * 2); ctx.rect(p.x - t, p.y - t * 0.35, t * 2, t * 0.7); ctx.fill(); ctx.restore();
           }
           if (p.k === "eclat" || p.k === "confetti") {
             const f = Math.min(1, p.vie / p.max * 2.5);
