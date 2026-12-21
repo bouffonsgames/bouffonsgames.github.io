@@ -1335,7 +1335,7 @@
   function dessinerChapeau(b, temps) {
     const e = b.r / 48, y = b.y - b.r * 0.62;
     ctx.save(); ctx.translate(b.x, y); ctx.scale(e, e);
-    ctx.strokeStyle = "#6a4a2a"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-20, 4); ctx.quadraticCurveTo(-10, 46 + Math.sin(temps * 3) * 2, 0, 50); ctx.quadraticCurveTo(10, 46 + Math.sin(temps * 3) * 2, 20, 4); ctx.stroke();   // cordelette
+    ctx.strokeStyle = "rgba(106,74,42,.8)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-34, 5); ctx.quadraticCurveTo(-50, 52, -12, 77 + Math.sin(temps * 3)); ctx.moveTo(34, 5); ctx.quadraticCurveTo(50, 52, 12, 77 + Math.sin(temps * 3)); ctx.stroke();   // cordelette, le long du bord de la bille
     ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(0, 6, 52, 9, 0, 0, 6.283); ctx.fill();
     const g = ctx.createLinearGradient(-50, 0, 50, 0); g.addColorStop(0, "#c9a86a"); g.addColorStop(0.5, "#f1dcac"); g.addColorStop(1, "#b8955a");
     ctx.fillStyle = g; ctx.strokeStyle = "#7a5a2a"; ctx.lineWidth = 2; ctx.lineJoin = "round";

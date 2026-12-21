@@ -50,67 +50,67 @@
   // ------------------------------------------------------------------ Règles (une valeur, ou [niveau 1, niveau 2, niveau 3])
   const REGLES = {
     // Pouvoirs Argent
-    pics: { periode: 3.5, max: [4, 5, 999], rayon: 12, poison: [4, 5, 5], duree: [2.5, 3, 3], ralenti: 0.75 },
-    trou_noir: { periode: [7, 6, 6], duree: [2.5, 3, 3], force: 1500, bonus: [4, 5, 5], nova: 230, novaDegats: 10, novaPousse: 900 },
-    parasite: { periode: [1.5, 1.2, 1.2], duree: 5, dps: [1, 1.5, 1.5] },
-    missile: { periode: 4.5, nombre: [1, 2, 4], degats: 5, vitesse: 380, virage: 3.2, vie: 3, rayon: 7 },
-    taureau: { periode: [4.5, 4, 4], duree: [1, 1.2, 3], vitesse: 2, bonus: [6, 8, 8], virage: 3 },
-    feu: { periode: [2, 1.5, 1.5], duree: [3, 4, 4], longueur: 70, degats: 2, brulure: 3, tick: 0.5, vitesse: 1.25, max: 6, boule: 3, bouleVitesse: 460, bouleRayon: 9 },
-    bombe: { periode: 2.5, meche: 2, rayon: [130, 162, 162], degats: [12, 15, 15], nombre: [1, 1, 2] },
-    puante: { periode: 5, emission: [3, 4, 4], vie: 2.4, nuage: 26, cumul: [1.4, 2.1, 2.1], max: 6, dps: 1.3, baisse: 1.2, max_points: 48 },
-    ballon: { seuil: [34, 24, 24], gonfle: 0.6, vidange: 2, vitesse: 2.3, bonus: 6, reduction: 0.5, virage: 7, pop: 120, popDegats: 10 },
-    onde: { periode: [4, 3.5, 3.5], rayon: 190, pousse: [650, 850, 850], degats: [4, 5, 5], ecrase: 5 },
+    pics: { periode: 3.5, max: [4, 5, 999], rayon: 12, poison: [4, 5, 5], duree: [2.5, 3, 3], ralenti: 0.75, force: 1.245, forceNiv: [1, 0.553, 0.553] },
+    trou_noir: { periode: [7, 6, 6], duree: [2.5, 3, 3], attraction: 1500, bonus: [4, 5, 5], nova: 230, novaDegats: 10, novaPousse: 900, force: 1.193, forceNiv: [1, 0.668, 0.393] },
+    parasite: { periode: [1.5, 1.2, 1.2], duree: 5, dps: [1, 1.5, 1.5], force: 1.082, forceNiv: [1, 0.651, 0.676] },
+    missile: { periode: 4.5, nombre: [1, 2, 4], degats: 5, vitesse: 380, virage: 3.2, vie: 3, rayon: 7, force: 0.763, forceNiv: [1, 0.512, 0.276] },
+    taureau: { periode: [4.5, 4, 4], duree: [1, 1.2, 3], vitesse: 2, bonus: [6, 8, 8], virage: 3, force: 0.999, forceNiv: [1, 0.627, 0.539] },
+    feu: { periode: [2, 1.5, 1.5], duree: [3, 4, 4], longueur: 70, degats: 2, brulure: 3, tick: 0.5, vitesse: 1.25, max: 6, boule: 3, bouleVitesse: 460, bouleRayon: 9, force: 2.814, forceNiv: [1, 0.748, 0.314] },
+    bombe: { periode: 2.5, meche: 2, rayon: [130, 162, 162], degats: [12, 15, 15], nombre: [1, 1, 2], force: 1.174, forceNiv: [1, 0.596, 0.388] },
+    puante: { periode: 5, emission: [3, 4, 4], vie: 2.6, nuage: 40, cumul: [3, 4.5, 4.5], max: 6, dps: 1, baisse: 0.8, max_points: 48, force: 0.608, forceNiv: [1, 0.627, 0.458] },
+    ballon: { seuil: [34, 24, 24], gonfle: 0.6, vidange: 2, vitesse: 2.3, bonus: 6, reduction: 0.5, virage: 7, pop: 120, popDegats: 10, force: 2.75, forceNiv: [1, 0.729, 0.925] },
+    onde: { periode: [4, 3.5, 3.5], rayon: 190, pousse: [650, 850, 850], degats: [4, 5, 5], ecrase: 5, force: 3.38, forceNiv: [1, 0.776, 0.729] },
     // Pouvoirs Or
-    eclair: { periode: 5, degats: 5, rebond: 2, paralysie: [0.25, 0.5, 0.5], foudre: 3 },
-    canon: { periode: 3, degats: [5, 3, 3], vitesse: 640, rayon: 8, vie: 3.5, rebonds: 2 },
-    champ: { periode: 6, allume: [3, 4, 4], taille: [2.25, 2.6, 2.6], degats: 3, tous: 0.3, ralenti: 0.65 },
-    toile: { periode: [1.5, 1, 1], degats: 1, attente: 0.6, max: 40, epais: 3 },
-    tourelle: { periode: 6, max: [2, 3, 3], tir: [1.7, 1.4, 1.4], degats: 3, vitesse: 520, rayon: 6, vie: 2, rafale: [1, 1, 2] },
-    blast: { periode: 5, duree: 2.5, degats: 5, attente: 0.25, rotation: 0.8, pousse: 900, largeur: 12, rebonds: [0, 2, 2], rayons: [1, 1, 2] },
-    glace: { periode: [4, 4, 3.5], duree: 1.5, bonus: 6, virage: 4, aura: 1.9, ralenti: 0.7, froid: 1.2 },
-    miroir: { periode: 6, arc: [0.25, 1 / 3, 1 / 3], complet: [1.5, 2, 2], rotation: 1.6, ecart: 8 },
-    teleporteur: { periode: [4.5, 3.5, 3.5], prepa: 0.5, degats: [6, 8, 8], rayon: 90, retard: 0.5, sauts: [1, 1, 2], entre: 0.4 },
-    oeil: { zone: [3, 3.6, 3.6], tous: 0.5, paliers: [[1, 2.5], [0.7, 1.8], [0.7, 1.8]], maxi: 4, recharge: 1.5, yeux: [1, 1, 2] },
+    eclair: { periode: 5, degats: 5, rebond: 2, paralysie: [0.25, 0.5, 0.5], foudre: 3, force: 1.149, forceNiv: [1, 1.063, 0.643] },
+    canon: { periode: 3, degats: [5, 3, 3], vitesse: 640, rayon: 8, vie: 3.5, rebonds: 2, force: 1.165, forceNiv: [1, 0.757, 0.413] },
+    champ: { periode: 6, allume: [3, 4, 4], taille: [2.25, 2.6, 2.6], degats: 3, tous: 0.3, ralenti: 0.65, force: 1.826, forceNiv: [1, 0.651, 0.627] },
+    toile: { periode: [1.5, 1, 1], degats: 1, attente: 1.2, max: [5, 6, 6], epais: 3, centre: 36, force: 1.293, forceNiv: [1, 0.847, 0.693] },
+    tourelle: { periode: 6, max: [2, 3, 3], tir: [1.7, 1.4, 1.4], degats: 3, vitesse: 520, rayon: 6, vie: 2, rafale: [1, 1, 2], force: 1.07, forceNiv: [1, 0.627, 0.36] },
+    blast: { periode: 5, duree: 2.5, degats: 5, attente: 0.25, rotation: 0.8, pousse: 900, largeur: 12, rebonds: [0, 2, 2], rayons: [1, 1, 2], force: 0.718, forceNiv: [1, 0.403, 0.266] },
+    glace: { periode: [4, 4, 3.5], duree: 1.5, bonus: 6, virage: 4, aura: 1.9, ralenti: 0.7, froid: 1.2, force: 1.459, forceNiv: [1, 1.125, 0.998] },
+    miroir: { periode: 6, arc: [0.25, 1 / 3, 1 / 3], complet: [1.5, 2, 2], rotation: 1.6, ecart: 8, bonus: 4, renvoi: 1.25, force: 1.036, forceNiv: [1, 0.837, 1.205] },
+    teleporteur: { periode: [4.5, 3.5, 3.5], prepa: 0.5, degats: [6, 8, 8], rayon: 100, retard: 0.5, sauts: [1, 1, 2], entre: 0.4, ecarts: [14, 40, 80], force: 0.92, forceNiv: [1, 0.581, 0.31] },
+    oeil: { zone: [3.4, 4, 4], tous: 0.4, paliers: [[1, 2.5], [0.7, 1.8], [0.7, 1.8]], maxi: 4, recharge: 1, yeux: [1, 1, 2], force: 1.789, forceNiv: [1, 0.748, 0.702] },
     // Pouvoirs Prismatiques
     ange: { periode: [5, 5, 6], charge: 0.9, tir: 0.8, degats: 8, attente: 0.4, largeur: 16, visee: 4, virageMax: 2.2, virageChange: 0.7,
       evite: [6, 8, 9], regardMur: 2.5, margeMur: 2, mur: [3, 4, 5], portee: 5.5, taille: 0.55, ecart: 1.45, recul: 0.65,
       rayons: [0, 4.2, 5], rayonsTous: 0.5, rayonsDegats: 2, soin: 0.35, anneauPv: 30, anneauRetour: 10, anneauRayon: 1.5,
-      pluie: 6, pluieCanal: 0.5, pluieNombre: 20, pluieDegats: 1.5, pluieVitesse: 300, pluieVie: 2.6 },
-    chrono: { zone: 1.8, ralenti: 0.6, periode: 10, duree: 2, monde: 0.3, soin: 12, clones: 3 },
+      pluie: 6, pluieCanal: 0.5, pluieNombre: 20, pluieDegats: 1.5, pluieVitesse: 300, pluieVie: 2.6, force: 0.822, forceNiv: [1, 1.252, 0.22] },
+    chrono: { zone: 1.8, ralenti: 0.6, periode: 9, duree: [2, 2, 1.5], monde: 0.3, soin: 5.25, clones: 3, cloneDegats: 0.23, bonus: 5, virage: 2.5, force: 0.672, forceNiv: [1, 0.8, 0.8] },
     roi: { periode: 5, orbite: 24, garde: 11, pv: 15, retour: 8, bouclierVitesse: 3.5, epeeVitesse: 760, epeeDegats: 6, epeeDuree: 0.8,
-      archerTir: 1.6, flecheDegats: 3, flecheVitesse: 600, chevalTous: 1.6, chevalVitesse: 1000, chevalDegats: 5, grossit: 1.1 },
+      archerTir: 1.6, flecheDegats: 3, flecheVitesse: 600, chevalTous: 1.6, chevalVitesse: 1000, chevalDegats: 5, grossit: 1.1, force: 1.499, forceNiv: [1, 0.748, 0.186] },
     samourai: { portee: 34, tous: 0.8, degats: [3, 3, 4], saigne: 3, dps: [1.5, 1.5, 2.5], soin: 0.6, coupe: [0.25, 0.5, 0.75], periode: [5, 8, 7],
       superPortee: 75, superDegats: 9, superPousse: 650, tornade: 4, tornadeTous: 0.25, tornadePortee: 44, tornadeDegats: 1.5,
-      geants: 3, geantDegats: 9, geantLargeur: 28, geantPrepa: 0.35, geantEntre: 0.25 },
+      geants: 3, geantDegats: 9, geantLargeur: 28, geantPrepa: 0.35, geantEntre: 0.25, force: 0.43, forceNiv: [1, 2.096, 0.937] },
     poseidon: { periode: [7, 9, 9], tridents: [1, 2, 2], tridentVitesse: 520, tridentPortee: 290, tridentDegats: 3, tridentRayon: 12, tridentAttente: [0.35, 0.35, 0.2], tridentEcart: 0.6,
       annonce: 0.5, traverse: 1.1, bande: [70, 110, 110], pousse: [700, 900, 900], degats: [5, 8, 8], inonde: 5, soin: 2, soinTous: 0.5,
-      inondeRalenti: 0.75, inondeVitesse: 1.3, ouragan: 4, ouraganForce: 520, ouraganDegats: 2, ouraganRalenti: 0.6 },
+      inondeRalenti: 0.75, inondeVitesse: 1.3, ouragan: 4, ouraganForce: 520, ouraganDegats: 2, ouraganRalenti: 0.6, force: 0.852, forceNiv: [1, 0.269, 0.225] },
     // Passifs
-    epines: { bonus: [3, 5, 6], saigne: 2, dps: 1 },
-    turbo: { vitesse: [1.3, 1.45, 1.55], bonus: 2 },
-    mini: { taille: [0.75, 0.7, 0.65], vitesse: [1.1, 1.15, 1.2], pv: [-5, 0, 0], bonus: 2 },
-    gros_coeur: { pv: [25, 40, 50], parElimination: 10 },
-    regen: { pvs: [1, 1.5, 2], calme: 3 },
-    lourde: { pousse: [450, 650, 650], bonus: 1, mur: 4 },
+    epines: { bonus: [1, 1.2, 1.2], saigne: 2, dps: 0.15},
+    turbo: { vitesse: [1.45, 1.6, 1.7], bonus: 0.75},
+    mini: { taille: [0.75, 0.7, 0.65], vitesse: [1.25, 1.28, 1.32], pv: [-5, -3, -3], bonus: 0.2},
+    gros_coeur: { pv: [8, 11, 14], parElimination: 10 },
+    regen: { pvs: [0.25, 0.28, 0.32], calme: 3, calmeMult: 1.5},
+    lourde: { pousse: [800, 875, 875], bonus: 0.25, mur: 0.25},
     stabilisateur: { chrono: [0.5, 0.25, 0], gel: [0.5, 0.25, 0], paralysie: [0.5, 0.5, 0], aspiration: [0.5, 0.5, 0] },
-    sang_froid: { facteur: [0.5, 1 / 3, 0.25] },
-    glu: { ralenti: [0.75, 0.65, 0.6], duree: [1, 1.5, 2], colle: 0.3 },
-    premier_sang: { bonus: [8, 12, 15], frais: 10 },
-    vampire: { soin: [0.25, 0.35, 0.5], bouclier: 20 },
-    carapace: { reduction: [0.25, 0.35, 0.45] },
-    rage: { bonus: [0.4, 0.6, 0.8], vitesse: 1.2 },
-    geante: { taille: [1.25, 1.3, 1.35], vitesse: [0.75, 0.85, 1], pv: [0, 0, 10] },
-    rebond: { duree: [0.25, 0.35, 0.4], bonus: 3 },
-    riposte: { part: [0.3, 0.45, 0.6] },
-    critique: { chance: [0.15, 0.22, 0.3], mult: [2, 2, 2.5] },
-    recharge: { facteur: [0.75, 0.65, 0.55] },
-    explosion: { degats: [15, 25, 35], rayon: [130, 160, 160], pousse: 700 },
-    insaisissable: { chance: [0.2, 0.28, 0.35], vitesse: 1.3 },
+    sang_froid: { facteur: [0.35, 0.25, 0.2] },
+    glu: { ralenti: [0.55, 0.45, 0.35], duree: [1.25, 1.9, 2.5], colle: 0.3 },
+    premier_sang: { bonus: [6, 8, 10], frais: 10 },
+    vampire: { soin: [0.15, 0.17, 0.2], bouclier: 20 },
+    carapace: { reduction: [0.1, 0.12, 0.15] },
+    rage: { bonus: [0.2, 0.23, 0.28], vitesse: 1.2 },
+    geante: { taille: [1.25, 1.3, 1.35], vitesse: [0.92, 0.95, 1], pv: [0, 0, 4] },
+    rebond: { duree: [0.7, 1, 1.2], bonus: 0.4},
+    riposte: { part: [0.1, 0.12, 0.15] },
+    critique: { chance: [0.13, 0.2, 0.27], mult: [2, 2, 2.2] },
+    recharge: { facteur: [0.75, 0.68, 0.6] },
+    explosion: { degats: [30, 50, 70], rayon: [130, 160, 160], pousse: 700 },
+    insaisissable: { chance: [0.12, 0.17, 0.21], vitesse: 1.3 },
     echo: { echos: [1, 2, 3], retard: 0.5 },
-    dernier_souffle: { pv: [1, 20, 20], duree: [2, 3, 3], fois: [1, 1, 2] },
-    demesure: { taille: [1.5, 1.75, 2], degats: [0.3, 0.45, 0.6] },
-    crescendo: { pas: [0.1, 0.15, 0.15], plancher: [0.5, 0.4, 0.4], bonus: 0.3 },
-    bulle: { periode: [10, 7, 5], rayon: 120, degats: 6, pousse: 600 },
+    dernier_souffle: { pv: [1, 4, 1], duree: [3, 3.5, 1.4], fois: [1, 1, 2] },
+    demesure: { taille: [1.8, 2.2, 2.6], degats: [0.48, 0.72, 0.96] },
+    crescendo: { pas: [0.09, 0.09, 0.09], plancher: [0.5, 0.4, 0.4], bonus: 0.15 },
+    bulle: { periode: [15, 13, 13], rayon: 120, degats: 1.5, pousse: 600 },
   };
   const POUVOIRS = ["pics", "trou_noir", "parasite", "missile", "taureau", "feu", "bombe", "puante", "ballon", "onde",
     "eclair", "canon", "champ", "toile", "tourelle", "blast", "glace", "miroir", "teleporteur", "oeil",
@@ -125,8 +125,9 @@
   const vivant = (b) => b.pv > 0;
   const ennemis = (u, w) => u.proprio !== w.proprio;   // (les équipes viendront au chapitre 3)
   const T = (b) => (a(b, "demesure") && !SANS_TAILLE.has(b.pouvoir) ? V(b, "demesure", "taille") : 1);   // taille des créations du pouvoir
-  function P(b, x) {   // dégâts du pouvoir : Démesure (pouvoirs sans taille) et Crescendo niveau 3
-    let m = 1;
+  function P(b, x) {   // dégâts du pouvoir : force réglée en simulation (par niveau), Démesure (pouvoirs sans taille), Crescendo niveau 3
+    const R = REGLES[b.pouvoir];
+    let m = R ? (R.force ?? 1) * (R.forceNiv ? R.forceNiv[Math.max(1, nv(b, b.pouvoir)) - 1] ?? 1 : 1) : 1;
     if (a(b, "demesure") && SANS_TAILLE.has(b.pouvoir)) m += V(b, "demesure", "degats");
     if (nv(b, "crescendo") === 3 && b.nbDecl * REGLES.crescendo.pas[2] >= 1 - REGLES.crescendo.plancher[2] - 1e-9) m += REGLES.crescendo.bonus;
     return x * m;
@@ -200,7 +201,7 @@
     if (id === "blast") b.blastA0 = bs.alea() * TOUR;
     if (id === "ange") {
       b.virage = 0; b.tourneV = 0; b.tourneCible = 0; b.faisceaux = []; b.liens = {};
-      if (nv(b, "ange") === 3) b.anneaux = [{ pv: REGLES.ange.anneauPv, retour: -1 }, { pv: REGLES.ange.anneauPv, retour: -1 }];
+      if (nv(b, "ange") === 3) b.anneaux = [{ pv: P(b, REGLES.ange.anneauPv), retour: -1 }, { pv: P(b, REGLES.ange.anneauPv), retour: -1 }];
       if (nv(b, "ange") === 2) b.charge = null;   // Super Ange : rayons permanents, pas de recharge
     }
     if (id === "miroir") { b.miroirA = bs.alea() * TOUR; b.miroirFin = -1; }
@@ -415,6 +416,7 @@
       tourner(b, b.vidangeRot * PAS * b.dt);
     }
     if (b.tornadeFin > t) { const c = proche(bs, b); if (c) virerVers(b, c.x, c.y, 3); }
+    if (b.pouvoir === "chrono" && b.chronoFin > t) { const c = proche(bs, b); if (c) virerVers(b, c.x, c.y, REGLES.chrono.virage); }   // pendant le ralenti, il fonce sur sa proie
     normaliser(bs, b);
     b.x += (b.vx + b.kx) * PAS * b.dt; b.y += (b.vy + b.ky) * PAS * b.dt;
     const f = 1 - 0.02 * b.dt; b.kx *= f; b.ky *= f;
@@ -492,8 +494,8 @@
           autres.sort((u, v) => d2(u.x, u.y, mur.x, mur.y) - d2(v.x, v.y, mur.x, mur.y) || u.id - v.id);
           if (autres[0]) bs.fils.push({ pont: [fil.id, autres[0].id], place: b.place, n: bs.n, id: ++bs.idObj });
         }
-        const miens = bs.fils.filter((f) => f.place === b.place);
-        if (miens.length > REGLES.toile.max) { const vieux = miens[0]; bs.fils = bs.fils.filter((f) => f !== vieux && !(f.pont && f.pont.includes(vieux.id))); }
+        const miens = bs.fils.filter((f) => f.place === b.place && !f.pont);
+        if (miens.length > V(b, "toile", "max")) { const vieux = miens[0]; bs.fils = bs.fils.filter((f) => f !== vieux && !(f.pont && f.pont.includes(vieux.id))); }
         E(bs, { quoi: "fil", place: b.place, x: mur.x, y: mur.y });
       }
     }
@@ -592,7 +594,7 @@
         if (dd < (R + q.r) * (R + q.r) && dd > (m.r * 0.5) * (m.r * 0.5) && dansMiroir(m, atan2(dy, dx))) {
           const d = Math.sqrt(dd) || 1, nx = dx / d, ny = dy / d, vn = q.vx * nx + q.vy * ny;
           if (vn < 0) {
-            q.vx -= 2 * vn * nx; q.vy -= 2 * vn * ny; q.place = m.place; q.rebonds = 0; q.reste = Math.max(q.reste, S(1.5));
+            q.vx -= 2 * vn * nx; q.vy -= 2 * vn * ny; q.place = m.place; q.rebonds = 0; q.reste = Math.max(q.reste, S(1.5)); q.degats *= P(m, REGLES.miroir.renvoi);
             q.x = m.x + nx * (R + q.r + 1); q.y = m.y + ny * (R + q.r + 1);
             E(bs, { quoi: "renvoi", place: m.place, x: q.x, y: q.y });
             if (nv(m, "miroir") === 3 && !q.copie) {
@@ -784,7 +786,7 @@
     },
     chrono(bs, b, k, echo) {
       if (echo) { if (b.chronoFin > b.t) b.chronoFin += S(0.5); return; }
-      b.chronoDebut = b.t; b.chronoFin = b.t + S(REGLES.chrono.duree);
+      b.chronoDebut = b.t; b.chronoFin = b.t + S(V(b, "chrono", "duree"));
       b.chronoDepart = { x: b.x, y: b.y, vx: b.vx, vy: b.vy };
       E(bs, { quoi: "chrono", place: b.place, x: b.x, y: b.y });
       if (nv(b, "chrono") === 3) {   // Paradoxe : un clone de plus à chaque actif
@@ -845,7 +847,7 @@
       case "trou_noir":
         if (b.attireFin > t) for (const w of bs) {   // les autres billes sont tirées vers le trou noir
           if (w === b || !vivant(w) || !ennemis(b, w) || ancre(w)) continue;
-          let f = REGLES.trou_noir.force * T(b);
+          let f = REGLES.trou_noir.attraction * T(b);
           if (a(w, "stabilisateur")) f *= V(w, "stabilisateur", "aspiration");
           const [ux, uy] = unite(b.x - w.x, b.y - w.y); w.vx += ux * f * PAS * w.dt; w.vy += uy * f * PAS * w.dt;
         }
@@ -910,7 +912,7 @@
           if (nv(b, "chrono") >= 2 && b.chronoDepart) {   // on rembobine
             E(bs, { quoi: "rembobine", place: b.place, x: b.x, y: b.y, vers: [b.chronoDepart.x, b.chronoDepart.y] });
             b.x = b.chronoDepart.x; b.y = b.chronoDepart.y; b.vx = b.chronoDepart.vx; b.vy = b.chronoDepart.vy; b.kx = b.ky = 0;
-            soigner(bs, b, REGLES.chrono.soin);
+            soigner(bs, b, P(b, REGLES.chrono.soin));
           }
         }
         break;
@@ -951,7 +953,7 @@
   // Une place près de la cible, jamais dans un mur (même à moitié), jamais sur une autre bille.
   function placeLibre(bs, b, c) {
     const base = atan2(b.y - c.y, b.x - c.x) + (bs.alea() - 0.5) * 1.2;
-    for (const plus of [50, 90, 140]) for (let k = 0; k < 12; k++) {
+    for (const plus of REGLES.teleporteur.ecarts) for (let k = 0; k < 12; k++) {
       const an = base + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (PI / 6), dist = c.r + b.r + plus;
       const x = c.x + cos(an) * dist, y = c.y + sin(an) * dist;
       if (x < b.r + 2 || x > TAILLE - b.r - 2 || y < b.r + 2 || y > TAILLE - b.r - 2) continue;
@@ -980,7 +982,7 @@
         }
       } else if (t >= y.coupe) {
         const l = cibles(bs, b).filter((w) => !prises.includes(w.place) && d2(w.x, w.y, b.x, b.y) < (zone + w.r * 0.5) * (zone + w.r * 0.5));
-        if (l[0]) { y.cible = l[0].place; y.debut = t; y.prochain = t + S(0.25); prises.push(l[0].place); E(bs, { quoi: "oeilAccroche", place: b.place, cible: l[0].place }); }
+        if (l[0]) { y.cible = l[0].place; y.debut = t; y.prochain = t; prises.push(l[0].place); E(bs, { quoi: "oeilAccroche", place: b.place, cible: l[0].place }); }
       }
     }
   }
@@ -1021,7 +1023,7 @@
       }
     }
     if (niv === 3) {
-      for (const an of b.anneaux) if (an.pv <= 0 && an.retour > 0 && t >= an.retour) { an.pv = R.anneauPv; an.retour = -1; E(bs, { quoi: "anneauRevient", place: b.place }); }
+      for (const an of b.anneaux) if (an.pv <= 0 && an.retour > 0 && t >= an.retour) { an.pv = P(b, R.anneauPv); an.retour = -1; E(bs, { quoi: "anneauRevient", place: b.place }); }
       if (b.pluieCanal > 0 && t >= b.pluieCanal) {   // la pluie de projectiles chercheurs
         b.pluieCanal = -1;
         E(bs, { quoi: "pluie", place: b.place, x: b.x, y: b.y });
@@ -1071,8 +1073,12 @@
         }
         if (g.role === "cheval" && g.etat === "orbite" && t >= g.prochain) { g.prochain = t + S(R.chevalTous); lancerGarde(bs, b, g, R.chevalVitesse); }
       } else if (g.etat === "charge") {
-        g.x += g.vx * PAS * b.dt; g.y += g.vy * PAS * b.dt;
         const c = bs[g.cible];
+        if (c && vivant(c)) {   // le garde vise sa cible pendant la charge
+          const v = Math.sqrt(g.vx * g.vx + g.vy * g.vy), voulu = atan2(c.y - g.y, c.x - g.x), act = atan2(g.vy, g.vx), m = 6 * PAS * b.dt, an = act + borne(angleNorm(voulu - act), -m, m);
+          g.vx = cos(an) * v; g.vy = sin(an) * v;
+        }
+        g.x += g.vx * PAS * b.dt; g.y += g.vy * PAS * b.dt;
         if (c && vivant(c) && d2(c.x, c.y, g.x, g.y) < (c.r + g.r) * (c.r + g.r)) {
           blesser(bs, c, P(b, g.role === "cheval" ? R.chevalDegats : R.epeeDegats), { de: b, type: "choc", carte: "roi" });
           E(bs, { quoi: "gardeFrappe", place: b.place, i: g.i, x: g.x, y: g.y }); g.etat = "retour";
@@ -1116,7 +1122,7 @@
     b.katanaA = atan2(w.y - b.y, w.x - b.x); b.katana = b.t;
     E(bs, { quoi: "katana", place: b.place, cible: w.place, ang: b.katanaA, x: w.x, y: w.y });
     blesser(bs, w, degats, { de: b, type: "choc", carte: "samourai" });
-    if (vivant(w)) saigner(bs, w, b, dps, REGLES.samourai.saigne, "samourai");
+    if (vivant(w)) saigner(bs, w, b, P(b, dps), REGLES.samourai.saigne, "samourai");
   }
   function majSamourai(bs, b) {
     const R = REGLES.samourai, t = b.t;
@@ -1210,7 +1216,7 @@
     }
     if (inonde) {   // inondation : il se soigne, les ennemis sont ralentis
       for (const w of cibles(bs, b)) w.ralentiPas = Math.min(w.ralentiPas ?? 1, b.ouraganFin > t ? R.ouraganRalenti : R.inondeRalenti);
-      if (t >= b.soinProchain) { b.soinProchain = t + S(R.soinTous); soigner(bs, b, R.soin); }
+      if (t >= b.soinProchain) { b.soinProchain = t + S(R.soinTous); soigner(bs, b, P(b, R.soin)); }
     }
   }
 
@@ -1218,7 +1224,7 @@
   function objets(bs) {
     for (const q of bs.pics) for (const b of bs) {
       if (!vivant(b) || !ennemis(bs[q.place], b)) continue;
-      if (d2(b.x, b.y, q.x, q.y) < (b.r + q.r) * (b.r + q.r)) empoisonner(bs, b, bs[q.place], V(bs[q.place], "pics", "poison"), S(V(bs[q.place], "pics", "duree")), "pics");
+      if (d2(b.x, b.y, q.x, q.y) < (b.r + q.r) * (b.r + q.r)) empoisonner(bs, b, bs[q.place], P(bs[q.place], V(bs[q.place], "pics", "poison")), S(V(bs[q.place], "pics", "duree")), "pics");
     }
     for (const f of bs.feux) f.reste -= facteurTemps(bs, f.place, f.x, f.y, null);
     bs.feux = bs.feux.filter((f) => f.reste > 0);
@@ -1275,7 +1281,8 @@
       for (const f of bs.fils) if (f.place === b.place) { const s = segmentFil(bs, f); if (s) segs.push([f, s]); }
       for (const w of bs) {
         if (!vivant(w) || !ennemis(b, w)) continue;
-        const lim = (w.r + ep) * (w.r + ep);
+        const lim = (w.r + ep) * (w.r + ep), centre = b.r + REGLES.toile.centre;
+        if (d2(w.x, w.y, b.x, b.y) < centre * centre) continue;   // tout près de Spiderman, les fils se rejoignent : pas de dégâts
         for (const [f, s] of segs) if (distSegment(w.x, w.y, s[0], s[1], s[2], s[3]) < lim && pret(bs, `toile:${f.id}:${w.place}`, S(REGLES.toile.attente))) {
           E(bs, { quoi: "toile", place: b.place, cible: w.place, x: w.x, y: w.y });
           blesser(bs, w, P(b, REGLES.toile.degats), { de: b, type: "zone", carte: "toile" });
@@ -1293,7 +1300,7 @@
     }
     if (b.brulure) {
       if (b.brulure.fin <= t) b.brulure = null;
-      else if (t >= b.brulure.prochain) { b.brulure.prochain += S(REGLES.feu.tick); blesser(bs, b, 1, { de: vivant(b.brulure.de) ? b.brulure.de : null, type: "dot", carte: "feu" }); }
+      else if (t >= b.brulure.prochain) { b.brulure.prochain += S(REGLES.feu.tick); const de = b.brulure.de; blesser(bs, b, de ? P(de, 1) : 1, { de: vivant(de) ? de : null, type: "dot", carte: "feu" }); }
     }
     if (b.parasites.length) {
       b.parasites = b.parasites.filter((q) => q.fin > t);
@@ -1308,7 +1315,7 @@
       }
     }
     b.ralentis = b.ralentis.filter((x) => x.fin > t);
-    if (a(b, "regen")) soigner(bs, b, V(b, "regen", "pvs") * PAS * b.dt * (nv(b, "regen") === 3 && t - b.dernierCoup > S(REGLES.regen.calme) ? 2 : 1));
+    if (a(b, "regen")) soigner(bs, b, V(b, "regen", "pvs") * PAS * b.dt * (nv(b, "regen") === 3 && t - b.dernierCoup > S(REGLES.regen.calme) ? REGLES.regen.calmeMult : 1));
     if (b.bulle && !b.bulle.la && t >= b.bulle.prochain) { b.bulle.la = true; E(bs, { quoi: "bulleForme", place: b.place }); }
   }
 
@@ -1319,6 +1326,7 @@
     if (b.attireFin > b.t) d += P(b, V(b, "trou_noir", "bonus"));
     if (b.chargeFin > b.t) d += P(b, V(b, "taureau", "bonus"));
     if (b.vidangeFin > b.t) d += P(b, REGLES.ballon.bonus);
+    if (b.pouvoir === "chrono" && b.chronoFin > b.t) d += P(b, REGLES.chrono.bonus);
     if (nv(b, "mini") === 3) d += REGLES.mini.bonus;
     if (nv(b, "turbo") === 3 && Math.sqrt(b.vx * b.vx + b.vy * b.vy) >= b.vitesse * 0.95) d += REGLES.turbo.bonus;
     if (nv(b, "lourde") >= 2) d += REGLES.lourde.bonus;
@@ -1372,13 +1380,14 @@
       if (!brise && n - (bs.cd["choc" + cle] ?? -1e9) < ATTENTE_CHOC) continue;
       bs.cd["choc" + cle] = n;
       let versW = DEGATS + bonusChoc(bs, u, w), versU = DEGATS + bonusChoc(bs, w, u);
+      if (u.clone) versW *= REGLES.chrono.cloneDegats; if (w.clone) versU *= REGLES.chrono.cloneDegats;   // les clones du Paradoxe tapent moins fort
       if (u.pouvoir === "glace" && w.gelFin > w.t && w.gelPar === u.place) { versW += P(u, REGLES.glace.bonus); w.gelFin = w.t; E(bs, { quoi: "degel", place: w.place, x: w.x, y: w.y }); }
       if (w.pouvoir === "glace" && u.gelFin > u.t && u.gelPar === w.place) { versU += P(w, REGLES.glace.bonus); u.gelFin = u.t; E(bs, { quoi: "degel", place: u.place, x: u.x, y: u.y }); }
       if (u.chargeFin > u.t) { u.chargeFin = u.t; E(bs, { quoi: "chargeChoc", place: u.place }); }
       if (w.chargeFin > w.t) { w.chargeFin = w.t; E(bs, { quoi: "chargeChoc", place: w.place }); }
       // Miroir : une bille qui touche le miroir rebondit, sans dégâts pour le porteur
-      if (w.pouvoir === "miroir" && dansMiroir(w, atan2(-ny, -nx))) { versU = 0; E(bs, { quoi: "renvoi", place: w.place, x: w.x - nx * w.r, y: w.y - ny * w.r }); }
-      if (u.pouvoir === "miroir" && dansMiroir(u, atan2(ny, nx))) { versW = 0; E(bs, { quoi: "renvoi", place: u.place, x: u.x + nx * u.r, y: u.y + ny * u.r }); }
+      if (w.pouvoir === "miroir" && dansMiroir(w, atan2(-ny, -nx))) { versW = 0; versU += P(w, REGLES.miroir.bonus); E(bs, { quoi: "renvoi", place: w.place, x: w.x - nx * w.r, y: w.y - ny * w.r }); }
+      if (u.pouvoir === "miroir" && dansMiroir(u, atan2(ny, nx))) { versU = 0; versW += P(u, REGLES.miroir.bonus); E(bs, { quoi: "renvoi", place: u.place, x: u.x + nx * u.r, y: u.y + ny * u.r }); }
       E(bs, { quoi: "choc", x: u.x + nx * u.r, y: u.y + ny * u.r, nx, ny, p1: u.place, p2: w.place, force: Math.max(versW, versU) });
       if (!u.clone) bs.stats[u.place].chocs++; if (!w.clone) bs.stats[w.place].chocs++;
       const pu = u.clone ? bs[u.proprio] : u, pw = w.clone ? bs[w.proprio] : w;
