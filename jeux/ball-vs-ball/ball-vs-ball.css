@@ -190,3 +190,22 @@ span.bvb-mode-test { display: inline-block; padding: 8px 14px; border-radius: 99
 .bvb-bandeau.rang-2 { background: linear-gradient(90deg, #ff6ad5, #ffd76a, #6fe3ff, #9b5cff, #ff6ad5); background-size: 300% 100%; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.45); animation: bvb-bandeau .6s cubic-bezier(.2,1.5,.4,1) backwards, bvb-prisma 4s linear infinite; }
 @keyframes bvb-prisma { to { background-position: 300% 0; } }
 .bvb-biblio-rang.rang-2 { background: linear-gradient(90deg, #ff6ad5, #ffd76a, #6fe3ff, #9b5cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* Chapitre 1 : cartes en construction, niveaux des cartes, choix du niveau en mode test */
+.bvb-carte.rang-0, .bvb-carte.rang-1, .bvb-carte.rang-2 { padding-top: 30px; }
+.bvb-carte.en-cours { padding-bottom: 30px; }
+.bvb-offre.tout .bvb-carte-nivtxt { display: none; }
+.bvb-chantier { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 2px 7px; border-radius: 999px; background: #1b1930; color: #ffd23d; font-size: 9px; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; }
+.bvb-carte.en-cours .bvb-carte-emoji { filter: saturate(.55); }
+.bvb-offre.tout .bvb-chantier { bottom: 6px; font-size: 8px; }
+.bvb-offre.tout .bvb-carte.en-cours { padding-bottom: 26px; }
+.bvb-carte-niv { display: block; margin-top: 2px; padding: 5px 8px; border-radius: 10px; background: color-mix(in srgb, var(--rg, #9b5cff) 16%, #fff); font-size: 12px; line-height: 1.3; color: #3d3a55; text-align: left; }
+.bvb-carte-niv b { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; margin-right: 3px; }
+.bvb-carte-niv.n3 { background: color-mix(in srgb, var(--rg, #9b5cff) 28%, #fff); }
+.bvb-offre.tout .bvb-carte-niv { display: none; }
+.bvb-niveaux { display: inline-flex; align-items: center; gap: 6px; margin: 0 auto 14px; padding: 5px 6px 5px 14px; border-radius: 999px; background: #f1eff9; font-weight: 800; font-size: 14px; }
+.bvb-niveaux button { min-width: 38px; height: 32px; border: 0; border-radius: 999px; background: #fff; font: inherit; font-weight: 900; cursor: pointer; box-shadow: inset 0 0 0 2px #dcd8ee; }
+.bvb-niveaux button.actif { background: #3ee08f; color: #0f2a1d; box-shadow: none; }
+#bvb-modale-carte p.bvb-modale-niv { margin-top: 8px; padding: 7px 10px; border-radius: 12px; background: #f3f1fb; font-size: 14px; text-align: left; }
+#bvb-modale-carte p.bvb-modale-niv.n3 { background: #ece7fb; }
+#bvb-modale-carte p.bvb-modale-niv b { margin-right: 4px; color: #6a3cff; }
+#bvb-modale-carte p.bvb-modale-chantier { margin-top: 8px; font-size: 13px; font-weight: 700; color: #b07800; }

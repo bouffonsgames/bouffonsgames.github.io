@@ -721,26 +721,34 @@
     $("#erreur-jeu").textContent = "";
   }
   // ------------------------------------------------------------ Draft : 3 tours, 1 carte parmi 3 à chaque tour
-  const carteHTML = (id, attrs = "") => {
+  // Carte du draft ou de la bibliothèque. niv : niveau affiché (2 ou 3 : on montre aussi ce qui change).
+  const carteHTML = (id, attrs = "", niv = 1) => {
     const c = BVB.CARTES[id]; if (!c) return "";
-    const ty = BVB.TYPES[c.type], rg = c.rang != null ? BVB.RANGS[c.rang] : null;
-    return `<button type="button" class="bvb-carte${rg ? ` rang-${c.rang}` : ""}" style="--t:${ty.couleur}${rg ? `;--rg:${rg.couleur}` : ""}" ${attrs}>${rg ? `<span class="bvb-rang">${rg.nom}</span>` : ""}<span class="bvb-carte-emoji">${c.emoji}</span>` +
-      `<span class="bvb-carte-type">${ty.nom}</span><b>${esc(c.nom)}</b><span class="bvb-carte-desc">${esc(c.desc)}</span></button>`;
+    const ty = BVB.TYPES[c.type], rg = c.rang != null ? BVB.RANGS[c.rang] : null, enCours = BVB.EN_COURS?.has(id);
+    const plus = niv >= 2 && c.niv2 ? `<span class="bvb-carte-niv"><b>Niv 2</b> ${esc(c.niv2)}</span>${niv >= 3 && c.niv3 ? `<span class="bvb-carte-niv n3"><b>Niv 3</b> ${esc(c.niv3)}</span>` : ""}` : "";
+    return `<button type="button" class="bvb-carte${rg ? ` rang-${c.rang}` : ""}${enCours ? " en-cours" : ""}" style="--t:${ty.couleur}${rg ? `;--rg:${rg.couleur}` : ""}" ${attrs}>${rg ? `<span class="bvb-rang">${rg.nom}</span>` : ""}` +
+      `${enCours ? `<span class="bvb-chantier" title="Pas encore codée : elle n'a pas encore d'effet en combat">🚧 En construction</span>` : ""}<span class="bvb-carte-emoji">${c.emoji}</span>` +
+      `<span class="bvb-carte-type">${ty.nom}${niv >= 2 ? `<span class="bvb-carte-nivtxt"> · niveau ${niv}</span>` : ""}</span><b>${esc(c.nom)}</b><span class="bvb-carte-desc">${esc(c.desc)}</span>${plus}</button>`;
   };
-  let envoiChoix = false, dernierTour = null, selection = null, survol = null;
-  // Rang du tour (Argent, Or, Prismatique) : les 3 cartes proposées ont toutes le même.
+  let envoiChoix = false, dernierTour = null, selection = null, survol = null, niveauTest = 1;
+  // Rang du tour (Argent, Or, Prismatique) : le même pour tous, tiré par le serveur (p.rangs). Sinon, celui des cartes proposées.
   const rangOffre = (offre = []) => { const r = offre.map((id) => BVB.CARTES[id]?.rang).filter((x) => x != null); return r.length ? Math.max(...r) : null; };
-  const bandeauRang = (offre) => { const r = rangOffre(offre); if (r == null) return ""; const rg = BVB.RANGS[r]; return `<div class="bvb-bandeau rang-${r}" style="--rg:${rg.couleur}">${rg.emoji} Tour ${rg.nom}</div>`; };
+  const rangTour = (p, tour, offre) => Number.isInteger(p.rangs?.[tour]) ? p.rangs[tour] : rangOffre(offre);
+  const bandeauRang = (r) => { if (r == null) return ""; const rg = BVB.RANGS[r]; return `<div class="bvb-bandeau rang-${r}" style="--rg:${rg.couleur}">${rg.emoji} Tour ${rg.nom}</div>`; };
   function renduDraft(p) {
-    const m = moi(), mes = m.cartes || [], tour = mes.length;
-    if (m.place != null && tour !== dernierTour) { dernierTour = tour; selection = survol = null; if (tour < 3) { const r = rangOffre(m.offre); BVB.son(r == null ? "carte" : r === 2 ? "rangPrisma" : r ? "rangOr" : "rangArgent"); } }
+    const m = moi(), mes = m.cartes || [], tour = mes.length, rang = rangTour(p, tour, m.offre);
+    if (m.place != null && tour !== dernierTour) { dernierTour = tour; selection = survol = null; if (tour < 3) BVB.son(p.mode_test || rang == null ? "carte" : rang === 2 ? "rangPrisma" : rang ? "rangOr" : "rangArgent"); }
     const autres = p.joueurs.filter((j) => j.id !== m.id).map((j) => `<span>${pastille(j, j.place)} ${esc(j.pseudo)} · ${(j.cartes || []).length >= 3 ? "✅" : `${(j.cartes || []).length}/3`}</span>`).join("");
     const zone = $("#bvb-draft");
     if (!zone.querySelector("#bvb-draft-haut")) zone.innerHTML = `<div id="bvb-draft-haut"></div>` +
       `<figure class="bvb-apercu"><canvas id="bvb-apercu" width="300" height="300"></canvas><figcaption id="bvb-apercu-titre"></figcaption></figure>` +
       `<div id="bvb-draft-autres" class="bvb-autres"></div>`;
+    // Mode test : on choisit aussi le niveau de la carte (1 à 3).
+    const choixNiveau = p.mode_test ? `<div class="bvb-niveaux" role="group" aria-label="Niveau de la carte">Niveau :${[1, 2, 3].map((v) =>
+      `<button type="button" data-niveau="${v}" class="${v === niveauTest ? "actif" : ""}" aria-pressed="${v === niveauTest}">${v}</button>`).join("")}</div>` : "";
     jeu.poser("#bvb-draft-haut", m.place == null ? `<p>Les joueurs choisissent leurs cartes…</p>` : tour < 3
-      ? `${p.mode_test ? `<div class="bvb-bandeau test">🧪 Mode test · toutes les cartes</div>` : bandeauRang(m.offre)}<h2>Tour ${tour + 1} / 3 · Choisis ${BVB.TYPES[tour].choix}</h2><div class="bvb-offre${p.mode_test ? " tout" : ""}">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`)).join("")}</div>` +
+      ? `${p.mode_test ? `<div class="bvb-bandeau test">🧪 Mode test · toutes les cartes</div>` : bandeauRang(rang)}<h2>Tour ${tour + 1} / 3 · Choisis ${BVB.TOURS[tour].choix}</h2>${choixNiveau}` +
+        `<div class="bvb-offre${p.mode_test ? " tout" : ""}">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`, p.mode_test ? niveauTest : 1)).join("")}</div>` +
         `<p class="bvb-draft-aide">Clique sur une carte pour voir ta bille avec, puis valide.</p><button type="button" class="bouton plein" id="bvb-valider" hidden>Valider</button>`
       : `<h2>✅ Tes 3 cartes sont prêtes</h2><p class="bvb-attente">En attente des autres joueurs…</p>`);
     jeu.poser("#bvb-draft-autres", autres);
@@ -750,7 +758,7 @@
   function majSelection() {
     document.querySelectorAll(".bvb-offre [data-choisir]").forEach((b) => b.classList.toggle("choisie", b.dataset.choisir === selection));
     const v = $("#bvb-valider"), c = selection && BVB.CARTES[selection];
-    if (v) { v.hidden = !c; if (c) v.textContent = `Valider ${c.emoji} ${c.nom}`; }
+    if (v) { v.hidden = !c; if (c) v.textContent = `Valider ${c.emoji} ${c.nom}${jeu.partie?.mode_test ? ` (niveau ${niveauTest})` : ""}`; }
     const tt = $("#bvb-apercu-titre"), vu = (survol || selection) && BVB.CARTES[survol || selection];
     const mes = (moi().cartes || []).map((id) => BVB.CARTES[id]).filter(Boolean);
     if (tt) tt.textContent = [...mes.map((c) => `${c.emoji} ${c.nom}`), vu && !mes.includes(vu) ? `${vu.emoji} ${vu.nom} (aperçu)` : ""].filter(Boolean).join("  ·  ");
@@ -758,7 +766,7 @@
   async function valider(id) {
     if (!id || envoiChoix) return;
     envoiChoix = true; BVB.son("choix");
-    try { jeu.recevoir(await jeu.appel("choisir", { carte: id })); } catch (err) { $("#erreur-jeu").textContent = err.message; }
+    try { jeu.recevoir(await jeu.appel("choisir", jeu.partie?.mode_test ? { carte: id, niveau: niveauTest } : { carte: id })); } catch (err) { $("#erreur-jeu").textContent = err.message; }
     envoiChoix = false;
   }
   document.addEventListener("mouseover", (e) => {
@@ -767,6 +775,8 @@
   });
   document.addEventListener("click", (e) => {
     if (e.target.closest("#bvb-valider")) return valider(selection);
+    const nv = e.target.closest("[data-niveau]");
+    if (nv) { niveauTest = +nv.dataset.niveau; BVB.son("choix"); if (jeu.partie?.statut === "draft") renduDraft(jeu.partie); return; }
     const b = e.target.closest("[data-choisir]"); if (!b) return;
     if (selection === b.dataset.choisir) return valider(selection);   // 2ᵉ clic sur la même carte = valider
     selection = b.dataset.choisir; BVB.son("choix"); majSelection();
@@ -774,7 +784,7 @@
   // Bibliothèque des cartes (accueil et salon)
   function renduBiblio() {
     document.querySelectorAll("[data-bvb-biblio]").forEach((el) => {
-      el.innerHTML = `<h2>Les cartes</h2><p class="bvb-biblio-aide">Avant chaque combat, chacun choisit 1 pouvoir, 1 passif et 1 amélioration (1 carte parmi 3 à chaque fois). Au tour des pouvoirs, tout le monde tombe sur le même rang : Argent, Or, ou rarement Prismatique.</p>` +
+      el.innerHTML = `<h2>Les cartes</h2><p class="bvb-biblio-aide">Avant chaque combat, chacun choisit 1 pouvoir, puis 2 passifs (1 carte parmi 3 à chaque fois). À chaque tour, tout le monde tombe sur le même rang : Argent (40 %), Or (40 %) ou Prismatique (20 %). Chaque carte peut monter jusqu'au niveau 3 : clique sur une carte pour la voir en combat et lire ses niveaux.</p>` +
         BVB.TYPES.map((ty, i) => {
           const ids = Object.keys(BVB.CARTES).filter((id) => BVB.CARTES[id].type === i), grille = (l) => `<div class="bvb-biblio-grille">${l.map((id) => carteHTML(id, `data-apercu="${id}" title="Voir en combat"`)).join("")}</div>`;
           const rangs = [...new Set(ids.map((id) => BVB.CARTES[id].rang).filter((r) => r != null))].sort();
@@ -797,7 +807,10 @@
       m.addEventListener("click", (e) => { if (e.target === m || e.target.closest(".bvb-modale-fermer")) fermerApercu(); });
     }
     const ty = BVB.TYPES[c.type];
-    $("#bvb-modale-carte").innerHTML = `<span class="bvb-modale-type" style="color:${ty.couleur}">${ty.nom}</span><h3>${c.emoji} ${esc(c.nom)}</h3><p>${esc(c.desc)}</p>`;
+    const rg = c.rang != null ? BVB.RANGS[c.rang] : null;
+    $("#bvb-modale-carte").innerHTML = `<span class="bvb-modale-type" style="color:${ty.couleur}">${ty.nom}${rg ? ` · <span style="color:${rg.couleur}">${rg.nom}</span>` : ""}</span><h3>${c.emoji} ${esc(c.nom)}</h3><p>${esc(c.desc)}</p>` +
+      (c.niv2 ? `<p class="bvb-modale-niv"><b>Niveau 2</b> ${esc(c.niv2)}</p>` : "") + (c.niv3 ? `<p class="bvb-modale-niv n3"><b>Niveau 3</b> ${esc(c.niv3)}</p>` : "") +
+      (BVB.EN_COURS?.has(id) ? `<p class="bvb-modale-chantier">🚧 Carte en construction : elle n'a pas encore d'effet en combat.</p>` : "");
     m.hidden = false;
     demoCarte = creerDemoCarte(id);
   }
