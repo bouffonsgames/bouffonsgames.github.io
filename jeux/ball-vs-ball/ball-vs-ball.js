@@ -100,7 +100,8 @@
     flash: bs.map(() => 0), mort: bs.map(() => 0), traces: bs.map(() => []), ecrase: bs.map(() => ({ f: 0, a: 0 })), rot: bs.map(() => 0),
     elec: bs.map(() => 0), bouclier: bs.map(() => 0), canonAng: bs.map(() => 0), recul: bs.map(() => 0), aile: bs.map(() => 0), filFlash: bs.map(() => 0),
     tRecul: {}, tAng: {}, esquive: bs.map(() => 0), souffle: bs.map(() => 0), sangFroid: bs.map(() => 0), apparait: bs.map(() => 1), oeilA: bs.map(() => 0),
-    gluFils: [], fissures: [], fantomes: [], trajets: bs.map(() => []), tic: 0, gonfle: bs.map(() => 0), ...extra });
+    gluFils: [], fissures: [], fantomes: [], trajets: bs.map(() => []), tic: 0, gonfle: bs.map(() => 0),
+    ange: bs.map((b) => (b.pouvoir === "ange" && BVB.ange ? BVB.ange.etat() : null)), ...extra });
   function preparerSim(p) {
     const cle = `${p.id}:${p.numero}`;
     if (sim?.cle === cle) return sim;
@@ -122,6 +123,7 @@
     switch (e.quoi) {
       case "degats": {
         s.flash[e.place] = 1;
+        if (s.ange?.[e.place]) BVB.ange.touche(s.ange[e.place], e.montant);
         const m = Math.max(1, Math.round(e.montant)), lent = e.type === "dot", gros = m >= 9;
         const col = e.carte === "pics" || e.carte === "puante" ? "#58ff9e" : e.carte === "parasite" ? "#c48bff" : e.carte === "feu" && lent ? "#ff9a3c"
           : lent && (e.carte === "samourai" || e.carte === "epines") ? "#ff4a5e" : e.type === "riposte" ? "#ff6a7a" : gros ? "#ffd23d" : "#ffffff";
@@ -138,6 +140,7 @@
         s.secousse = Math.max(s.secousse, 4 + f * 0.8);
         const ang = Math.atan2(e.ny, e.nx);
         s.ecrase[e.p1] = { f: 1, a: ang }; s.ecrase[e.p2] = { f: 1, a: ang };
+        if (s.ange?.[e.p1]) BVB.ange.choc(s.ange[e.p1], f); if (s.ange?.[e.p2]) BVB.ange.choc(s.ange[e.p2], f);
         son("choc", Math.min(1.6, 0.6 + f / 12));
         break;
       }
@@ -169,8 +172,10 @@
         break;
       case "angeCanal": fx.anneau(b.x, b.y, b.r * 2.6, b.r, 0.5, 4, "#ffe08a"); son("angeCharge"); break;
       case "pluie": fx.anneau(b.x, b.y, b.r, b.r * 3, 0.4, 5, "#fff2b0"); fx.lueur(b.x, b.y, b.r * 4, 0.3, "#ffe08a"); s.flashEcran = Math.max(s.flashEcran, 0.15); son("angeTir", 0.7); break;
-      case "anneau": s.flash[e.place] = 0.5; son("pose", 0.5, 60); break;
-      case "anneauBrise": for (let k = 0; k < 18; k++) { const an = R() * 6.28, v = 150 + R() * 350; fx.eclat(e.x + Math.cos(an) * b.r * 1.4, e.y + Math.sin(an) * b.r * 1.4, Math.cos(an) * v, Math.sin(an) * v, 0.8, 7, "#ffd23d"); } s.secousse = Math.max(s.secousse, 12); son("degel"); break;
+      case "anneau": s.flash[e.place] = 0.5; if (s.ange?.[e.place]) BVB.ange.anneauTouche(s.ange[e.place], e.k, fx, b); son("pose", 0.5, 60); break;
+      case "anneauRevient": if (s.ange?.[e.place]) BVB.ange.anneauRevient(s.ange[e.place], fx, b); son("bulleForme", 0.6); break;
+      case "anneauBrise": if (s.ange?.[e.place] && BVB.ange.anneauBrise(s.ange[e.place], e.k, fx, b)) { s.secousse = Math.max(s.secousse, 12); son("degel"); break; }
+        for (let k = 0; k < 18; k++) { const an = R() * 6.28, v = 150 + R() * 350; fx.eclat(e.x + Math.cos(an) * b.r * 1.4, e.y + Math.sin(an) * b.r * 1.4, Math.cos(an) * v, Math.sin(an) * v, 0.8, 7, "#ffd23d"); } s.secousse = Math.max(s.secousse, 12); son("degel"); break;
       case "brule": fx.explosion(e.x, e.y, 0.35); son("feu", 1, 80); break;
       case "feuMur": fx.flammes(e.x, e.y); son("feu", 0.6, 120); break;
       case "fil": fx.anneau(e.x, e.y, 2, 18, 0.25, 2, "#ffffff"); son("toile", 1, 80); break;
@@ -858,7 +863,8 @@
       const tr = s.traces[i], q = tr[Math.max(0, tr.length - 8)];
       if (q) dessinerBoule(q[0], q[1], joueurPlace(p, i), i, null, 0, 0, b.r, null, { alpha: 0.22 });
     }
-    dessinerBoule(b.x, b.y, joueurPlace(p, i), i, vivant(b) ? Math.ceil(b.pv) : 0, s.flash[i], s.mort[i], b.r, ecrasement(s, b, i), optionsBoule(s, b, i, temps));
+    const st = vivant(b) ? s.ange?.[i] : null, tx = st ? st.ox * b.r : 0, ty = st ? st.oy * b.r : 0;
+    dessinerBoule(b.x + tx, b.y + ty, joueurPlace(p, i), i, vivant(b) ? Math.ceil(b.pv) : 0, s.flash[i], s.mort[i], b.r, ecrasement(s, b, i), optionsBoule(s, b, i, temps));
     if (vivant(b)) devant(s, b, i, n, temps);
     if (avant > 0) fleche(b.x, b.y, Math.atan2(b.vy, b.vx), COULEURS[i].fond);
   }
@@ -1151,6 +1157,7 @@
     ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(px - taille * 0.12, py - taille * 0.14, taille * 0.11, 0, 6.283); ctx.fill();
     ctx.restore();
   }
+  const YEUX_ANGE = [[-1.05, 0], [1.05, 0], [0, 1.08]];
   function dessinerAnneauxAnge(b, temps, devantSeulement) {   // Transcendance : 2 anneaux dorés verticaux croisés
     for (let k = 0; k < 2; k++) {
       const an = b.anneaux?.[k]; if (an && an.pv <= 0) continue;
@@ -1583,7 +1590,11 @@
   }
   function derriere(s, b, i, n, temps) {
     dessinerNiveau(b, temps);
-    if (b.pouvoir === "ange" && vivant(b)) { dessinerAiles(b, i, s, temps); if (nv(b, "ange") === 3) dessinerAnneauxAnge(b, temps, false); }
+    if (b.pouvoir === "ange" && vivant(b)) {
+      const st = s.ange?.[i];
+      if (st && BVB.ange.pret()) { BVB.ange.maj(st, b, temps); BVB.ange.arriere(ctx, b, st, nv(b, "ange"), temps, ecrasement(s, b, i)); }
+      else { dessinerAiles(b, i, s, temps); if (nv(b, "ange") === 3) dessinerAnneauxAnge(b, temps, false); }
+    }
     if (b.pouvoir === "ballon") dessinerNoeud(b, temps);
     if (b.pouvoir === "onde") dessinerOndeRepos(b, temps);
     if (b.pouvoir === "samourai") dessinerKatana(b, temps);
@@ -1644,19 +1655,22 @@
     if (b.pouvoir === "samourai") dessinerChapeau(b, temps);
     if (b.pouvoir === "poseidon") dessinerPoseidon(s, b, temps);
     if (b.pouvoir === "ange") {
-      const niv = nv(b, "ange");
-      if (niv === 3) dessinerAnneauxAnge(b, temps, true);
-      dessinerAureole(b, temps);
+      const niv = nv(b, "ange"), st = s.ange?.[i], sprites = !!st && BVB.ange.pret();
+      if (!sprites) { if (niv === 3) dessinerAnneauxAnge(b, temps, true); dessinerAureole(b, temps); }
+      if (sprites && niv < 2) BVB.ange.avant(ctx, b, st, niv, temps, ecrasement(s, b, i), null);
       if (niv >= 2) {
         const c = SIM.T(b), cib = (b.liensActifs || []).map((p2) => s.bs[p2]).filter(Boolean);
-        const ox = b.x, oy = b.y - b.r - 14 * b.r / 52;
+        const o = sprites ? BVB.ange.oeilHaut(b, st) : null, ox = o ? o[0] : b.x, oy = o ? o[1] : b.y - b.r - 14 * b.r / 52;
         for (const w of cib) {   // rayons mobiles qui partent de l'œil du haut
           ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
           for (const [lw, col] of [[10, "rgba(255,210,90,.2)"], [4, "rgba(255,225,130,.75)"], [1.6, "#fffbe8"]]) { ctx.strokeStyle = col; ctx.lineWidth = lw * c * (0.85 + Math.random() * 0.3); ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(w.x, w.y); ctx.stroke(); }
           ctx.restore();
         }
-        dessinerOeilAnge(ox, oy, 11 * b.r / 52, cib[0], temps);
-        if (niv === 3) for (const [dx, dy] of [[-1.05, 0], [1.05, 0], [0, 1.08]]) dessinerOeilAnge(b.x + dx * b.r * 0.92, b.y + dy * b.r * 0.92, 7 * b.r / 52, cib[0], temps);
+        if (sprites) BVB.ange.avant(ctx, b, st, niv, temps, ecrasement(s, b, i), cib[0]);
+        else {
+          dessinerOeilAnge(ox, oy, 11 * b.r / 52, cib[0], temps);
+          if (niv === 3) for (const [dx, dy] of YEUX_ANGE) dessinerOeilAnge(b.x + dx * b.r * 0.92, b.y + dy * b.r * 0.92, 7 * b.r / 52, cib[0], temps);
+        }
       }
     }
     if (b.pouvoir === "oeil") dessinerOeil(s, b, temps);

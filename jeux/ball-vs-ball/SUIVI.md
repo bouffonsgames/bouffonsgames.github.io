@@ -2,6 +2,21 @@
 
 Liste « fait / reste à faire », pour reprendre sans rien oublier si le travail est coupé.
 
+# L'Ange en sprites
+
+## Fait
+- Les 6 dessins de l'Ange (N1, N2, N3 deux anneaux / droit / gauche / aucun) découpés en pièces dans `sprites/ange/` : ailes (une par pièce, racine prolongée sous la bille), auréole, œil, anneau gauche, anneau droit, et `pieces.json` (points d'attache, échelle). Ni la bille ni le portrait ne sont gardés : le jeu dessine toujours sa propre bille, sa photo et ses PV.
+- Outil de découpe : `outils/bvb_ange_sprites.py` (à relancer si les dessins changent ; les originaux ne sont pas dans le dépôt).
+- `ange.js` : chargement des pièces, dessin et animations (flottement, inclinaison selon la vitesse, battement d'ailes plus vif en mouvement, sursaut au choc, flash, petit tremblement, écrasement commun avec la bille, clignement, regard vers la cible, éclats dorés quand un anneau est touché, se brise ou revient).
+- Si les pièces ne sont pas encore chargées (ou ne se chargent pas), l'ancien dessin reste affiché.
+- La simulation n'a pas bougé (hitbox 1,5 rayon tant qu'un anneau tient, PV des anneaux, retour après 10 s) : `verif` 300 combats OK.
+
+## Décisions prises en attendant (à valider)
+- L'état « aucun anneau » ne peut pas arriver avec les règles actuelles : dès qu'un anneau est brisé, l'autre n'absorbe plus rien, donc il ne se brise jamais. Il est quand même dessiné (4 ailes, 4 yeux, sans anneau) si ça change un jour.
+- Pas de passage visuel au niveau 2 quand les anneaux tombent : la carte reste au niveau 3, donc l'Ange garde ses 4 ailes et ses 4 yeux.
+- Les PV d'un anneau se lisent à sa transparence (plus il est abîmé, plus il pâlit) ; aucun chiffre n'est dessiné dans le sprite.
+- Les pupilles sont dans le dessin : le regard ne fait plus qu'un petit décalage de l'œil vers la cible.
+
 # Chapitre 2 : les manches et le draft
 
 ## Fait

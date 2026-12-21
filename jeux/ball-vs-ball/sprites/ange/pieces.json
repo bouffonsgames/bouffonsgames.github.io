@@ -1,0 +1,156 @@
+{
+ "echelle": 0.5,
+ "jeux": {
+  "n1": {
+   "boule": {
+    "cx": 538.5,
+    "cy": 619.9,
+    "demiL": 139.2,
+    "demiH": 279.1
+   },
+   "pieces": {
+    "n1_aureole": {
+     "fichier": "n1_aureole.png",
+     "x": 446,
+     "y": 184,
+     "l": 186,
+     "h": 172
+    },
+    "n1_aile_g": {
+     "fichier": "n1_aile_g.png",
+     "x": 224,
+     "y": 210,
+     "l": 235,
+     "h": 413,
+     "ancre": [
+      406.5,
+      507.3
+     ]
+    },
+    "n1_aile_d": {
+     "fichier": "n1_aile_d.png",
+     "x": 620,
+     "y": 211,
+     "l": 234,
+     "h": 412,
+     "ancre": [
+      670.9,
+      507.3
+     ]
+    }
+   }
+  },
+  "n23": {
+   "boule": {
+    "cx": 505.3,
+    "cy": 562.6,
+    "demiL": 189.6,
+    "demiH": 248.4
+   },
+   "pieces": {
+    "n23_aureole": {
+     "fichier": "n23_aureole.png",
+     "x": 380,
+     "y": 95,
+     "l": 253,
+     "h": 119
+    },
+    "n23_oeil": {
+     "fichier": "n23_oeil.png",
+     "x": 459,
+     "y": 230,
+     "l": 95,
+     "h": 64,
+     "ancre": [
+      506.3,
+      262.9
+     ]
+    },
+    "n23_aile_haut_g": {
+     "fichier": "n23_aile_haut_g.png",
+     "x": 75,
+     "y": 195,
+     "l": 307,
+     "h": 375,
+     "ancre": [
+      327.4,
+      462.3
+     ]
+    },
+    "n23_aile_haut_d": {
+     "fichier": "n23_aile_haut_d.png",
+     "x": 630,
+     "y": 195,
+     "l": 309,
+     "h": 374,
+     "ancre": [
+      683.5,
+      463.2
+     ]
+    },
+    "n23_aile_bas_d": {
+     "fichier": "n23_aile_bas_d.png",
+     "x": 624,
+     "y": 585,
+     "l": 266,
+     "h": 305,
+     "ancre": [
+      681.1,
+      670.4
+     ]
+    },
+    "n23_aile_bas_g": {
+     "fichier": "n23_aile_bas_g.png",
+     "x": 123,
+     "y": 588,
+     "l": 266,
+     "h": 302,
+     "ancre": [
+      330.1,
+      671.3
+     ]
+    },
+    "n23_anneau_gauche": {
+     "fichier": "n23_anneau_gauche.png",
+     "x": 333,
+     "y": 301,
+     "l": 345,
+     "h": 540,
+     "ancre": [
+      505.3,
+      562.6
+     ]
+    },
+    "n23_anneau_droit": {
+     "fichier": "n23_anneau_droit.png",
+     "x": 335,
+     "y": 301,
+     "l": 346,
+     "h": 540,
+     "ancre": [
+      505.3,
+      562.6
+     ]
+    }
+   },
+   "yeux": [
+    [
+     506.3,
+     262.9
+    ],
+    [
+     259.4,
+     571.9
+    ],
+    [
+     752.8,
+     572.0
+    ],
+    [
+     506.4,
+     863.6
+    ]
+   ]
+  }
+ }
+}
