@@ -3,6 +3,13 @@
 Liste « fait / reste à faire », pour reprendre sans rien oublier si le travail est coupé.
 
 
+# Nouveaux dessins des cartes (Gemini + découpe)
+
+- Méthode : je dessine une ébauche aux bonnes proportions, l'utilisateur la fait embellir par Gemini (PNG à fond transparent), je découpe, j'anime et je fais la lumière en code.
+- Style choisi (22 décembre, 19 h 15) : **sans bordure noire**, volumes donnés par la lumière et les ombres. Ni ancien, ni trop futuriste.
+- Fait : Canon (`canon.js`, `sprites/canon/`, `outils/bvb_canon_sprites.py`) : tube qui recule au tir, anneau et tour du boulet à la couleur du joueur, 1 / 4 / 8 canons.
+- À faire ensuite : Tourelle, Tête chercheuse, Bombe ; puis Prismatiques (Roi, Samouraï, Poséidon, Chronomancien), objets et créatures, effets de lumière, passifs.
+
 # Compte à rebours (22 décembre, 18 h 10)
 
 - Bug : après un rechargement de page en pleine partie, l'horloge se calait sur une heure ancienne du serveur (compte à rebours de 10 s). Corrigé dans `js/partie-commune.js`. Le même calage existe dans leurs propres fichiers pour Petit Bac, Motus et Chaud Bouillant : pas encore touché.

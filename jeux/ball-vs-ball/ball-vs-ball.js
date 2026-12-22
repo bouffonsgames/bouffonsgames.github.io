@@ -154,7 +154,7 @@
       case "eclair": fx.eclair(e.dp, e.ap, e.rouge ? "#ff4a5e" : "#6fd0ff"); s.elec[e.ap] = 0.5; s.flashEcran = Math.max(s.flashEcran, e.rouge ? 0.05 : 0.14); s.secousse = Math.max(s.secousse, 6); son("eclair", e.rouge ? 0.6 : 1, 40); break;
       case "foudre": fx.eclair([e.x + (R() - 0.5) * 30, e.y - 260], e.cible, "#9fe0ff", 0.3); s.elec[e.cible] = 0.4; son("eclair", 0.7, 60); break;
       case "paralyse": s.elec[e.place] = Math.max(s.elec[e.place], 0.5); break;
-      case "tir": fx.tir(e.x, e.y, e.dx, e.dy, C(e.place)); s.recul[e.place] = 1; if (nv(b, "canon") === 1) s.canonAng[e.place] = Math.atan2(e.dy, e.dx); son("tir", 1, 40); break;
+      case "tir": { const l = BVB.canon ? BVB.canon.bout(b, nv(b, "canon")) : b.r + CANON_LONG; fx.tir(b.x + e.dx * l, b.y + e.dy * l, e.dx, e.dy, C(e.place)); } s.recul[e.place] = 1; if (nv(b, "canon") === 1) s.canonAng[e.place] = Math.atan2(e.dy, e.dx); son("tir", 1, 40); break;
       case "boom": fx.explosion(e.x, e.y, 0.8); s.secousse = Math.max(s.secousse, 9); son("boom", 0.8); break;
       case "pschit": if (e.k === "plume") { BVB.orbesAnge.mur(fx, e); break; } fx.pschit(e.x, e.y); son("pschit", 1, 50); break;
       case "pic": fx.pic(e.x, e.y, C(e.place)); son("pic"); break;
@@ -386,10 +386,6 @@
       if (q.k === "missile") {   // traînée de fumée du missile
         fx.feu(q.x - ux * 13, q.y - uy * 13, -ux * 60 + (R() - 0.5) * 40, -uy * 60 + (R() - 0.5) * 40, 0.2, 7);
         if (R() < 0.6) fx.fumee(q.x - ux * 14, q.y - uy * 14, (R() - 0.5) * 20, (R() - 0.5) * 20, 0.7, 6, 175);
-      } else if (q.k === "boulet") {   // mèche du boulet
-        const mx = q.x - ux * 16, my = q.y - uy * 16;
-        fx.feu(mx, my, -ux * 40 + (R() - 0.5) * 70, -uy * 40 + (R() - 0.5) * 70, 0.22, 6);
-        if (R() < 0.6) fx.point(mx, my, (R() - 0.5) * 220, (R() - 0.5) * 220, 0.25, 1.6, "#ffd27a");
       } else if (q.k === "flamme") fx.feu(q.x - ux * 6, q.y - uy * 6, -ux * 80 + (R() - 0.5) * 50, -uy * 80 + (R() - 0.5) * 50, 0.3, 10);
     }
     for (const q of s.bs.bombes || []) if (R() < 0.5) fx.point(q.x + 6, q.y - 14, (R() - 0.5) * 160, -R() * 140, 0.25, 1.5, "#ffd27a");   // mèche des bombes posées
@@ -1371,7 +1367,8 @@
     }
     ctx.restore();
   }
-  function dessinerBombe(q, temps) {   // boulet de canon (avec sa mèche)
+  function dessinerBombe(q, temps) {   // boulet de canon
+    if (BVB.canon?.pret()) return BVB.canon.boulet(ctx, q);
     const R = q.r + 5, c = COULEURS[q.place], ang = Math.atan2(-q.vy, -q.vx);
     ctx.save(); ctx.translate(q.x, q.y);
     ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.75; ctx.drawImage(BVB.halo(c.fond), -R * 3.2, -R * 3.2, R * 6.4, R * 6.4);
@@ -1707,6 +1704,7 @@
   // Tourne un angle vers un autre par le plus court chemin.
   function tourner(de, vers, f) { let d = vers - de; d = Math.atan2(Math.sin(d), Math.cos(d)); return de + d * Math.min(1, f); }
   function dessinerCanon(b, ang, recul, place, petit = 1) {
+    if (BVB.canon?.pret()) return BVB.canon.dessiner(ctx, b, ang, recul, place, nv(b, "canon"));   // sprites ; sinon, dessin de secours
     const c = COULEURS[place], L = CANON_LONG * petit, rc = recul > 0 ? Math.sin(recul * Math.PI) * 8 : 0;
     ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(ang); ctx.scale(1, petit);
     const x0 = b.r - 6 - rc, x1 = b.r + L - rc;
@@ -1855,7 +1853,7 @@
     v.canonAng[pl] = tourner(v.canonAng[pl], v.vise, dt * 6);
     if (a1("canon")) chaque("canon", 1.5, () => {
       const niv = nv(b, "canon"), dirs = niv === 1 ? [v.canonAng[pl]] : Array.from({ length: niv === 3 ? 8 : 4 }, (_, k) => k * (niv === 3 ? Math.PI / 4 : Math.PI / 2));
-      for (const an of dirs) { const [x, y] = bord(an, CANON_LONG); v.bombes.push({ x, y, vx: Math.cos(an) * 230, vy: Math.sin(an) * 230, place: pl, r: 8 * SIM.T(b) }); fx.tir(x, y, Math.cos(an), Math.sin(an), COULEURS[pl].fond); }
+      for (const an of dirs) { const [x, y] = bord(an, BVB.canon ? BVB.canon.bout(b, niv) - b.r : CANON_LONG); v.bombes.push({ x, y, vx: Math.cos(an) * 230, vy: Math.sin(an) * 230, place: pl, r: 8 * SIM.T(b) }); fx.tir(x, y, Math.cos(an), Math.sin(an), COULEURS[pl].fond); }
       v.recul[pl] = 1; v.vise = v.canonAng[pl] + 1.3 + R0() * 2.2;
     });
     for (const q of v.bombes) { q.x += q.vx * dt; q.y += q.vy * dt; if (Math.hypot(q.x - cx, q.y - cy) > 175) { fx.explosion(q.x, q.y, 0.45); q.fin = true; } }
