@@ -257,7 +257,7 @@
       case "geant": {
         const dx = Math.cos(e.ang), dy = Math.sin(e.ang), L = TAILLE;
         s.fissures.push({ x: e.x, y: e.y, dx, dy, vie: 4, max: 4, seed: R() * 1000 });
-        s.coups = s.coups || []; s.coups.push({ x: e.x, y: e.y, dx, dy, vie: 0.35, max: 0.35, L });
+        s.coups = s.coups || []; s.coups.push({ x: e.x, y: e.y, dx, dy, vie: 0.35, max: 0.35, L, place: e.place, l: REGLES.samourai.geantLargeur * (s.bs[e.place] ? SIM.T(s.bs[e.place]) : 1) }); (s.geantSam ??= {})[e.place] = s.bs[e.place]?.t;
         s.secousse = Math.max(s.secousse, 18); s.flashEcran = Math.max(s.flashEcran, 0.25); son("katana", 1.8); son("boom", 0.6);
         break;
       }
@@ -1092,6 +1092,7 @@
     for (const b of bs) if (vivant(b) && b.pouvoir === "samourai") dessinerCoupsGeants(s, b, temps);
     for (const f of s.fissures) dessinerFissure(f);
     for (const c of s.coups || []) {   // trait blanc du coup de katana géant
+      if (BVB.samourai?.pret() && c.place != null) { BVB.samourai.coupGeant(ctx, c, TAILLE); continue; }
       const k = c.vie / c.max;
       ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
       for (const [w, col] of [[40, "rgba(255,200,200,.25)"], [16, "rgba(255,255,255,.7)"], [5, "#ffffff"]]) { ctx.strokeStyle = col; ctx.lineWidth = w * k; ctx.beginPath(); ctx.moveTo(c.x - c.dx * c.L, c.y - c.dy * c.L); ctx.lineTo(c.x + c.dx * c.L, c.y + c.dy * c.L); ctx.stroke(); }
@@ -1555,7 +1556,7 @@
   }
   // Samouraï : chapeau conique en paille beige, toujours à l'endroit ; arc de coupe du katana
   function dessinerChapeau(b, temps) {
-    if (BVB.samourai?.pret()) return BVB.samourai.coiffe(ctx, b, temps);   // sprites ; sinon, dessin de secours
+    if (BVB.samourai?.pret()) return BVB.samourai.coiffe(ctx, b, temps, nv(b, "samourai"));   // sprites ; sinon, dessin de secours
     const e = b.r / 48, y = b.y - b.r * 0.62;
     ctx.save(); ctx.translate(b.x, y); ctx.scale(e, e);
     ctx.strokeStyle = "rgba(106,74,42,.8)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-34, 5); ctx.quadraticCurveTo(-50, 52, -12, 77 + Math.sin(temps * 3)); ctx.moveTo(34, 5); ctx.quadraticCurveTo(50, 52, 12, 77 + Math.sin(temps * 3)); ctx.stroke();   // cordelette, le long du bord de la bille
@@ -1576,7 +1577,7 @@
       for (let k = 0; k < 3; k++) { const deb = temps * 14 + k * 2.09; ctx.strokeStyle = `rgba(255,255,255,${0.7 - k * 0.15})`; ctx.lineWidth = 6 - k * 1.5; ctx.beginPath(); ctx.arc(b.x, b.y, r - k * 6, deb, deb + 1.5); ctx.stroke(); }
       ctx.restore();
     }
-    if (BVB.samourai?.pret()) return BVB.samourai.dos(ctx, b, temps);   // le coup lui-même est dessiné par-dessus les billes (dessinerDessus)
+    if (BVB.samourai?.pret()) return BVB.samourai.dos(ctx, b, temps, nv(b, "samourai"));   // le coup lui-même est dessiné par-dessus les billes (dessinerDessus)
     if (ecoule < 0.18) {   // arc de coupe visible à chaque coup
       const k = 1 - ecoule / 0.18, r = b.r + (b.superPret === false && ecoule < 0.02 ? R.superPortee : R.portee) * SIM.T(b), an = b.katanaA;
       ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
@@ -1592,8 +1593,13 @@
     ctx.restore();
   }
   function dessinerCoupsGeants(s, b, temps) {
+    if (nv(b, "samourai") === 3) {   // colère du démon : monte juste avant le pouvoir, pleine pendant les coups géants, puis retombe
+      const pr = progres(b), e = (b.t - (s.geantSam?.[b.place] ?? -1e9)) * PAS, vise = b.geants?.some((g) => !g.fait) || e < 0.45 ? 1 : pr > 0.85 ? (pr - 0.85) * 4 : 0;
+      b.rageSam = (b.rageSam || 0) + (vise - (b.rageSam || 0)) * (vise > (b.rageSam || 0) ? 0.3 : 0.06);
+    }
     for (const g of b.geants || []) if (!g.fait) {   // annonce : trait rouge fin en pointillés
       const dx = Math.cos(g.an), dy = Math.sin(g.an), L = TAILLE * 1.5, k = borne01(1 - (g.frappe - b.t) / S(REGLES.samourai.geantPrepa));
+      if (BVB.samourai?.pret()) { BVB.samourai.annonce(ctx, g, L * 0.8, k, b.place); continue; }
       ctx.save(); ctx.strokeStyle = `rgba(255,70,90,${0.3 + 0.5 * k})`; ctx.lineWidth = 2 + 3 * k; ctx.setLineDash([12, 10]); ctx.lineDashOffset = -temps * 80;
       ctx.beginPath(); ctx.moveTo(g.x - dx * L, g.y - dy * L); ctx.lineTo(g.x + dx * L, g.y + dy * L); ctx.stroke(); ctx.restore();
     }
@@ -1802,7 +1808,7 @@
   }
   // Par-dessus toutes les billes : rayon de l'Ange, gardes du Roi, gouttes de Premier sang
   function dessinerDessus(s, b, n, temps) {
-    if (b.pouvoir === "samourai" && BVB.samourai?.pret()) { const g = b.t - (s.superSam?.[b.place] ?? -1e9) < S(0.3), R = REGLES.samourai; BVB.samourai.frappe(ctx, b, (g ? R.superPortee : b.tornadeFin > b.t ? R.tornadePortee : R.portee) * SIM.T(b), g); }
+    if (b.pouvoir === "samourai" && BVB.samourai?.pret()) { const g = b.t - (s.superSam?.[b.place] ?? -1e9) < S(0.3), R = REGLES.samourai; BVB.samourai.frappe(ctx, b, (g ? R.superPortee : b.tornadeFin > b.t ? R.tornadePortee : R.portee) * SIM.T(b), g, nv(b, "samourai")); }
     if (b.pouvoir === "ange") {
       dessinerRayonAnge(s, b, temps);
       if (nv(b, "ange") >= 2 && BVB.rayonsYeux) BVB.rayonsYeux.dessiner(ctx, b, BVB.ange?.pret() ? s.ange?.[b.place] : null, nv(b, "ange"), s.bs, SIM.T(b), temps);
