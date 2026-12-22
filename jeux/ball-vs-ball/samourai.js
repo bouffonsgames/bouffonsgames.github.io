@@ -7,7 +7,7 @@
 // b.rageSam (0 à 1, posé par ball-vs-ball.js) : colère du démon, forte pendant les coups géants.
 // Rien n'est alloué pendant le rendu.
 (() => {
-  const BVB = (window.BVB = window.BVB || {}), DOSSIER = "sprites/samourai/", VERSION = 3, IM = {}, C = { chapeau: [], katana: [], casque: [], nuque: [], machoire: [], katana3: [] };
+  const BVB = (window.BVB = window.BVB || {}), DOSSIER = "sprites/samourai/", VERSION = 4, IM = {}, C = { chapeau: [], katana: [], casque: [], nuque: [], machoire: [], katana3: [] };
   const FOND = ["#ff4d5e", "#3fa9ff", "#3ee08f", "#ffc83d"], VIF = ["#ff1f2c", "#1c8cff", "#12dc74", "#ffae00"], CLAIR = ["#ff8f86", "#a9dcff", "#a4f5cb", "#ffe08a"];   // couleurs des joueurs, plus vives et plus claires pour la lumière
   const TAU = Math.PI * 2, DUREE = 0.26, lisse = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
   let reste = 12, lance = false;

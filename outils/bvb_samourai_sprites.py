@@ -36,16 +36,11 @@ def niveau3(a):   # range les pièces dans le repère du modèle (1024 x 1024, 5
     mach = pose(((yy > 540) & (yy < 770)).astype(np.float32), .938, 512, 587, 515, 729)
     return [np.dstack([q[..., :3] / np.maximum(q[..., 3:], 1) * 255, q[..., 3]]).astype(np.float32) for q in (casque, arriere, mach)]
 if NIV3: casque, arriere, mach = niveau3(a)
-def separer(a):   # -> pièce sans le rouge, et rouge seul en gris
-    seuil = 45 if NIV3 else np.where(np.arange(1024)[:, None] < 580, 62, 16)   # chapeau : seuil haut, la paille ne doit pas être prise pour du rouge
-    rouge = np.clip((a[..., 0] - np.maximum(a[..., 1], a[..., 2]) - seuil) / 40, 0, 1)
-    rouge *= np.clip((60 - np.abs(a[..., 1] - a[..., 2])) / 25, 0, 1)
-    if NIV3:   # d'après la saturation, pour prendre aussi les rouges sombres ; l'or (vert bien plus fort que le bleu) est écarté
-        R = np.maximum(a[..., 0], 1); rouge = np.clip(((R - np.maximum(a[..., 1], a[..., 2])) / R - .3) / .2, 0, 1) * np.clip((.3 - np.abs(a[..., 1] - a[..., 2]) / R) / .1, 0, 1) * np.clip((R - 26) / 26, 0, 1)
+def separer(a):   # -> pièce sans le rouge, et rouge seul en gris (d'après la saturation ; l'or et la paille, où le vert dépasse nettement le bleu, sont écartés)
+    R = np.maximum(a[..., 0], 1); rouge = np.clip(((R - np.maximum(a[..., 1], a[..., 2])) / R - .3) / .2, 0, 1) * np.clip((.3 - np.abs(a[..., 1] - a[..., 2]) / R) / .1, 0, 1) * np.clip((R - 26) / 26, 0, 1)
     gris = a[..., :3] @ np.array([.3, .59, .11], np.float32)
     base = a.copy(); base[..., :3] += rouge[..., None] * (gris[..., None] - base[..., :3])
-    coul = np.zeros_like(a); coul[..., :3] = np.clip(a[..., :1] * (.88 if NIV3 else 1.12) + a[..., 1:2] * (.5 if NIV3 else .3), 0, 255); coul[..., 3] = a[..., 3] * rouge
-    if NIV3: coul[..., :3] = 255 * (coul[..., :3] / 255) ** 1.3   # rouge plus profond, pour détacher le masque de la bille
+    coul = np.zeros_like(a); coul[..., :3] = 255 * (np.clip(a[..., :1] * .88 + a[..., 1:2] * .5, 0, 255) / 255) ** 1.3; coul[..., 3] = a[..., 3] * rouge
     return base, coul
 PIECES = ((a, "katana3", (46, 790, 976, 940), .7), (casque, "casque", (178, 64, 848, 606), .9), (arriere, "nuque", (178, 64, 848, 606), .5), (mach, "machoire", (343, 700, 687, 876), .9)) if NIV3 else ((a, "chapeau", (50, 196, 974, 480), .42), (a, "katana", (28, 660, 960, 820), .5))
 for source, nom, cadre, ech in PIECES:
