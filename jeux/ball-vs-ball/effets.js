@@ -216,6 +216,12 @@
       osc("sawtooth", 700, 55, t, 0.004, 0.9, 0.16, true);
       osc("square", 350, 40, t + 0.04, 0.004, 0.8, 0.09);
     },
+    clic(u = 0) {   // bombe : clic sec, un peu plus aigu et plus fort quand l'explosion approche (u : 0 → 1)
+      const t = ac.currentTime;
+      bruit(t, 0.0005, 0.018, 0.5 + 0.25 * u, "bandpass", 3600 + 1200 * u, 2600, 3);
+      osc("square", 1500 + 900 * u, 1100 + 700 * u, t, 0.0005, 0.022, 0.1 + 0.05 * u);
+      osc("sine", 320, 180, t, 0.0005, 0.02, 0.18);
+    },
     bip() { const t = ac.currentTime; osc("square", 660, 660, t, 0.002, 0.13, 0.13); osc("sine", 1320, 1320, t, 0.002, 0.1, 0.06); },
     go() {
       const t = ac.currentTime;

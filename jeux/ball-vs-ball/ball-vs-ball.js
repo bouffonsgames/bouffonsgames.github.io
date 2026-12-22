@@ -102,7 +102,7 @@
   const etatAffiche = (bs, extra = {}) => ({ bs, n: 0, fini: false, envoye: false, fx: BVB.effets(), secousse: 0, flashEcran: 0, compte: null, fete: false,
     flash: bs.map(() => 0), mort: bs.map(() => 0), traces: bs.map(() => []), ecrase: bs.map(() => ({ f: 0, a: 0 })), rot: bs.map(() => 0),
     elec: bs.map(() => 0), bouclier: bs.map(() => 0), canonAng: bs.map(() => 0), recul: bs.map(() => 0), aile: bs.map(() => 0), filFlash: bs.map(() => 0),
-    tRecul: {}, tAng: {}, esquive: bs.map(() => 0), souffle: bs.map(() => 0), sangFroid: bs.map(() => 0), apparait: bs.map(() => 1), oeilA: bs.map(() => 0),
+    tRecul: {}, bombeClics: {}, tAng: {}, esquive: bs.map(() => 0), souffle: bs.map(() => 0), sangFroid: bs.map(() => 0), apparait: bs.map(() => 1), oeilA: bs.map(() => 0),
     gluFils: [], fissures: [], fantomes: [], trajets: bs.map(() => []), tic: 0, gonfle: bs.map(() => 0), murs: arene ? arene.tampon() : null,
     ange: bs.map((b) => (b.pouvoir === "ange" && BVB.ange ? BVB.ange.etat() : null)), ...extra });
   function preparerSim(p) {
@@ -199,7 +199,7 @@
       case "charge": fx.anneau(b.x, b.y, b.r, b.r + 40, 0.35, 4, "#ff5a3c"); for (let k = 0; k < 10; k++) fx.fumee(b.x - b.vx * 0.05, b.y - b.vy * 0.05, (R() - 0.5) * 120, (R() - 0.5) * 120, 0.7, 10, 170); son("taureau"); break;
       case "chargeChoc": s.secousse = Math.max(s.secousse, 12); break;
       case "bombePose": fx.anneau(e.x, e.y, 4, 26, 0.25, 2, "#ffb347"); son("pose", 0.6, 80); break;
-      case "bombeBoom": fx.explosion(e.x, e.y, 1.25); fx.anneau(e.x, e.y, 20, e.rayon, 0.45, 6, "#ffcf6a"); s.secousse = Math.max(s.secousse, 14); s.flashEcran = Math.max(s.flashEcran, 0.2); son("boom", 1.2); break;
+      case "bombeBoom": if (BVB.bombe) BVB.bombe.boom(fx, e, C(e.place)); else { fx.explosion(e.x, e.y, 1.25); fx.anneau(e.x, e.y, 20, e.rayon, 0.45, 6, "#ffcf6a"); } s.secousse = Math.max(s.secousse, 14); s.flashEcran = Math.max(s.flashEcran, 0.2); son("boom", 1.2); break;
       case "gel": fx.givre(e.x, e.y, b.r); son("gel"); if (a(b, "sang_froid")) s.sangFroid[e.place] = 1; break;
       case "degel": fx.verre(e.x, e.y, b.r); s.secousse = Math.max(s.secousse, 10); son("degel"); break;
       case "parasite": for (let k = 0; k < 6; k++) fx.point(e.x + (R() - 0.5) * b.r, e.y + (R() - 0.5) * b.r, (R() - 0.5) * 120, (R() - 0.5) * 120, 0.4, 3, "#c48bff"); son("parasite", 1, 70); if (a(b, "sang_froid")) s.sangFroid[e.place] = 1; break;
@@ -385,7 +385,11 @@
       const v = Math.hypot(q.vx, q.vy) || 1, ux = q.vx / v, uy = q.vy / v;
       if (q.k === "flamme") fx.feu(q.x - ux * 6, q.y - uy * 6, -ux * 80 + (R() - 0.5) * 50, -uy * 80 + (R() - 0.5) * 50, 0.3, 10);
     }
-    for (const q of s.bs.bombes || []) if (R() < 0.5) fx.point(q.x + 6, q.y - 14, (R() - 0.5) * 160, -R() * 140, 0.25, 1.5, "#ffd27a");   // mèche des bombes posées
+    for (const q of s.bs.bombes || []) {   // un clic à chaque clignotement du voyant
+      const n = BVB.bombe ? BVB.bombe.clics(1 - q.reste / q.meche) : 0;
+      if (n > (s.bombeClics[q.id] ??= n) && !s.muet) BVB.son("clic", n / 9, 25);
+      s.bombeClics[q.id] = n;
+    }
     for (const f of s.bs.feux || []) if (f.reste > 0 && R() < 40 * dt) {   // flammes le long des murs en feu
       const d = (R() - 0.5) * 2 * f.longueur, [nx, ny] = [[1, 0], [-1, 0], [0, 1], [0, -1]][f.cote];
       const x = f.cote < 2 ? f.x : f.x + d, y = f.cote < 2 ? f.y + d : f.y;
@@ -1177,8 +1181,10 @@
   function dessinerBombePosee(q, n, temps) {
     const pr = borne01(1 - q.reste / q.meche), c = COULEURS[q.place], apparition = ease(Math.min(1, (n - q.n) * PAS / 0.2)), e = q.rayon / 130;
     ctx.save();
-    ctx.strokeStyle = `rgba(255,80,60,${0.12 + 0.35 * pr})`; ctx.lineWidth = 2; ctx.setLineDash([6, 8]); ctx.lineDashOffset = -temps * 30;
+    if (BVB.bombe?.pret()) { ctx.strokeStyle = c.fond; ctx.globalAlpha = 0.14 + 0.36 * pr; } else ctx.strokeStyle = `rgba(255,80,60,${0.12 + 0.35 * pr})`;
+    ctx.lineWidth = 2; ctx.setLineDash([6, 8]); ctx.lineDashOffset = -temps * 30;
     ctx.beginPath(); ctx.arc(q.x, q.y, q.rayon, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+    if (BVB.bombe?.pret()) { ctx.restore(); return BVB.bombe.dessiner(ctx, q.x, q.y, q.place, apparition * Math.max(1, e * 0.85), pr, q.meche * PAS); }   // sprites ; sinon, dessin de secours
     ctx.translate(q.x, q.y); ctx.scale(apparition * 1.25 * Math.max(1, e * 0.85), apparition * 1.25 * Math.max(1, e * 0.85));
     ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(2, 9, 13, 6, 0, 0, 6.283); ctx.fill();
     const g = ctx.createRadialGradient(-4, -5, 1, 0, 0, 13); g.addColorStop(0, "#8a8fae"); g.addColorStop(0.45, "#2a2d40"); g.addColorStop(1, "#08090f");
