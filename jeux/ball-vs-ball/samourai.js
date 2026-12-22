@@ -3,7 +3,7 @@
 // BVB.samourai.coiffe(ctx, b, temps)            chapeau, posé au-dessus de la photo
 // BVB.samourai.frappe(ctx, b, portee, grand)    lame qui balaie et traînée effilée, jamais par-dessus la photo ; portee : distance réelle du coup
 // BVB.samourai.coupGeant(ctx, c)                coup géant du niveau 3, à travers l'arène ; annonce(ctx, g, L, k, place) : la ligne qui le précède
-// Niveau 3 (samouraï démon) : casque, mâchoire qui claque, deux sabres, volutes de lumière qui sortent des yeux, aura.
+// Niveau 3 (samouraï démon) : casque, mâchoire, deux sabres, volutes de lumière qui sortent des yeux, aura.
 // b.rageSam (0 à 1, posé par ball-vs-ball.js) : colère du démon, forte pendant les coups géants.
 // Rien n'est alloué pendant le rendu.
 (() => {
@@ -109,9 +109,9 @@
     const k = b.r / 48, coup = elan(b, ecoule(b));
     ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k); balance(ctx, b, temps, coup);
     if (niv === 3) {
-      const rage = b.rageSam || 0, m = Math.max(0.55 * coup, rage), claque = m > 0 ? Math.abs(Math.sin(temps * (rage > 0.05 ? 13 : 9))) * m : 0, resp = 0.7 * Math.sin(temps * 2.1);
-      ctx.drawImage(C.machoire[b.place % 4], -170 / 5.1, 168 / 5.1 + resp + 7 * claque, 344 / 5.1, 176 / 5.1);   // la mâchoire s'ouvre et claque
-      ctx.drawImage(C.casque[b.place % 4], -335 / 5.1, -468 / 5.1 - 1.5 * claque, 670 / 5.1, 542 / 5.1); ctx.translate(0, -1.5 * claque); yeux(ctx, b, temps, rage, 12.3, -36.8); ctx.restore(); return;
+      const rage = b.rageSam || 0;
+      ctx.drawImage(C.machoire[b.place % 4], -170 / 5.1, 168 / 5.1, 344 / 5.1, 176 / 5.1);   // mâchoire fixe (demandé)
+      ctx.drawImage(C.casque[b.place % 4], -335 / 5.1, -468 / 5.1, 670 / 5.1, 542 / 5.1); yeux(ctx, b, temps, rage, 12.3, -36.8); ctx.restore(); return;
     }
     if (niv === 2) {   // masque Oni porté sur le côté ; il s'éveille pendant la tornade
       const rage = b.rageSam || 0, e = 1 + 0.08 * rage;

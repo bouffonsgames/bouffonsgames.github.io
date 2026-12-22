@@ -20,6 +20,7 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - Samouraï niveau 1 redessiné dans le même style simple (22 décembre, 22 h 15, image de l'utilisateur) : chapeau doré lisse à bandeau, sabre à lame claire. L'intérieur gris du chapeau (`dessous`) passe derrière la bille, la paille devant : on ne doit pas voir l'intérieur. Mêmes animations. Le niveau 2 l'utilise en attendant son masque Oni.
 - Samouraï niveau 2 (22 décembre, 22 h 35) : masque Oni porté sur le côté (`masque.png`, tiré de la planche du niveau 3), sans bandeau ni nœud (demandé) ; il s'éveille avant et pendant la tornade. Tornade refaite : trois entailles à la couleur du joueur, sabre en tête. L'aperçu du choix des cartes montre aussi le coup de sabre. Version Gemini avec la **ceinture de corde nouée** posée à 22 h 50 (`bvb_samourai_sprites.py … 2`) : la corde passe derrière la bille à gauche, ses deux bouts (`bout1`, `bout2`) se balancent avec le mouvement. **Samouraï terminé aux trois niveaux.**
 - Yeux des masques à la couleur du joueur, niveaux 2 et 3 (demandé), au lieu de jaune.
+- Mâchoire du démon fixe (22 décembre, 23 h 18, demandé) : plus de mouvement de haut en bas.
 - À savoir : le casque couvre le haut de la photo (choix de l'utilisateur) ; le bout des cornes est coupé quand la bille touche le mur du haut.
 - À faire ensuite : Prismatiques (Roi, Poséidon, Chronomancien), objets et créatures, effets de lumière, passifs.
 
