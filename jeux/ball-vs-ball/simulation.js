@@ -56,7 +56,7 @@
     missile: { periode: 4.5, nombre: [1, 2, 4], degats: 5, vitesse: 380, virage: 3.2, vie: 3, rayon: 7, force: 0.763, forceNiv: [1, 0.512, 0.276] },
     taureau: { periode: [4.5, 4, 4], duree: [1, 1.2, 3], vitesse: 2, bonus: [6, 8, 8], virage: 3, force: 0.999, forceNiv: [1, 0.627, 0.539] },
     feu: { periode: [2, 1.5, 1.5], duree: [3, 4, 4], longueur: 70, degats: 2, brulure: 3, tick: 0.5, vitesse: 1.25, max: 6, boule: 3, bouleVitesse: 460, bouleRayon: 9, force: 2.814, forceNiv: [1, 0.748, 0.314] },
-    bombe: { periode: 2.5, meche: 2, rayon: [130, 162, 162], degats: [12, 15, 15], nombre: [1, 1, 2], force: 1.174, forceNiv: [1, 0.596, 0.388] },
+    bombe: { periode: 2.5, meche: 2, jet: [100, 165], rayon: [130, 162, 162], degats: [12, 15, 15], nombre: [1, 1, 2], force: 1.174, forceNiv: [1, 0.66, 0.47] },
     puante: { periode: 5, emission: [3, 4, 4], vie: 2.6, nuage: 40, cumul: [3, 4.5, 4.5], max: 6, dps: 1, baisse: 0.8, max_points: 48, force: 0.608, forceNiv: [1, 0.627, 0.458] },
     ballon: { seuil: [34, 24, 24], gonfle: 0.6, vidange: 2, vitesse: 2.3, bonus: 6, reduction: 0.5, virage: 7, pop: 120, popDegats: 10, force: 2.75, forceNiv: [1, 0.729, 0.925] },
     onde: { periode: [4, 3.5, 3.5], rayon: 190, pousse: [650, 850, 850], degats: [4, 5, 5], ecrase: 5, force: 3.38, forceNiv: [1, 0.776, 0.729] },
@@ -742,10 +742,19 @@
       normaliser(bs, b); E(bs, { quoi: "charge", place: b.place });
     },
     bombe(bs, b) {
-      const nb = V(b, "bombe", "nombre"), [ux, uy] = unite(b.vx, b.vy);
-      for (let i = 0; i < nb; i++) {
-        const dec = nb > 1 ? (i ? 1 : -1) * 26 : 0, x = b.x - uy * dec, y = b.y + ux * dec;
-        bs.bombes.push({ id: ++bs.idObj, x, y, place: b.place, n: bs.n, reste: S(REGLES.bombe.meche), meche: S(REGLES.bombe.meche), rayon: V(b, "bombe", "rayon") * T(b), degats: P(b, V(b, "bombe", "degats")) });
+      // La bille lance ses bombes autour d'elle, dans des directions opposées s'il y en a plusieurs. On cherche une direction où toutes tombent dans l'arène.
+      const nb = V(b, "bombe", "nombre"), [dMin, dMax] = REGLES.bombe.jet, M = 30, pts = [];
+      for (let essai = 0; essai < 8; essai++) {
+        const a0 = bs.alea() * TOUR; let dedans = true; pts.length = 0;
+        for (let i = 0; i < nb; i++) {
+          const an = a0 + i * TOUR / nb + (nb > 1 ? (bs.alea() - 0.5) * 0.8 : 0), d = dMin + bs.alea() * (dMax - dMin), x = b.x + cos(an) * d, y = b.y + sin(an) * d;
+          if (x < M || x > TAILLE - M || y < M || y > TAILLE - M) dedans = false;
+          pts.push([borne(x, M, TAILLE - M), borne(y, M, TAILLE - M)]);
+        }
+        if (dedans) break;
+      }
+      for (const [x, y] of pts) {
+        bs.bombes.push({ id: ++bs.idObj, x, y, x0: b.x, y0: b.y, place: b.place, n: bs.n, reste: S(REGLES.bombe.meche), meche: S(REGLES.bombe.meche), rayon: V(b, "bombe", "rayon") * T(b), degats: P(b, V(b, "bombe", "degats")) });
         E(bs, { quoi: "bombePose", place: b.place, x, y });
       }
     },

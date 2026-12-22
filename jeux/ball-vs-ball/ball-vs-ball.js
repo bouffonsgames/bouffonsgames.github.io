@@ -198,8 +198,8 @@
       case "blastTouche": for (let k = 0; k < 10; k++) fx.trait(e.x, e.y, (R() - 0.5) * 520, (R() - 0.5) * 520, 0.22, 2.5, k % 2 ? "#ff2d6f" : "#ffffff"); son("zap", 1, 90); break;
       case "charge": fx.anneau(b.x, b.y, b.r, b.r + 40, 0.35, 4, "#ff5a3c"); for (let k = 0; k < 10; k++) fx.fumee(b.x - b.vx * 0.05, b.y - b.vy * 0.05, (R() - 0.5) * 120, (R() - 0.5) * 120, 0.7, 10, 170); son("taureau"); break;
       case "chargeChoc": s.secousse = Math.max(s.secousse, 12); break;
-      case "bombePose": fx.anneau(e.x, e.y, 4, 26, 0.25, 2, "#ffb347"); son("pose", 0.6, 80); break;
-      case "bombeBoom": if (BVB.bombe) BVB.bombe.boom(fx, e, C(e.place)); else { fx.explosion(e.x, e.y, 1.25); fx.anneau(e.x, e.y, 20, e.rayon, 0.45, 6, "#ffcf6a"); } s.secousse = Math.max(s.secousse, 14); s.flashEcran = Math.max(s.flashEcran, 0.2); son("boom", 1.2); break;
+      case "bombePose": son("pose", 0.6, 80); break;
+      case "bombeBoom": if (BVB.BombExplosionVFX) (s.vfx ??= new BVB.BombExplosionVFX()).spawn({ x: e.x, y: e.y, radius: e.rayon, seed: Math.round(e.x * 7 + e.y * 13), color: C(e.place) }); else { fx.explosion(e.x, e.y, 1.25); fx.anneau(e.x, e.y, 20, e.rayon, 0.45, 6, "#ffcf6a"); s.secousse = Math.max(s.secousse, 14); } son("boom", 1.2); break;
       case "gel": fx.givre(e.x, e.y, b.r); son("gel"); if (a(b, "sang_froid")) s.sangFroid[e.place] = 1; break;
       case "degel": fx.verre(e.x, e.y, b.r); s.secousse = Math.max(s.secousse, 10); son("degel"); break;
       case "parasite": for (let k = 0; k < 6; k++) fx.point(e.x + (R() - 0.5) * b.r, e.y + (R() - 0.5) * b.r, (R() - 0.5) * 120, (R() - 0.5) * 120, 0.4, 3, "#c48bff"); son("parasite", 1, 70); if (a(b, "sang_froid")) s.sangFroid[e.place] = 1; break;
@@ -860,6 +860,7 @@
       s.cam ||= { x: cx, y: cy }; s.cam.x += (cx - s.cam.x) * 0.1; s.cam.y += (cy - s.cam.y) * 0.1;
       ctx.translate(MILIEU, MILIEU); ctx.scale(z, z); ctx.translate(-s.cam.x, -s.cam.y);
     }
+    if (s?.vfx) ctx.translate(s.vfx.shakeX, s.vfx.shakeY);
     if (s?.secousse > 0.3) { const sc = Math.min(12, s.secousse); ctx.translate((Math.random() - 0.5) * sc, (Math.random() - 0.5) * sc); }
     if (arene) { arene.fond(ctx, canvas, nbJoueurs(p)); if (s) arene.dessinerImpacts(ctx, s.murs); }
     else ctx.drawImage(fondArene(canvas.width), -12, -12, TAILLE + 24, TAILLE + 24);
@@ -896,7 +897,7 @@
       const n = s.bs.n || 0, temps = (t % 600000) / 1000, pos = posDe(s);   // petit nombre : les angles énormes cassent le dessin des arcs
       const chrono = s.bs.find((b) => b.pouvoir === "chrono" && vivant(b) && b.chronoFin > b.t);
       dessinerZones(s, n, temps);
-      s.fx.dessinerFumee(ctx);
+      s.fx.dessinerFumee(ctx); s.vfx?.drawUnder(ctx);   // fumée et boule de feu sous les billes : la photo et les PV restent lisibles
       for (const q of s.bs.pics || []) dessinerPic(q, n, temps);
       for (const b of s.bs) if (vivant(b) && b.attireFin > b.t) dessinerTrou(s, b, temps);
       s.bs.forEach((b, i) => dessinerTrace(s.traces[i], b, COULEURS[i].fond, b.boostFin > b.t));
@@ -910,7 +911,7 @@
       for (const b of s.bs) if (vivant(b) && b !== chrono) dessinerDessus(s, b, n, temps);
       dessinerVagues(s, temps);
       for (const f of s.fantomes) dessinerFantome(s, p, f);
-      s.fx.dessiner(ctx, pos);
+      s.vfx?.drawOver(ctx); s.fx.dessiner(ctx, pos);
       if (chrono) {   // le Chronomancien ralentit l'arène : tout passe en noir et blanc, sauf lui
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.globalCompositeOperation = "saturation"; ctx.fillStyle = "hsl(0,0%,50%)"; ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1184,7 +1185,9 @@
     if (BVB.bombe?.pret()) { ctx.strokeStyle = c.fond; ctx.globalAlpha = 0.14 + 0.36 * pr; } else ctx.strokeStyle = `rgba(255,80,60,${0.12 + 0.35 * pr})`;
     ctx.lineWidth = 2; ctx.setLineDash([6, 8]); ctx.lineDashOffset = -temps * 30;
     ctx.beginPath(); ctx.arc(q.x, q.y, q.rayon, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
-    if (BVB.bombe?.pret()) { ctx.restore(); return BVB.bombe.dessiner(ctx, q.x, q.y, q.place, apparition * Math.max(1, e * 0.85), pr, q.meche * PAS); }   // sprites ; sinon, dessin de secours
+    if (BVB.bombe?.pret()) { ctx.restore(); 
+      const f = q.x0 == null ? 1 : Math.min(1, ((q.meche - q.reste) * PAS) / 0.36), k = 1 - (1 - f) * (1 - f), h = f < 1 ? 4 * f * (1 - f) : 0;   // lancée depuis la bille, en cloche
+      return BVB.bombe.dessiner(ctx, q.x0 == null ? q.x : q.x0 + (q.x - q.x0) * k, q.y0 == null ? q.y : q.y0 + (q.y - q.y0) * k, q.place, apparition * Math.max(1, e * 0.85), pr, q.meche * PAS, h, (1 - k) * -5); }   // sprites ; sinon, dessin de secours
     ctx.translate(q.x, q.y); ctx.scale(apparition * 1.25 * Math.max(1, e * 0.85), apparition * 1.25 * Math.max(1, e * 0.85));
     ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(2, 9, 13, 6, 0, 0, 6.283); ctx.fill();
     const g = ctx.createRadialGradient(-4, -5, 1, 0, 0, 13); g.addColorStop(0, "#8a8fae"); g.addColorStop(0.45, "#2a2d40"); g.addColorStop(1, "#08090f");
@@ -1887,7 +1890,7 @@
     for (const q of v.balles) { q.x += q.vx * dt; q.y += q.vy * dt; if (q.x < 0 || q.y < 0 || q.x > VT || q.y > VT) q.fin = true; }
     v.balles = v.balles.filter((q) => !q.fin);
     if (a1("bombe")) chaque("bombe", 2.4, () => { for (let k = 0; k < V(b, "bombe", "nombre"); k++) { const an = R0() * 6.28, d = R + 40 + R0() * 30; v.bombesP.push({ x: cx + Math.cos(an) * d, y: cy + Math.sin(an) * d, t0: v.t }); } });
-    for (const q of v.bombesP) { q.x = borne(q.x, 20, VT - 20); q.y = borne(q.y, 20, VT - 20); if (v.t - q.t0 > 1.8) { fx.explosion(q.x, q.y, 0.7); q.fin = true; } }
+    for (const q of v.bombesP) { q.x = borne(q.x, 20, VT - 20); q.y = borne(q.y, 20, VT - 20); if (v.t - q.t0 > 1.8) { if (BVB.BombExplosionVFX) (v.vfx ??= new BVB.BombExplosionVFX({ max: 4, shake: 0 })).spawn({ x: q.x, y: q.y, radius: 78, seed: Math.floor(R0() * 999), color: COULEURS[pl].fond }); else fx.explosion(q.x, q.y, 0.7); q.fin = true; } }
     v.bombesP = v.bombesP.filter((q) => !q.fin);
     if (a1("feu") && R0() < 24 * dt) { const an = R0() * 6.28; fx.feu(cx + Math.cos(an) * R * 0.95, cy + Math.sin(an) * R * 0.95, (R0() - 0.5) * 30, -55, 0.45, 10); }
     if (a1("glace") && R0() < 9 * dt) { const an = R0() * 6.28; fx.point(cx + Math.cos(an) * R * 1.05, cy + Math.sin(an) * R * 1.05, (R0() - 0.5) * 25, 18, 1.2, 2.6, "#bfeaff", { coeur: "#ffffff" }); }
@@ -1909,7 +1912,7 @@
     v.sangFroid[pl] = Math.max(0, v.sangFroid[pl] - dt * 2);
     if (a1("riposte")) chaque("riposte", 2.2, () => { const an = R0() * 6.28; fx.eclair(bord(an), [cx + Math.cos(an) * 175, cy + Math.sin(an) * 175], "#ff4a5e", 0.2); });
     if (a1("glu")) chaque("glu", 2, () => { const an = R0() * 6.28; for (let k = 0; k < 8; k++) fx.point(cx + Math.cos(an) * R, cy + Math.sin(an) * R, Math.cos(an + (R0() - 0.5)) * 120, Math.sin(an + (R0() - 0.5)) * 120, 0.6, 3, "#8ce65a"); });
-    fx.maj(dt, () => [cx, cy, R]);
+    fx.maj(dt, () => [cx, cy, R]); v.vfx?.update(dt);
     v.flashV = Math.max(0, (v.flashV || 0) - dt * 3);
     // --- dessin (fond transparent)
     const dpr = window.devicePixelRatio || 1, cote = cv.clientWidth || 280;
@@ -1924,7 +1927,7 @@
       if (id === "glace" && nv(b, "glace") >= 2) { ctx.save(); ctx.fillStyle = "rgba(170,225,255,.14)"; ctx.beginPath(); ctx.arc(cx, cy, Math.min(VC - 4, b.r * REGLES.glace.aura), 0, 6.283); ctx.fill(); ctx.restore(); }
       if (id === "poseidon" && nv(b, "poseidon") >= 2) { ctx.save(); ctx.globalAlpha = 0.18; ctx.fillStyle = "#2f8fe0"; ctx.beginPath(); ctx.arc(cx, cy, VC - 4, 0, 6.283); ctx.fill(); ctx.restore(); }
       if (v.bs.nuages.length) dessinerZones({ bs: Object.assign([], { nuages: v.bs.nuages }) }, 0, temps);
-      fx.dessinerFumee(ctx);
+      fx.dessinerFumee(ctx); v.vfx?.drawUnder(ctx);
       if (a1("trou_noir")) dessinerTrou(s, b, temps);
       for (const q of v.bombes) dessinerBombe(q, temps);
       if (a1("toile")) {   // fils de toile vers les bords
@@ -1936,7 +1939,7 @@
         }
         ctx.restore();
       }
-      for (const q of v.bombesP) dessinerBombePosee({ x: q.x, y: q.y, place: pl, n: 0, reste: S(1.8 - (v.t - q.t0)), meche: S(1.8), rayon: 60 * SIM.T(b) }, S(v.t - q.t0), temps);
+      for (const q of v.bombesP) dessinerBombePosee({ x: q.x, y: q.y, x0: cx, y0: cy, place: pl, n: 0, reste: S(1.8 - (v.t - q.t0)), meche: S(1.8), rayon: 60 * SIM.T(b) }, S(v.t - q.t0), temps);
       if (a1("tourelle")) dessinerTourelle(tx, ty, v.tAng2 ?? -0.5, v.tRecul2 || 0, pl, 1, SIM.T(b));
       for (const q of v.missiles) dessinerMissile(q.x, q.y, q.an, pl, temps);
       for (const q of v.balles) if (BVB.tourelle?.pret()) BVB.tourelle.balle(ctx, q.x, q.y, Math.atan2(q.vy, q.vx), pl, SIM.T(b)); else { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.drawImage(BVB.halo(COULEURS[pl].fond), q.x - 14, q.y - 14, 28, 28); ctx.restore(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(q.x, q.y, 3.5, 0, 6.283); ctx.fill(); }
@@ -1950,7 +1953,7 @@
       devant(s, b, pl, 0, temps);
       if (b.pouvoir === "roi") dessinerGardes(b, temps);
       if (b.pouvoir === "ange" && nv(b, "ange") === 1) dessinerRayonAnge(s, b, temps, boutVitrine(b, cx, cy));
-      fx.dessiner(ctx, () => [cx, cy, R]);
+      v.vfx?.drawOver(ctx); fx.dessiner(ctx, () => [cx, cy, R]);
       fx.dessinerTextes(ctx);
     } finally { canvas = canvasJeu; ctx = ctxJeu; }
   }
@@ -1983,7 +1986,7 @@
       s.bs.forEach((b, i) => { const bas = i === 0 && (s.id === "rage" || s.id === "explosion") ? 15 : 30; if (b.pv < bas) { b.pv = i === 0 && bas === 15 ? 40 : b.pvmax; } });   // personne ne meurt dans la démo
     }
     emettre(s, dt);
-    s.fx.maj(dt, posDe(s));
+    s.fx.maj(dt, posDe(s)); s.vfx?.update(dt);
     s.flash = s.flash.map((f) => Math.max(0, f - dt * 4));
     s.secousse = Math.max(0, s.secousse * Math.pow(0.004, dt) - dt * 4) * 0.6;
     canvas = cv; ctx = cv.getContext("2d");
@@ -2022,7 +2025,7 @@
           const s = preparerSim(p);
           avancerSim(p, t);
           emettre(s, dt);
-          s.fx.maj(dt, posDe(s));
+          s.fx.maj(dt, posDe(s)); s.vfx?.update(dt);
           s.flash = s.flash.map((f) => Math.max(0, f - dt * 4));
           s.mort = s.bs.map((b, i) => (b.pv <= 0 ? Math.min(1, s.mort[i] + dt * 5) : 0));
           s.secousse = Math.max(0, s.secousse * Math.pow(0.004, dt) - dt * 4);
