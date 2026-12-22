@@ -19,6 +19,9 @@
     return { x0: place * w, x1: (place + 1) * w, y0: 0, y1: TAILLE };
   }
   const nbJoueurs = (p) => p.joueurs.length;
+  // Rendu de l'arène (arene.js) : thème de la map, cache statique, réactions des murs. Les camps colorent les liserés.
+  const arene = BVB.arenaRenderer ? BVB.arenaRenderer.creer({ taille: TAILLE, marge: 12, theme: "test",
+    camps: (n) => Array.from({ length: Math.max(2, n) }, (_, i) => ({ couleur: COULEURS[i].fond, zone: zone(i, Math.max(2, n)) })) }) : null;
   const places = (p) => Array.from({ length: nbJoueurs(p) }, (_, i) => i);
 
   const jeu = BG.partieCommune({
@@ -100,7 +103,7 @@
     flash: bs.map(() => 0), mort: bs.map(() => 0), traces: bs.map(() => []), ecrase: bs.map(() => ({ f: 0, a: 0 })), rot: bs.map(() => 0),
     elec: bs.map(() => 0), bouclier: bs.map(() => 0), canonAng: bs.map(() => 0), recul: bs.map(() => 0), aile: bs.map(() => 0), filFlash: bs.map(() => 0),
     tRecul: {}, tAng: {}, esquive: bs.map(() => 0), souffle: bs.map(() => 0), sangFroid: bs.map(() => 0), apparait: bs.map(() => 1), oeilA: bs.map(() => 0),
-    gluFils: [], fissures: [], fantomes: [], trajets: bs.map(() => []), tic: 0, gonfle: bs.map(() => 0),
+    gluFils: [], fissures: [], fantomes: [], trajets: bs.map(() => []), tic: 0, gonfle: bs.map(() => 0), murs: arene ? arene.tampon() : null,
     ange: bs.map((b) => (b.pouvoir === "ange" && BVB.ange ? BVB.ange.etat() : null)), ...extra });
   function preparerSim(p) {
     const cle = `${p.id}:${p.numero}`;
@@ -144,7 +147,9 @@
         son("choc", Math.min(1.6, 0.6 + f / 12));
         break;
       }
-      case "mur": if (e.boost) { fx.rebond(e.x, e.y); son("rebond", 1, 50); } else { fx.poussiere(e.x, e.y); son("mur", 1, 70); } break;
+      case "mur":
+        if (arene) arene.impact(s.murs, e.x, e.y, COULEURS[e.place]?.fond, e.boost ? 1.25 : 1);
+        if (e.boost) { fx.rebond(e.x, e.y); son("rebond", 1, 50); } else { fx.poussiere(e.x, e.y); son("mur", 1, 70); } break;
       case "eclair": fx.eclair(e.dp, e.ap, e.rouge ? "#ff4a5e" : "#6fd0ff"); s.elec[e.ap] = 0.5; s.flashEcran = Math.max(s.flashEcran, e.rouge ? 0.05 : 0.14); s.secousse = Math.max(s.secousse, 6); son("eclair", e.rouge ? 0.6 : 1, 40); break;
       case "foudre": fx.eclair([e.x + (R() - 0.5) * 30, e.y - 260], e.cible, "#9fe0ff", 0.3); s.elec[e.cible] = 0.4; son("eclair", 0.7, 60); break;
       case "paralyse": s.elec[e.place] = Math.max(s.elec[e.place], 0.5); break;
@@ -413,9 +418,12 @@
   let visee = null;      // { x, y, tx, ty } pendant l'appui
   let monDepart = null;  // départ envoyé (en attendant la réponse)
   const zoneDe = (place) => { const z = zone(place, nbJoueurs(jeu.partie)); return { x0: z.x0 + RAYON, x1: z.x1 - RAYON, y0: z.y0 + RAYON, y1: z.y1 - RAYON }; };
+  // Le mur de la map est dessiné autour du terrain : la vue fait TAILLE + 2 × cadre, le terrain reste en 0…TAILLE.
+  const cadreVue = () => (arene ? arene.cadre : 0);
+  const teinte = (nom, defaut) => arene?.theme.palette[nom] || defaut;   // couleurs posées sur le sol, selon la map
   function pointCanvas(e) {
-    const r = canvas.getBoundingClientRect();
-    return { x: (e.clientX - r.left) / r.width * TAILLE, y: (e.clientY - r.top) / r.height * TAILLE };
+    const r = canvas.getBoundingClientRect(), C = cadreVue(), vue = TAILLE + 2 * C;
+    return { x: (e.clientX - r.left) / r.width * vue - C, y: (e.clientY - r.top) / r.height * vue - C };
   }
   const borne = (v, a, b) => Math.max(a, Math.min(b, v));
   function peutViser() { const p = jeu.partie, m = moi(); return p?.statut === "placement" && m.place != null && !m.depart && !monDepart; }
@@ -782,8 +790,8 @@
   function dessiner(p, t, sDemo = null) {
     const dpr = window.devicePixelRatio || 1, cote = canvas.clientWidth || TAILLE;
     if (canvas.width !== Math.round(cote * dpr)) canvas.width = canvas.height = Math.round(cote * dpr);
-    const k = canvas.width / TAILLE;
-    ctx.setTransform(k, 0, 0, k, 0, 0);
+    const C = cadreVue(), k = canvas.width / (TAILLE + 2 * C);
+    ctx.setTransform(k, 0, 0, k, C * k, C * k);
     const s = sDemo || (p.statut === "combat" ? sim : null);
     if (sDemo?.zoom) {   // aperçu zoomé : caméra zoomée qui suit ta bille (sans sortir de l'arène)
       const z = 1.55, b = s.bs[s.p.joueurs[0].place], demi = TAILLE / 2 / z;
@@ -792,7 +800,8 @@
       ctx.translate(MILIEU, MILIEU); ctx.scale(z, z); ctx.translate(-s.cam.x, -s.cam.y);
     }
     if (s?.secousse > 0.3) { const sc = Math.min(12, s.secousse); ctx.translate((Math.random() - 0.5) * sc, (Math.random() - 0.5) * sc); }
-    ctx.drawImage(fondArene(canvas.width), -12, -12, TAILLE + 24, TAILLE + 24);
+    if (arene) { arene.fond(ctx, canvas, nbJoueurs(p)); if (s) arene.dessinerImpacts(ctx, s.murs); }
+    else ctx.drawImage(fondArene(canvas.width), -12, -12, TAILLE + 24, TAILLE + 24);
 
     const m = moi();
     if (p.statut === "placement") {
@@ -805,12 +814,12 @@
           ctx.strokeStyle = COULEURS[place].fond; ctx.lineWidth = 4; ctx.setLineDash([14, 10]);
           ctx.strokeRect(z.x0 + 10, z.y0 + 10, z.x1 - z.x0 - 20, z.y1 - z.y0 - 20); ctx.setLineDash([]);
         }
-        ctx.fillStyle = "rgba(255,255,255,.65)"; ctx.font = "800 17px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.textAlign = "center";
+        ctx.fillStyle = teinte("texteSol", "rgba(255,255,255,.65)"); ctx.font = "800 17px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.textAlign = "center";
         ctx.fillText(`${joueurPlace(p, place).pseudo || "?"}`, cx, z.y0 + 36);
         const j = joueurPlace(p, place);
-        if (place !== m.place && j.depart) { ctx.fillStyle = "#fff"; ctx.font = "800 22px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.fillText("✅ Prêt", cx, cy); }
+        if (place !== m.place && j.depart) { ctx.fillStyle = teinte("texteSolFort", "#fff"); ctx.font = "800 22px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.fillText("✅ Prêt", cx, cy); }
       });
-      ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 4; ctx.setLineDash([16, 12]); ctx.beginPath();
+      ctx.strokeStyle = teinte("separation", "rgba(255,255,255,.5)"); ctx.lineWidth = 4; ctx.setLineDash([16, 12]); ctx.beginPath();
       if (n === 4) { ctx.moveTo(MILIEU, 10); ctx.lineTo(MILIEU, TAILLE - 10); ctx.moveTo(10, MILIEU); ctx.lineTo(TAILLE - 10, MILIEU); }
       else for (let i = 1; i < n; i++) { const x = TAILLE * i / n; ctx.moveTo(x, 10); ctx.lineTo(x, TAILLE - 10); }
       ctx.stroke(); ctx.setLineDash([]);
@@ -818,7 +827,7 @@
       const d = visee ? { x: visee.x, y: visee.y, a: Math.atan2(visee.y - visee.ty, visee.x - visee.tx), tire: Math.hypot(visee.x - visee.tx, visee.y - visee.ty) }
         : (m.depart || monDepart) ? { ...(m.depart || monDepart), tire: 99 } : null;
       if (d && m.place != null) {
-        if (visee) { ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(visee.x, visee.y); ctx.lineTo(visee.tx, visee.ty); ctx.stroke(); }
+        if (visee) { ctx.strokeStyle = teinte("visee", "rgba(255,255,255,.35)"); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(visee.x, visee.y); ctx.lineTo(visee.tx, visee.ty); ctx.stroke(); }
         if (d.tire >= 24) fleche(+d.x, +d.y, +d.a, COULEURS[m.place].fond);
         dessinerBoule(+d.x, +d.y, m, m.place, null, 0, 0, rayonDe(m.cartes, m.niveaux));
       }

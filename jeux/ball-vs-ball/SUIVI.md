@@ -2,6 +2,19 @@
 
 Liste « fait / reste à faire », pour reprendre sans rien oublier si le travail est coupé.
 
+# Map 1 : chambre d'essai (rendu de l'arène)
+
+## Fait
+- `arene.js` : `BVB.arenaRenderer` (cache statique hors écran, refait seulement si la taille du canvas ou le nombre de joueurs change ; impacts des murs dans un tampon fixe par combat) et `BVB.mapThemes` (une map = palette + épaisseur de mur + couches + réaction des murs ; une image de décor peut s'ajouter pour une map hybride).
+- Map 1 d'après la référence : sol béton clair, sous-grille 16 et grille 80, cadre de mesure gradué, cadre en pointillés, équerres, axes rouge / bleu, cible concentrique ; mur biseauté en profondeur (rebord, faces, joints, fentes, plaques, rayures, rainure) avec accents lumineux des camps qui restent dans le mur ; flash et ondes sur le segment de mur touché.
+- Le mur est dessiné autour du terrain (32 unités de chaque côté) : le terrain reste 0…640, les billes rebondissent au pied du mur ; la vue et les clics de placement en tiennent compte. Simulation et serveur : inchangés.
+
+## Décisions prises en attendant (à valider)
+- Arène carrée gardée (mobile, équilibrage, zones du serveur) ; une arène rectangulaire serait une map à part.
+- Le terrain occupe environ 91 % du canvas (le reste est le mur).
+- Les accents suivent les zones de départ : rouge / bleu à 2 ; à 3, rouge à gauche, bleu au milieu (plaques centrales), vert à droite ; à 4, une couleur par quart.
+- Sur le sol clair, les effets en lumière additive (rayons, lueurs) pâlissent : à reprendre si besoin (mode « sol clair » pour les effets).
+
 # L'Ange en sprites
 
 ## Fait
