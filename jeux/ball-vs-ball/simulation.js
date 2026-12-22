@@ -74,7 +74,7 @@
     // Pouvoirs Prismatiques
     ange: { periode: [5, 5, 6], charge: 0.9, tir: 0.8, degats: 8, attente: 0.4, largeur: 16, visee: 4, virageMax: 2.2, virageChange: 0.7,
       evite: [6, 8, 9], regardMur: 2.5, margeMur: 2, mur: [3, 4, 5], portee: 5.5, taille: 0.55, ecart: 1.45, recul: 0.65,
-      rayons: [0, 4.2, 5], rayonsTous: 0.5, rayonsDegats: 2, soin: 0.35, anneauPv: 30, anneauRetour: 10, anneauRayon: 1.5,
+      rayons: [0, 4.2, 5], rayonsTous: 0.5, rayonsDegats: 2, soin: 0.35, anneauPv: 30, anneauRetour: 15, anneauRayon: 1.5,
       pluie: 6, pluieCanal: 0.5, pluieNombre: 20, pluieDegats: 1.5, pluieVitesse: 300, pluieVie: 2.6, force: 0.822, forceNiv: [1, 1.252, 0.22] },
     chrono: { zone: 1.8, ralenti: 0.6, periode: 9, duree: [2, 2, 1.5], monde: 0.3, soin: 5.25, clones: 3, cloneDegats: 0.23, bonus: 5, virage: 2.5, force: 0.672, forceNiv: [1, 0.8, 0.8] },
     roi: { periode: 5, orbite: 24, garde: 11, pv: 15, retour: 8, bouclierVitesse: 3.5, epeeVitesse: 760, epeeDegats: 6, epeeDuree: 0.8,
@@ -274,10 +274,19 @@
     }
     if (a(cible, "carapace")) m *= 1 - V(cible, "carapace", "reduction");
     if (cible.pouvoir === "ballon" && cible.vidangeFin > cible.t) m *= 1 - REGLES.ballon.reduction;
-    if (cible.anneaux && cible.anneaux[0].pv > 0 && cible.anneaux[1].pv > 0) {   // Transcendance : les anneaux prennent tout
-      const k = cible.anneaux[0].pv >= cible.anneaux[1].pv ? 0 : 1, an = cible.anneaux[k];
-      an.pv -= m; E(bs, { quoi: "anneau", place: cible.place, k, x: cible.x, y: cible.y });
-      if (an.pv <= 0) { an.pv = 0; an.retour = cible.t + S(REGLES.ange.anneauRetour); E(bs, { quoi: "anneauBrise", place: cible.place, k, x: cible.x, y: cible.y }); }
+    if (cible.anneaux && (cible.anneaux[0].pv > 0 || cible.anneaux[1].pv > 0)) {   // Transcendance : les anneaux prennent tout, l'un après l'autre
+      const A = cible.anneaux;
+      let k = A[0].pv <= 0 ? 1 : A[1].pv <= 0 ? 0 : A[0].pv !== A[1].pv ? (A[0].pv < A[1].pv ? 0 : 1) : de && de.x > cible.x ? 1 : 0;   // celui déjà entamé, sinon celui du côté du coup
+      let reste = m;
+      for (let fois = 0; fois < 2 && reste > 0 && A[k].pv > 0; fois++) {
+        const pris = Math.min(A[k].pv, reste); A[k].pv -= pris; reste -= pris;
+        E(bs, { quoi: "anneau", place: cible.place, k, x: cible.x, y: cible.y });
+        if (A[k].pv <= 1e-9) {
+          A[k].pv = 0; E(bs, { quoi: "anneauBrise", place: cible.place, k, x: cible.x, y: cible.y });
+          if (A[1 - k].pv <= 0) A[0].retour = A[1].retour = cible.t + S(REGLES.ange.anneauRetour);   // les deux brisés : ils reviendront ensemble
+        }
+        k = 1 - k;
+      }
       return 0;
     }
     if (cible.bouclierV > 0) { const p = Math.min(cible.bouclierV, m); cible.bouclierV -= p; m -= p; if (m <= 0) return 0; }
@@ -1040,7 +1049,7 @@
       }
     }
     if (niv === 3) {
-      for (const an of b.anneaux) if (an.pv <= 0 && an.retour > 0 && t >= an.retour) { an.pv = P(b, R.anneauPv); an.retour = -1; E(bs, { quoi: "anneauRevient", place: b.place }); }
+      { const [g, d] = b.anneaux; if (g.pv <= 0 && d.pv <= 0 && g.retour > 0 && t >= g.retour) { g.pv = d.pv = P(b, R.anneauPv); g.retour = d.retour = -1; E(bs, { quoi: "anneauRevient", place: b.place }); } }
       if (b.pluieCanal > 0 && t >= b.pluieCanal) {   // la pluie de projectiles chercheurs
         b.pluieCanal = -1;
         E(bs, { quoi: "pluie", place: b.place, x: b.x, y: b.y });
