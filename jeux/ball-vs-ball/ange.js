@@ -294,7 +294,6 @@
     choc(st, force) { if (!st) return; st.sursaut = 1; st.secousse = Math.max(st.secousse, Math.min(0.8, 0.3 + (force || 0) * 0.03)); },
     anneauTouche(st, k, fx, b) { if (!st || !pret()) return; st.anneaux[k].flash = 1; st.secousse = Math.max(st.secousse, 0.5); st.sursaut = Math.max(st.sursaut, 0.5); eclats(fx, b, st, k, 10, 220, 0.45); },
     anneauBrise(st, k, fx, b) { if (!st || !pret()) return false; st.secousse = 1; st.flash = 0.8; eclats(fx, b, st, k, 26, 380, 0.8); return true; },
-    anneauRevient(st, fx, b) { if (!st || !pret()) return; for (const k of ORDRE_ANNEAUX) if (b.anneaux && b.anneaux[k] && b.anneaux[k].pv > 0) eclats(fx, b, st, k, 8, 90, 0.5); },
   };
 
   BVB.ange = { pret, etat, maj, arriere, avant, devantTout, oeilHaut, oeil, ...reactions };

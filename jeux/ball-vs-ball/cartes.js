@@ -87,7 +87,7 @@ Object.assign(window.BVB, {
     ange: { type: 0, rang: 2, nom: "Ange", emoji: "👼",
       desc: "Ta bille vole en faisant sans arrêt des courbes et esquive un peu les adversaires et les murs. Toutes les 5 s, elle s'arrête, charge une boule d'énergie en visant le plus proche, puis tire un rayon doré fixe : 6,5 dégâts toutes les 0,4 s.",
       niv2: "Super Ange, dès le début de la manche : des rayons mobiles s'accrochent à tous les ennemis proches (2 dégâts toutes les 0,5 s) et te soignent de 35 % de leurs dégâts. 4 grandes ailes.",
-      niv3: "Transcendance : 2 anneaux prennent les dégâts à ta place et se brisent l'un après l'autre. Tant qu'il en reste un, tu ne perds pas de PV ; ils reviennent ensemble 15 s après. Toutes les 6 s, une pluie de 20 petits projectiles chercheurs." },
+      niv3: "Transcendance : tu commences le combat avec 2 anneaux de 25 PV, qui prennent les dégâts à ta place et se brisent l'un après l'autre. Ils ne reviennent pas. Toutes les 6 s, une pluie de 20 petits projectiles chercheurs." },
     chrono: { type: 0, rang: 2, nom: "Chronomancien", emoji: "⏳",
       desc: "En permanence, une zone autour de toi ralentit tout ce qui y entre. Toutes les 9 s, tu ralentis toute l'arène pendant 2 s : toi seul gardes ta vitesse, tu fonces sur l'adversaire le plus proche, tu ne prends aucun dégât et tes chocs font +3 dégâts.",
       niv2: "On rembobine : à la fin du ralenti, tu reviens là où tu étais avant, et tu récupères 3 PV.",

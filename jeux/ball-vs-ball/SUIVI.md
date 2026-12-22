@@ -7,7 +7,7 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - Niveau 3 redécoupé à partir des 4 nouveaux dessins (deux anneaux, droit, gauche, aucun) : anneaux en perspective sur les flancs, visage et PV dégagés. Les ailes et l'auréole servent aussi au niveau 2.
 - Yeux redessinés en code dans `ange.js` (toiles préparées une fois) : plus grands, pupille qui suit la cible, version dorée + 24 % de taille quand l'œil tire (`st.act`, adouci), par-dessus la jauge. Le rayon part de la pupille.
 - Niveau 3 : contour des ailes en or (validé ; plumes inchangées), reflet qui court sur la bordure toutes les 3,6 s et petits éclats. Toiles préparées au chargement (`dorer` dans `ange.js`).
-- Règle des anneaux (22 décembre) : les deux encaissent l'un après l'autre (le premier du côté du coup), chacun la moitié ; tant qu'il en reste un, aucun PV perdu ; le surplus du dernier coup est absorbé. Les deux reviennent ensemble 15 s après la rupture du second (10 s avant) : niveau 3 contre niveau 1 = 79,5 % (77 % avant). Avec les réglages de force, un anneau vaut environ 5,4 PV.
+- Règle des anneaux (22 décembre, 17 h 44, demandée par l'utilisateur) : bouclier de début de combat, 2 anneaux de 25 vrais PV (hors réglage de force) qui se brisent l'un après l'autre (le premier du côté du coup) et ne reviennent pas ; le surplus du dernier coup est absorbé. Niveau 3 contre niveau 1 = 90 % (77 % avant) ; entre Prismatiques niveau 3 = 27 % (avant-dernier, devant Poséidon).
 - À noter : les anneaux font 1,26 rayon de haut dans le dessin, la zone de contact avec anneaux reste à 1,5 rayon (règle inchangée).
 - `rayons-yeux.js` : le rayon sort tout droit dans l'axe de l'œil puis se courbe vers la cible en ondulant (40 segments, tampons fixes ; si la cible est derrière l'œil, il contourne la bille de l'Ange), halo, gaine, cœur, filament, 3 impulsions, éclat sur l'œil, point chaud et micro-étincelles. Affinée vers la cible, qui reste visible : le rayon s'arrête sur son bord.
 - Le rayon part de l'œil réellement dessiné ; au niveau 3, de l'œil le plus proche de la cible. Il passe derrière la photo de l'Ange. Dégâts et portée : inchangés (lien à distance, dans la simulation).
@@ -51,7 +51,6 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 
 ## Décisions prises en attendant (à valider)
 - Le rayon de l'Ange passe toujours par-dessus les billes qu'il traverse (comme avant) : il les touche toutes, la simulation ne l'arrête pas à la première.
-- L'état « aucun anneau » ne peut pas arriver avec les règles actuelles : dès qu'un anneau est brisé, l'autre n'absorbe plus rien, donc il ne se brise jamais. Il est quand même dessiné (4 ailes, 4 yeux, sans anneau) si ça change un jour.
 - Pas de passage visuel au niveau 2 quand les anneaux tombent : la carte reste au niveau 3, donc l'Ange garde ses 4 ailes et ses 4 yeux.
 - Les PV d'un anneau se lisent à sa transparence (plus il est abîmé, plus il pâlit) ; aucun chiffre n'est dessiné dans le sprite.
 - Les pupilles sont dans le dessin : le regard ne fait plus qu'un petit décalage de l'œil vers la cible.

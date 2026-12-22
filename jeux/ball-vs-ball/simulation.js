@@ -74,7 +74,7 @@
     // Pouvoirs Prismatiques
     ange: { periode: [5, 5, 6], charge: 0.9, tir: 0.8, degats: 8, attente: 0.4, largeur: 16, visee: 4, virageMax: 2.2, virageChange: 0.7,
       evite: [6, 8, 9], regardMur: 2.5, margeMur: 2, mur: [3, 4, 5], portee: 5.5, taille: 0.55, ecart: 1.45, recul: 0.65,
-      rayons: [0, 4.2, 5], rayonsTous: 0.5, rayonsDegats: 2, soin: 0.35, anneauPv: 30, anneauRetour: 15, anneauRayon: 1.5,
+      rayons: [0, 4.2, 5], rayonsTous: 0.5, rayonsDegats: 2, soin: 0.35, anneauPv: 25, anneauRayon: 1.5,
       pluie: 6, pluieCanal: 0.5, pluieNombre: 20, pluieDegats: 1.5, pluieVitesse: 300, pluieVie: 2.6, force: 0.822, forceNiv: [1, 1.252, 0.22] },
     chrono: { zone: 1.8, ralenti: 0.6, periode: 9, duree: [2, 2, 1.5], monde: 0.3, soin: 5.25, clones: 3, cloneDegats: 0.23, bonus: 5, virage: 2.5, force: 0.672, forceNiv: [1, 0.8, 0.8] },
     roi: { periode: 5, orbite: 24, garde: 11, pv: 15, retour: 8, bouclierVitesse: 3.5, epeeVitesse: 760, epeeDegats: 6, epeeDuree: 0.8,
@@ -204,7 +204,7 @@
     if (id === "blast") b.blastA0 = bs.alea() * TOUR;
     if (id === "ange") {
       b.virage = 0; b.tourneV = 0; b.tourneCible = 0; b.faisceaux = []; b.liens = {};
-      if (nv(b, "ange") === 3) b.anneaux = [{ pv: P(b, REGLES.ange.anneauPv), retour: -1 }, { pv: P(b, REGLES.ange.anneauPv), retour: -1 }];
+      if (nv(b, "ange") === 3) b.anneaux = [{ pv: REGLES.ange.anneauPv }, { pv: REGLES.ange.anneauPv }];   // bouclier de début de combat : vrais PV, ils ne reviennent pas
       if (nv(b, "ange") === 2) b.charge = null;   // Super Ange : rayons permanents, pas de recharge
     }
     if (id === "miroir") { b.miroirA = bs.alea() * TOUR; b.miroirFin = -1; }
@@ -283,7 +283,6 @@
         E(bs, { quoi: "anneau", place: cible.place, k, x: cible.x, y: cible.y });
         if (A[k].pv <= 1e-9) {
           A[k].pv = 0; E(bs, { quoi: "anneauBrise", place: cible.place, k, x: cible.x, y: cible.y });
-          if (A[1 - k].pv <= 0) A[0].retour = A[1].retour = cible.t + S(REGLES.ange.anneauRetour);   // les deux brisés : ils reviendront ensemble
         }
         k = 1 - k;
       }
@@ -1049,7 +1048,6 @@
       }
     }
     if (niv === 3) {
-      { const [g, d] = b.anneaux; if (g.pv <= 0 && d.pv <= 0 && g.retour > 0 && t >= g.retour) { g.pv = d.pv = P(b, R.anneauPv); g.retour = d.retour = -1; E(bs, { quoi: "anneauRevient", place: b.place }); } }
       if (b.pluieCanal > 0 && t >= b.pluieCanal) {   // la pluie de projectiles chercheurs
         b.pluieCanal = -1;
         E(bs, { quoi: "pluie", place: b.place, x: b.x, y: b.y });

@@ -183,7 +183,6 @@
       case "angeCanal": fx.anneau(b.x, b.y, b.r * 2.6, b.r, 0.5, 4, "#ffe08a"); son("angeCharge"); break;
       case "pluie": fx.anneau(b.x, b.y, b.r, b.r * 3, 0.4, 5, "#fff2b0"); fx.lueur(b.x, b.y, b.r * 4, 0.3, "#ffe08a"); s.flashEcran = Math.max(s.flashEcran, 0.15); son("angeTir", 0.7); break;
       case "anneau": s.flash[e.place] = 0.5; if (s.ange?.[e.place]) BVB.ange.anneauTouche(s.ange[e.place], e.k, fx, b); son("pose", 0.5, 60); break;
-      case "anneauRevient": if (s.ange?.[e.place]) BVB.ange.anneauRevient(s.ange[e.place], fx, b); son("bulleForme", 0.6); break;
       case "anneauBrise": if (s.ange?.[e.place] && BVB.ange.anneauBrise(s.ange[e.place], e.k, fx, b)) { s.secousse = Math.max(s.secousse, 12); son("degel"); break; }
         for (let k = 0; k < 18; k++) { const an = R() * 6.28, v = 150 + R() * 350; fx.eclat(e.x + Math.cos(an) * b.r * 1.4, e.y + Math.sin(an) * b.r * 1.4, Math.cos(an) * v, Math.sin(an) * v, 0.8, 7, "#ffd23d"); } s.secousse = Math.max(s.secousse, 12); son("degel"); break;
       case "brule": fx.explosion(e.x, e.y, 0.35); son("feu", 1, 80); break;
