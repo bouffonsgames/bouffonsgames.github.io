@@ -7,10 +7,10 @@
 // b.rageSam (0 à 1, posé par ball-vs-ball.js) : colère du démon, forte pendant les coups géants.
 // Rien n'est alloué pendant le rendu.
 (() => {
-  const BVB = (window.BVB = window.BVB || {}), DOSSIER = "sprites/samourai/", VERSION = 7, IM = {}, C = { masque: [], chapeau: [], dessous: [], katana: [], casque: [], nuque: [], machoire: [], katana3: [] };
+  const BVB = (window.BVB = window.BVB || {}), DOSSIER = "sprites/samourai/", VERSION = 8, IM = {}, C = { masque: [], corde: [], bout1: [], bout2: [], chapeau: [], dessous: [], katana: [], casque: [], nuque: [], machoire: [], katana3: [] };
   const FOND = ["#ff4d5e", "#3fa9ff", "#3ee08f", "#ffc83d"], VIF = ["#ff1f2c", "#1c8cff", "#12dc74", "#ffae00"], CLAIR = ["#ff8f86", "#a9dcff", "#a4f5cb", "#ffe08a"];   // couleurs des joueurs, plus vives et plus claires pour la lumière
   const TAU = Math.PI * 2, DUREE = 0.26, lisse = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
-  let reste = 16, lance = false;
+  let reste = 22, lance = false;
   function charger() {
     if (lance) return; lance = true;
     for (const n of Object.keys(C).flatMap((n) => [n, n + "_couleur"])) { const i = new Image(); i.onload = () => { if (!--reste) composer(); }; i.src = `${DOSSIER}${n}.png?v=${VERSION}`; IM[n] = i; }
@@ -54,7 +54,7 @@
     for (let s = -1; s <= 1; s += 2) {
       const x = ex * s, y = ey, bat = 0.85 + 0.15 * Math.sin(temps * 5 + s), g = 8 + 8 * rage;
       ctx.globalAlpha = (0.6 + 0.4 * rage) * bat; ctx.drawImage(BVB.halo(VIF[p]), x - g * 1.5, y - g, g * 3, g * 2);
-      ctx.globalAlpha = 0.3 + 0.6 * rage; ctx.drawImage(BVB.halo("#ffffff"), x - 4, y - 2.8, 8, 5.6);
+      ctx.globalAlpha = (flamme ? 0.3 : 0) + 0.6 * rage; ctx.drawImage(BVB.halo("#ffffff"), x - 4, y - 2.8, 8, 5.6);
       for (let i = 0; i < (!flamme ? 0 : rage > 0.3 ? 2 : 1); i++) {
         let dx = s * (0.75 - i * 0.35) + DIR[q * 2] * 0.75, dy = -0.6 - i * 0.3 + DIR[q * 2 + 1] * 0.6; const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n;
         const ph = temps * (5 + i) + s + i * 2, L = (27 - i * 9 + 24 * rage) * bat, ox = x + s * (2.5 - i * 3), oy = y - 0.5;
@@ -97,6 +97,13 @@
   function balance(ctx, b, temps, coup) {   // le casque penche avec le mouvement et accompagne le coup
     const v = Math.hypot(b.vx, b.vy) || 1; ctx.rotate((b.vx / v) * 0.045 + 0.012 * Math.sin(temps * 2.6) + 0.05 * coup * (Math.cos(b.katanaA) < 0 ? -1 : 1)); ctx.translate(0, -1.6 * coup);
   }
+  function bout(ctx, im, x, y, a, px, py, w, h) { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.drawImage(im, -px / 5.92, -py / 5.92, w / 5.92, h / 5.92); ctx.restore(); }
+  function ceinture(ctx, p, temps, dx, dy, rage) {   // corde nouée ; ses deux bouts traînent derrière le mouvement
+    const v = 0.07 + 0.12 * rage, f = 1 + 2.5 * rage; ctx.save(); ctx.translate(0, 2.4);
+    bout(ctx, C.bout1[p], 313 / 5.92, 99 / 5.92, 0.12 + 0.3 * dy + v * Math.sin(temps * 3.1 * f), 14, 36, 160, 100);
+    bout(ctx, C.bout2[p], 311 / 5.92, 145 / 5.92, -0.3 * dx + v * Math.sin(temps * 2.7 * f + 1.4), 32, 32, 100, 190);
+    ctx.drawImage(C.corde[p], -287 / 5.92, 23 / 5.92, 620 / 5.92, 180 / 5.92); ctx.restore();
+  }
   const elan = (b, e) => b.katana > 0 && e < 0.3 ? Math.sin((e / 0.3) * Math.PI) : 0;
   function coiffe(ctx, b, temps, niv = 1) {
     const k = b.r / 48, coup = elan(b, ecoule(b));
@@ -108,9 +115,11 @@
     }
     if (niv === 2) {   // masque Oni porté sur le côté ; il s'éveille pendant la tornade
       const rage = b.rageSam || 0, e = 1 + 0.08 * rage;
-      ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 48, 0, TAU); ctx.clip(); ctx.globalAlpha = 0.6; ctx.drawImage(BVB.halo("#1c0512"), -62, -52, 58, 54); ctx.restore();   // ombre du masque sur la bille
-      ctx.translate(-35, -33); ctx.rotate(-0.52 + 0.03 * Math.sin(temps * 2.4) - 0.1 * coup + 0.05 * rage * Math.sin(temps * 24)); ctx.scale(e, e);
-      ctx.drawImage(C.masque[b.place % 4], -225 / 6, -300 / 6, 450 / 6, 450 / 6); yeux(ctx, b, temps, rage, 11.5, 0.5, rage > 0.03);
+      const p = b.place % 4, q = b.place % 8, dx = DIR[q * 2], dy = DIR[q * 2 + 1];
+      ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 48, 0, TAU); ctx.clip(); ctx.globalAlpha = 0.6; ctx.drawImage(BVB.halo("#1c0512"), -62, -52, 60, 56); ctx.restore();   // ombre du masque sur la bille
+      ceinture(ctx, p, temps, dx, dy, rage);
+      ctx.translate(-31.9, -31.1); ctx.rotate(0.03 * Math.sin(temps * 2.4) - 0.1 * coup + 0.05 * rage * Math.sin(temps * 24)); ctx.scale(e, e);
+      ctx.drawImage(C.masque[p], -274 / 5.4, -308 / 5.4, 400 / 5.4, 440 / 5.4); ctx.translate(-2.9, -0.9); ctx.rotate(-0.527); yeux(ctx, b, temps, rage, 10.6, 0, rage > 0.03);
       ctx.restore(); return;
     }
     ctx.globalAlpha = 0.2; ctx.fillStyle = "#070a1c"; ctx.beginPath(); ctx.ellipse(0, -41 + POSE, 31, 5.5, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(0, -41 + POSE, 30, 3.4, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;   // ombre du chapeau sur la bille

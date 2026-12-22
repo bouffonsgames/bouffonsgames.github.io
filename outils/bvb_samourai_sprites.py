@@ -1,7 +1,8 @@
 """Ball vs Ball : découpe les dessins du Samouraï (fond transparent, 1024 × 1024) en pièces pour le jeu.
 
 Usage : python3 outils/bvb_samourai_sprites.py niveau_1.webp      (chapeau, dessous, katana)
-        python3 outils/bvb_samourai_sprites.py niveau_3.webp 3    (casque, nuque, machoire, katana3, et masque pour le niveau 2)
+        python3 outils/bvb_samourai_sprites.py niveau_3.webp 3    (casque, nuque, machoire, katana3)
+        python3 outils/bvb_samourai_sprites.py niveau_2.png 2     (masque, corde, bout1, bout2)
 Sortie : jeux/ball-vs-ball/sprites/samourai/{chapeau,katana}.png et les mêmes avec « _couleur » (parties rouges en gris,
 teintées par le jeu à la couleur du joueur). Repères de samourai.js : chapeau, 7,4 px = 1 unité, centre de la bille en (512, 740) ;
 katana, 6,7 px = 1 unité, garde en (300, 760), pointe à droite. Niveau 3 : casque (devant la bille, avec les épaulières), nuque (derrière la
@@ -35,11 +36,14 @@ def niveau3(a):   # range les pièces dans le repère du modèle (1024 x 1024, 5
     ombre = np.dstack([o * .10, o * .01, o * .06, o]); casque = sur(ombre, casque)
     mach = pose(((yy > 540) & (yy < 770)).astype(np.float32), .938, 512, 587, 515, 729)
     return [np.dstack([q[..., :3] / np.maximum(q[..., 3:], 1) * 255, q[..., 3]]).astype(np.float32) for q in (casque, arriere, mach)]
-def masque(a):   # niveau 2 : le masque du démon seul, avec ses cornes, sans le dôme gris
+def niveau2(a):   # masque déjà penché (5,4 px = 1 unité, centre de la bille en (712, 518)) ; corde (5,92 px, centre en (457, 477)) et ses deux bouts, qui se balancent
     import cv2
-    yy, xx = np.mgrid[0:1024, 0:1024]; r, b = a[..., 0], a[..., 2]; v = ((((r - b > 40) & (r > 70)) | ((yy > 295) & (yy < 370) & (xx > 145) & (xx < 375))) & (a[..., 3] > 60) & (xx < 520) & (yy < 520)).astype(np.uint8) * 255
-    v = cv2.morphologyEx(v, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8)); f = np.zeros((1026, 1026), np.uint8); t = v.copy(); cv2.floodFill(t, f, (2, 2), 255); v[(t == 0) & (yy > 280)] = 255
-    m = a.copy(); m[..., 3] = np.minimum(a[..., 3], cv2.GaussianBlur(cv2.erode(v, np.ones((3, 3), np.uint8)), (0, 0), .8)); return m
+    yy, xx = np.mgrid[0:1024, 0:1024]; corde = (yy > 495) & (yy < 800); bout1 = corde & (xx > 772) & ((yy < 607) | ((xx > 803) & (yy < 645))); bout2 = corde & (xx > 752) & (yy >= 607) & ~bout1 & ((yy > 634) | (xx > 768))
+    def garde(m, marge=0):
+        q = a.copy(); m = m.astype(np.uint8); m = cv2.dilate(m, np.ones((marge * 2 + 1,) * 2, np.uint8)) if marge else m; q[..., 3] *= m; return q
+    c = garde(corde & ~bout1 & ~bout2); d = np.hypot(xx - 457, yy - 477) / 5.92; c[..., 3] *= np.where(xx < 457, np.clip((49.5 - d) * 4, 0, 1), 1)   # à gauche, la corde passe derrière la bille
+    o = cv2.GaussianBlur(np.roll(c[..., 3], 9, 0), (0, 0), 6) * .5 * (d < 48); h = c[..., 3:] / 255; al = c[..., 3] + o * (1 - h[..., 0]); c[..., :3] = c[..., :3] * h * 255 / np.maximum(al, 1)[..., None]; c[..., 3] = al   # ombre douce sur la bille
+    return garde(yy < 495), c, garde(bout1, 4), garde(bout2, 4)
 def yeux(a):   # yeux à la couleur du joueur : bord coloré, cœur blanc, creux foncé autour
     import cv2
     yy, xx = np.mgrid[0:1024, 0:1024]; r, g, b = a[..., 0], a[..., 1], a[..., 2]
@@ -48,6 +52,8 @@ def yeux(a):   # yeux à la couleur du joueur : bord coloré, cœur blanc, creux
     creux = cv2.GaussianBlur(cv2.dilate(o, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13))).astype(np.float32), (0, 0), 3)[..., None]; oeil = cv2.GaussianBlur(o.astype(np.float32), (0, 0), .8)[..., None]
     c = np.clip((cv2.distanceTransform(o, cv2.DIST_L2, 5) - 9) / 7, 0, 1)[..., None]; q = a.copy(); q[..., :3] *= 1 - .82 * creux
     teinte = np.array([255, 30, 30], np.float32) * (1 - c) + 255 * c; q[..., :3] = q[..., :3] * (1 - oeil) + teinte * oeil; return q
+NIV2 = sys.argv[2:3] == ["2"]
+if NIV2: m2, corde, bout1, bout2 = niveau2(a)
 if NIV3: a = yeux(a); casque, arriere, mach = niveau3(a)
 def chapeau(a):   # la paille passe devant la bille, l'intérieur gris derrière
     import cv2
@@ -60,7 +66,7 @@ def separer(a):   # -> pièce sans le rouge, et rouge seul en gris (d'après la 
     base = a.copy(); base[..., :3] += rouge[..., None] * (gris[..., None] - base[..., :3])
     coul = np.zeros_like(a); coul[..., :3] = 255 * (np.clip(a[..., :1] * .88 + a[..., 1:2] * .5, 0, 255) / 255) ** 1.3; coul[..., 3] = a[..., 3] * rouge
     return base, coul
-PIECES = ((a, "katana3", (46, 790, 976, 940), .7), (casque, "casque", (178, 64, 848, 606), .9), (arriere, "nuque", (178, 64, 848, 606), .5), (mach, "machoire", (343, 700, 687, 876), .9), (masque(a), "masque", (36, 30, 486, 480), .7)) if NIV3 else ((chapeau(a)[0], "chapeau", (50, 196, 974, 480), .42), (chapeau(a)[1], "dessous", (50, 196, 974, 480), .42), (a, "katana", (28, 660, 960, 820), .5))
+PIECES = ((m2, "masque", (266, 42, 666, 482), .75), (corde, "corde", (170, 500, 790, 680), .7), (bout1, "bout1", (756, 540, 916, 640), .7), (bout2, "bout2", (736, 590, 836, 780), .7)) if NIV2 else ((a, "katana3", (46, 790, 976, 940), .7), (casque, "casque", (178, 64, 848, 606), .9), (arriere, "nuque", (178, 64, 848, 606), .5), (mach, "machoire", (343, 700, 687, 876), .9)) if NIV3 else ((chapeau(a)[0], "chapeau", (50, 196, 974, 480), .42), (chapeau(a)[1], "dessous", (50, 196, 974, 480), .42), (a, "katana", (28, 660, 960, 820), .5))
 for source, nom, cadre, ech in PIECES:
     base, coul = separer(source)
     for suf, im in (("", base), ("_couleur", coul)):
