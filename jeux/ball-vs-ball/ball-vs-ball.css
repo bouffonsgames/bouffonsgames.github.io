@@ -301,3 +301,12 @@ span.bvb-mode-test { display: inline-block; padding: 8px 14px; border-radius: 99
 .bvb-fin-manche small { font-size: 11px; font-weight: 900; color: #9b98c4; }
 .bvb-fin-manche .bvb-pp { width: 34px; height: 34px; font-size: 14px; box-shadow: 0 0 0 3px var(--c); }
 .bvb-fin-manche.rejouee { justify-content: flex-end; padding-bottom: 6px; }
+
+/* Mode test : retour au menu, retour en arrière au draft, lancement immédiat */
+.bvb-outils { display: flex; flex-wrap: wrap; gap: 8px; width: min(100%, 640px); margin: 0 auto 10px; }
+.bvb-outils[hidden] { display: none; }
+.bvb-outil { min-height: 40px; padding: 8px 16px; border: 0; border-radius: 999px; background: #f1eff9; color: #2a2540; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.bvb-outil:hover { background: #e6e2fa; }
+.bvb-outil.lancer { background: #3ee08f; color: #0f2a1d; }
+.bvb-outil.lancer:hover { background: #57eca2; }
+.bvb-test-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 14px; }

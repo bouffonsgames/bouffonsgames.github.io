@@ -183,12 +183,15 @@
     if (a(b, "bulle")) b.bulle = { la: true, prochain: 0 };
     return b;
   }
+  const PV_SAC = 999;
   function creer(p) {
     const n = p.joueurs.length, bs = [];
     for (let place = 0; place < n; place++) {
       const j = p.joueurs.find((x) => x.place === place) || {}, d = j.depart || {};
       bs.push(nouvelleBille(place, j.cartes || [], j.niveaux || [], +d.x, +d.y, +d.dx, +d.dy));
     }
+    // Cible du mode test (j.sac) : elle ne fait aucun dégât et ne meurt jamais (ses PV se rechargent d'un coup).
+    p.joueurs.forEach((j) => { if (j.sac && bs[j.place]) { const b = bs[j.place]; b.sac = true; b.pv = b.pvmax = PV_SAC; } });
     bs.n = 0; bs.ev = []; bs.cd = {}; bs.retards = []; bs.idObj = 0; bs.clones = [];
     bs.pics = []; bs.feux = []; bs.fils = []; bs.bombes = []; bs.tourelles = []; bs.projs = []; bs.nuages = []; bs.explosions = [];
     bs.alea = alea(bs);
@@ -238,6 +241,7 @@
     if (cible.clone) return 0;
     const de = src.de && src.de.clone ? bs[src.de.proprio] : src.de;
     if (de && de !== cible && !ennemis(de, cible)) return 0;
+    if (de && de.sac && de !== cible) return 0;
     if (cible.invincibleFin > cible.t || (cible.pouvoir === "chrono" && cible.chronoFin > cible.t)) { E(bs, { quoi: "immunise", place: cible.place, x: cible.x, y: cible.y }); return 0; }
     let m = montant, crit = false;
     const dot = src.type === "dot";
@@ -265,6 +269,7 @@
       return 0;
     }
     if (cible.bouclierV > 0) { const p = Math.min(cible.bouclierV, m); cible.bouclierV -= p; m -= p; if (m <= 0) return 0; }
+    if (cible.sac && cible.pv - m < 1) cible.pv = cible.pvmax + m;
     cible.pv -= m; cible.dernierCoup = cible.t;
     const st = bs.stats[cible.place]; st.subi += m;
     if (de && de !== cible) { const s2 = bs.stats[de.place]; s2.inflige += m; const c = src.carte || src.type; s2.par[c] = (s2.par[c] || 0) + m; }

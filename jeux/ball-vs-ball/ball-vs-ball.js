@@ -62,7 +62,7 @@
     if (liste.length < 4) sieges.push(siege(null, liste.length));
     jeu.poser("#bvb-duel", sieges.join(`<span class="vs">VS</span>`));
     const test = p.joueurs.some((j) => j.test);
-    const boutonMode = `<button type="button" class="bouton bvb-mode-test${p.mode_test ? " actif" : ""}" data-test="mode_test" aria-pressed="${!!p.mode_test}" title="Au draft, tu peux choisir n'importe quelle carte">🧪 Mode test : ${p.mode_test ? "activé" : "désactivé"}</button>`;
+    const boutonMode = `<button type="button" class="bouton bvb-mode-test${p.mode_test ? " actif" : ""}" data-test="mode_test" aria-pressed="${!!p.mode_test}" title="Toutes les cartes au choix, avec leur niveau. En partie rapide, les billes test sont des cibles sans pouvoir.">🧪 Mode test : ${p.mode_test ? "activé" : "désactivé"}</button>`;
     jeu.poser("#bvb-test", !hote ? (p.mode_test ? `<span class="bvb-mode-test actif">🧪 Mode test activé : toutes les cartes au choix</span>` : "")
       : (p.joueurs.length < 4 ? `<button type="button" class="bouton bvb-bouton-test" data-test="ajouter_test">🎯 Ajouter une bille test</button>` : "") +
         (test ? `<button type="button" class="bouton lien" data-test="retirer_test">Retirer les billes test</button>` : "") + boutonMode);
@@ -473,7 +473,28 @@
     jeu.poser("#bvb-score", `<span class="bvb-score-manche"><b>Manche ${m}${duel(p) ? "" : "<small> / 5</small>"}</b><small>${NOMS_ROLES[roleManche(m)]}</small></span>` +
       `<span class="bvb-score-milieu${duel(p) ? " duel" : ""}">${milieu}</span><span class="bvb-score-format">${duel(p) ? "Premier à 3" : "Points"}</span>`);
   }
+  // Mode test : barre d'outils au-dessus du jeu (retour au menu, retour au choix des cartes).
+  const essai = (p) => p.mode_test && !classique(p);
+  function renduOutils(p) {
+    const hote = p.hote === jeu.moi.id, el = $("#bvb-outils");
+    el.hidden = !(p.mode_test && hote);
+    jeu.poser("#bvb-outils", el.hidden ? "" : `<button type="button" class="bvb-outil" data-outil="salon">← Menu</button>` +
+      (essai(p) && (p.statut === "placement" || p.statut === "combat") ? `<button type="button" class="bvb-outil" data-outil="retour">🃏 Changer de cartes</button>` : ""));
+  }
+  async function outil(action) {
+    if (envoiChoix) return;
+    envoiChoix = true; BVB.son("choix");
+    const m = moi(), i = (m.cartes || []).length - 1, reprise = action === "retour" && jeu.partie?.statut === "draft" && i >= 0 ? [m.cartes[i], +(m.niveaux || [])[i] || 1] : null;
+    try {
+      const p = await jeu.appel(action);
+      if (reprise) niveauTest = reprise[1];
+      jeu.recevoir(p);
+      if (reprise && jeu.partie?.statut === "draft") { selection = reprise[0]; majSelection(); }   // la carte reprise reste sélectionnée
+    } catch (err) { for (const z of ["#erreur-jeu", "#erreur-fin"]) $(z).textContent = err.message; }
+    envoiChoix = false;
+  }
   function renduJeu(p) {
+    renduOutils(p);
     const draft = p.statut === "draft", choix = p.statut === "choix";
     $("#bvb-draft").hidden = !(draft || choix);
     document.querySelector(".bvb-arene").hidden = draft || choix;
@@ -482,7 +503,7 @@
     if (choix) renduChoix(p);
     if (draft || choix || p.statut === "placement") {   // nouvelle manche (ou revanche) : barres remises à neuf
       sim = null;
-      const pv = places(p).map((place) => { const j = joueurPlace(p, place); return billeSeule(j.cartes || [], j.niveaux || []).pvmax; });
+      const pv = places(p).map((place) => { const j = joueurPlace(p, place); return j.sac ? 999 : billeSeule(j.cartes || [], j.niveaux || []).pvmax; });
       majBarres(p, pv, pv);
     }
     if (p.statut === "placement" && moi().depart) monDepart = null;
@@ -508,14 +529,19 @@
   function renduDraft(p) {
     const m = moi(), mes = m.cartes || [], tour = mes.length, rang = rangTour(p, tour, m.offre);
     if (m.place != null && tour !== dernierTour) { dernierTour = tour; selection = survol = null; if (tour < 3) BVB.son(p.mode_test || rang == null ? "carte" : rang === 2 ? "rangPrisma" : rang ? "rangOr" : "rangArgent"); }
-    const autres = p.joueurs.filter((j) => j.id !== m.id).map((j) => `<span>${pastille(j, j.place)} ${esc(j.pseudo)} · ${(j.cartes || []).length >= 3 ? "✅" : `${(j.cartes || []).length}/3`}</span>`).join("");
+    const autres = p.joueurs.filter((j) => j.id !== m.id).map((j) => `<span>${pastille(j, j.place)} ${esc(j.pseudo)} · ${j.sac ? "cible sans pouvoir" : j.pret || (j.cartes || []).length >= 3 ? "✅" : `${(j.cartes || []).length}/3`}</span>`).join("");
     structureCartes();
     jeu.poser("#bvb-resultat", "");
     // Mode test : on choisit aussi le niveau de la carte (1 à 3).
     const choixNiveau = p.mode_test ? `<div class="bvb-niveaux" role="group" aria-label="Niveau de la carte">Niveau :${[1, 2, 3].map((v) =>
       `<button type="button" data-niveau="${v}" class="${v === niveauTest ? "actif" : ""}" aria-pressed="${v === niveauTest}">${v}</button>`).join("")}</div>` : "";
-    jeu.poser("#bvb-draft-haut", m.place == null ? `<p>Les joueurs choisissent leurs cartes…</p>` : tour < 3
-      ? `${classique(p) ? `<p class="bvb-manche-titre">Manche 1 · Le build</p>` : ""}${p.mode_test ? `<div class="bvb-bandeau test">🧪 Mode test · toutes les cartes</div>` : bandeauRang(rang)}<h2>Tour ${tour + 1} / 3 · Choisis ${BVB.TOURS[tour].choix}</h2>${choixNiveau}` +
+    // Mode test : revenir sur sa dernière carte, ou lancer sans prendre les suivantes.
+    const der = BVB.CARTES[mes[tour - 1]], actions = !essai(p) || !tour ? "" : `<div class="bvb-test-actions"><button type="button" class="bvb-outil" data-outil="retour">↩ Changer ${der ? `${der.emoji} ${esc(der.nom)}` : "ma carte"}</button>` +
+      (m.pret ? "" : `<button type="button" class="bvb-outil lancer" data-outil="pret">▶ Lancer avec ${tour === 1 ? "cette carte" : `ces ${tour} cartes`}</button>`) + `</div>`;
+    jeu.poser("#bvb-draft-haut", m.place == null ? `<p>Les joueurs choisissent leurs cartes…</p>` : essai(p) && (m.pret || tour >= 3)
+      ? `<h2>${m.pret ? "✅ Tu es prêt" : "Tes 3 cartes"}</h2>${actions}${m.pret ? `<p class="bvb-attente">En attente des autres joueurs…</p>` : ""}`
+      : tour < 3
+      ? `${classique(p) ? `<p class="bvb-manche-titre">Manche 1 · Le build</p>` : ""}${p.mode_test ? `<div class="bvb-bandeau test">🧪 Mode test · toutes les cartes</div>` : bandeauRang(rang)}<h2>Tour ${tour + 1} / 3 · Choisis ${BVB.TOURS[tour].choix}</h2>${actions}${choixNiveau}` +
         `<div class="bvb-offre${p.mode_test ? " tout" : ""}">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`, p.mode_test ? niveauTest : 1)).join("")}</div>` +
         `${boutonReroll(p, m)}<p class="bvb-draft-aide">Clique sur une carte pour voir ta bille avec, puis valide.</p><button type="button" class="bouton plein" id="bvb-valider" hidden>Valider</button>`
       : `<h2>✅ Tes 3 cartes sont prêtes</h2><p class="bvb-attente">En attente des autres joueurs…</p>`);
@@ -603,7 +629,7 @@
     if (!id || envoiChoix) return;
     envoiChoix = true; BVB.son("choix");
     const p = jeu.partie, amel = p?.statut === "choix" && roleManche(p.manche) === "amelioration";
-    try { jeu.recevoir(await jeu.appel(amel ? "ameliorer" : "choisir", amel || !p?.mode_test ? { carte: id } : { carte: id, niveau: niveauTest })); } catch (err) { $("#erreur-jeu").textContent = err.message; }
+    try { jeu.recevoir(await jeu.appel(amel ? "ameliorer" : "choisir", amel || !p?.mode_test ? { carte: id } : { carte: id, niveau: niveauTest })); if (p?.mode_test) window.scrollTo({ top: 0, behavior: "smooth" }); } catch (err) { $("#erreur-jeu").textContent = err.message; }
     envoiChoix = false;
   }
   async function reroll() {
@@ -618,6 +644,7 @@
   });
   document.addEventListener("click", (e) => {
     if (e.target.closest("#bvb-valider")) return valider(selection);
+    const o = e.target.closest("[data-outil]"); if (o) return outil(o.dataset.outil);
     const nv = e.target.closest("[data-niveau]");
     if (nv) { niveauTest = +nv.dataset.niveau; BVB.son("choix"); if (jeu.partie?.statut === "draft") renduDraft(jeu.partie); if (jeu.partie?.statut === "choix") renduChoix(jeu.partie); return; }
     if (e.target.closest("[data-reroll]")) return reroll();
@@ -678,6 +705,7 @@
     }
     if (p.statut === "draft") {
       const reste = Math.max(0, Math.ceil((new Date(p.fin_phase).getTime() - t) / 1000));
+      if (p.mode_test) return "🧪 Mode test · prends ton temps";
       return `Draft des cartes <span class="bvb-secondes${reste <= 5 ? " urgent" : ""}">${reste} s</span>`;
     }
     const m = moi();
@@ -691,11 +719,11 @@
         : alerte ? `<b>${esc(alerte)}</b>`
         : `Appuie dans <b style="color:${COULEURS[m.place].fond}">ta zone ${COULEURS[m.place].nom.toLowerCase()} (${nomZone})</b>, garde appuyé et tire vers l'arrière pour viser, puis lâche.`;
       const rejouee = classique(p) && p.resultat?.rejouee ? `<b class="bvb-rejouee">🤝 Égalité : on rejoue la manche ${p.manche} avec les mêmes cartes !</b><br>` : "";
-      return `${rejouee}${txt} <span class="bvb-secondes${reste <= 5 ? " urgent" : ""}">${reste} s</span>`;
+      return p.mode_test && reste > 30 ? `${rejouee}${txt}` : `${rejouee}${txt} <span class="bvb-secondes${reste <= 5 ? " urgent" : ""}">${reste} s</span>`;
     }
     if (p.statut === "combat") {
       const avant = new Date(p.debut).getTime() - t;
-      return avant > 0 ? "Prêts…" : "Combat !";
+      return avant > 0 ? "Prêts…" : p.joueurs.some((j) => j.sac) ? "🎯 Entraînement : la cible ne fait aucun dégât et ne meurt jamais" : "Combat !";
     }
     return "";
   }
@@ -1989,6 +2017,7 @@
 
   // ------------------------------------------------------------ Fin
   function renduFin(p) {
+    jeu.poser("#bvb-outils-fin", p.mode_test && p.hote === jeu.moi.id ? `<button type="button" class="bvb-outil" data-outil="salon">← Menu</button>${essai(p) ? `<button type="button" class="bvb-outil" data-outil="retour">🃏 Changer de cartes</button>` : ""}` : "");
     const etiquette = $("#fin-etiquette");
     if (etiquette) etiquette.lastChild.textContent = classique(p) ? "Partie terminée" : "Combat terminé";
     if (classique(p)) return renduFinClassique(p);

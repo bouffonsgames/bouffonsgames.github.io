@@ -2,6 +2,12 @@
 
 Liste « fait / reste à faire », pour reprendre sans rien oublier si le travail est coupé.
 
+# Mode test refait
+
+- En partie rapide, les billes test sont des cibles (`sac`) : ni pouvoir ni passif, 999 PV qui se rechargent, aucun dégât. Le combat n'a pas de limite de temps.
+- Au draft : « Lancer avec cette carte » dès la 1re carte, et « Changer … » pour reprendre la dernière carte (avec son niveau). Pendant le placement et le combat : « Changer de cartes » et « ← Menu » (retour au salon, hôte seulement).
+- Serveur : `supabase/82_ball_vs_ball_mode_test.sql` (actions `pret`, `retour`, `salon`). Décision : en Classique, le mode test garde les billes test normales, sinon une manche ne finirait jamais.
+
 # Pics de poison en sprites (mis en ligne pour test)
 
 - `pics.js` + `sprites/pics/` : niveau 1 = 3 pointes ; niveau 2 = couronne de ronces à 4 pointes ; niveau 3 = la même + 4 grands cristaux. Pic de mur en cristal, avec un socle à la couleur du joueur. La bille reste celle du jeu. L'ancien dessin sert de secours si les images ne se chargent pas.
