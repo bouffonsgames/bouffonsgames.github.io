@@ -1256,6 +1256,7 @@
     ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.45 + 0.2 * Math.sin(temps * 5 + q.n);
     ctx.drawImage(BVB.halo("#3ee08f"), -30, -50, 100, 100);
     ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+    if (BVB.pics?.pret()) { BVB.pics.mur(ctx, COULEURS[q.place].fond); ctx.restore(); return; }   // sinon, l'ancien dessin
     for (const [dy, L, w] of [[-14, 24, 8], [14, 24, 8], [0, 38, 11]]) {
       const g = ctx.createLinearGradient(0, 0, L, 0); g.addColorStop(0, "#0b6b3a"); g.addColorStop(0.6, "#3ee08f"); g.addColorStop(1, "#e4fff0");
       ctx.fillStyle = g; ctx.strokeStyle = COULEURS[q.place].fond; ctx.lineWidth = 2;
@@ -1320,6 +1321,7 @@
   }
   // Pics de poison : 3 cristaux verts qui tournent autour de la boule (combat et menu).
   function cristauxPics(b, temps) {
+    if (BVB.pics?.pret()) return BVB.pics.bille(ctx, b, nv(b, "pics"), temps);
     const e = b.r / 70;
     for (let k = 0; k < 3; k++) {
       const an = temps * 0.42 + k * 2.094, x = b.x + Math.cos(an) * (b.r + 4 * e), y = b.y + Math.sin(an) * (b.r + 4 * e);
@@ -1334,7 +1336,7 @@
   function emettrePassifs(fx, b, dt, temps) {
     const R = Math.random;
     if (a(b, "pics") && R() < 3 * dt) {   // le poison goutte du bout des cristaux
-      const an = temps * 0.42 + Math.floor(R() * 3) * 2.094, d = b.r * 1.45;
+      const an = BVB.pics ? BVB.pics.angle(nv(b, "pics"), temps, Math.floor(R() * 12)) : temps * 0.42 + Math.floor(R() * 3) * 2.094, d = b.r * 1.45;
       fx.point(b.x + Math.cos(an) * d, b.y + Math.sin(an) * d, Math.cos(an) * 25, Math.sin(an) * 25, 0.8, 2.5 * b.r / 70 + 0.8, "#58ff9e");
     }
     if (a(b, "vampire") && R() < 6 * dt) {   // Vampire : des gouttes de sang tombent doucement de la boule

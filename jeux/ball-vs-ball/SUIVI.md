@@ -2,6 +2,11 @@
 
 Liste « fait / reste à faire », pour reprendre sans rien oublier si le travail est coupé.
 
+# Pics de poison en sprites (mis en ligne pour test)
+
+- `pics.js` + `sprites/pics/` : niveau 1 = 3 pointes ; niveau 2 = couronne de ronces à 4 pointes ; niveau 3 = la même + 4 grands cristaux. Pic de mur en cristal, avec un socle à la couleur du joueur. La bille reste celle du jeu. L'ancien dessin sert de secours si les images ne se chargent pas.
+- Outil de découpe : `outils/bvb_pics_sprites.py` (dessins sur fond magenta). Règles et zone de contact inchangées.
+
 # Map 1 : chambre d'essai (rendu de l'arène)
 
 ## Fait
