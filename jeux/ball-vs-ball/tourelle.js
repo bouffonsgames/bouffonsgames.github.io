@@ -28,7 +28,7 @@
     ctx.restore();
   }
   function dessiner(ctx, x, y, ang, recul, place, e) {
-    const p = place % 4, k = 1.28 * e;
+    const p = place % 4, k = 1.6 * e;
     ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
     ctx.globalAlpha = 0.28; ctx.fillStyle = "#050818"; ctx.beginPath(); ctx.ellipse(1.2, 2, 15.5, 15, 0, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1;   // ombre au sol, et fond du socle
     ctx.drawImage(C.socle[p], -195 * U, -195 * U, 390 * U, 390 * U);   // socle : centre du dessin (265, 290)
