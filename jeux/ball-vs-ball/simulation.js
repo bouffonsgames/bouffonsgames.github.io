@@ -592,7 +592,7 @@
         if (q.y < rq || q.y > TAILLE - rq) { q.vy = -q.vy; q.y = borne(q.y, rq, TAILLE - rq); q.rebonds++; }
         if (q.rebonds > REGLES.canon.rebonds) { q.reste = 0; q.arrete = true; E(bs, { quoi: "pschit", x: q.x, y: q.y }); continue; }
       } else if (q.x < rq || q.x > TAILLE - rq || q.y < rq || q.y > TAILLE - rq) {
-        q.reste = 0; q.arrete = true; E(bs, { quoi: q.k === "missile" ? "missileBoom" : "pschit", x: q.x, y: q.y, place: q.place }); continue;
+        q.reste = 0; q.arrete = true; E(bs, { quoi: q.k === "missile" ? "missileBoom" : "pschit", x: q.x, y: q.y, place: q.place, k: q.k }); continue;
       }
       if (interceptions(bs, q)) { q.arrete = true; continue; }
       for (const w of bs) {
@@ -605,7 +605,7 @@
           if (q.k === "flamme") bruler(bs, w, bs[q.place]);
         }
       }
-      if (q.reste <= 0 && !q.arrete) E(bs, { quoi: "pschit", x: q.x, y: q.y });
+      if (q.reste <= 0 && !q.arrete) E(bs, { quoi: "pschit", x: q.x, y: q.y, k: q.k });
     }
     bs.projs = bs.projs.filter((q) => q.reste > 0);
   }
