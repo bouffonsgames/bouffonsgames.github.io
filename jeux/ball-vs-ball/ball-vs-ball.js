@@ -1742,17 +1742,12 @@
       if (!sprites) { if (niv === 3) dessinerAnneauxAnge(b, temps, true); dessinerAureole(b, temps); }
       if (sprites && niv < 2) BVB.ange.avant(ctx, b, st, niv, temps, ecrasement(s, b, i), null);
       if (niv >= 2) {
-        const c = SIM.T(b), cib = (b.liensActifs || []).map((p2) => s.bs[p2]).filter(Boolean);
+        const cible = b.liensActifs?.length ? s.bs[b.liensActifs[0]] : null;   // les rayons sont dessinés par-dessus les billes (dessinerDessus)
         const o = sprites ? BVB.ange.oeilHaut(b, st) : null, ox = o ? o[0] : b.x, oy = o ? o[1] : b.y - b.r - 14 * b.r / 52;
-        for (const w of cib) {   // rayons mobiles qui partent de l'œil du haut
-          ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
-          for (const [lw, col] of [[10, "rgba(255,210,90,.2)"], [4, "rgba(255,225,130,.75)"], [1.6, "#fffbe8"]]) { ctx.strokeStyle = col; ctx.lineWidth = lw * c * (0.85 + Math.random() * 0.3); ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(w.x, w.y); ctx.stroke(); }
-          ctx.restore();
-        }
-        if (sprites) BVB.ange.avant(ctx, b, st, niv, temps, ecrasement(s, b, i), cib[0]);
+        if (sprites) BVB.ange.avant(ctx, b, st, niv, temps, ecrasement(s, b, i), cible);
         else {
-          dessinerOeilAnge(ox, oy, 11 * b.r / 52, cib[0], temps);
-          if (niv === 3) for (const [dx, dy] of YEUX_ANGE) dessinerOeilAnge(b.x + dx * b.r * 0.92, b.y + dy * b.r * 0.92, 7 * b.r / 52, cib[0], temps);
+          dessinerOeilAnge(ox, oy, 11 * b.r / 52, cible, temps);
+          if (niv === 3) for (const [dx, dy] of YEUX_ANGE) dessinerOeilAnge(b.x + dx * b.r * 0.92, b.y + dy * b.r * 0.92, 7 * b.r / 52, cible, temps);
         }
       }
     }
@@ -1788,7 +1783,10 @@
   }
   // Par-dessus toutes les billes : rayon de l'Ange, gardes du Roi, gouttes de Premier sang
   function dessinerDessus(s, b, n, temps) {
-    if (b.pouvoir === "ange") dessinerRayonAnge(s, b, temps);
+    if (b.pouvoir === "ange") {
+      dessinerRayonAnge(s, b, temps);
+      if (nv(b, "ange") >= 2 && BVB.rayonsYeux) BVB.rayonsYeux.dessiner(ctx, b, BVB.ange?.pret() ? s.ange?.[b.place] : null, nv(b, "ange"), s.bs, SIM.T(b), temps);
+    }
     if (b.pouvoir === "roi") dessinerGardes(b, temps);
     if (a(b, "premier_sang")) dessinerPremierSang(s, b, temps);
   }

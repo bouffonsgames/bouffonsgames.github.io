@@ -61,7 +61,7 @@
   // ---------------------------------------------------------------------------------------- état d'animation
   // Un objet par bille, créé une fois : rien n'est alloué dans la boucle de rendu.
   const etat = () => ({ der: -1, tilt: 0, flap: Math.random() * TAU, amp: 0.05, bob: Math.random() * TAU, sursaut: 0, secousse: 0, ox: 0, oy: 0,
-    flash: 0, clin: 0, prochainClin: 1.5 + Math.random() * 3, tirVu: null, rayonTir: null,
+    flash: 0, clin: 0, prochainClin: 1.5 + Math.random() * 3, tirVu: null, rayonTir: null, oeilDe: new Int8Array(4).fill(-1), oeilT: new Float64Array(4), oeilVu: new Float64Array(4).fill(-1e9),
     anneaux: [{ vu: null, app: 1, dis: 1, flash: 0, max: 0 }, { vu: null, app: 1, dis: 1, flash: 0, max: 0 }] });
   function maj(st, b, temps) {
     const dt = st.der < 0 ? 0 : Math.min(0.05, Math.max(0, temps - st.der)); st.der = temps;
@@ -181,6 +181,16 @@
     return OEIL;
   }
 
+  // Position exacte de l'œil i tel qu'il est dessiné (flottement et regard compris), écrite dans out : les rayons s'y accrochent.
+  function oeil(b, st, i, temps, cible, out) {
+    const J = jeux.n23, e = J && J.yeux[i]; if (!e) { out[0] = b.x; out[1] = b.y - b.r * 1.27; return out; }
+    let x = e.x, y = e.y + Math.sin(temps * 2.2 + st.bob + i * 1.3) * 0.025;
+    if (cible) { const dx = cible.x - b.x, dy = cible.y - b.y, d = Math.hypot(dx, dy) || 1; x += (dx / d) * 0.03; y += (dy / d) * 0.03; }
+    const c = Math.cos(st.tilt), s = Math.sin(st.tilt);
+    out[0] = b.x + (st.ox + x * c - y * s) * b.r; out[1] = b.y + (st.oy + x * s + y * c) * b.r;
+    return out;
+  }
+
   // ---------------------------------------------------------------------------------------- réactions aux coups
   const OR = ["#ffd23d", "#fff2b0", "#ffb800"];
   function point(b, st, k, t, out) {   // un point sur l'anneau k (t de 0 à 1), dans l'arène
@@ -208,5 +218,5 @@
     anneauRevient(st, fx, b) { if (!st || !pret()) return; for (const k of ORDRE_ANNEAUX) if (b.anneaux && b.anneaux[k] && b.anneaux[k].pv > 0) eclats(fx, b, st, k, 8, 90, 0.5); },
   };
 
-  BVB.ange = { pret, etat, maj, arriere, avant, oeilHaut, ...reactions };
+  BVB.ange = { pret, etat, maj, arriere, avant, oeilHaut, oeil, ...reactions };
 })();
