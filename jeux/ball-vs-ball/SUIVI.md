@@ -10,7 +10,8 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - Fait : Canon (`canon.js`, `sprites/canon/`, `outils/bvb_canon_sprites.py`) : tube qui recule au tir, anneau et tour du boulet à la couleur du joueur, 1 / 4 / 8 canons.
 - Textes de combat (−1, COUPÉ !, esquive, CRIT !…) : plus de bordure noire, ombre légère ; un texte se décale si la place est déjà prise.
 - Fait : Tête chercheuse (`missile.js`, `sprites/missile/`, `outils/bvb_missile_sprites.py`) : rail ouvert, missile visible qui se recharge, flamme et traînée en code. L'écart entre lanceurs affichés suit maintenant celui des tirs (0,45).
-- À faire ensuite : Tourelle, Bombe ; puis Prismatiques (Roi, Samouraï, Poséidon, Chronomancien), objets et créatures, effets de lumière, passifs.
+- Fait : Tourelle (`tourelle.js`, `sprites/tourelle/`, `outils/bvb_tourelle_sprites.py`) : socle à quatre pieds, un seul canon qui recule au tir, balles en sprites.
+- À faire ensuite : Bombe ; puis Prismatiques (Roi, Samouraï, Poséidon, Chronomancien), objets et créatures, effets de lumière, passifs.
 
 # Compte à rebours (22 décembre, 18 h 10)
 

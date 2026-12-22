@@ -189,8 +189,8 @@
       case "feuMur": fx.flammes(e.x, e.y); son("feu", 0.6, 120); break;
       case "fil": fx.anneau(e.x, e.y, 2, 18, 0.25, 2, "#ffffff"); son("toile", 1, 80); break;
       case "toile": fx.anneau(e.x, e.y, 6, 40, 0.3, 2.5, "#eef2ff"); for (let k = 0; k < 6; k++) fx.trait(e.x, e.y, (R() - 0.5) * 400, (R() - 0.5) * 400, 0.2, 1.5, "#ffffff"); s.filFlash[e.place] = 1; son("zap", 0.7, 80); break;
-      case "tourellePose": fx.anneau(e.x, e.y, 6, 46, 0.35, 3, C(e.place)); for (let k = 0; k < 8; k++) fx.fumee(e.x, e.y, (R() - 0.5) * 120, (R() - 0.5) * 120, 0.6, 9, 140); son("pose"); break;
-      case "tourelleTir": s.tRecul[e.id] = 1; s.tAng[e.id] = Math.atan2(e.dy, e.dx); fx.lueur(e.x, e.y, 34, 0.12, C(e.place)); son("pew", 1, 40); break;
+      case "tourellePose": fx.anneau(e.x, e.y, 6, 46, 0.35, 3, C(e.place)); son("pose"); break;
+      case "tourelleTir": s.tRecul[e.id] = 1; s.tAng[e.id] = Math.atan2(e.dy, e.dx); if (!BVB.tourelle?.pret()) fx.lueur(e.x, e.y, 34, 0.12, C(e.place)); son("pew", 1, 40); break;
       case "balleTouche": if (e.k === "plume") { BVB.orbesAnge.impact(fx, e); son("choc", 0.35, 40); break; } for (let k = 0; k < 8; k++) fx.trait(e.x, e.y, (R() - 0.5) * 380, (R() - 0.5) * 380, 0.2, 2, e.k === "flamme" ? "#ff9a3c" : C(e.place)); if (e.k === "flamme") fx.flammes(e.x, e.y); son("choc", 0.35, 40); break;
       case "missileTir": fx.tir(e.x, e.y, e.dx, e.dy, C(e.place)); s.recul[e.place] = 1; s.canonAng[e.place] = Math.atan2(e.dy, e.dx) - ((e.i || 0) - (V(b, "missile", "nombre") - 1) / 2) * (V(b, "missile", "nombre") > 1 ? 0.45 : 0); son("missile", 1, 60); break;
       case "missileBoom": fx.explosion(e.x, e.y, 0.55); s.secousse = Math.max(s.secousse, 7); son("boom", 0.6); break;
@@ -1067,8 +1067,10 @@
       ctx.restore();
     }
     for (const q of bs.bombes || []) dessinerBombePosee(q, n, temps);
+    const spritesT = BVB.tourelle?.pret();   // les balles passent sous les tourelles : elles sortent du tube
+    if (spritesT) for (const q of bs.projs || []) if (q.k === "balle") BVB.tourelle.balle(ctx, q.x, q.y, Math.atan2(q.vy, q.vx), q.place, q.r / 6);
     for (const q of bs.tourelles || []) dessinerTourelle(q.x, q.y, s.tAng?.[q.id] ?? 0, s.tRecul?.[q.id] || 0, q.place, Math.min(1, (n - q.n) * PAS / 0.3), SIM.T(bs[q.place]));
-    for (const q of bs.projs || []) if (q.k !== "plume") dessinerProjectile(q, temps);
+    for (const q of bs.projs || []) if (q.k !== "plume" && !(spritesT && q.k === "balle")) dessinerProjectile(q, temps);
     BVB.orbesAnge.dessiner(ctx, bs, PAS);   // la salve de l'Ange niveau 3, en comètes
     for (const b of bs) if (vivant(b) && b.blastFin > b.t) {   // rayons laser du Blast (avec leurs rebonds et renvois)
       const reste = (b.blastFin - b.t) * PAS, ecoule = REGLES.blast.duree - reste, k = Math.min(1, ecoule / 0.12, reste / 0.2);
@@ -1141,6 +1143,7 @@
     return [ox + dx * l, oy + dy * l];
   }
   function dessinerTourelle(x, y, ang, recul, place, apparition = 1, taille = 1) {
+    if (BVB.tourelle?.pret()) return BVB.tourelle.dessiner(ctx, x, y, ang, recul, place, ease(apparition) * taille);   // sprites ; sinon, dessin de secours
     const c = COULEURS[place], e = ease(apparition), rc = recul > 0 ? Math.sin(recul * Math.PI) * 6 : 0;
     ctx.save(); ctx.translate(x, y); ctx.scale(e * 1.2 * taille, e * 1.2 * taille);
     ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(2, 5, 22, 20, 0, 0, 6.283); ctx.fill();
@@ -1930,7 +1933,7 @@
       for (const q of v.bombesP) dessinerBombePosee({ x: q.x, y: q.y, place: pl, n: 0, reste: S(1.8 - (v.t - q.t0)), meche: S(1.8), rayon: 60 * SIM.T(b) }, S(v.t - q.t0), temps);
       if (a1("tourelle")) dessinerTourelle(tx, ty, v.tAng2 ?? -0.5, v.tRecul2 || 0, pl, 1, SIM.T(b));
       for (const q of v.missiles) dessinerMissile(q.x, q.y, q.an, pl, temps);
-      for (const q of v.balles) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.drawImage(BVB.halo(COULEURS[pl].fond), q.x - 14, q.y - 14, 28, 28); ctx.restore(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(q.x, q.y, 3.5, 0, 6.283); ctx.fill(); }
+      for (const q of v.balles) if (BVB.tourelle?.pret()) BVB.tourelle.balle(ctx, q.x, q.y, Math.atan2(q.vy, q.vx), pl, SIM.T(b)); else { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.drawImage(BVB.halo(COULEURS[pl].fond), q.x - 14, q.y - 14, 28, 28); ctx.restore(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(q.x, q.y, 3.5, 0, 6.283); ctx.fill(); }
       if (a1("blast") && b.blastFin > b.t) for (let k2 = 0; k2 < V(b, "blast", "rayons"); k2++) for (const sg of b["segs" + k2]) dessinerRayon(sg.x1, sg.y1, sg.x2, sg.y2, Math.min(1, (b.blastFin - b.t) * PAS / 0.2, (S(2) - (b.blastFin - b.t)) * PAS / 0.12) * SIM.T(b));
       if (a1("parasite")) dessinerParasites({ x: cx, y: cy, r: R + 22, t: 0, parasites: [0, 2.1, 4.2].map((an) => ({ ang: an + temps * 0.5, fin: Infinity })) }, temps);
       derriere(s, b, pl, 0, temps);
