@@ -7,7 +7,7 @@
   const PLACES = 256, H = 16, PAS_H = 3.5;              // mémoire du chemin : 16 points espacés d'au moins 3,5 px, par orbe
   const HX = new Float32Array(PLACES * H), HY = new Float32Array(PLACES * H), QUI = new Int32Array(PLACES).fill(-1), NB = new Uint8Array(PLACES), TETE = new Uint8Array(PLACES);
   const N = 14, QX = new Float32Array(PLACES * (N + 1)), QY = new Float32Array(PLACES * (N + 1)), NX = new Float32Array(PLACES * (N + 1)), NY = new Float32Array(PLACES * (N + 1));
-  const TAILLE = new Float32Array(PLACES), FIL = new Float32Array(PLACES * 4), LISTE = new Int16Array(PLACES);
+  const TAILLE = new Float32Array(PLACES), LISTE = new Int16Array(PLACES);
   const lisse = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
   // Profil de la goutte, de la pointe (0) au bout de la queue (1) : tête ronde et nette, puis affinage régulier
   const PROFIL = new Float32Array(N + 1), POS = new Float32Array(N + 1), TETE_P = 0.2;
@@ -63,29 +63,27 @@
 
   function dessiner(ctx, bs, PAS) {
     const projs = bs.projs; if (!projs || !projs.length) return;
-    let nb = 0, fils = 0;
+    let nb = 0;
     for (let j = 0; j < projs.length && nb < PLACES; j++) {
       const q = projs[j]; if (q.k !== "plume") continue;
       const s = q.id % PLACES, e = q.r / 5; suivre(q, s);
       TAILLE[s] = e * (0.25 + 0.75 * lisse((q.reste * PAS) / 0.22));   // en fin de vie, l'orbe s'affine au lieu de disparaître d'un coup
       courbe(q, s, Math.max(12 * e, Math.min(38 * e, parcouru(q, s) * 1.14))); LISTE[nb++] = s;
-      // micro-fil : seulement quand l'orbe vise vraiment sa cible, et qu'elle est proche
-      let c = null, mieux = Infinity;
-      for (let i = 0; i < bs.length; i++) { const w = bs[i]; if (w.pv <= 0 || !bs[q.place] || w.proprio === bs[q.place].proprio) continue; const d = Math.hypot(w.x - q.x, w.y - q.y); if (d < mieux) { mieux = d; c = w; } }
-      if (!c || mieux > c.r + 105 || mieux < c.r + 14) continue;
-      const v = Math.hypot(q.vx, q.vy) || 1, dx = (c.x - q.x) / mieux, dy = (c.y - q.y) / mieux;
-      if ((q.vx * dx + q.vy * dy) / v < 0.96) continue;
-      const f = fils++ * 4; FIL[f] = q.x + dx * 9 * e; FIL[f + 1] = q.y + dy * 9 * e; FIL[f + 2] = c.x - dx * c.r; FIL[f + 3] = c.y - dy * c.r;
     }
     if (!nb) return;
     ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
-    if (fils) {
-      ctx.globalAlpha = 0.22; ctx.strokeStyle = "#ffd76a"; ctx.lineWidth = 0.8; ctx.beginPath();
-      for (let i = 0; i < fils; i++) { ctx.moveTo(FIL[i * 4], FIL[i * 4 + 1]); ctx.lineTo(FIL[i * 4 + 2], FIL[i * 4 + 3]); }
-      ctx.stroke();
+    // 1. halo lumineux flou : une lueur ronde autour de la tête, et une autre étirée le long de la queue
+    const rond = BVB.halo("#ffd05e"), long = BVB.halo("#ffa62e");
+    for (let j = 0; j < nb; j++) {
+      const s = LISTE[j], o = s * (N + 1), k = TAILLE[s], ux = NY[o], uy = -NX[o], x = QX[o] - ux * 6 * k, y = QY[o] - uy * 6 * k, R = 26 * k;
+      let serre = 0;   // orbes voisines : plus elles sont serrées, plus chaque halo baisse (la lumière du groupe reste constante)
+      for (let i = 0; i < nb; i++) if (i !== j) { const a = LISTE[i] * (N + 1), d = Math.hypot(QX[a] - QX[o], QY[a] - QY[o]); if (d < 40) serre += 1 - d / 40; }
+      const force = 1 / (1 + 1.3 * serre);
+      ctx.globalAlpha = 0.85 * force; ctx.drawImage(rond, x - R, y - R, R * 2, R * 2);
+      const m = o + 8, L = Math.hypot(QX[o] - QX[o + N], QY[o] - QY[o + N]) * 0.5 + 14 * k, vx = (QX[o] - QX[o + N]), vy = (QY[o] - QY[o + N]), v = Math.hypot(vx, vy) || 1;
+      ctx.save(); ctx.transform(vx / v, vy / v, -vy / v, vx / v, QX[m], QY[m]);
+      ctx.globalAlpha = 0.45 * force; ctx.drawImage(long, -L, -14 * k, L * 2, 28 * k); ctx.restore();
     }
-    // 1. halo doré large et très léger (trois gouttes emboîtées : 0,13 au centre)
-    couche(ctx, nb, 13, 1, 8, "#ffa41e", 0.035); couche(ctx, nb, 9.6, 1, 5.5, "#ffae2c", 0.045); couche(ctx, nb, 6.8, 1, 3, "#ffb83a", 0.05);
     // 2. corps ambré puis doré, net
     couche(ctx, nb, 4.3, 1, 0.8, "#ff8a10", 0.5); couche(ctx, nb, 3.1, 0.8, 0, "#f7a823", 0.6);
     // 3. petit cœur blanc-crème, dans la tête seulement
