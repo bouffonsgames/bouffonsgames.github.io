@@ -65,7 +65,7 @@
       }
       for (let i = 0; i < 40; i++) {
         const x = r() * T, y = r() * T, ra = 30 + r() * 110, cl = r() < 0.5, gr = g.createRadialGradient(x, y, 0, x, y, ra);
-        gr.addColorStop(0, cl ? "rgba(255,255,255,.045)" : "rgba(60,68,76,.03)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+        gr.addColorStop(0, cl ? p.tache : "rgba(60,68,76,.03)"); gr.addColorStop(1, "rgba(0,0,0,0)");
         g.fillStyle = gr; g.fillRect(x - ra, y - ra, ra * 2, ra * 2);
       }
       const l = g.createRadialGradient(T * 0.42, T * 0.3, 20, T / 2, T / 2, T * 0.75);   // lumière douce, coins un peu plus sombres
@@ -252,12 +252,12 @@
 
   // ------------------------------------------------------------------ Map 1 : chambre d'essai, secteur 01
   const SENS = [-1, 1];
-  theme("test", {
-    nom: "Map 1 · Chambre d'essai",
+  theme("test_clair", {   // version béton clair, gardée en réserve
+    nom: "Map 1 · Chambre d'essai (claire)",
     cadre: 32,
     palette: {
       dehors: "#7d848a", dehorsJoint: "rgba(40,46,52,.35)",
-      solHaut: "#b4b9be", solBas: "#a9aeb3", dalle: 160, grain: 0.035,
+      solHaut: "#b4b9be", solBas: "#a9aeb3", dalle: 160, grain: 0.035, tache: "rgba(255,255,255,.045)",
       sous: 16, pas: 80, sousGrille: "rgba(70,80,90,.13)", grille: "rgba(60,70,80,.3)",
       trait: "rgba(60,68,78,.38)", chiffre: "rgba(52,60,70,.62)", equerre: "rgba(56,64,74,.58)", pointilles: "rgba(56,64,74,.5)", zoneCentrale: 128,
       axes: ["rgba(214,58,74,.62)", "rgba(46,118,214,.62)"], anneaux: [56, 41, 23, 9], cible: "rgba(56,64,74,.62)",
@@ -297,6 +297,22 @@
       ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
     },
   });
+
+  // Version affichée : la même chambre en bleu nuit (les effets en lumière additive y gardent leurs couleurs).
+  theme("test", { ...themes.test_clair, nom: "Map 1 · Chambre d'essai", palette: { ...themes.test_clair.palette,
+    dehors: "#0a0f26", dehorsJoint: "rgba(120,150,230,.12)",
+    solHaut: "#1d295c", solBas: "#121a42", grain: 0.03,
+    sousGrille: "rgba(140,170,255,.055)", grille: "rgba(140,170,255,.15)",
+    trait: "rgba(160,185,255,.24)", chiffre: "rgba(180,200,255,.5)", equerre: "rgba(170,192,255,.42)", pointilles: "rgba(160,185,255,.32)",
+    axes: ["rgba(255,88,106,.55)", "rgba(80,165,255,.6)"], cible: "rgba(165,190,255,.38)",
+    rebordBord: "#0b1130", rebordClair: "#3d4c8a", rebordSombre: "#27336a",
+    faceHaut: ["#1c2652", "#141c40"], faceBas: ["#33417c", "#2a366c"], faceGauche: ["#2a366b", "#212b59"], faceDroite: ["#202a58", "#19224a"], facetteCoin: "#222d5e",
+    arete: "rgba(150,178,255,.42)", joint: "rgba(6,10,30,.7)", fente: "#0c1230", rayures: "rgba(150,178,255,.35)", rainure: "#080d24", agrafe: "rgba(130,155,225,.6)",
+    plaqueClair: "#465596", plaqueSombre: "#2d3a74", logement: "#0a0f28",
+    texte: "rgba(185,203,255,.65)",
+    texteSol: "rgba(225,233,255,.75)", texteSolFort: "#ffffff", separation: "rgba(200,215,255,.45)", visee: "rgba(220,230,255,.4)",
+    tache: "rgba(110,145,255,.04)",
+  } });
 
   // ------------------------------------------------------------------ le renderer
   function creer({ taille = 640, marge = 12, theme: id = "test", camps = () => [] } = {}) {

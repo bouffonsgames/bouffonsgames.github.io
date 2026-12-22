@@ -13,7 +13,7 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - Arène carrée gardée (mobile, équilibrage, zones du serveur) ; une arène rectangulaire serait une map à part.
 - Le terrain occupe environ 91 % du canvas (le reste est le mur).
 - Les accents suivent les zones de départ : rouge / bleu à 2 ; à 3, rouge à gauche, bleu au milieu (plaques centrales), vert à droite ; à 4, une couleur par quart.
-- Sur le sol clair, les effets en lumière additive (rayons, lueurs) pâlissent : à reprendre si besoin (mode « sol clair » pour les effets).
+- Version affichée : bleu nuit (thème `test`), validée à la place de la claire ; les effets additifs y gardent leurs couleurs. La palette claire reste dans le thème `test_clair`, non affichée.
 
 # L'Ange en sprites
 
