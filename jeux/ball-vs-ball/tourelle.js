@@ -40,7 +40,7 @@
   }
   function balle(ctx, x, y, ang, place, e) {
     const p = place % 4;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(e * 1.25, e * 1.25);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(e * 1.95, e * 1.95); ctx.translate(-1.5, 0);   // un peu en retrait : la pointe reste près de la vraie zone de contact
     ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.6; ctx.drawImage(BVB.halo(FOND[p]), -11, -8, 22, 16);
     ctx.fillStyle = FOND[p];
     for (let i = 0; i < 2; i++) { const l = i ? 13 : 21, w = i ? 1.3 : 2.1; ctx.globalAlpha = i ? 0.4 : 0.25; ctx.beginPath(); ctx.moveTo(-5, -w); ctx.lineTo(-5 - l, 0); ctx.lineTo(-5, w); ctx.closePath(); ctx.fill(); }
