@@ -17,6 +17,7 @@
 (() => {
   const BVB = (window.BVB = window.BVB || {});
   const TAU = Math.PI * 2;
+  const horloge = () => (BVB.horloge ? BVB.horloge() : performance.now());   // BVB.horloge : temps ralenti de l'entraînement
   const themes = {};
   function theme(id, def) { themes[id] = { id, cadre: 0, ...def }; return themes[id]; }
 
@@ -350,14 +351,14 @@
     function impact(tp, x, y, couleur = "#ffffff", force = 1) {
       if (!tp) return;
       const im = tp.liste[tp.tete]; tp.tete = (tp.tete + 1) % IMPACTS;
-      im.t0 = performance.now(); im.x = x; im.y = y; im.c = couleur; im.f = force;
+      im.t0 = horloge(); im.x = x; im.y = y; im.c = couleur; im.f = force;
       im.nx = x <= 0.5 ? 1 : x >= taille - 0.5 ? -1 : 0; im.ny = im.nx ? 0 : y <= 0.5 ? 1 : y >= taille - 0.5 ? -1 : 0;
       if (!im.nx && !im.ny) im.t0 = -1e9;   // pas sur un mur : rien à montrer
     }
     function dessinerImpacts(ctx, tp) {
       const halo = BVB.halo;
       if (!th.impact || !tp || !halo) return;
-      const t = performance.now();
+      const t = horloge();
       ctx.save();
       for (let i = 0; i < IMPACTS; i++) { const im = tp.liste[i], age = (t - im.t0) / 1000; if (age >= 0 && age < DUREE) th.impact(ctx, im, age, halo); }
       ctx.restore();

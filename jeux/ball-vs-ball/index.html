@@ -13,7 +13,7 @@
 <script>try{var t=localStorage.getItem("bg_theme");if(/^(dark|minuit|neon|arcade|foret|volcan)$/.test(t)){var d=document.documentElement;d.dataset.theme="dark";d.dataset.sombre="";var c=localStorage.getItem("bg_sombre_css:"+location.pathname);if(c){var s=document.createElement("style");s.id="bg-sombre";s.textContent=c;document.head.appendChild(s)}}}catch(e){}</script>
 <link rel="stylesheet" href="../../css/chaine.css?v=202612040135">
 <link rel="stylesheet" href="../../css/jeux-commun.css?v=bs-1">
-<link rel="stylesheet" href="ball-vs-ball.css?v=28">
+<link rel="stylesheet" href="ball-vs-ball.css?v=29">
 </head>
 <body data-compte-requis data-ambiance="ball-vs-ball">
 
@@ -103,6 +103,7 @@
         <canvas id="bvb-canvas" width="640" height="640" aria-label="Arène"></canvas>
         <div class="bvb-message" id="bvb-message" hidden></div>
       </div>
+      <div class="bvb-labo" id="bvb-labo" hidden></div>
       <div class="erreur" id="erreur-jeu"></div>
     </div>
   </section>
@@ -141,12 +142,12 @@
 <script src="../../js/maintenance-jeu.js?v=2"></script>
 <script src="../../js/partie-commune.js?v=direct-1"></script>
 <script src="cartes.js?v=13"></script>
-<script src="simulation.js?v=4"></script>
+<script src="simulation.js?v=5"></script>
 <script src="effets.js?v=11"></script>
-<script src="arene.js?v=2"></script>
+<script src="arene.js?v=3"></script>
 <script src="ange.js?v=3"></script>
 <script src="rayon-ange.js?v=1"></script>
 <script src="pics.js?v=1"></script>
-<script src="ball-vs-ball.js?v=49"></script>
+<script src="ball-vs-ball.js?v=50"></script>
 </body>
 </html>

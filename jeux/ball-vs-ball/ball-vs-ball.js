@@ -109,6 +109,7 @@
     const cle = `${p.id}:${p.numero}`;
     if (sim?.cle === cle) return sim;
     sim = etatAffiche(SIM.creer(p), { cle, numero: p.numero });
+    enPause = unPas = false; redessiner = true;
     return sim;
   }
   function avancerSim(p, maintenant) {
@@ -313,7 +314,7 @@
       if (Object.keys(b.puantes || {}).length && R() < 22 * dt) fx.bulle(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.3) * b.r, "#9be66a");
       const rg = rageNiv(b);
       if (rg > 0 && R() < (4 + rg * 4) * dt) { const an = R() * 6.28; fx.feu(b.x + Math.cos(an) * b.r * 0.9, b.y + Math.sin(an) * b.r * 0.9, -ux * 55 + (R() - 0.5) * 35, -uy * 55 - 45, 0.4, 7 + rg * 1.8, ["#ffe066", "#ff7a2e", "#ff2e2e", "#6a0010"]); }
-      emettrePassifs(fx, b, dt, s.muet ? performance.now() / 1000 % 600 : (jeu.maintenant() % 600000) / 1000);
+      emettrePassifs(fx, b, dt, s.muet ? performance.now() / 1000 % 600 : (tAffiche % 600000) / 1000);
       if (a(b, "turbo") && R() < 45 * dt) fx.feu(b.x - ux * b.r * 0.9, b.y - uy * b.r * 0.9, -ux * 140 + (R() - 0.5) * 60, -uy * 140 + (R() - 0.5) * 60, 0.3, 11, ["#ffffff", "#9fe8ff", "#3fa9ff", "#2a3cff"]);
       if (b.boostFin > b.t && R() < 60 * dt) fx.trait(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.5) * b.r * 1.4, -ux * 600, -uy * 600, 0.18, 2.5, "#ffe066");
       if (b.attireFin > b.t && R() < 80 * dt) fx.spirale(i, R() * 6.28, 150 + R() * 140, 2.5, ["#b07bff", "#ff6ad5", "#7a5cff", "#ffffff"][Math.floor(R() * 4)]);
@@ -509,6 +510,7 @@
     if (p.statut === "placement" && moi().depart) monDepart = null;
     if (p.statut !== "placement") { visee = null; monDepart = null; }
     if (p.statut === "combat") preparerSim(p);
+    renduLabo(p);
     $("#erreur-jeu").textContent = "";
   }
   // ------------------------------------------------------------ Draft : 3 tours, 1 carte parmi 3 à chaque tour
@@ -521,6 +523,41 @@
       `${enCours ? `<span class="bvb-chantier" title="Pas encore codée : elle n'a pas encore d'effet en combat">🚧 En construction</span>` : ""}${extra}<span class="bvb-carte-emoji">${c.emoji}</span>` +
       `<span class="bvb-carte-type">${ty.nom}${niv >= 2 ? `<span class="bvb-carte-nivtxt"> · niveau ${niv}</span>` : ""}</span><b>${esc(c.nom)}</b><span class="bvb-carte-desc">${esc(c.desc)}</span>${plus}</button>`;
   };
+  // ------------------------------------------------------------ Entraînement seul contre une cible : vitesse, pause, image par image, niveaux
+  // Le combat suit alors un temps local (s.horloge, en secondes depuis le départ) au lieu de l'heure du serveur.
+  let vitesse = 1, enPause = false, unPas = false, redessiner = true, coteVu = 0, tAffiche = 0;
+  const labo = (p) => !!p && p.statut === "combat" && !!p.mode_test && p.joueurs.some((j) => j.sac) && p.joueurs.filter((j) => !j.test).length === 1;
+  const niveauxLabo = (s, m) => s.niveaux || (m.cartes || []).map((c, i) => Math.max(1, Math.min(3, +(m.niveaux || [])[i] || 1)));
+  function renduLabo(p) {
+    const el = $("#bvb-labo"); el.hidden = !labo(p);
+    if (el.hidden) { BVB.horloge = null; return jeu.poser("#bvb-labo", ""); }
+    const m = moi(), s = preparerSim(p), nvx = niveauxLabo(s, m);
+    const b = (attr, txt, actif, titre = "") => `<button type="button" ${attr} class="${actif ? "actif" : ""}" aria-pressed="${!!actif}"${titre ? ` title="${titre}"` : ""}>${txt}</button>`;
+    jeu.poser("#bvb-labo", `<div class="bvb-niveaux" role="group" aria-label="Vitesse du combat">${b(`data-labo="pause"`, enPause ? "▶ Reprendre" : "⏸ Pause", enPause, "Espace")}${b(`data-labo="pas"`, "Image +1", false, "Flèche droite")}` +
+      [[0.25, "×0,25"], [0.5, "×0,5"], [1, "×1"]].map(([v, t]) => b(`data-vitesse="${v}"`, t, v === vitesse)).join("") + `</div>` +
+      (m.cartes || []).map((id, i) => { const c = BVB.CARTES[id]; return c ? `<div class="bvb-niveaux" role="group" aria-label="Niveau de ${esc(c.nom)}">${c.emoji} ${esc(c.nom)}${[1, 2, 3].map((v) => b(`data-labo-niveau="${i}:${v}"`, v, v === nvx[i])).join("")}</div>` : ""; }).join(""));
+  }
+  function actionLabo(b) {
+    const p = jeu.partie; if (!labo(p)) return;
+    const s = preparerSim(p);
+    if (b.dataset.vitesse) { vitesse = +b.dataset.vitesse; enPause = false; }
+    else if (b.dataset.labo === "pause") enPause = !enPause;
+    else if (b.dataset.labo === "pas") { enPause = true; unPas = true; }
+    else if (b.dataset.laboNiveau && !s.fini) {
+      const [i, v] = b.dataset.laboNiveau.split(":").map(Number), m = moi();
+      s.niveaux = niveauxLabo(s, m).slice(); s.niveaux[i] = v;
+      SIM.changerNiveaux(s.bs, s.bs[m.place], s.niveaux);
+      if (s.ange?.[m.place]) s.ange[m.place] = BVB.ange.etat();
+      s.gluFils = []; s.fissures = []; s.fantomes = [];
+      BVB.son("choix");
+    }
+    redessiner = true; renduLabo(p);
+  }
+  document.addEventListener("keydown", (e) => {
+    if (!labo(jeu.partie) || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("input, textarea, button, a")) return;
+    const quoi = e.code === "Space" ? "pause" : e.code === "ArrowRight" ? "pas" : null;
+    if (quoi) { e.preventDefault(); actionLabo({ dataset: { labo: quoi } }); }
+  });
   let envoiChoix = false, dernierTour = null, selection = null, survol = null, niveauTest = 1;
   // Rang du tour (Argent, Or, Prismatique) : le même pour tous, tiré par le serveur (p.rangs). Sinon, celui des cartes proposées.
   const rangOffre = (offre = []) => { const r = offre.map((id) => BVB.CARTES[id]?.rang).filter((x) => x != null); return r.length ? Math.max(...r) : null; };
@@ -645,6 +682,7 @@
   document.addEventListener("click", (e) => {
     if (e.target.closest("#bvb-valider")) return valider(selection);
     const o = e.target.closest("[data-outil]"); if (o) return outil(o.dataset.outil);
+    const l = e.target.closest("[data-labo], [data-vitesse], [data-labo-niveau]"); if (l) return actionLabo(l);
     const nv = e.target.closest("[data-niveau]");
     if (nv) { niveauTest = +nv.dataset.niveau; BVB.son("choix"); if (jeu.partie?.statut === "draft") renduDraft(jeu.partie); if (jeu.partie?.statut === "choix") renduChoix(jeu.partie); return; }
     if (e.target.closest("[data-reroll]")) return reroll();
@@ -1950,7 +1988,7 @@
   const posDe = (s) => (place) => { const b = s.bs[place]; return b ? [b.x, b.y, b.r] : null; };
   let dernier = performance.now();
   function boucle(now) {
-    const dt = Math.min(0.05, (now - dernier) / 1000); dernier = now;
+    let dt = Math.min(0.05, (now - dernier) / 1000); dernier = now;
     try {
       majDemoCarte(dt);
       const p = jeu.partie;
@@ -1961,8 +1999,21 @@
         const zone = $("#bvb-draft"), seul = p.statut === "choix" && new Date(p.fin_phase).getTime() - t > 30000 && !!$("#bvb-resultat")?.childElementCount;
         if (zone.classList.contains("resultat-seul") !== seul) zone.classList.toggle("resultat-seul", seul);
       } else vitrine = null;
+      if (!labo(p)) BVB.horloge = null;
       if (p && (p.statut === "placement" || p.statut === "combat")) {
-        const t = jeu.maintenant();
+        let t = jeu.maintenant();
+        tAffiche = t;
+        if (labo(p)) {   // temps local : ralenti, pause, image par image
+          const s = preparerSim(p), debut = new Date(p.debut).getTime();
+          s.horloge ??= (t - debut) / 1000;
+          if (s.niveaux) moi().niveaux = s.niveaux;
+          if (enPause && !unPas && !redessiner && canvas.clientWidth === coteVu) { requestAnimationFrame(boucle); return; }   // figé : l'image reste telle quelle
+          dt = enPause ? (unPas ? 1 / 60 : 0) : dt * vitesse;
+          unPas = redessiner = false; coteVu = canvas.clientWidth;
+          s.horloge += dt; t = tAffiche = debut + s.horloge * 1000;
+          BVB.horloge = () => tAffiche;
+          if (enPause) s.secousse = 0;
+        }
         if (p.statut === "combat") {
           const s = preparerSim(p);
           avancerSim(p, t);

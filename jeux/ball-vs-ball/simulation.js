@@ -216,6 +216,18 @@
     if (id === "chrono") { b.chronoFin = -1; b.chronoDebut = -1; }
   }
 
+  // Entraînement seulement : la bille change de niveaux en plein combat. Elle repart à neuf, sur place, et ce qui traîne dans l'arène est retiré.
+  function changerNiveaux(bs, b, niveaux) {
+    const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1, neuve = nouvelleBille(b.place, b.cartes, niveaux, b.x, b.y, b.vx / v, b.vy / v);
+    for (const k of Object.keys(b)) delete b[k];
+    Object.assign(b, neuve);
+    for (const k of ["pics", "feux", "fils", "bombes", "tourelles", "projs", "nuages", "explosions", "retards", "clones"]) bs[k] = [];
+    bs.cd = {};
+    for (const w of bs) if (w !== b) Object.assign(w, { poison: null, brulure: null, parasites: [], saigne: null, puantes: {}, ralentis: [], gelFin: -1, paraFin: -1, colleFin: -1, ecrase: null, touches: {} });
+    initPouvoir(bs, b);
+    if (typeof b.charge === "number" && b.pouvoir !== "ballon") b.charge = 0.85;   // le pouvoir part vite, pour le voir tout de suite
+  }
+
   // ------------------------------------------------------------------ Temps : Chronomancien (zone et ralenti de l'arène)
   function facteurTemps(bs, proprio, x, y, b) {
     let f = 1;
@@ -1458,7 +1470,7 @@
   }
 
   const SIM = { PAS, TAILLE, MILIEU, RAYON, VITESSE, DEGATS, PV_DEPART, S, M, REGLES, POUVOIRS, SANS_TAILLE,
-    creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, segmentFil, arcMiroir, dansMiroir, simuler, facteurTemps, unite };
+    creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, segmentFil, arcMiroir, dansMiroir, simuler, facteurTemps, unite, changerNiveaux };
   if (typeof window !== "undefined") (window.BVB = window.BVB || {}).sim = SIM;
   if (typeof module !== "undefined" && module.exports) module.exports = SIM;
 })();

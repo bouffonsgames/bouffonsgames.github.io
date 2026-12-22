@@ -6,6 +6,7 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 
 - En partie rapide, les billes test sont des cibles (`sac`) : ni pouvoir ni passif, 999 PV qui se rechargent, aucun dégât. Le combat n'a pas de limite de temps.
 - Au draft : « Lancer avec cette carte » dès la 1re carte, et « Changer … » pour reprendre la dernière carte (avec son niveau). Pendant le placement et le combat : « Changer de cartes » et « ← Menu » (retour au salon, hôte seulement).
+- En combat, seul contre une cible : vitesse ×0,25 / ×0,5 / ×1, pause (Espace), image par image (flèche droite), et niveau 1 / 2 / 3 de chaque carte en direct (la bille repart à neuf sur place, l'arène est vidée). Tout est local à l'écran, le serveur ne le sait pas.
 - Serveur : `supabase/82_ball_vs_ball_mode_test.sql` (actions `pret`, `retour`, `salon`). Décision : en Classique, le mode test garde les billes test normales, sinon une manche ne finirait jamais.
 
 # Pics de poison en sprites (mis en ligne pour test)

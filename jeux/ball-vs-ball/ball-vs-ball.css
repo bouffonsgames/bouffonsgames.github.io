@@ -310,3 +310,9 @@ span.bvb-mode-test { display: inline-block; padding: 8px 14px; border-radius: 99
 .bvb-outil.lancer { background: #3ee08f; color: #0f2a1d; }
 .bvb-outil.lancer:hover { background: #57eca2; }
 .bvb-test-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 14px; }
+/* Entraînement : vitesse et niveaux, sous l'arène */
+.bvb-labo { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: min(100%, 640px); margin: 16px auto 0; }
+.bvb-labo[hidden] { display: none; }
+.bvb-labo .bvb-niveaux { flex-wrap: wrap; justify-content: center; margin: 0; padding: 5px 6px; border-radius: 22px; color: #2a2540; }
+.bvb-labo .bvb-niveaux[aria-label^="Niveau"] { padding-left: 14px; }
+.bvb-labo .bvb-niveaux button { min-width: 40px; height: 38px; padding: 0 12px; }
