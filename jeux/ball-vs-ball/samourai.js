@@ -7,10 +7,10 @@
 // b.rageSam (0 à 1, posé par ball-vs-ball.js) : colère du démon, forte pendant les coups géants.
 // Rien n'est alloué pendant le rendu.
 (() => {
-  const BVB = (window.BVB = window.BVB || {}), DOSSIER = "sprites/samourai/", VERSION = 2, IM = {}, C = { chapeau: [], katana: [], casque: [], machoire: [], katana3: [] };
+  const BVB = (window.BVB = window.BVB || {}), DOSSIER = "sprites/samourai/", VERSION = 3, IM = {}, C = { chapeau: [], katana: [], casque: [], nuque: [], machoire: [], katana3: [] };
   const FOND = ["#ff4d5e", "#3fa9ff", "#3ee08f", "#ffc83d"], VIF = ["#ff1f2c", "#1c8cff", "#12dc74", "#ffae00"], CLAIR = ["#ff8f86", "#a9dcff", "#a4f5cb", "#ffe08a"];   // couleurs des joueurs, plus vives et plus claires pour la lumière
   const TAU = Math.PI * 2, DUREE = 0.26, lisse = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
-  let reste = 10, lance = false;
+  let reste = 12, lance = false;
   function charger() {
     if (lance) return; lance = true;
     for (const n of Object.keys(C).flatMap((n) => [n, n + "_couleur"])) { const i = new Image(); i.onload = () => { if (!--reste) composer(); }; i.src = `${DOSSIER}${n}.png?v=${VERSION}`; IM[n] = i; }
@@ -23,7 +23,7 @@
     }
   }
   const pret = () => { charger(); return C.katana3.length === 4; };
-  const sabre = (ctx, p, niv) => niv === 3 ? ctx.drawImage(C.katana3[p], -245 / 7, -61 / 7, 930 / 7, 126 / 7) : ctx.drawImage(C.katana[p], -272 / 6.7, -100 / 6.7, 932 / 6.7, 160 / 6.7);   // garde en (0, 0), pointe à +97
+  const sabre = (ctx, p, niv) => niv === 3 ? ctx.drawImage(C.katana3[p], -279 / 6.67, -75 / 6.67, 930 / 6.67, 150 / 6.67) : ctx.drawImage(C.katana[p], -272 / 6.7, -100 / 6.7, 932 / 6.7, 160 / 6.7);   // garde en (0, 0), pointe à +97
   const OR = "#ffc53d", DIR = new Float32Array(16), QUAND = new Float64Array(8), VX = new Float32Array(26), VY = new Float32Array(26), BR = 13;
   // Volute : ruban souple et effilé qui ondule, tracé en une fois (pas de ronds visibles). (dx, dy) : direction ; L : longueur ; w : largeur au départ
   function volute(ctx, x, y, dx, dy, L, w, ph, coul, al) {
@@ -41,11 +41,11 @@
   }
   function aura(ctx, b, temps, rage) {   // derrière la bille, repère de la bille
     const p = b.place % 4, q = b.place % 8, r = 74 + 3 * Math.sin(temps * 3) + 16 * rage;
-    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.4 + 0.3 * rage; ctx.drawImage(BVB.halo(VIF[p]), -r, -r - 8, r * 2, r * 2);
-    for (let i = 0; i < 9; i++) {
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.28 + 0.42 * rage; ctx.drawImage(BVB.halo(VIF[p]), -r, -r - 8, r * 2, r * 2);
+    if (rage > 0.02) for (let i = 0; i < 9; i++) {   // flammes : seulement pendant la colère, pour rester lisible
       const a = -Math.PI / 2 + (i - 4) * 0.42, ux = Math.cos(a), uy = Math.sin(a), ph = temps * (3.6 + (i % 3) * 0.5) + i * 2.1, s = 0.75 + 0.25 * Math.sin(temps * 2.3 + i * 1.7), L = (30 + 22 * rage) * s;
       let dx = ux * 0.55 + DIR[q * 2] * 0.7, dy = uy * 0.45 - 0.75 + DIR[q * 2 + 1] * 0.5; const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n;
-      volute(ctx, ux * 43, uy * 43, dx, dy, L, 21, ph, VIF[p], 0.13 + 0.09 * rage); volute(ctx, ux * 43, uy * 43, dx, dy, L * 0.72, 11, ph, VIF[p], 0.2 + 0.12 * rage);
+      volute(ctx, ux * 43, uy * 43, dx, dy, L, 21, ph, VIF[p], 0.22 * rage); volute(ctx, ux * 43, uy * 43, dx, dy, L * 0.72, 11, ph, VIF[p], 0.32 * rage);
     }
     ctx.restore();
   }
@@ -55,9 +55,9 @@
       const x = 12.3 * s, y = -36.8, bat = 0.85 + 0.15 * Math.sin(temps * 5 + s), g = 10 + 6 * rage;
       ctx.globalAlpha = (0.6 + 0.4 * rage) * bat; ctx.drawImage(BVB.halo(OR), x - g * 1.5, y - g, g * 3, g * 2);
       ctx.globalAlpha = 0.55 + 0.45 * rage; ctx.drawImage(BVB.halo("#ffffff"), x - 5, y - 3.4, 10, 6.8);
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < (rage > 0.3 ? 2 : 1); i++) {
         let dx = s * (0.75 - i * 0.35) + DIR[q * 2] * 0.75, dy = -0.6 - i * 0.3 + DIR[q * 2 + 1] * 0.6; const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n;
-        const ph = temps * (5 + i) + s + i * 2, L = (31 - i * 9 + 20 * rage) * bat, ox = x + s * (2.5 - i * 3), oy = y - 0.5;
+        const ph = temps * (5 + i) + s + i * 2, L = (27 - i * 9 + 24 * rage) * bat, ox = x + s * (2.5 - i * 3), oy = y - 0.5;
         volute(ctx, ox, oy, dx, dy, L, 9.5, ph, VIF[p], 0.3); volute(ctx, ox, oy, dx, dy, L * 0.86, 6, ph, OR, 0.42); volute(ctx, ox, oy, dx, dy, L * 0.6, 2.8, ph, "#fff3c4", 0.75);
       }
     }
@@ -75,10 +75,12 @@
       ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k); aura(ctx, b, temps, rage);
       for (let i = 0; i < 2; i++) {
         const q = i === g ? r : 1; if (q <= 0) continue;
-        ctx.save(); if (i) ctx.scale(-1, 1); ctx.translate(-42, 30.6); ctx.rotate(-0.69 + 0.015 * Math.sin(temps * 2.2)); ctx.translate(-16 * (1 - q), 0); ctx.globalAlpha = q;
-        ctx.drawImage(C.katana3[p], 0, 0, 173, 88, -38.5, -11.4, 38.5, 23.5); ctx.drawImage(C.katana3[p], 173, 0, 478, 88, 0, -13.5, 151, 27.8);   // poignée, puis lame, aux proportions du modèle
-        const o = 0.12 + 0.12 * Math.sin(temps * 3 + i) + 0.6 * rage; ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = o * q; ctx.rotate(-0.07); ctx.drawImage(BVB.halo(VIF[p]), 40, -22, 124, 42); ctx.restore();   // l'acier fissuré rougeoie
+        ctx.save(); if (i) ctx.scale(-1, 1); ctx.translate(-42.5, 30.6); ctx.globalAlpha = q; ctx.save(); ctx.rotate(-0.728 + 0.01 * Math.sin(temps * 2.2)); ctx.translate(-16 * (1 - q), 0);
+        ctx.drawImage(C.katana3[p], 228, 0, 423, 105, 6.9, -12.4, 144.5, 24.8);   // lame ; son raccord avec la poignée est caché par la bille, comme sur le modèle
+        if (rage > 0.02) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.75 * rage * q; ctx.drawImage(BVB.halo(VIF[p]), 40, -21, 124, 42); }   // l'acier rougeoie avec la colère
+        ctx.restore(); ctx.rotate(-0.625); ctx.translate(-16 * (1 - q), 0); ctx.drawImage(C.katana3[p], 0, 0, 228, 105, -41, -11, 47.9, 22); ctx.restore();
       }
+      balance(ctx, b, temps, elan(b, e)); ctx.drawImage(C.nuque[p], -335 / 5.1, -468 / 5.1, 670 / 5.1, 542 / 5.1);   // arrière du casque, caché par la bille
       ctx.restore(); return;
     }
     ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k); fourreau(ctx, temps, r, p);
@@ -89,9 +91,13 @@
     }
     ctx.restore();
   }
+  function balance(ctx, b, temps, coup) {   // le casque penche avec le mouvement et accompagne le coup
+    const v = Math.hypot(b.vx, b.vy) || 1; ctx.rotate((b.vx / v) * 0.045 + 0.012 * Math.sin(temps * 2.6) + 0.05 * coup * (Math.cos(b.katanaA) < 0 ? -1 : 1)); ctx.translate(0, -1.6 * coup);
+  }
+  const elan = (b, e) => b.katana > 0 && e < 0.3 ? Math.sin((e / 0.3) * Math.PI) : 0;
   function coiffe(ctx, b, temps, niv = 1) {
-    const k = b.r / 48, v = Math.hypot(b.vx, b.vy) || 1, e = ecoule(b), coup = b.katana > 0 && e < 0.3 ? Math.sin((e / 0.3) * Math.PI) : 0;
-    ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k); ctx.rotate((b.vx / v) * 0.045 + 0.012 * Math.sin(temps * 2.6) + 0.05 * coup * (Math.cos(b.katanaA) < 0 ? -1 : 1)); ctx.translate(0, -1.6 * coup);
+    const k = b.r / 48, coup = elan(b, ecoule(b));
+    ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k); balance(ctx, b, temps, coup);
     if (niv === 3) {
       const rage = b.rageSam || 0, m = Math.max(0.55 * coup, rage), claque = m > 0 ? Math.abs(Math.sin(temps * (rage > 0.05 ? 13 : 9))) * m : 0, resp = 0.7 * Math.sin(temps * 2.1);
       ctx.drawImage(C.machoire[b.place % 4], -170 / 5.1, 168 / 5.1 + resp + 7 * claque, 344 / 5.1, 176 / 5.1);   // la mâchoire s'ouvre et claque
@@ -115,7 +121,7 @@
     ctx.save(); ctx.beginPath(); ctx.rect(-1e4, -1e4, 2e4, 2e4); ctx.arc(b.x, b.y, b.r + 0.5, 0, TAU); ctx.clip("evenodd"); ctx.translate(b.x, b.y);
     ctx.globalCompositeOperation = "lighter";
     croissant(ctx, R + 3, q, a1, ep * 1.7, VIF[p], 0.24 * fin); croissant(ctx, R + 1, q, a1, ep, VIF[p], 0.62 * fin); croissant(ctx, R, q, a1, ep * 0.6, CLAIR[p], 0.5 * fin); croissant(ctx, R, q, a1, ep * 0.24, "#fff6ee", 0.95 * fin);
-    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1 - lisse((u - 0.72) / 0.28); ctx.rotate(a1 + 0.1); const k = R / 96; ctx.scale(k, k * (niv === 3 ? 1.15 : 1.35)); sabre(ctx, p, niv);
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1 - lisse((u - 0.72) / 0.28); ctx.rotate(a1 + (niv === 3 ? 0.05 : 0.1)); const k = R / 96; ctx.scale(k, k * (niv === 3 ? 1.15 : 1.35)); sabre(ctx, p, niv);
     ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.85 * fin * (1 - u); ctx.drawImage(BVB.halo("#ffffff"), 84, -23, 24, 24);   // éclat à la pointe
     ctx.restore();
   }
