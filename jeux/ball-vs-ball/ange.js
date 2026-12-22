@@ -52,7 +52,7 @@
       let reste = toutes.length;
       for (const p of toutes) {
         const im = new Image(); im.decoding = "async";
-        im.onload = () => { p.img = im; if (--reste === 0) chargement = 2; };
+        im.onload = () => { p.img = im; if (/^n23_aile/.test(p.fichier)) { dorer(p, /_g\./.test(p.fichier)); p.basse = /bas/.test(p.fichier); } if (--reste === 0) chargement = 2; };
         im.onerror = () => { chargement = 3; };
         im.src = `${DOSSIER}${p.fichier}?v=${VERSION}`;
       }
@@ -128,10 +128,44 @@
     if (flash > 0.01) { const g = ctx.globalAlpha, c = ctx.globalCompositeOperation; ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = g * flash; ctx.drawImage(p.img, p.dx, p.dy, p.l, p.h); ctx.globalAlpha = g; ctx.globalCompositeOperation = c; }
   }
   // Une aile tourne autour de sa racine ; « pli » la raccourcit un peu sur la largeur, comme si elle battait vers nous.
-  function aile(ctx, J, p, ang, pli, flash, bob) {
+  // Niveau 3 : contour des ailes en or, plumes inchangées. Deux toiles par aile, préparées une seule fois : l'aile bordée d'or, et la bordure seule (reflet).
+  function dorer(p, gauche) {
+    const E = 2, w = p.img.naturalWidth * E, h = p.img.naturalHeight * E, neuf = () => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; return g; };
+    const dedans = neuf(), bord = neuf(), or = neuf(), reflet = neuf(), EP = 2.7 * E;
+    dedans.drawImage(p.img, 0, 0, w, h); dedans.globalCompositeOperation = "destination-in";   // intérieur : l'aile rognée de EP pixels tout autour
+    for (let k = 0; k < 20; k++) dedans.drawImage(p.img, Math.cos((k * TAU) / 20) * EP, Math.sin((k * TAU) / 20) * EP, w, h);
+    const borde = (g, peinture) => { g.fillStyle = peinture; g.fillRect(0, 0, w, h); g.globalCompositeOperation = "destination-in"; g.drawImage(p.img, 0, 0, w, h); g.globalCompositeOperation = "destination-out"; g.drawImage(dedans.canvas, 0, 0); };
+    const d = bord.createLinearGradient(0, 0, w * 0.35, h);   // or métallique : clair, chaud, clair
+    d.addColorStop(0, "#ffe48a"); d.addColorStop(0.3, "#f2ae2e"); d.addColorStop(0.55, "#ffdc74"); d.addColorStop(0.8, "#e0951c"); d.addColorStop(1, "#ffd257");
+    borde(bord, d); borde(reflet, "#ffdf90");
+    or.drawImage(p.img, 0, 0, w, h); or.drawImage(bord.canvas, 0, 0);
+    p.or = or.canvas; p.reflet = reflet.canvas; p.gauche = gauche;
+  }
+  const TRANCHES = 7;
+  function dorures(ctx, p, temps, i) {   // reflet qui glisse de la racine vers la pointe toutes les 3,6 s, et deux petits éclats
+    const g = ctx.globalAlpha, W = p.reflet.width, H = p.reflet.height, u = ((temps / 3.6 + i * 0.07) % 1) / 0.36;
+    ctx.globalCompositeOperation = "lighter";
+    if (u < 1) for (let k = 0; k < TRANCHES; k++) {
+      const c = u * 1.4 - 0.2 + ((k + 0.5) / TRANCHES - 0.5) * 0.3, x0 = Math.max(0, c - 0.15 / TRANCHES), x1 = Math.min(1, c + 0.15 / TRANCHES); if (x1 <= x0) continue;
+      const a = p.gauche ? 1 - x1 : x0, l = x1 - x0;
+      ctx.globalAlpha = g * 0.9 * Math.sin(((k + 0.5) / TRANCHES) * Math.PI) * Math.sin(u * Math.PI);
+      ctx.drawImage(p.reflet, a * W, 0, l * W, H, p.dx + a * p.l, p.dy, l * p.l, p.h);
+    }
+    for (let k = 0; k < 2; k++) {   // éclats : chacun à son rythme, à une place qui change à chaque fois
+      const ph = temps * 0.42 + i * 0.37 + k * 0.5, tour = Math.floor(ph), v = (ph - tour) / 0.3; if (v >= 1) continue;
+      const n = Math.sin((tour * 7.1 + i * 3.7 + k * 1.9) * 12.9898) * 43758.5453, h = n - Math.floor(n), t = 0.12 + 0.6 * h, f = Math.sin(v * Math.PI), e = p.l * 0.13 * f;
+      const x = p.dx + (p.gauche ? t : 1 - t) * p.l, y = p.dy + (p.basse ? 0.85 - t * 0.55 : 0.14 + t * 0.42) * p.h;
+      ctx.globalAlpha = g * 0.9 * f; ctx.drawImage(BVB.halo("#ffe9a8"), x - e, y - e * 0.16, e * 2, e * 0.32); ctx.drawImage(BVB.halo("#ffe9a8"), x - e * 0.16, y - e, e * 0.32, e * 2);
+      ctx.globalAlpha = g * 0.5 * f; ctx.drawImage(BVB.halo("#ffc846"), x - e * 0.7, y - e * 0.7, e * 1.4, e * 1.4);
+    }
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = g;
+  }
+  function aile(ctx, J, p, ang, pli, flash, bob, temps = -1, i = 0) {   // temps ≥ 0 : version dorée
     if (!p) return;
     ctx.save(); ctx.translate(p.px, p.py + bob); ctx.rotate(ang); ctx.scale(J.k * pli, J.k);
-    image(ctx, p, flash); ctx.restore();
+    if (temps >= 0 && p.or) { ctx.drawImage(p.or, p.dx, p.dy, p.l, p.h); if (flash > 0.01) { ctx.globalCompositeOperation = "lighter"; const g = ctx.globalAlpha; ctx.globalAlpha = g * flash; ctx.drawImage(p.img, p.dx, p.dy, p.l, p.h); ctx.globalAlpha = g; } dorures(ctx, p, temps, i); }
+    else image(ctx, p, flash);
+    ctx.restore();
   }
   function arriere(ctx, b, st, niv, temps, ecr) {   // derrière la bille : les ailes
     const J = niv >= 2 ? jeux.n23 : jeux.n1; if (!J) return;
@@ -140,8 +174,9 @@
     const pliH = 1 - 0.07 * (0.5 + 0.5 * s1), pliB = 1 - 0.06 * (0.5 + 0.5 * s2);
     ctx.save(); repere(ctx, b, st, ecr);
     if (niv >= 2) {   // la paire du bas d'abord : elle passe derrière celle du haut
-      aile(ctx, J, J.P.aile_bas_g, -bas, pliB, fl, bob * 0.6); aile(ctx, J, J.P.aile_bas_d, bas, pliB, fl, bob * 0.6);
-      aile(ctx, J, J.P.aile_haut_g, haut, pliH, fl, bob); aile(ctx, J, J.P.aile_haut_d, -haut, pliH, fl, bob);
+      const t3 = niv === 3 ? temps : -1;
+      aile(ctx, J, J.P.aile_bas_g, -bas, pliB, fl, bob * 0.6, t3, 2); aile(ctx, J, J.P.aile_bas_d, bas, pliB, fl, bob * 0.6, t3, 3);
+      aile(ctx, J, J.P.aile_haut_g, haut, pliH, fl, bob, t3, 0); aile(ctx, J, J.P.aile_haut_d, -haut, pliH, fl, bob, t3, 1);
     } else { aile(ctx, J, J.P.aile_g, haut, pliH, fl, bob); aile(ctx, J, J.P.aile_d, -haut, pliH, fl, bob); }
     ctx.restore();
   }
