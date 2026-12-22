@@ -61,7 +61,7 @@
   // ---------------------------------------------------------------------------------------- état d'animation
   // Un objet par bille, créé une fois : rien n'est alloué dans la boucle de rendu.
   const etat = () => ({ der: -1, tilt: 0, flap: Math.random() * TAU, amp: 0.05, bob: Math.random() * TAU, sursaut: 0, secousse: 0, ox: 0, oy: 0,
-    flash: 0, clin: 0, prochainClin: 1.5 + Math.random() * 3, tirVu: null, rayonTir: null, oeilDe: new Int8Array(4).fill(-1), oeilT: new Float64Array(4), oeilVu: new Float64Array(4).fill(-1e9),
+    flash: 0, clin: 0, prochainClin: 1.5 + Math.random() * 3, tirVu: null, rayonTir: null, oeilDe: new Int8Array(4).fill(-1), oeilT: new Float64Array(4), oeilCote: new Int8Array(4), oeilVu: new Float64Array(4).fill(-1e9),
     anneaux: [{ vu: null, app: 1, dis: 1, flash: 0, max: 0 }, { vu: null, app: 1, dis: 1, flash: 0, max: 0 }] });
   function maj(st, b, temps) {
     const dt = st.der < 0 ? 0 : Math.min(0.05, Math.max(0, temps - st.der)); st.der = temps;

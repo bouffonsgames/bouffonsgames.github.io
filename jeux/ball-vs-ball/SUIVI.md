@@ -4,7 +4,7 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 
 # Rayons des yeux de l'Ange (niveaux 2 et 3)
 
-- `rayons-yeux.js` : une courbe de Bézier par cible (24 segments, tampons fixes), halo, gaine, cœur, filament, 3 impulsions, éclat sur l'œil, point chaud et micro-étincelles. Affinée vers la cible, qui reste visible : le rayon s'arrête sur son bord.
+- `rayons-yeux.js` : le rayon sort tout droit dans l'axe de l'œil puis se courbe vers la cible en ondulant (40 segments, tampons fixes ; si la cible est derrière l'œil, il contourne la bille de l'Ange), halo, gaine, cœur, filament, 3 impulsions, éclat sur l'œil, point chaud et micro-étincelles. Affinée vers la cible, qui reste visible : le rayon s'arrête sur son bord.
 - Le rayon part de l'œil réellement dessiné ; au niveau 3, de l'œil le plus proche de la cible. Il passe derrière la photo de l'Ange. Dégâts et portée : inchangés (lien à distance, dans la simulation).
 
 # Mode test refait
