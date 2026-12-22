@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Aperçu : explosions et impacts</title>
+<style>
+  * { box-sizing: border-box } body { margin: 0; background: #0b0f22; color: #dfe5f7; font: 15px/1.4 system-ui, sans-serif; display: flex; flex-wrap: wrap; gap: 20px; padding: 16px; justify-content: center; align-items: flex-start }
+  canvas { width: min(92vw, 660px); aspect-ratio: 1; border-radius: 12px; cursor: crosshair; touch-action: manipulation }
+  aside { width: min(92vw, 330px); display: grid; gap: 14px; align-content: start } h1 { font-size: 18px; margin: 0 } h2 { font-size: 13px; margin: 0 0 6px; color: #96a3cc; font-weight: 600 }
+  label { display: flex; align-items: center; gap: 8px; padding: 3px 0 } label span { flex: 1 } output { width: 52px; text-align: right; font-variant-numeric: tabular-nums } input[type=range] { width: 130px }
+  button { background: #26315f; color: #fff; border: 0; border-radius: 8px; padding: 9px 12px; font: inherit; cursor: pointer } button:hover { background: #33417c } button:focus-visible, input:focus-visible { outline: 2px solid #ffb545; outline-offset: 2px }
+  .rang { display: flex; gap: 8px; flex-wrap: wrap } #choix button[aria-pressed=true] { background: #ffb545; color: #1a1408 } .seule { padding: 3px 8px; font-size: 12px } #temps { width: 100% } .phases { display: flex; font-size: 11px; color: #96a3cc; height: 18px } .phases i { font-style: normal; border-left: 2px solid #ffb545; padding-left: 4px; overflow: hidden; white-space: nowrap }
+</style></head><body>
+<canvas id="c" width="1320" height="1320"></canvas>
+<aside>
+  <h1>Explosions et impacts</h1>
+  <div class="rang"><button id="rejouer">Rejouer</button><button id="pause">Pause</button><button id="image">Image +1</button></div>
+  <div><h2>Effet réglé</h2><div class="rang" id="choix"></div></div>
+  <div><h2>Instant (<output id="t" style="width:auto">0</output> ms)</h2><input type="range" id="temps" min="0" max="1" step="0.001" value="0" aria-label="Instant"><div class="phases" id="phases"></div></div>
+  <div id="couches"><h2>Couches</h2></div>
+  <div id="reglages"><h2>Réglages</h2></div>
+  <p style="margin:0;color:#96a3cc">Clique dans l'arène pour déclencher l'effet choisi à cet endroit. Les flèches montrent d'où arrive le projectile.</p>
+</aside>
+<script src="effets.js"></script><script src="arene.js"></script><script src="impacts.js"></script>
+<script>
+const $ = (i) => document.getElementById(i), c = $("c"), g = c.getContext("2d"), SYS = BVB.ImpactVFXSystem, P = SYS.PRESETS, vfx = new SYS({ max: 12 }), K = 1320 / 704;
+const NOMS = { flash: "0 · Flash", onde: "0 · Onde de choc", fumee: "1 · Fumée basse", feu: "2 · Boule de feu", etincelles: "3 · Étincelles et braises", debris: "4 · Débris", lumiere: "5 · Lumière au sol" };
+const EFFETS = { bomb: ["Bombe", 170, 320], missile: ["Tête chercheuse", 395, 320], cannon: ["Canon", 560, 320] };
+const R = {}; for (const k in EFFETS) R[k] = { radius: P[k].radius, intensity: 1, seed: 7, duration: P[k].duration, angle: k === "cannon" ? 180 : 0 };   // le canon projette vers l'arrière (ricochet), le missile vers l'avant
+const G = { vitesse: 1, hitstop: 0 }; let choix = "tous", pause = false, attente = 0, secousse = true, ici = null, en = [];
+const fond = document.createElement("canvas"); fond.width = fond.height = 1320;
+{ const A = BVB.arenaRenderer.creer({ taille: 640, marge: 12, theme: "test", camps: () => ["#ff4d5e", "#3fa9ff"].map((couleur, i) => ({ couleur, zone: { x0: i * 320, x1: (i + 1) * 320, y0: 0, y1: 640 } })) }), f = fond.getContext("2d"), k = 1320 / (640 + 2 * A.cadre); f.setTransform(k, 0, 0, k, A.cadre * k, A.cadre * k); A.fond(f, fond, 2); }
+const actifs = () => (choix === "tous" ? Object.keys(EFFETS) : [choix]), duree = () => Math.max(...actifs().map((k) => R[k].duration)), age = () => Math.max(0, ...en.map((e) => e.age));
+function boum(t = 0) {
+  vfx.clear(); attente = 0; en = actifs().map((k) => { const [, x, y] = EFFETS[k], r = R[k], p = ici && choix !== "tous" ? ici : choix === "tous" ? { x, y } : { x: 320, y: 320 }; return vfx.spawn({ preset: k, x: p.x, y: p.y, radius: r.radius, intensity: r.intensity, seed: r.seed, duration: r.duration, angle: k === "bomb" ? undefined : r.angle * Math.PI / 180, color: "#ff4d5e" }); });
+  placer(t);
+}
+function placer(t) { for (const e of en) { e.age = t; e.actif = t <= e.duree; } vfx.secouer(); }
+function menus() {
+  $("choix").replaceChildren(...[["tous", "Les trois"], ...Object.entries(EFFETS).map(([k, v]) => [k, v[0]])].map(([k, n]) => { const b = document.createElement("button"); b.textContent = n; b.setAttribute("aria-pressed", k === choix); b.onclick = () => { choix = k; ici = null; menus(); boum(); }; return b; }));
+  const z = $("reglages"); z.innerHTML = "<h2>Réglages</h2>";
+  const curseur = (o, k, nom, a, b, pas, suite) => { const l = document.createElement("label"); l.innerHTML = `<span>${nom}</span><input type="range" min="${a}" max="${b}" step="${pas}" value="${o[k]}"><output>${o[k]}</output>`; z.append(l); l.querySelector("input").oninput = (e) => { o[k] = +e.target.value; l.querySelector("output").textContent = o[k]; suite?.(); }; };
+  if (choix !== "tous") { const r = R[choix], m = P[choix], refaire = () => { boum(pause ? age() : 0); phases(); }; curseur(r, "radius", "Rayon", Math.round(m.radius * 0.4), Math.round(m.radius * 2), 1, refaire); curseur(r, "intensity", "Intensité", 0.3, 1.6, 0.05, refaire); curseur(r, "duration", "Durée (s)", +(m.duration * 0.4).toFixed(2), +(m.duration * 2).toFixed(2), 0.01, refaire); curseur(r, "seed", "Graine", 1, 60, 1, refaire); if (choix !== "bomb") curseur(r, "angle", "Direction (°)", -180, 180, 5, refaire); }
+  curseur(G, "vitesse", "Vitesse", 0.05, 1, 0.05); curseur(G, "hitstop", "Temps d'arrêt (ms)", 0, 50, 5, () => (vfx.dureeArret = G.hitstop / 1000));
+  const l = document.createElement("label"); l.innerHTML = `<input type="checkbox" ${secousse ? "checked" : ""}><span>Secousse</span>`; z.append(l); l.firstChild.onchange = (e) => (secousse = e.target.checked); phases();
+}
+function phases() { const p = P[choix === "tous" ? "bomb" : choix], a = p.flash[0] * 100, b = Math.max(p.onde[0], p.lumiere[0]) * 100; $("phases").innerHTML = choix === "tous" ? "" : `<i style="width:${a}%"></i><i style="width:${b - a}%">expansion</i><i style="width:${100 - b}%">dissipation</i>`; }
+for (const k of SYS.COUCHES) {
+  const l = document.createElement("label"); l.innerHTML = `<input type="checkbox" checked data-c="${k}"><span>${NOMS[k]}</span><button class="seule">seule</button>`; $("couches").append(l);
+  l.querySelector("input").onchange = (e) => (vfx.layers[k] = e.target.checked);
+  l.querySelector("button").onclick = (e) => { e.preventDefault(); const seule = SYS.COUCHES.every((q) => vfx.layers[q] === (q === k)); for (const q of SYS.COUCHES) { vfx.layers[q] = seule || q === k; document.querySelector(`[data-c=${q}]`).checked = vfx.layers[q]; } };
+}
+const figer = (v) => { pause = v; $("pause").textContent = v ? "Reprendre" : "Pause"; };
+$("rejouer").onclick = () => { figer(false); boum(); }; $("pause").onclick = () => figer(!pause); $("image").onclick = () => { figer(true); vfx.update(1 / 60); };
+$("temps").oninput = (e) => { figer(true); placer(+e.target.value * duree() * 0.999); };
+c.onclick = (e) => { const r = c.getBoundingClientRect(); if (choix === "tous") { choix = "bomb"; } ici = { x: (e.clientX - r.left) / r.width * 704 - 32, y: (e.clientY - r.top) / r.height * 704 - 32 }; menus(); figer(false); boum(); };
+let t0 = performance.now();
+function boucle(t) { const dt = Math.max(0, Math.min(0.05, (t - t0) / 1000)) * G.vitesse; t0 = t; if (!pause) { vfx.update(dt); if (!vfx.active && (attente += dt) > 0.6) boum(); } dessiner(); requestAnimationFrame(boucle); }
+function fleche(x, y, a, r) { g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = g.fillStyle = "rgba(255,255,255,.45)"; g.lineWidth = 2; g.beginPath(); g.moveTo(-r - 44, 0); g.lineTo(-r - 14, 0); g.stroke(); g.beginPath(); g.moveTo(-r - 6, 0); g.lineTo(-r - 17, -5); g.lineTo(-r - 17, 5); g.closePath(); g.fill(); g.restore(); }
+function dessiner() {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(fond, 0, 0); g.setTransform(K, 0, 0, K, (32 + (secousse ? vfx.shakeX : 0)) * K, (32 + (secousse ? vfx.shakeY : 0)) * K); vfx.drawUnder(g); vfx.drawOver(g);
+  g.font = "600 14px system-ui"; g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,.75)";
+  actifs().forEach((k, i) => { const e = en[i]; if (!e) return; if (choix === "tous") { g.fillText(EFFETS[k][0], e.x, 500); g.fillText(`${R[k].radius} px · ${R[k].duration} s`, e.x, 520); } if (k !== "bomb") fleche(e.x, e.y, (R[k].angle + (k === "cannon" ? 180 : 0)) * Math.PI / 180, R[k].radius * 0.55); });
+  $("t").textContent = Math.round(age() * 1000); if (!pause) $("temps").value = Math.min(1, age() / duree());
+}
+menus(); boum(); requestAnimationFrame(boucle);
+window.essai = { vfx, dessiner, placer, boum, figer, regler: (k) => { choix = k; ici = null; menus(); boum(); } };
+</script></body></html>

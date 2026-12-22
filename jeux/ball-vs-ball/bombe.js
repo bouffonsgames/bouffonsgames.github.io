@@ -2,7 +2,7 @@
 // BVB.bombe.dessiner(ctx, x, y, place, e, pr, sec, h, rot)   e : taille ; pr : mèche brûlée (0 → 1) ; sec : durée de la mèche en secondes ;
 //                                                          h : hauteur pendant le lancer (0 = au sol, 1 = en haut) ; rot : rotation
 // BVB.bombe.clics(pr)                                nombre de clignotements déjà faits (un clic à chaque fois qu'il augmente)
-// L'explosion est dans explosion-bombe.js.
+// L'explosion est dans impacts.js.
 (() => {
   const BVB = (window.BVB = window.BVB || {}), DOSSIER = "sprites/bombe/", VERSION = 1, IM = {}, COUL = [], BOMBES = [];
   const FOND = ["#ff4d5e", "#3fa9ff", "#3ee08f", "#ffc83d"];   // couleurs des joueurs (COULEURS du jeu)

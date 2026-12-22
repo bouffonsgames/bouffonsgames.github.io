@@ -99,6 +99,14 @@
 
   // État affiché du combat en cours (rejoué depuis le départ si on arrive en retard).
   let sim = null;
+  // Explosions et impacts en couches (impacts.js). La balle de tourelle utilise le même préréglage que le canon, en plus petit.
+  function impact(s, preset, e, taille = 1) {
+    if (!BVB.ImpactVFXSystem) return false;
+    const base = BVB.ImpactVFXSystem.PRESETS[preset].radius;
+    (s.vfx ??= new BVB.ImpactVFXSystem()).spawn({ preset, x: e.x, y: e.y, radius: preset === "bomb" ? e.rayon : base * taille * (e.k === "balle" ? 0.66 : 1), angle: e.dx || e.dy ? Math.atan2(e.dy, e.dx) : undefined,
+      seed: Math.round(e.x * 7 + e.y * 13), color: COULEURS[e.place]?.fond });
+    return true;
+  }
   const etatAffiche = (bs, extra = {}) => ({ bs, n: 0, fini: false, envoye: false, fx: BVB.effets(), secousse: 0, flashEcran: 0, compte: null, fete: false,
     flash: bs.map(() => 0), mort: bs.map(() => 0), traces: bs.map(() => []), ecrase: bs.map(() => ({ f: 0, a: 0 })), rot: bs.map(() => 0),
     elec: bs.map(() => 0), bouclier: bs.map(() => 0), canonAng: bs.map(() => 0), recul: bs.map(() => 0), aile: bs.map(() => 0), filFlash: bs.map(() => 0),
@@ -155,8 +163,8 @@
       case "foudre": fx.eclair([e.x + (R() - 0.5) * 30, e.y - 260], e.cible, "#9fe0ff", 0.3); s.elec[e.cible] = 0.4; son("eclair", 0.7, 60); break;
       case "paralyse": s.elec[e.place] = Math.max(s.elec[e.place], 0.5); break;
       case "tir": { const l = BVB.canon ? BVB.canon.bout(b, nv(b, "canon")) : b.r + CANON_LONG; fx.tir(b.x + e.dx * l, b.y + e.dy * l, e.dx, e.dy, C(e.place)); } s.recul[e.place] = 1; if (nv(b, "canon") === 1) s.canonAng[e.place] = Math.atan2(e.dy, e.dx); son("tir", 1, 40); break;
-      case "boom": fx.explosion(e.x, e.y, 0.8); s.secousse = Math.max(s.secousse, 9); son("boom", 0.8); break;
-      case "pschit": if (e.k === "plume") { BVB.orbesAnge.mur(fx, e); break; } fx.pschit(e.x, e.y); son("pschit", 1, 50); break;
+      case "boom": if (!impact(s, "cannon", e)) { fx.explosion(e.x, e.y, 0.8); s.secousse = Math.max(s.secousse, 9); } son("boom", 0.8); break;
+      case "pschit": if (e.k === "plume") { BVB.orbesAnge.mur(fx, e); break; } if (e.k === "boulet" || e.k === "balle" || e.k === "missile") { if (!impact(s, e.k === "missile" ? "missile" : "cannon", e, 0.75)) fx.pschit(e.x, e.y); } else fx.pschit(e.x, e.y); son("pschit", 1, 50); break;
       case "pic": fx.pic(e.x, e.y, C(e.place)); son("pic"); break;
       case "empoisonne": fx.empoisonne(e.x, e.y); son("empoisonne", 1, 100); if (a(b, "sang_froid")) s.sangFroid[e.place] = 1; break;
       case "champ": { const o = s.bs[e.place], w = s.bs[e.cible], an = Math.atan2(w.y - o.y, w.x - o.x); fx.eclair([o.x + Math.cos(an) * o.r, o.y + Math.sin(an) * o.r], e.cible, "#c77dff", 0.16); son("zap", 1, 60); break; }
@@ -191,15 +199,15 @@
       case "toile": fx.anneau(e.x, e.y, 6, 40, 0.3, 2.5, "#eef2ff"); for (let k = 0; k < 6; k++) fx.trait(e.x, e.y, (R() - 0.5) * 400, (R() - 0.5) * 400, 0.2, 1.5, "#ffffff"); s.filFlash[e.place] = 1; son("zap", 0.7, 80); break;
       case "tourellePose": fx.anneau(e.x, e.y, 6, 46, 0.35, 3, C(e.place)); son("pose"); break;
       case "tourelleTir": s.tRecul[e.id] = 1; s.tAng[e.id] = Math.atan2(e.dy, e.dx); if (!BVB.tourelle?.pret()) fx.lueur(e.x, e.y, 34, 0.12, C(e.place)); son("pew", 1, 40); break;
-      case "balleTouche": if (e.k === "plume") { BVB.orbesAnge.impact(fx, e); son("choc", 0.35, 40); break; } for (let k = 0; k < 8; k++) fx.trait(e.x, e.y, (R() - 0.5) * 380, (R() - 0.5) * 380, 0.2, 2, e.k === "flamme" ? "#ff9a3c" : C(e.place)); if (e.k === "flamme") fx.flammes(e.x, e.y); son("choc", 0.35, 40); break;
+      case "balleTouche": if (e.k === "plume") { BVB.orbesAnge.impact(fx, e); son("choc", 0.35, 40); break; } if (e.k === "balle" && impact(s, "cannon", e)) { son("choc", 0.35, 40); break; } for (let k = 0; k < 8; k++) fx.trait(e.x, e.y, (R() - 0.5) * 380, (R() - 0.5) * 380, 0.2, 2, e.k === "flamme" ? "#ff9a3c" : C(e.place)); if (e.k === "flamme") fx.flammes(e.x, e.y); son("choc", 0.35, 40); break;
       case "missileTir": fx.tir(e.x, e.y, e.dx, e.dy, C(e.place)); s.recul[e.place] = 1; s.canonAng[e.place] = Math.atan2(e.dy, e.dx) - ((e.i || 0) - (V(b, "missile", "nombre") - 1) / 2) * (V(b, "missile", "nombre") > 1 ? 0.45 : 0); son("missile", 1, 60); break;
-      case "missileBoom": fx.explosion(e.x, e.y, 0.55); s.secousse = Math.max(s.secousse, 7); son("boom", 0.6); break;
+      case "missileBoom": if (!impact(s, "missile", e)) { fx.explosion(e.x, e.y, 0.55); s.secousse = Math.max(s.secousse, 7); } son("boom", 0.6); break;
       case "blast": s.secousse = Math.max(s.secousse, 4); son("laser"); break;
       case "blastTouche": for (let k = 0; k < 10; k++) fx.trait(e.x, e.y, (R() - 0.5) * 520, (R() - 0.5) * 520, 0.22, 2.5, k % 2 ? "#ff2d6f" : "#ffffff"); son("zap", 1, 90); break;
       case "charge": fx.anneau(b.x, b.y, b.r, b.r + 40, 0.35, 4, "#ff5a3c"); for (let k = 0; k < 10; k++) fx.fumee(b.x - b.vx * 0.05, b.y - b.vy * 0.05, (R() - 0.5) * 120, (R() - 0.5) * 120, 0.7, 10, 170); son("taureau"); break;
       case "chargeChoc": s.secousse = Math.max(s.secousse, 12); break;
       case "bombePose": son("pose", 0.6, 80); break;
-      case "bombeBoom": if (BVB.BombExplosionVFX) (s.vfx ??= new BVB.BombExplosionVFX()).spawn({ x: e.x, y: e.y, radius: e.rayon, seed: Math.round(e.x * 7 + e.y * 13), color: C(e.place) }); else { fx.explosion(e.x, e.y, 1.25); fx.anneau(e.x, e.y, 20, e.rayon, 0.45, 6, "#ffcf6a"); s.secousse = Math.max(s.secousse, 14); } son("boom", 1.2); break;
+      case "bombeBoom": if (!impact(s, "bomb", e)) { fx.explosion(e.x, e.y, 1.25); fx.anneau(e.x, e.y, 20, e.rayon, 0.45, 6, "#ffcf6a"); s.secousse = Math.max(s.secousse, 14); } son("boom", 1.2); break;
       case "gel": fx.givre(e.x, e.y, b.r); son("gel"); if (a(b, "sang_froid")) s.sangFroid[e.place] = 1; break;
       case "degel": fx.verre(e.x, e.y, b.r); s.secousse = Math.max(s.secousse, 10); son("degel"); break;
       case "parasite": for (let k = 0; k < 6; k++) fx.point(e.x + (R() - 0.5) * b.r, e.y + (R() - 0.5) * b.r, (R() - 0.5) * 120, (R() - 0.5) * 120, 0.4, 3, "#c48bff"); son("parasite", 1, 70); if (a(b, "sang_froid")) s.sangFroid[e.place] = 1; break;
@@ -1868,7 +1876,7 @@
       for (const an of dirs) { const [x, y] = bord(an, BVB.canon ? BVB.canon.bout(b, niv) - b.r : CANON_LONG); v.bombes.push({ x, y, vx: Math.cos(an) * 230, vy: Math.sin(an) * 230, place: pl, r: 8 * SIM.T(b) }); fx.tir(x, y, Math.cos(an), Math.sin(an), COULEURS[pl].fond); }
       v.recul[pl] = 1; v.vise = v.canonAng[pl] + 1.3 + R0() * 2.2;
     });
-    for (const q of v.bombes) { q.x += q.vx * dt; q.y += q.vy * dt; if (Math.hypot(q.x - cx, q.y - cy) > 175) { fx.explosion(q.x, q.y, 0.45); q.fin = true; } }
+    for (const q of v.bombes) { q.x += q.vx * dt; q.y += q.vy * dt; if (Math.hypot(q.x - cx, q.y - cy) > 175) { if (!impact(v, "cannon", { x: q.x, y: q.y, dx: -q.vx, dy: -q.vy, place: pl })) fx.explosion(q.x, q.y, 0.45); q.fin = true; } }
     v.bombes = v.bombes.filter((q) => !q.fin);
     emettrePassifs(fx, b, dt, performance.now() / 1000 % 600);
     if (a1("missile")) chaque("missile", 2, () => {
@@ -1878,8 +1886,8 @@
     });
     for (const q of v.missiles) {
       q.an += q.vire * dt; q.x += Math.cos(q.an) * 210 * dt; q.y += Math.sin(q.an) * 210 * dt;
-      fx.feu(q.x - Math.cos(q.an) * 13, q.y - Math.sin(q.an) * 13, -Math.cos(q.an) * 50, -Math.sin(q.an) * 50, 0.2, 6);
-      if (Math.hypot(q.x - cx, q.y - cy) > 170) { fx.explosion(q.x, q.y, 0.4); q.fin = true; }
+      if (!BVB.missile?.pret()) fx.feu(q.x - Math.cos(q.an) * 13, q.y - Math.sin(q.an) * 13, -Math.cos(q.an) * 50, -Math.sin(q.an) * 50, 0.2, 6);
+      if (Math.hypot(q.x - cx, q.y - cy) > 170) { if (!impact(v, "missile", { x: q.x, y: q.y, dx: Math.cos(q.an), dy: Math.sin(q.an), place: pl })) fx.explosion(q.x, q.y, 0.4); q.fin = true; }
     }
     v.missiles = v.missiles.filter((q) => !q.fin);
     const tx = cx + R + 44, ty = cy + R * 0.7;   // tourelle posée à côté de la bille
@@ -1890,7 +1898,7 @@
     for (const q of v.balles) { q.x += q.vx * dt; q.y += q.vy * dt; if (q.x < 0 || q.y < 0 || q.x > VT || q.y > VT) q.fin = true; }
     v.balles = v.balles.filter((q) => !q.fin);
     if (a1("bombe")) chaque("bombe", 2.4, () => { for (let k = 0; k < V(b, "bombe", "nombre"); k++) { const an = R0() * 6.28, d = R + 40 + R0() * 30; v.bombesP.push({ x: cx + Math.cos(an) * d, y: cy + Math.sin(an) * d, t0: v.t }); } });
-    for (const q of v.bombesP) { q.x = borne(q.x, 20, VT - 20); q.y = borne(q.y, 20, VT - 20); if (v.t - q.t0 > 1.8) { if (BVB.BombExplosionVFX) (v.vfx ??= new BVB.BombExplosionVFX({ max: 4, shake: 0 })).spawn({ x: q.x, y: q.y, radius: 78, seed: Math.floor(R0() * 999), color: COULEURS[pl].fond }); else fx.explosion(q.x, q.y, 0.7); q.fin = true; } }
+    for (const q of v.bombesP) { q.x = borne(q.x, 20, VT - 20); q.y = borne(q.y, 20, VT - 20); if (v.t - q.t0 > 1.8) { if (!impact(v, "bomb", { x: q.x, y: q.y, rayon: 78, place: pl })) fx.explosion(q.x, q.y, 0.7); q.fin = true; } }
     v.bombesP = v.bombesP.filter((q) => !q.fin);
     if (a1("feu") && R0() < 24 * dt) { const an = R0() * 6.28; fx.feu(cx + Math.cos(an) * R * 0.95, cy + Math.sin(an) * R * 0.95, (R0() - 0.5) * 30, -55, 0.45, 10); }
     if (a1("glace") && R0() < 9 * dt) { const an = R0() * 6.28; fx.point(cx + Math.cos(an) * R * 1.05, cy + Math.sin(an) * R * 1.05, (R0() - 0.5) * 25, 18, 1.2, 2.6, "#bfeaff", { coeur: "#ffffff" }); }

@@ -590,9 +590,9 @@
       if (q.k === "boulet") {   // le boulet de canon rebondit sur les murs
         if (q.x < rq || q.x > TAILLE - rq) { q.vx = -q.vx; q.x = borne(q.x, rq, TAILLE - rq); q.rebonds++; }
         if (q.y < rq || q.y > TAILLE - rq) { q.vy = -q.vy; q.y = borne(q.y, rq, TAILLE - rq); q.rebonds++; }
-        if (q.rebonds > REGLES.canon.rebonds) { q.reste = 0; q.arrete = true; E(bs, { quoi: "pschit", x: q.x, y: q.y }); continue; }
+        if (q.rebonds > REGLES.canon.rebonds) { q.reste = 0; q.arrete = true; E(bs, { quoi: "pschit", x: q.x, y: q.y, place: q.place, k: q.k, dx: q.vx, dy: q.vy }); continue; }
       } else if (q.x < rq || q.x > TAILLE - rq || q.y < rq || q.y > TAILLE - rq) {
-        q.reste = 0; q.arrete = true; E(bs, { quoi: q.k === "missile" ? "missileBoom" : "pschit", x: q.x, y: q.y, place: q.place, k: q.k }); continue;
+        q.reste = 0; q.arrete = true; E(bs, { quoi: q.k === "missile" ? "missileBoom" : "pschit", x: q.x, y: q.y, place: q.place, k: q.k, dx: -q.vx, dy: -q.vy }); continue;
       }
       if (interceptions(bs, q)) { q.arrete = true; continue; }
       for (const w of bs) {
@@ -600,12 +600,12 @@
         const R = w.anneaux && (w.anneaux[0].pv > 0 || w.anneaux[1].pv > 0) ? w.r * REGLES.ange.anneauRayon : w.r;
         if (d2(w.x, w.y, q.x, q.y) < (R + rq) * (R + rq)) {
           q.reste = 0; q.arrete = true;
-          E(bs, { quoi: q.k === "missile" ? "missileBoom" : q.k === "boulet" ? "boom" : "balleTouche", x: q.x, y: q.y, place: q.place, k: q.k });
+          E(bs, { quoi: q.k === "missile" ? "missileBoom" : q.k === "boulet" ? "boom" : "balleTouche", x: q.x, y: q.y, place: q.place, k: q.k, dx: q.k === "missile" ? q.vx : -q.vx, dy: q.k === "missile" ? q.vy : -q.vy });   // axe de la gerbe
           blesser(bs, w, q.degats, { de: bs[q.place], type: "proj", carte: q.carte });
           if (q.k === "flamme") bruler(bs, w, bs[q.place]);
         }
       }
-      if (q.reste <= 0 && !q.arrete) E(bs, { quoi: "pschit", x: q.x, y: q.y, k: q.k });
+      if (q.reste <= 0 && !q.arrete) E(bs, { quoi: "pschit", x: q.x, y: q.y, place: q.place, k: q.k });
     }
     bs.projs = bs.projs.filter((q) => q.reste > 0);
   }
