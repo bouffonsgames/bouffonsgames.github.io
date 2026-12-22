@@ -61,7 +61,7 @@
   // ---------------------------------------------------------------------------------------- état d'animation
   // Un objet par bille, créé une fois : rien n'est alloué dans la boucle de rendu.
   const etat = () => ({ der: -1, tilt: 0, flap: Math.random() * TAU, amp: 0.05, bob: Math.random() * TAU, sursaut: 0, secousse: 0, ox: 0, oy: 0,
-    flash: 0, clin: 0, prochainClin: 1.5 + Math.random() * 3,
+    flash: 0, clin: 0, prochainClin: 1.5 + Math.random() * 3, tirVu: null, rayonTir: null,
     anneaux: [{ vu: null, app: 1, dis: 1, flash: 0, max: 0 }, { vu: null, app: 1, dis: 1, flash: 0, max: 0 }] });
   function maj(st, b, temps) {
     const dt = st.der < 0 ? 0 : Math.min(0.05, Math.max(0, temps - st.der)); st.der = temps;
@@ -74,6 +74,7 @@
     st.flash = Math.max(0, st.flash - dt * 5);
     st.secousse = Math.max(0, st.secousse - dt * 9);
     if (st.secousse > 0) { const m = 0.045 * st.secousse; st.ox = (Math.random() * 2 - 1) * m; st.oy = (Math.random() * 2 - 1) * m; } else st.ox = st.oy = 0;
+    recul(st, b, temps);
     st.prochainClin -= dt;
     if (st.prochainClin <= 0) { st.clin = 1; st.prochainClin = 2.5 + Math.random() * 3.5; }
     st.clin = Math.max(0, st.clin - dt / 0.16);
@@ -83,6 +84,23 @@
       an.vu = vu; if (vu) an.max = Math.max(an.max, pv);   // PV de départ de l'anneau : sa « vie » se lit par rapport à eux
       an.app = Math.min(1, an.app + dt * 3); an.dis = Math.min(1, an.dis + dt * 3.2); an.flash = Math.max(0, an.flash - dt * 4);
     }
+  }
+
+  // Recul du rayon (niveau 1) : l'Ange se ramasse un peu pendant la charge, encaisse un petit coup en arrière au départ
+  // du tir, puis revient en douceur. Tout bouge ensemble (bille, photo, PV, ailes), rien n'est masqué. Lu sur les temps du
+  // faisceau : marche aussi dans l'aperçu du draft et la démo, sans événement.
+  function recul(st, b, temps) {
+    const S = BVB.sim; if (!S || !b.faisceaux || !b.faisceaux.length) return;
+    let d = 0, ang = 0;
+    for (const f of b.faisceaux) {
+      const avant = (f.chargeFin - b.t) * S.PAS, reste = (f.fin - b.t) * S.PAS, ch = S.REGLES.ange.charge;
+      let x;
+      if (avant > 0) { const fr = Math.max(0, 1 - avant / ch); x = 0.03 * fr * fr; }                      // se ramasse
+      else { const u = -avant; x = (0.03 + 0.15 * Math.exp(-u * 10) * Math.min(1, u / 0.035) + 0.006 * Math.sin(temps * 90)) * Math.min(1, Math.max(0, reste) / 0.15); }   // coup, puis vibre un peu
+      if (x > d) { d = x; ang = f.visee; }
+      if (avant <= 0 && st.tirVu !== Math.round(f.chargeFin)) { st.tirVu = Math.round(f.chargeFin); st.sursaut = Math.max(st.sursaut, 0.7); }   // les ailes sursautent
+    }
+    st.ox -= Math.cos(ang) * d; st.oy -= Math.sin(ang) * d;
   }
 
   // ---------------------------------------------------------------------------------------- dessin

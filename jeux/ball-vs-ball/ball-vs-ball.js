@@ -165,10 +165,14 @@
         break;
       // --- pouvoirs
       case "angeCharge": son("angeCharge"); break;
-      case "angeTir": s.secousse = Math.max(s.secousse, 10); s.flashEcran = Math.max(s.flashEcran, 0.25); son("angeTir"); break;
+      case "angeTir": s.secousse = Math.max(s.secousse, 10); s.flashEcran = Math.max(s.flashEcran, BVB.rayonAnge ? 0.14 : 0.25); son("angeTir"); break;
       case "angeTouche":
         if (e.petit) { for (let k = 0; k < 5; k++) fx.trait(e.x, e.y, (R() - 0.5) * 300, (R() - 0.5) * 300, 0.18, 2, k % 2 ? "#ffd76a" : "#ffffff"); son("zap", 0.5, 120); }
-        else { for (let k = 0; k < 14; k++) fx.trait(e.x, e.y, (R() - 0.5) * 600, (R() - 0.5) * 600, 0.25, 3, k % 2 ? "#ffd76a" : "#ffffff"); fx.lueur(e.x, e.y, 90, 0.2, "#ffe08a"); son("zap", 1, 90); }
+        else {
+          if (BVB.rayonAnge) BVB.rayonAnge.impact(fx, s.bs[e.place], s.bs[e.cible], e);
+          else { for (let k = 0; k < 14; k++) fx.trait(e.x, e.y, (R() - 0.5) * 600, (R() - 0.5) * 600, 0.25, 3, k % 2 ? "#ffd76a" : "#ffffff"); fx.lueur(e.x, e.y, 90, 0.2, "#ffe08a"); }
+          son("zap", 1, 90);
+        }
         break;
       case "angeCanal": fx.anneau(b.x, b.y, b.r * 2.6, b.r, 0.5, 4, "#ffe08a"); son("angeCharge"); break;
       case "pluie": fx.anneau(b.x, b.y, b.r, b.r * 3, 0.4, 5, "#fff2b0"); fx.lueur(b.x, b.y, b.r * 4, 0.3, "#ffe08a"); s.flashEcran = Math.max(s.flashEcran, 0.15); son("angeTir", 0.7); break;
@@ -338,7 +342,8 @@
         if (R() < 50 * dt) fx.fumee(b.x - ux * b.r, b.y - uy * b.r, -ux * 60 + (R() - 0.5) * 60, -uy * 60 + (R() - 0.5) * 60, 0.5, 9, 165);
         if (R() < 40 * dt) fx.trait(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.5) * b.r * 1.4, -ux * 650, -uy * 650, 0.16, 2.5, "#ff7a5a");
       }
-      if (b.pouvoir === "ange") for (const f of b.faisceaux || []) if (b.t < f.chargeFin && R() < 60 * dt) {
+      if (b.pouvoir === "ange" && BVB.rayonAnge) BVB.rayonAnge.particules(fx, b, s.ange?.[i], dt, null, TAILLE, s.bs);
+      else if (b.pouvoir === "ange") for (const f of b.faisceaux || []) if (b.t < f.chargeFin && R() < 60 * dt) {
         const px = b.x + Math.cos(f.visee) * (b.r + 20), py = b.y + Math.sin(f.visee) * (b.r + 20), an = R() * 6.28, d = 40 + R() * 30;
         fx.point(px + Math.cos(an) * d, py + Math.sin(an) * d, -Math.cos(an) * d * 3, -Math.sin(an) * d * 3, 0.3, 2.2, "#ffe08a");
       }
@@ -1044,8 +1049,9 @@
     ctx.globalAlpha = Math.min(1, k); ctx.drawImage(BVB.halo(st.bout), ex - st.taille, ey - st.taille, st.taille * 2, st.taille * 2); ctx.drawImage(BVB.halo("#ffffff"), ox - st.taille / 2, oy - st.taille / 2, st.taille, st.taille);
     ctx.restore();
   }
-  // Ange niveau 1 : boule d'énergie qui grossit pendant la charge, puis rayon doré fixe
-  function dessinerRayonAnge(b, temps, bout) {
+  // Ange niveau 1 : rendu en couches de rayon-ange.js (charge, tir, impacts). Ci-dessous, l'ancien dessin, gardé en secours.
+  function dessinerRayonAnge(s, b, temps, bout) {
+    if (BVB.rayonAnge) return BVB.rayonAnge.dessiner(ctx, b, s?.ange?.[b.place], temps, bout, TAILLE, bout ? null : s?.bs);
     for (const f of b.faisceaux || []) {
       const dx = Math.cos(f.visee), dy = Math.sin(f.visee);
       if (b.t < f.chargeFin) {
@@ -1705,13 +1711,15 @@
   }
   // Par-dessus toutes les billes : rayon de l'Ange, gardes du Roi, gouttes de Premier sang
   function dessinerDessus(s, b, n, temps) {
-    if (b.pouvoir === "ange") dessinerRayonAnge(b, temps);
+    if (b.pouvoir === "ange") dessinerRayonAnge(s, b, temps);
     if (b.pouvoir === "roi") dessinerGardes(b, temps);
     if (a(b, "premier_sang")) dessinerPremierSang(s, b, temps);
   }
 
   // Vitrine du draft : ta bille en grand, immobile, avec l'effet de chaque carte (celles choisies + celle regardée), à leur niveau.
   const VT = 380, VC = VT / 2;   // la vitrine a ses propres unités : 380 × 380, bille au centre
+  const BOUT_V = [0, 0];
+  function boutVitrine(b, cx, cy) { const a2 = b.faisceaux?.[0]?.visee ?? 0; BOUT_V[0] = cx + Math.cos(a2) * VT; BOUT_V[1] = cy + Math.sin(a2) * VT; return BOUT_V; }
   let vitrine = null;
   const billeSeule = (cartes, niveaux, x = 100, y = 100) => SIM.creer({ joueurs: [{ place: 0, cartes, niveaux, depart: { x, y, dx: 0, dy: -1 } }] })[0];
   function creerVitrine(m, cartes, niveaux, cle) {
@@ -1752,9 +1760,11 @@
     if (id === "samourai") { chaque("katana", 1.1, () => { b.katana = b.t; b.katanaA = -2.4 + R0() * 1.6; }); if (nv(b, "samourai") === 2) b.tornadeFin = cycle(5, 1.5); }
     if (id === "roi") for (const g of b.gardes) { g.ang = (g.ang || 0) + dt * (g.role === "bouclier" ? 0.8 : 1.2); const o = R + REGLES.roi.orbite * 1.45 * SIM.T(b); g.x = cx + Math.cos(g.ang) * o; g.y = cy + Math.sin(g.ang) * o; g.r = REGLES.roi.garde * 1.45 * SIM.T(b); }
     if (id === "poseidon") for (const tr of b.tridents) tr.etat = "pret";
-    if (id === "ange" && nv(b, "ange") === 1) {   // le rayon doré en boucle
-      const ph = b.t % S(3.5), visee = -2.2 + Math.sin(v.t * 0.5) * 0.9;
-      b.faisceaux = ph < S(1.7) ? [{ visee, chargeFin: b.t - ph + S(0.9), fin: b.t - ph + S(1.7), parti: true, segs: null }] : [];
+    if (id === "ange" && nv(b, "ange") === 1) {   // le rayon doré en boucle (un seul objet, réutilisé à chaque image)
+      const ph = b.t % S(3.5), f = (v.faisceau ||= { visee: 0, chargeFin: 0, fin: 0, parti: true, segs: null });
+      f.visee = -2.2 + Math.sin(v.t * 0.5) * 0.9; f.chargeFin = b.t - ph + S(0.9); f.fin = b.t - ph + S(1.7);
+      b.faisceaux = ph < S(1.7) ? (v.faisceaux1 ||= [f]) : (v.faisceaux0 ||= []);
+      if (BVB.rayonAnge) BVB.rayonAnge.particules(fx, b, v.ange?.[pl], dt, boutVitrine(b, cx, cy), VT, null);
     }
     if (id === "onde") chaque("onde", 2.2, () => effet(v, { quoi: "onde", place: pl, x: cx, y: cy, rayon: 170 }));
     if (b.bulle) b.bulle.la = (v.t % 5) < 3.8;
@@ -1854,10 +1864,11 @@
       derriere(s, b, pl, 0, temps);
       if (a1("turbo") || a1("rebond")) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.35; const t2 = R * 1.6; ctx.drawImage(BVB.halo(a1("rebond") ? "#ffd23d" : "#3fa9ff"), cx - t2, cy - t2, t2 * 2, t2 * 2); ctx.restore(); }
       if (a1("echo")) { const dx = Math.sin(temps * 1.6) * 14, dy = 10 + Math.cos(temps * 1.6) * 6; dessinerBoule(cx + dx, cy + dy, m, pl, null, 0, 0, b.r, null, { alpha: 0.22 }); }
-      dessinerBoule(cx, cy, m, pl, null, v.flashV * 0.4, 0, b.r, ecrasement(s, b, pl), optionsBoule(s, b, pl, temps));
+      const sa = v.ange?.[pl];   // l'Ange tremble et recule : la bille suit ses ailes
+      dessinerBoule(cx + (sa ? sa.ox * b.r : 0), cy + (sa ? sa.oy * b.r : 0), m, pl, null, v.flashV * 0.4, 0, b.r, ecrasement(s, b, pl), optionsBoule(s, b, pl, temps));
       devant(s, b, pl, 0, temps);
       if (b.pouvoir === "roi") dessinerGardes(b, temps);
-      if (b.pouvoir === "ange" && nv(b, "ange") === 1) dessinerRayonAnge(b, temps, [cx + Math.cos(b.faisceaux[0]?.visee ?? 0) * VT, cy + Math.sin(b.faisceaux[0]?.visee ?? 0) * VT]);
+      if (b.pouvoir === "ange" && nv(b, "ange") === 1) dessinerRayonAnge(s, b, temps, boutVitrine(b, cx, cy));
       fx.dessiner(ctx, () => [cx, cy, R]);
       fx.dessinerTextes(ctx);
     } finally { canvas = canvasJeu; ctx = ctxJeu; }

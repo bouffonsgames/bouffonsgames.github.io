@@ -11,7 +11,11 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - Si les pièces ne sont pas encore chargées (ou ne se chargent pas), l'ancien dessin reste affiché.
 - La simulation n'a pas bougé (hitbox 1,5 rayon tant qu'un anneau tient, PV des anneaux, retour après 10 s) : `verif` 300 combats OK.
 
+- Rayon du niveau 1 refait en couches dans `rayon-ange.js` : charge (ligne guide, boule d'énergie, particules qui convergent), tir (halo additif, gaine dorée, filaments, stries de vitesse, cœur blanc fin, épaisseur qui respire), flash et gerbe d'étincelles au bout du rayon et à l'entrée dans chaque bille touchée, onde de choc au départ, recul de l'Ange (dans `ange.js`). Collision, portée et rebonds sur les Miroirs : inchangés (segments de la simulation).
+- Rien ne passe sur la photo ni sur les PV de l'Ange, même un rayon renvoyé par un Miroir (il s'arrête à sa surface).
+
 ## Décisions prises en attendant (à valider)
+- Le rayon de l'Ange passe toujours par-dessus les billes qu'il traverse (comme avant) : il les touche toutes, la simulation ne l'arrête pas à la première.
 - L'état « aucun anneau » ne peut pas arriver avec les règles actuelles : dès qu'un anneau est brisé, l'autre n'absorbe plus rien, donc il ne se brise jamais. Il est quand même dessiné (4 ailes, 4 yeux, sans anneau) si ça change un jour.
 - Pas de passage visuel au niveau 2 quand les anneaux tombent : la carte reste au niveau 3, donc l'Ange garde ses 4 ailes et ses 4 yeux.
 - Les PV d'un anneau se lisent à sa transparence (plus il est abîmé, plus il pâlit) ; aucun chiffre n'est dessiné dans le sprite.
