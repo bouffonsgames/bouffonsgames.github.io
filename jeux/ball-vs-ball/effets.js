@@ -349,7 +349,15 @@
       bulle(x, y, couleur) { ajout({ k: "bulle", x, y, vx: hasard(-15, 15), vy: hasard(-60, -25), vie: hasard(0.5, 0.9), max: 0.9, taille: hasard(2.5, 6), couleur, frein: 0.98 }); },
       plume(x, y, e = 1) { ajout({ k: "plume", x, y, vx: hasard(-20, 20), vy: hasard(10, 30), vie: hasard(1.6, 2.4), max: 2.4, rot: Math.random() * 6, vr: hasard(-2, 2), taille: 9 * e, frein: 0.99, phase: Math.random() * 6 }); },
       confetti(x, y) { const c = ["#ff4d5e", "#3fa9ff", "#3ee08f", "#ffc83d", "#b07bff", "#fff"][Math.floor(Math.random() * 6)]; ajout({ k: "confetti", x, y, vx: hasard(-260, 260), vy: hasard(-520, -180), vie: hasard(1.6, 2.6), max: 2.6, couleur: c, rot: Math.random() * 6, vr: hasard(-10, 10), taille: hasard(6, 11), frein: 0.985 }); },
-      texte(x, y, txt, couleur, o = {}) { textes.push({ x: x + hasard(-8, 8), y, txt, couleur, vie: o.vie ?? 0.95, max: o.vie ?? 0.95, taille: o.taille ?? 26, vy: o.vy ?? -70 }); },
+      texte(x, y, txt, couleur, o = {}) {
+        // les textes n'ont pas de bordure : si la place est prise, le nouveau se décale sur le côté, puis au-dessus
+        const h = (o.taille ?? 26) * 0.95, l = txt.length * h * 0.6 + 6; let px = x, py = y;
+        for (let i = 0; i < 9; i++) {
+          px = x + (i % 3 === 0 ? hasard(-6, 6) : i % 3 === 1 ? l : -l); py = y - Math.floor(i / 3) * h;
+          if (!textes.some((t) => t.vie > 0.15 && Math.abs(t.x - px) < (l + t.txt.length * t.taille * 0.57) / 2 && Math.abs(t.y - py) < (h + t.taille * 0.95) / 2)) break;
+        }
+        textes.push({ x: px, y: py, txt, couleur, vie: o.vie ?? 0.95, max: o.vie ?? 0.95, taille: o.taille ?? 26, vy: o.vy ?? -70 });
+      },
       eclair(de, a, couleur, vie = 0.38) { eclairs.push({ de, a, couleur, vie, max: vie, lignes: null, refait: 0, petit: vie < 0.2 }); },
 
       // --- effets complets
@@ -535,12 +543,13 @@
         ctx.restore();
       },
       dessinerTextes(ctx) {
-        ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+        ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle";
         for (const x of textes) {
           const age = x.max - x.vie, pop = age < 0.12 ? 1.7 - age / 0.12 * 0.7 : 1, f = Math.min(1, x.vie * 3);
           ctx.globalAlpha = f; ctx.font = `900 ${Math.round(x.taille * pop)}px 'Bricolage Grotesque', system-ui, sans-serif`;
-          ctx.lineWidth = 7; ctx.strokeStyle = "rgba(10,10,30,.85)"; ctx.strokeText(x.txt, x.x, x.y);
-          ctx.fillStyle = x.couleur; ctx.fillText(x.txt, x.x, x.y);
+          // pas de bordure : le texte seul, avec une ombre légère dessous pour rester lisible sur les zones claires
+          ctx.globalAlpha = f * 0.32; ctx.fillStyle = "#070b22"; ctx.fillText(x.txt, x.x + 0.6, x.y + 1.8);
+          ctx.globalAlpha = f; ctx.fillStyle = x.couleur; ctx.fillText(x.txt, x.x, x.y);
         }
         ctx.restore();
       },
