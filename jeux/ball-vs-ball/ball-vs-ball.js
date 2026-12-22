@@ -1740,11 +1740,11 @@
     if (b.pouvoir === "ange") {
       const niv = nv(b, "ange"), st = s.ange?.[i], sprites = !!st && BVB.ange.pret();
       if (!sprites) { if (niv === 3) dessinerAnneauxAnge(b, temps, true); dessinerAureole(b, temps); }
-      if (sprites && niv < 2) BVB.ange.avant(ctx, b, st, niv, temps, ecrasement(s, b, i), null);
+      if (sprites && niv < 2) BVB.ange.avant(ctx, b, st, niv, temps, ecrasement(s, b, i));
       if (niv >= 2) {
         const cible = b.liensActifs?.length ? s.bs[b.liensActifs[0]] : null;   // les rayons sont dessinés par-dessus les billes (dessinerDessus)
         const o = sprites ? BVB.ange.oeilHaut(b, st) : null, ox = o ? o[0] : b.x, oy = o ? o[1] : b.y - b.r - 14 * b.r / 52;
-        if (sprites) BVB.ange.avant(ctx, b, st, niv, temps, ecrasement(s, b, i), cible);
+        if (sprites) BVB.ange.avant(ctx, b, st, niv, temps, ecrasement(s, b, i));
         else {
           dessinerOeilAnge(ox, oy, 11 * b.r / 52, cible, temps);
           if (niv === 3) for (const [dx, dy] of YEUX_ANGE) dessinerOeilAnge(b.x + dx * b.r * 0.92, b.y + dy * b.r * 0.92, 7 * b.r / 52, cible, temps);
@@ -1780,6 +1780,7 @@
       ctx.beginPath(); ctx.arc(b.x, b.y, r, -Math.PI / 2, -Math.PI / 2 + pr * 6.283); ctx.stroke();
       ctx.restore();
     }
+    if (b.pouvoir === "ange" && s.ange?.[i] && BVB.ange.pret()) BVB.ange.devantTout(ctx, b, s.ange[i], nv(b, "ange"), temps, ecrasement(s, b, i));
   }
   // Par-dessus toutes les billes : rayon de l'Ange, gardes du Roi, gouttes de Premier sang
   function dessinerDessus(s, b, n, temps) {

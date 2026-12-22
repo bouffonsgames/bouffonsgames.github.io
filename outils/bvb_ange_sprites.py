@@ -220,6 +220,15 @@ def anneau(source, nom):
     r, g, b = [out[..., i].astype(int) for i in range(3)]
     dore = ((r >= g - 8) & (g >= b - 8) & (r > 110)) | (np.minimum(np.minimum(r, g), b) > 205)
     out[~dore, 3] = 0
+    # anneau vu en perspective : on ne garde que l'intérieur de son ellipse (ni lueur, ni liseré de la bille)
+    H, W = r.shape; yy, xx = np.mgrid[:H, :W]; gauche = nom.endswith("gauche")
+    or_vif = ((r > 200) & (g > 120) & (b < 120) & (r - b > 100) & (c[..., 3] > 240) & (coeur > 0)).astype(np.uint8)
+    or_vif = cv2.morphologyEx(or_vif, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)); ys, xs = np.nonzero(or_vif)
+    y0, y1 = ys.min() - 3, ys.max() + 3; ex = float(xs[ys < ys.min() + 5].mean()); bord = (xs.min() - 3) if gauche else (xs.max() + 3)
+    rx, ry, ey = abs(ex - bord), (y1 - y0) / 2, (y0 + y1) / 2
+    d = np.sqrt(((xx - ex) / rx) ** 2 + ((yy - ey) / ry) ** 2); interieur = np.clip((1.012 - d) * rx * 0.8, 0, 1)
+    net = cv2.morphologyEx((out[..., 3] > 200).astype(np.uint8), cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
+    out[..., 3] = (out[..., 3] * interieur * (cv2.dilate(net, np.ones((3, 3), np.uint8)) > 0)).astype(np.uint8)
     return enregistrer("n23", nom, out, (e3["cx"], e3["cy"]))
 anneau("N3_gauche", "n23_anneau_gauche")
 anneau("N3_droit", "n23_anneau_droit")

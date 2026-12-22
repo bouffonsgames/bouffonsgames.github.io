@@ -4,9 +4,10 @@
 // la photo et les PV n'y sont pas, le jeu les dessine déjà.
 (() => {
   const BVB = (window.BVB = window.BVB || {});
-  const DOSSIER = "sprites/ange/", VERSION = 2, TAU = Math.PI * 2;
+  const DOSSIER = "sprites/ange/", VERSION = 3, TAU = Math.PI * 2;
   const RENTRE = 0.86;          // les racines des ailes passent un peu sous la bille : rien ne se décolle quand elles battent
-  const ANNEAU_DEMI = 1.44;     // demi-hauteur des anneaux, en rayons de bille (la zone de collision avec anneaux fait 1,5 rayon)
+  // Yeux (haut, gauche, droite, bas) : taille de base et écart en plus par rapport au dessin, en rayons de bille.
+  const OEIL_TAILLE = [1.32, 1.3, 1.3, 1.2], OEIL_ECART = [0.01, 0.05, 0.05, 0.03], OEIL_ACTIF = 0.24, REGARD_X = 0.066, REGARD_Y = 0.028;
   let chargement = 0;           // 0 rien, 1 en cours, 2 prêt, 3 échec (le jeu garde alors l'ancien dessin)
   const jeux = {};              // n1 (2 ailes), n23 (4 ailes, yeux, anneaux) : géométrie en rayons de bille
 
@@ -16,6 +17,7 @@
       const { cx, cy, demiL, demiH } = j.boule, k = 1 / Math.sqrt(demiL * demiH);
       const P = {};
       for (const [id, p] of Object.entries(j.pieces)) {
+        if (id.endsWith("_oeil")) continue;   // les yeux sont redessinés ici (pupille mobile, version dorée)
         const ax = p.ancre ? p.ancre[0] : p.x + p.l / 2, ay = p.ancre ? p.ancre[1] : p.y + p.h / 2;
         // Le dessin d'origine a une bille ovale : les points d'attache sont ramenés sur la bille ronde du jeu.
         P[id.slice(nom.length + 1)] = { img: null, fichier: p.fichier, dx: p.x - ax, dy: p.y - ay, l: p.l, h: p.h,
@@ -24,17 +26,18 @@
       const J = { k, P, yeux: [] };
       if (P.aureole) {   // même écart au-dessus de la bille que dans le dessin (au moins 0,12 rayon)
         const p = P.aureole, ecart = (cy - demiH) - (p.ay + p.h / 2);
-        J.aureoleY = -(1 + Math.max(0.12, ecart * k) + (p.h / 2) * k); J.aureoleX = (p.ax - cx) * k;
+        J.aureoleY = -(1 + Math.max(0.12, ecart * k) + (p.h / 2) * k) - (j.yeux ? 0.05 : 0); J.aureoleX = (p.ax - cx) * k;
       }
       for (const [ex, ey] of j.yeux || []) {   // œil du haut d'abord, puis gauche, droite, bas
         if (ey < cy - demiH * 0.8) J.yeux.push({ x: (ex - cx) * k, y: -(1 + (cy - demiH - ey) * k) });
         else if (ey > cy + demiH * 0.8) J.yeux.push({ x: (ex - cx) * k, y: 1 + (ey - cy - demiH) * k });
         else J.yeux.push({ x: Math.sign(ex - cx) * (1 + (Math.abs(ex - cx) - demiL) * k), y: ((ey - cy) / demiH) * 0.6 });
       }
-      for (const nomA of ["anneau_gauche", "anneau_droit"]) {   // anneaux : centrés sur la bille, extrémités pour les éclats
+      J.yeux.forEach((e, i) => { const d = OEIL_ECART[i] || 0; if (i === 1 || i === 2) e.x += Math.sign(e.x) * d; else e.y += Math.sign(e.y) * d; e.t = OEIL_TAILLE[i] || 1.3; });
+      for (const nomA of ["anneau_gauche", "anneau_droit"]) {   // anneaux : sur les flancs, à leur place exacte dans le dessin ; barre avant pour les éclats
         const p = P[nomA]; if (!p) continue;
-        p.kA = (ANNEAU_DEMI * 2) / p.h;
-        const g = nomA === "anneau_gauche", x0 = p.dx + p.l * (g ? 0.08 : 0.92), x1 = p.dx + p.l * (g ? 0.92 : 0.08);
+        p.kA = k;
+        const g = nomA === "anneau_gauche", x0 = p.dx + p.l * (g ? 0.15 : 0.85), x1 = x0;
         p.bout = [x0 * p.kA, (p.dy + p.h * 0.05) * p.kA, x1 * p.kA, (p.dy + p.h * 0.95) * p.kA];
       }
       jeux[nom] = J;
@@ -62,6 +65,8 @@
   // Un objet par bille, créé une fois : rien n'est alloué dans la boucle de rendu.
   const etat = () => ({ der: -1, tilt: 0, flap: Math.random() * TAU, amp: 0.05, bob: Math.random() * TAU, sursaut: 0, secousse: 0, ox: 0, oy: 0,
     flash: 0, clin: 0, prochainClin: 1.5 + Math.random() * 3, tirVu: null, rayonTir: null, oeilDe: new Int8Array(4).fill(-1), oeilT: new Float64Array(4), oeilCote: new Int8Array(4), oeilVu: new Float64Array(4).fill(-1e9),
+    // yeux : dernier tir, direction visée (écrits par rayons-yeux.js), puis activité et regard adoucis
+    oeilTir: new Float64Array(4).fill(-1e9), viseX: new Float32Array(4), viseY: new Float32Array(4), lienVu: -1e9, act: new Float32Array(4), regX: new Float32Array(4), regY: new Float32Array(4),
     anneaux: [{ vu: null, app: 1, dis: 1, flash: 0, max: 0 }, { vu: null, app: 1, dis: 1, flash: 0, max: 0 }] });
   function maj(st, b, temps) {
     const dt = st.der < 0 ? 0 : Math.min(0.05, Math.max(0, temps - st.der)); st.der = temps;
@@ -78,6 +83,13 @@
     st.prochainClin -= dt;
     if (st.prochainClin <= 0) { st.clin = 1; st.prochainClin = 2.5 + Math.random() * 3.5; }
     st.clin = Math.max(0, st.clin - dt / 0.16);
+    const lie = temps - st.lienVu >= 0 && temps - st.lienVu < 0.12, ct = Math.cos(st.tilt), sn = Math.sin(st.tilt);
+    for (let i = 0; i < 4; i++) {   // l'œil qui tire grossit et dore vite, puis revient doucement au repos ; le regard glisse vers la cible
+      const depuis = temps - st.oeilTir[i], tire = depuis >= 0 && depuis < 0.12;
+      st.act[i] += ((tire ? 1 : 0) - st.act[i]) * Math.min(1, dt * (tire ? 14 : 5));
+      const vx = lie ? st.viseX[i] * ct + st.viseY[i] * sn : 0, vy = lie ? st.viseY[i] * ct - st.viseX[i] * sn : 0, a = Math.min(1, dt * 12);
+      st.regX[i] += (vx - st.regX[i]) * a; st.regY[i] += (vy - st.regY[i]) * a;
+    }
     for (let k = 0; k < 2; k++) {   // anneaux : apparition et bris, même sans événement (arrivée en retard, aperçu)
       const an = st.anneaux[k], pv = b.anneaux && b.anneaux[k] ? b.anneaux[k].pv : 0, vu = pv > 0;
       if (an.vu !== null && vu !== an.vu) { if (vu) { an.app = 0; an.max = 0; } else an.dis = 0; }
@@ -133,6 +145,43 @@
     } else { aile(ctx, J, J.P.aile_g, haut, pliH, fl, bob); aile(ctx, J, J.P.aile_d, -haut, pliH, fl, bob); }
     ctx.restore();
   }
+  // ---- yeux : dessinés une fois hors écran (blanc, iris, contour ; version normale et version dorée), puis assemblés
+  const OL = 0.215, OH = 0.108, OP = 0.086, OD = 280;   // demi-largeur, demi-hauteur, pupille (en rayons de bille) ; pixels par rayon
+  const AMANDE = new Path2D(); AMANDE.moveTo(-OL, 0); AMANDE.bezierCurveTo(-OL * 0.5, -OH * 1.33, OL * 0.5, -OH * 1.33, OL, 0); AMANDE.bezierCurveTo(OL * 0.5, OH * 1.33, -OL * 0.5, OH * 1.33, -OL, 0); AMANDE.closePath();
+  function toile(peindre) {
+    const c = document.createElement("canvas"); c.width = Math.ceil(0.5 * OD); c.height = Math.ceil(0.3 * OD);
+    const g = c.getContext("2d"); g.translate(c.width / 2, c.height / 2); g.scale(OD, OD); g.lineJoin = "round"; peindre(g); return c;
+  }
+  let YEUX = null;
+  function yeux() {
+    if (YEUX) return YEUX;
+    const blanc = (h, b) => toile((g) => { const d = g.createLinearGradient(-OL, OH, OL, -OH); d.addColorStop(0, b); d.addColorStop(0.55, h); d.addColorStop(1, h); g.fillStyle = d; g.fill(AMANDE); });
+    const contour = (dehors, dedans) => toile((g) => { g.strokeStyle = dehors; g.lineWidth = 0.034; g.stroke(AMANDE); if (dedans) { g.strokeStyle = dedans; g.lineWidth = 0.019; g.stroke(AMANDE); } });
+    const rond = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+    return (YEUX = {
+      blanc: blanc("#ffffff", "#cfd8ee"), contour: contour("#0b1024"), iris: toile((g) => { rond(g, 0, 0, OP, "#0a0e1e"); rond(g, -0.028, -0.03, 0.026, "#ffffff"); }),
+      blancOr: blanc("#fff8dc", "#ffd873"), contourOr: contour("#7a4300", "#ffc93c"),
+      irisOr: toile((g) => { const d = g.createRadialGradient(0, 0.01, 0.01, 0, 0, OP); d.addColorStop(0, "#fff0a8"); d.addColorStop(0.55, "#ffb51f"); d.addColorStop(1, "#c96a00"); g.fillStyle = d; g.beginPath(); g.arc(0, 0, OP, 0, TAU); g.fill();
+        rond(g, 0, 0, 0.034, "#4a2300"); rond(g, -0.028, -0.03, 0.024, "#ffffff"); }),
+    });
+  }
+  const flotte = (st, i, temps) => Math.sin(temps * 2.2 + st.bob + i * 1.3) * 0.022;
+  function poser(ctx, im, x, y) { const l = im.width / OD, h = im.height / OD; ctx.drawImage(im, x - l / 2, y - h / 2, l, h); }
+  function dessinerOeil(ctx, e, st, i, temps) {
+    const Y = yeux(), a = Math.max(0, Math.min(1, st.act[i])), ech = e.t * (1 + OEIL_ACTIF * a + 0.025 * a * Math.sin(temps * 13)), px = st.regX[i] * REGARD_X, py = st.regY[i] * REGARD_Y;
+    const clin = st.clin > 0 ? 1 - 0.88 * Math.sin(st.clin * Math.PI) * (1 - a) : 1, g = ctx.globalAlpha;   // un œil qui tire ne cligne pas
+    ctx.save(); ctx.translate(e.x, e.y + flotte(st, i, temps)); ctx.scale(ech, ech);
+    if (a > 0.01) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = g * 0.42 * a; ctx.drawImage(BVB.halo("#ffb52e"), -0.42, -0.3, 0.84, 0.6); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = g; }
+    ctx.scale(1, clin);
+    ctx.save(); ctx.clip(AMANDE);
+    if (a < 0.99) { poser(ctx, Y.blanc, 0, 0); poser(ctx, Y.iris, px, py); }
+    if (a > 0.01) { ctx.globalAlpha = g * a; poser(ctx, Y.blancOr, 0, 0); poser(ctx, Y.irisOr, px, py); ctx.globalAlpha = g; }
+    ctx.restore();
+    if (a < 0.99) poser(ctx, Y.contour, 0, 0);
+    if (a > 0.01) { ctx.globalAlpha = g * a; poser(ctx, Y.contourOr, 0, 0); ctx.globalAlpha = g; }
+    if (st.flash > 0.01) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = g * st.flash * 0.4; poser(ctx, Y.blanc, 0, 0); }
+    ctx.restore();
+  }
   const easeRetour = (x) => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
   function anneau(ctx, p, an, vie, temps, k) {
     if (!p) return;
@@ -140,14 +189,15 @@
     if (an.vu) { if (an.app < 1) { ech = 0.6 + 0.4 * easeRetour(an.app); alpha *= Math.min(1, an.app * 2); } }
     else if (an.dis < 1) { ech = 1 + 0.35 * an.dis; alpha = 1 - an.dis; }   // anneau brisé : il s'ouvre et s'efface
     else return;
-    ctx.save(); ctx.rotate(Math.sin(temps * 1.3 + k * 2.1) * 0.035); ctx.scale(p.kA * ech, p.kA * ech); ctx.globalAlpha *= alpha;
+    ctx.save(); ctx.scale(p.kA * ech, p.kA * ech);   // pas de balancement : l'arrière de l'anneau est caché par la bille, il doit rester calé dessus
+    ctx.globalAlpha *= alpha;
     image(ctx, p, Math.max(an.flash, an.vu ? 0 : 1 - an.dis) * 0.9);
     ctx.restore();
   }
-  function avant(ctx, b, st, niv, temps, ecr, cible) {   // devant la bille : anneaux, auréole, yeux
+  function avant(ctx, b, st, niv, temps, ecr) {   // devant la bille : anneaux, auréole
     const J = niv >= 2 ? jeux.n23 : jeux.n1; if (!J) return;
     ctx.save(); repere(ctx, b, st, ecr);
-    if (niv === 3) for (const k of ORDRE_ANNEAUX) {   // l'anneau gauche passe devant au croisement
+    if (niv === 3) for (const k of ORDRE_ANNEAUX) {   // un anneau par flanc : ils ne passent ni sur le visage ni sur les PV
       const an = b.anneaux && b.anneaux[k], m = st.anneaux[k].max, vie = an && m > 0 ? Math.max(0, Math.min(1, an.pv / m)) : 1;
       anneau(ctx, J.P[k ? "anneau_droit" : "anneau_gauche"], st.anneaux[k], vie, temps, k);
     }
@@ -158,17 +208,13 @@
       ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= 0.5 + 0.15 * Math.sin(temps * 3.1); ctx.drawImage(BVB.halo("#ffe08a"), -w * 0.75, -w * 0.38, w * 1.5, w * 0.76); ctx.restore();
       ctx.scale(J.k, J.k); image(ctx, p, st.flash * 0.6); ctx.restore();
     }
-    const o = J.P.oeil, nb = niv === 3 ? J.yeux.length : niv === 2 ? 1 : 0;
-    if (o && nb) {
-      let lx = 0, ly = 0;
-      if (cible) { const dx = cible.x - b.x, dy = cible.y - b.y, d = Math.hypot(dx, dy) || 1; lx = (dx / d) * 0.03; ly = (dy / d) * 0.03; }
-      const clin = st.clin > 0 ? 1 - 0.88 * Math.sin(st.clin * Math.PI) : 1;
-      for (let i = 0; i < nb; i++) {
-        const e = J.yeux[i];
-        ctx.save(); ctx.translate(e.x + lx, e.y + ly + Math.sin(temps * 2.2 + st.bob + i * 1.3) * 0.025);
-        ctx.scale(J.k, J.k * clin); image(ctx, o, st.flash * 0.5); ctx.restore();
-      }
-    }
+    ctx.restore();
+  }
+  function devantTout(ctx, b, st, niv, temps, ecr) {   // les yeux, en dernier : la jauge de recharge passe derrière eux
+    const J = jeux.n23; if (!J || niv < 2) return;
+    const nb = niv === 3 ? J.yeux.length : 1;
+    ctx.save(); repere(ctx, b, st, ecr);
+    for (let i = 0; i < nb; i++) dessinerOeil(ctx, J.yeux[i], st, i, temps);
     ctx.restore();
   }
   const ORDRE_ANNEAUX = [1, 0];
@@ -181,12 +227,10 @@
     return OEIL;
   }
 
-  // Position exacte de l'œil i tel qu'il est dessiné (flottement et regard compris), écrite dans out : les rayons s'y accrochent.
-  function oeil(b, st, i, temps, cible, out) {
+  // Position exacte de la pupille de l'œil i telle qu'elle est dessinée (flottement, taille et regard compris), écrite dans out : le rayon en part.
+  function oeil(b, st, i, temps, out) {
     const J = jeux.n23, e = J && J.yeux[i]; if (!e) { out[0] = b.x; out[1] = b.y - b.r * 1.27; return out; }
-    let x = e.x, y = e.y + Math.sin(temps * 2.2 + st.bob + i * 1.3) * 0.025;
-    if (cible) { const dx = cible.x - b.x, dy = cible.y - b.y, d = Math.hypot(dx, dy) || 1; x += (dx / d) * 0.03; y += (dy / d) * 0.03; }
-    const c = Math.cos(st.tilt), s = Math.sin(st.tilt);
+    const ech = e.t * (1 + OEIL_ACTIF * st.act[i]), x = e.x + st.regX[i] * REGARD_X * ech, y = e.y + flotte(st, i, temps) + st.regY[i] * REGARD_Y * ech, c = Math.cos(st.tilt), s = Math.sin(st.tilt);
     out[0] = b.x + (st.ox + x * c - y * s) * b.r; out[1] = b.y + (st.oy + x * s + y * c) * b.r;
     return out;
   }
@@ -218,5 +262,5 @@
     anneauRevient(st, fx, b) { if (!st || !pret()) return; for (const k of ORDRE_ANNEAUX) if (b.anneaux && b.anneaux[k] && b.anneaux[k].pv > 0) eclats(fx, b, st, k, 8, 90, 0.5); },
   };
 
-  BVB.ange = { pret, etat, maj, arriere, avant, oeilHaut, oeil, ...reactions };
+  BVB.ange = { pret, etat, maj, arriere, avant, devantTout, oeilHaut, oeil, ...reactions };
 })();

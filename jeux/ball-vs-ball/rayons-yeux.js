@@ -77,8 +77,8 @@
     }
     // départ : petit éclat sur l'œil
     const p = 1 + 0.15 * Math.sin(temps * 11 + graine);
-    ctx.globalAlpha = 0.55 * k; halo(ctx, "#ffd76a", ax, ay, 24 * e * p, 24 * e * p);
-    ctx.globalAlpha = 0.6 * k; halo(ctx, "#fff2b0", ax, ay, 40 * e * p, 5 * e); halo(ctx, "#fff2b0", ax, ay, 5 * e, 26 * e * p);
+    ctx.globalAlpha = 0.4 * k; halo(ctx, "#ffd76a", ax, ay, 15 * e * p, 15 * e * p);
+    ctx.globalAlpha = 0.6 * k; halo(ctx, "#fff2b0", ax, ay, 30 * e * p, 4 * e);
     // arrivée : point chaud et micro-étincelles qui rebondissent (dessinées, sans particules)
     const q = 1 + 0.2 * Math.sin(temps * 17 + graine * 2);
     ctx.globalAlpha = 0.7 * k; halo(ctx, "#ffae3a", bx, by, 26 * e * q, 26 * e * q);
@@ -99,6 +99,11 @@
     ctx.save(); ctx.beginPath(); ctx.rect(-1e4, -1e4, 2e4, 2e4);
     ctx.arc(b.x + (st ? st.ox * b.r : 0), b.y + (st ? st.oy * b.r : 0), b.r + 1, 0, TAU); ctx.clip("evenodd");
     ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const premier = bs[liens[0]];
+    if (st && premier) {   // les yeux au repos regardent eux aussi la première cible
+      const vx = premier.x - b.x, vy = premier.y - b.y, vd = Math.sqrt(vx * vx + vy * vy) || 1;
+      st.lienVu = temps; for (let o = 0; o < 4; o++) { st.viseX[o] = vx / vd; st.viseY[o] = vy / vd; }
+    }
     for (let i = 0; i < liens.length; i++) {
       const pl = liens[i], w = bs[pl]; if (!w) continue;
       let k = 1;
@@ -108,11 +113,13 @@
         let choix = 0;
         if (niv === 3) {   // l'œil le plus proche de la cible, sans hésiter entre deux
           let mieux = Infinity;
-          for (let o = 0; o < 4; o++) { BVB.ange.oeil(b, st, o, temps, w, OEIL); const d = Math.hypot(w.x - OEIL[0], w.y - OEIL[1]) - (o === avant ? b.r * 0.35 : 0); if (d < mieux) { mieux = d; choix = o; } }
+          for (let o = 0; o < 4; o++) { BVB.ange.oeil(b, st, o, temps, OEIL); const d = Math.hypot(w.x - OEIL[0], w.y - OEIL[1]) - (o === avant ? b.r * 0.35 : 0); if (d < mieux) { mieux = d; choix = o; } }
         }
         if (choix !== avant) { st.oeilDe[pl] = choix; st.oeilT[pl] = temps; }
         k = lisse((temps - st.oeilT[pl]) / 0.14 + 0.15);
-        BVB.ange.oeil(b, st, choix, temps, bs[liens[0]], OEIL); ax = OEIL[0]; ay = OEIL[1];
+        BVB.ange.oeil(b, st, choix, temps, OEIL); ax = OEIL[0]; ay = OEIL[1];
+        const vx = w.x - ax, vy = w.y - ay, vd = Math.sqrt(vx * vx + vy * vy) || 1;   // cet œil est actif : il dore, grossit et regarde sa cible
+        st.oeilTir[choix] = temps; st.viseX[choix] = vx / vd; st.viseY[choix] = vy / vd;
       } else { ax = b.x; ay = b.y - b.r * 1.27; }
       dirX = ax - b.x; dirY = ay - b.y; const ld = Math.sqrt(dirX * dirX + dirY * dirY) || 1; dirX /= ld; dirY /= ld;   // l'œil regarde vers l'extérieur
       // côté du détour (seulement si la cible est derrière l'œil) : il ne change que si elle passe franchement de l'autre côté
