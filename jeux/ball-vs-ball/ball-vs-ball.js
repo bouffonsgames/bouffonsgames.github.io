@@ -192,7 +192,7 @@
       case "tourellePose": fx.anneau(e.x, e.y, 6, 46, 0.35, 3, C(e.place)); for (let k = 0; k < 8; k++) fx.fumee(e.x, e.y, (R() - 0.5) * 120, (R() - 0.5) * 120, 0.6, 9, 140); son("pose"); break;
       case "tourelleTir": s.tRecul[e.id] = 1; s.tAng[e.id] = Math.atan2(e.dy, e.dx); fx.lueur(e.x, e.y, 34, 0.12, C(e.place)); son("pew", 1, 40); break;
       case "balleTouche": if (e.k === "plume") { BVB.orbesAnge.impact(fx, e); son("choc", 0.35, 40); break; } for (let k = 0; k < 8; k++) fx.trait(e.x, e.y, (R() - 0.5) * 380, (R() - 0.5) * 380, 0.2, 2, e.k === "flamme" ? "#ff9a3c" : C(e.place)); if (e.k === "flamme") fx.flammes(e.x, e.y); son("choc", 0.35, 40); break;
-      case "missileTir": fx.tir(e.x, e.y, e.dx, e.dy, C(e.place)); s.recul[e.place] = 1; s.canonAng[e.place] = Math.atan2(e.dy, e.dx) - (e.i || 0) * 0; son("missile", 1, 60); break;
+      case "missileTir": fx.tir(e.x, e.y, e.dx, e.dy, C(e.place)); s.recul[e.place] = 1; s.canonAng[e.place] = Math.atan2(e.dy, e.dx) - ((e.i || 0) - (V(b, "missile", "nombre") - 1) / 2) * (V(b, "missile", "nombre") > 1 ? 0.45 : 0); son("missile", 1, 60); break;
       case "missileBoom": fx.explosion(e.x, e.y, 0.55); s.secousse = Math.max(s.secousse, 7); son("boom", 0.6); break;
       case "blast": s.secousse = Math.max(s.secousse, 4); son("laser"); break;
       case "blastTouche": for (let k = 0; k < 10; k++) fx.trait(e.x, e.y, (R() - 0.5) * 520, (R() - 0.5) * 520, 0.22, 2.5, k % 2 ? "#ff2d6f" : "#ffffff"); son("zap", 1, 90); break;
@@ -383,10 +383,7 @@
     }
     for (const q of s.bs.projs || []) {
       const v = Math.hypot(q.vx, q.vy) || 1, ux = q.vx / v, uy = q.vy / v;
-      if (q.k === "missile") {   // traînée de fumée du missile
-        fx.feu(q.x - ux * 13, q.y - uy * 13, -ux * 60 + (R() - 0.5) * 40, -uy * 60 + (R() - 0.5) * 40, 0.2, 7);
-        if (R() < 0.6) fx.fumee(q.x - ux * 14, q.y - uy * 14, (R() - 0.5) * 20, (R() - 0.5) * 20, 0.7, 6, 175);
-      } else if (q.k === "flamme") fx.feu(q.x - ux * 6, q.y - uy * 6, -ux * 80 + (R() - 0.5) * 50, -uy * 80 + (R() - 0.5) * 50, 0.3, 10);
+      if (q.k === "flamme") fx.feu(q.x - ux * 6, q.y - uy * 6, -ux * 80 + (R() - 0.5) * 50, -uy * 80 + (R() - 0.5) * 50, 0.3, 10);
     }
     for (const q of s.bs.bombes || []) if (R() < 0.5) fx.point(q.x + 6, q.y - 14, (R() - 0.5) * 160, -R() * 140, 0.25, 1.5, "#ffd27a");   // mèche des bombes posées
     for (const f of s.bs.feux || []) if (f.reste > 0 && R() < 40 * dt) {   // flammes le long des murs en feu
@@ -1095,6 +1092,7 @@
   }
   function dessinerProjectile(q, temps) {
     const c = COULEURS[q.place] || COULEURS[0], e = q.r / (q.k === "missile" ? 7 : q.k === "boulet" ? 8 : 6);
+    if (q.k === "missile" && BVB.missile?.pret()) BVB.missile.trainee(ctx, q);
     if (q.k === "missile") return dessinerMissile(q.x, q.y, Math.atan2(q.vy, q.vx), q.place, temps, e);
     if (q.k === "boulet") return dessinerBombe(q, temps);
     ctx.save();
@@ -1162,6 +1160,7 @@
   }
   const metalFut = (y0, y1) => { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, "#c4c9e0"); g.addColorStop(0.4, "#4a4f6c"); g.addColorStop(1, "#14162a"); return g; };
   function dessinerMissile(x, y, ang, place, temps, e = 1) {
+    if (BVB.missile?.pret()) return BVB.missile.voler(ctx, x, y, ang, place, temps, e);   // sprites ; sinon, dessin de secours
     const c = COULEURS[place];
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(e, e);
     ctx.globalCompositeOperation = "lighter"; const fl = 8 + Math.random() * 6; ctx.drawImage(BVB.halo("#ffb347"), -14 - fl, -fl / 2 - 4, fl * 2, fl + 8); ctx.globalCompositeOperation = "source-over";
@@ -1255,6 +1254,7 @@
     ctx.restore();
   }
   function dessinerLanceur(b, ang, recul, place) {
+    if (BVB.missile?.pret()) return BVB.missile.lanceur(ctx, b, ang, recul, place, nv(b, "missile"), recul > 0 ? 0 : progres(b) ?? 1);
     const c = COULEURS[place], rc = recul > 0 ? Math.sin(recul * Math.PI) * 7 : 0;
     ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(ang);
     const x0 = b.r - 8 - rc;
@@ -1725,7 +1725,7 @@
       if (niv === 1) dessinerCanon(b, s.canonAng[i], s.recul[i], i);
       else for (let k = 0; k < (niv === 3 ? 8 : 4); k++) dessinerCanon(b, k * (niv === 3 ? Math.PI / 4 : Math.PI / 2), s.recul[i], i, niv === 3 && k % 2 ? 0.6 : 0.75);
     }
-    if (a(b, "missile")) { const nb = V(b, "missile", "nombre"); for (let k = 0; k < nb; k++) dessinerLanceur(b, s.canonAng[i] + (nb > 1 ? (k - (nb - 1) / 2) * 0.55 : 0), s.recul[i], i); }
+    if (a(b, "missile")) { const nb = V(b, "missile", "nombre"); for (let k = 0; k < nb; k++) dessinerLanceur(b, s.canonAng[i] + (nb > 1 ? (k - (nb - 1) / 2) * 0.45 : 0), s.recul[i], i); }
     if (a(b, "blast")) for (let k = 0; k < V(b, "blast", "rayons"); k++) dessinerEmetteur(b, i, k);
     if (a(b, "taureau")) dessinerCornes(b, temps);
     if (b.pouvoir === "glace") dessinerGivre(b, temps);
@@ -1861,7 +1861,7 @@
     emettrePassifs(fx, b, dt, performance.now() / 1000 % 600);
     if (a1("missile")) chaque("missile", 2, () => {
       const nb = V(b, "missile", "nombre");
-      for (let k = 0; k < nb; k++) { const an = v.canonAng[pl] + (nb > 1 ? (k - (nb - 1) / 2) * 0.55 : 0), [x, y] = bord(an, CANON_LONG); v.missiles.push({ x, y, an, vire: (R0() < 0.5 ? -1 : 1) * (1 + R0()) }); fx.tir(x, y, Math.cos(an), Math.sin(an), COULEURS[pl].fond); }
+      for (let k = 0; k < nb; k++) { const an = v.canonAng[pl] + (nb > 1 ? (k - (nb - 1) / 2) * 0.45 : 0), [x, y] = bord(an, CANON_LONG); v.missiles.push({ x, y, an, vire: (R0() < 0.5 ? -1 : 1) * (1 + R0()) }); fx.tir(x, y, Math.cos(an), Math.sin(an), COULEURS[pl].fond); }
       v.recul[pl] = 1; v.vise = v.canonAng[pl] + 1.5 + R0() * 2;
     });
     for (const q of v.missiles) {

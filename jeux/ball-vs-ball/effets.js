@@ -411,7 +411,6 @@
       tir(x, y, dx, dy, couleur) {
         fx.lueur(x, y, 70, 0.15, "#ffe7a0");
         for (let k = 0; k < 8; k++) { const ang = Math.atan2(dy, dx) + hasard(-0.5, 0.5), v = hasard(150, 380); fx.feu(x, y, Math.cos(ang) * v, Math.sin(ang) * v, hasard(0.15, 0.3), hasard(6, 12)); }
-        for (let k = 0; k < 5; k++) fx.fumee(x, y, dx * hasard(30, 90) + hasard(-30, 30), dy * hasard(30, 90) + hasard(-30, 30), hasard(0.5, 0.9), hasard(8, 14), 160);
         fx.anneau(x, y, 4, 26, 0.2, 3, couleur);
       },
       rebond(x, y) {
