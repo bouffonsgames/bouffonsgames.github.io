@@ -250,7 +250,7 @@
       case "katana": son("katana", 0.8, 60); break;
       case "coupe": fx.texte(e.x, e.y - 18, "COUPÉ !", "#ffffff", { taille: 18, vie: 0.6 }); for (let k = 0; k < 8; k++) fx.trait(e.x, e.y, (R() - 0.5) * 420, (R() - 0.5) * 420, 0.2, 2, "#ffffff"); son("katana", 1, 40); break;
       case "superPret": son("katana", 0.4); break;
-      case "superCoup": fx.anneau(e.x, e.y, b.r, e.rayon + 20, 0.3, 8, "#ffffff"); fx.lueur(e.x, e.y, e.rayon * 2, 0.2, "#ffd0d0"); s.secousse = Math.max(s.secousse, 14); son("katana", 1.5); break;
+      case "superCoup": (s.superSam ??= {})[e.place] = b.t; fx.lueur(e.x, e.y, e.rayon * 1.6, 0.16, C(e.place)); s.secousse = Math.max(s.secousse, 9); son("katana", 1.5); break;
       case "tornade": son("vent"); break;
       case "tornadeCoup": son("katana", 0.4, 70); break;
       case "geantPrepa": son("katana", 0.3, 80); break;
@@ -1555,6 +1555,7 @@
   }
   // Samouraï : chapeau conique en paille beige, toujours à l'endroit ; arc de coupe du katana
   function dessinerChapeau(b, temps) {
+    if (BVB.samourai?.pret()) return BVB.samourai.coiffe(ctx, b, temps);   // sprites ; sinon, dessin de secours
     const e = b.r / 48, y = b.y - b.r * 0.62;
     ctx.save(); ctx.translate(b.x, y); ctx.scale(e, e);
     ctx.strokeStyle = "rgba(106,74,42,.8)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-34, 5); ctx.quadraticCurveTo(-50, 52, -12, 77 + Math.sin(temps * 3)); ctx.moveTo(34, 5); ctx.quadraticCurveTo(50, 52, 12, 77 + Math.sin(temps * 3)); ctx.stroke();   // cordelette, le long du bord de la bille
@@ -1575,6 +1576,7 @@
       for (let k = 0; k < 3; k++) { const deb = temps * 14 + k * 2.09; ctx.strokeStyle = `rgba(255,255,255,${0.7 - k * 0.15})`; ctx.lineWidth = 6 - k * 1.5; ctx.beginPath(); ctx.arc(b.x, b.y, r - k * 6, deb, deb + 1.5); ctx.stroke(); }
       ctx.restore();
     }
+    if (BVB.samourai?.pret()) return BVB.samourai.dos(ctx, b, temps);   // le coup lui-même est dessiné par-dessus les billes (dessinerDessus)
     if (ecoule < 0.18) {   // arc de coupe visible à chaque coup
       const k = 1 - ecoule / 0.18, r = b.r + (b.superPret === false && ecoule < 0.02 ? R.superPortee : R.portee) * SIM.T(b), an = b.katanaA;
       ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
@@ -1751,7 +1753,6 @@
     if (b.pouvoir === "glace") dessinerGivre(b, temps);
     if (b.pouvoir === "miroir") dessinerMiroir(b, temps);
     if (b.pouvoir === "roi") { if (nv(b, "roi") === 3) dessinerArmure(b, temps); dessinerCouronne(b, temps); }
-    if (b.pouvoir === "samourai") dessinerChapeau(b, temps);
     if (b.pouvoir === "poseidon") dessinerPoseidon(s, b, temps);
     if (b.pouvoir === "ange") {
       const niv = nv(b, "ange"), st = s.ange?.[i], sprites = !!st && BVB.ange.pret();
@@ -1797,9 +1798,11 @@
       ctx.restore();
     }
     if (b.pouvoir === "ange" && s.ange?.[i] && BVB.ange.pret()) BVB.ange.devantTout(ctx, b, s.ange[i], nv(b, "ange"), temps, ecrasement(s, b, i));
+    if (b.pouvoir === "samourai") dessinerChapeau(b, temps);   // après la jauge : elle passe derrière le chapeau
   }
   // Par-dessus toutes les billes : rayon de l'Ange, gardes du Roi, gouttes de Premier sang
   function dessinerDessus(s, b, n, temps) {
+    if (b.pouvoir === "samourai" && BVB.samourai?.pret()) { const g = b.t - (s.superSam?.[b.place] ?? -1e9) < S(0.3), R = REGLES.samourai; BVB.samourai.frappe(ctx, b, (g ? R.superPortee : b.tornadeFin > b.t ? R.tornadePortee : R.portee) * SIM.T(b), g); }
     if (b.pouvoir === "ange") {
       dessinerRayonAnge(s, b, temps);
       if (nv(b, "ange") >= 2 && BVB.rayonsYeux) BVB.rayonsYeux.dessiner(ctx, b, BVB.ange?.pret() ? s.ange?.[b.place] : null, nv(b, "ange"), s.bs, SIM.T(b), temps);
