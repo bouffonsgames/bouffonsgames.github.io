@@ -156,10 +156,10 @@
   function yeux() {
     if (YEUX) return YEUX;
     const blanc = (h, b) => toile((g) => { const d = g.createLinearGradient(-OL, OH, OL, -OH); d.addColorStop(0, b); d.addColorStop(0.55, h); d.addColorStop(1, h); g.fillStyle = d; g.fill(AMANDE); });
-    const contour = (dehors, dedans) => toile((g) => { g.strokeStyle = dehors; g.lineWidth = 0.034; g.stroke(AMANDE); if (dedans) { g.strokeStyle = dedans; g.lineWidth = 0.019; g.stroke(AMANDE); } });
+    const contour = (dehors, dedans) => toile((g) => { g.strokeStyle = dehors; g.lineWidth = dedans ? 0.026 : 0.016; g.stroke(AMANDE); if (dedans) { g.strokeStyle = dedans; g.lineWidth = 0.016; g.stroke(AMANDE); } });
     const rond = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
     return (YEUX = {
-      blanc: blanc("#ffffff", "#cfd8ee"), contour: contour("#0b1024"), iris: toile((g) => { rond(g, 0, 0, OP, "#0a0e1e"); rond(g, -0.028, -0.03, 0.026, "#ffffff"); }),
+      blanc: blanc("#ffffff", "#cfd8ee"), contour: contour("#26365f"), iris: toile((g) => { rond(g, 0, 0, OP, "#0a0e1e"); rond(g, -0.028, -0.03, 0.026, "#ffffff"); }),
       blancOr: blanc("#fff8dc", "#ffd873"), contourOr: contour("#7a4300", "#ffc93c"),
       irisOr: toile((g) => { const d = g.createRadialGradient(0, 0.01, 0.01, 0, 0, OP); d.addColorStop(0, "#fff0a8"); d.addColorStop(0.55, "#ffb51f"); d.addColorStop(1, "#c96a00"); g.fillStyle = d; g.beginPath(); g.arc(0, 0, OP, 0, TAU); g.fill();
         rond(g, 0, 0, 0.034, "#4a2300"); rond(g, -0.028, -0.03, 0.024, "#ffffff"); }),
