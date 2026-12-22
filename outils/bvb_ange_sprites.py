@@ -8,7 +8,9 @@ et la variante sans anneau.
 Usage :
   python3 outils/bvb_ange_sprites.py N1.png N2.png N3_deux_anneaux.png N3_anneau_droit.png N3_anneau_gauche.png N3_sans_anneau.png
 Sortie : jeux/ball-vs-ball/sprites/ange/*.png et pieces.json (cadre de chaque pièce dans le dessin d'origine,
-point d'attache, ovale de la bille). Les 6 images d'origine doivent être alignées sur le même cadre 1024 × 1024.
+point d'attache, ovale de la bille). Les 5 images des niveaux 2 et 3 doivent être alignées sur le même cadre ;
+le niveau 1 peut avoir son propre cadre et sa propre taille. Chaque dessin est d'abord ramené à une bille d'environ
+218 px de rayon (les seuils ci-dessous sont en pixels à cette échelle).
 """
 import sys, json, pathlib
 import numpy as np, cv2
@@ -18,7 +20,7 @@ if len(sys.argv) != 7: sys.exit(__doc__)
 SOURCES = dict(zip(["N1", "N2", "N3_deux", "N3_droit", "N3_gauche", "N3_aucun"], sys.argv[1:]))
 SORTIE = pathlib.Path(__file__).resolve().parent.parent / "jeux" / "ball-vs-ball" / "sprites" / "ange"
 SORTIE.mkdir(parents=True, exist_ok=True)
-def charge(n): return np.array(Image.open(SOURCES[n]).convert("RGBA"))
+RAYON_REF = 218
 def boule(a):
     r, g, b, al = [a[..., k].astype(int) for k in range(4)]
     rouge = ((r > 150) & (g < 110) & (b < 120) & (r - g > 80) & (al > 200)).astype(np.uint8)
@@ -29,6 +31,17 @@ def boule(a):
     plein = np.zeros_like(cadre); cv2.drawContours(plein, [c], -1, 1, -1)
     (cx, cy), (ax, ay), ang = cv2.fitEllipse(c)
     return plein, dict(cx=cx, cy=cy, demiL=min(ax, ay) / 2, demiH=max(ax, ay) / 2, ang=ang)
+def brut(n): return np.array(Image.open(SOURCES[n]).convert("RGBA"))
+def echelle(n): _, e = boule(brut(n)); return RAYON_REF / np.sqrt(e["demiL"] * e["demiH"])
+# Le niveau 1 a son cadre à lui ; les niveaux 2 et 3 partagent l'échelle du dessin sans anneau (les anneaux viennent
+# des différences entre variantes : elles doivent rester superposables pixel à pixel).
+ECHELLES = {"N1": echelle("N1")}
+ECHELLES.update(dict.fromkeys(["N2", "N3_deux", "N3_droit", "N3_gauche", "N3_aucun"], echelle("N3_aucun")))
+def charge(n):
+    a, s = brut(n), ECHELLES[n]
+    if abs(s - 1) > 0.06:   # dessin d'une autre taille : on le ramène à l'échelle de référence
+        a = np.array(Image.fromarray(a).resize((round(a.shape[1] * s), round(a.shape[0] * s)), Image.LANCZOS))
+    return a
 ECH = 0.5   # réduction des textures (la bille fait ~110 px de rayon : assez net pour l'aperçu du draft)
 meta = {"echelle": ECH, "jeux": {}}
 

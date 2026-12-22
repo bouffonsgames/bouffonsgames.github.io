@@ -4,7 +4,7 @@
 // la photo et les PV n'y sont pas, le jeu les dessine déjà.
 (() => {
   const BVB = (window.BVB = window.BVB || {});
-  const DOSSIER = "sprites/ange/", VERSION = 1, TAU = Math.PI * 2;
+  const DOSSIER = "sprites/ange/", VERSION = 2, TAU = Math.PI * 2;
   const RENTRE = 0.86;          // les racines des ailes passent un peu sous la bille : rien ne se décolle quand elles battent
   const ANNEAU_DEMI = 1.44;     // demi-hauteur des anneaux, en rayons de bille (la zone de collision avec anneaux fait 1,5 rayon)
   let chargement = 0;           // 0 rien, 1 en cours, 2 prêt, 3 échec (le jeu garde alors l'ancien dessin)
