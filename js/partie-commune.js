@@ -32,16 +32,24 @@
       const { data, error } = await BG.sb.rpc(cfg.rpc, { action, p_code: code ?? null, options });
       const t1 = Date.now();
       if (error) throw new Error(error.message || "Connexion au serveur impossible. Réessaie.");
-      // maj_le = heure du serveur à la dernière modification : on cale notre horloge dessus.
-      if (data?.maj_le && t1 - t0 < meilleurAllerRetour && (!jeu.partie || data.version > jeu.partie.version)) {
+      // maj_le = heure du serveur à la dernière modification : on cale notre horloge dessus, seulement si notre action vient de modifier la partie.
+      // En revenant dans une partie (page rechargée), maj_le peut dater de plusieurs secondes : il ne sert alors que de minimum (auMoins).
+      if (data?.maj_le && jeu.partie && data.version > jeu.partie.version && t1 - t0 < meilleurAllerRetour) {
         meilleurAllerRetour = t1 - t0; decalage = new Date(data.maj_le).getTime() - (t0 + t1) / 2;
       }
+      auMoins(data);
       return data;
+    }
+    // L'heure du serveur ne peut pas être avant la dernière modification : si notre horloge est en retard sur elle, on la rattrape.
+    function auMoins(p) {
+      const mini = p?.maj_le ? new Date(p.maj_le).getTime() - Date.now() : -Infinity;
+      if (mini > decalage) { if (mini > decalage + 1000) meilleurAllerRetour = Infinity; decalage = mini; }
     }
 
     function recevoir(nouvelle) {
       if (!nouvelle || !nouvelle.id) return;
       if (jeu.partie && nouvelle.id === jeu.partie.id && nouvelle.version < jeu.partie.version) return;
+      auMoins(nouvelle);
       const avant = jeu.partie;
       jeu.partie = nouvelle;
       if (cfg.avantRendu) cfg.avantRendu(nouvelle, avant);

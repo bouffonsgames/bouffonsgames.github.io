@@ -2,6 +2,12 @@
 
 Liste « fait / reste à faire », pour reprendre sans rien oublier si le travail est coupé.
 
+
+# Compte à rebours (22 décembre, 18 h 10)
+
+- Bug : après un rechargement de page en pleine partie, l'horloge se calait sur une heure ancienne du serveur (compte à rebours de 10 s). Corrigé dans `js/partie-commune.js`. Le même calage existe dans leurs propres fichiers pour Petit Bac, Motus et Chaud Bouillant : pas encore touché.
+- Compte à rebours de 3 s au lieu de 1,5 s (`supabase/83_ball_vs_ball_compte_a_rebours.sql`).
+
 # Rayons des yeux de l'Ange (niveaux 2 et 3)
 
 - Niveau 3 redécoupé à partir des 4 nouveaux dessins (deux anneaux, droit, gauche, aucun) : anneaux en perspective sur les flancs, visage et PV dégagés. Les ailes et l'auréole servent aussi au niveau 2.
