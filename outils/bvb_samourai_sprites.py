@@ -1,6 +1,6 @@
 """Ball vs Ball : découpe les dessins du Samouraï (fond transparent, 1024 × 1024) en pièces pour le jeu.
 
-Usage : python3 outils/bvb_samourai_sprites.py niveau_1.webp      (chapeau, katana)
+Usage : python3 outils/bvb_samourai_sprites.py niveau_1.webp      (chapeau, dessous, katana)
         python3 outils/bvb_samourai_sprites.py niveau_3.webp 3    (casque, nuque, machoire, katana3)
 Sortie : jeux/ball-vs-ball/sprites/samourai/{chapeau,katana}.png et les mêmes avec « _couleur » (parties rouges en gris,
 teintées par le jeu à la couleur du joueur). Repères de samourai.js : chapeau, 7,4 px = 1 unité, centre de la bille en (512, 740) ;
@@ -36,13 +36,18 @@ def niveau3(a):   # range les pièces dans le repère du modèle (1024 x 1024, 5
     mach = pose(((yy > 540) & (yy < 770)).astype(np.float32), .938, 512, 587, 515, 729)
     return [np.dstack([q[..., :3] / np.maximum(q[..., 3:], 1) * 255, q[..., 3]]).astype(np.float32) for q in (casque, arriere, mach)]
 if NIV3: casque, arriere, mach = niveau3(a)
+def chapeau(a):   # la paille passe devant la bille, l'intérieur gris derrière
+    import cv2
+    yy = np.mgrid[0:1024, 0:1024][0]; g = ((a[..., 2] - a[..., 0] > -12) & (a[..., 3] > 20) & (yy > 400) & (yy < 500)).astype(np.uint8)
+    m = cv2.GaussianBlur(cv2.dilate(g, np.ones((3, 3), np.uint8)) * 255, (0, 0), .8) / 255.; large = cv2.dilate(g, np.ones((9, 9), np.uint8))
+    devant, dessous = a.copy(), a.copy(); devant[..., 3] *= 1 - m; dessous[..., 3] *= large; return devant, dessous
 def separer(a):   # -> pièce sans le rouge, et rouge seul en gris (d'après la saturation ; l'or et la paille, où le vert dépasse nettement le bleu, sont écartés)
     R = np.maximum(a[..., 0], 1); rouge = np.clip(((R - np.maximum(a[..., 1], a[..., 2])) / R - .3) / .2, 0, 1) * np.clip((.3 - np.abs(a[..., 1] - a[..., 2]) / R) / .1, 0, 1) * np.clip((R - 26) / 26, 0, 1)
     gris = a[..., :3] @ np.array([.3, .59, .11], np.float32)
     base = a.copy(); base[..., :3] += rouge[..., None] * (gris[..., None] - base[..., :3])
     coul = np.zeros_like(a); coul[..., :3] = 255 * (np.clip(a[..., :1] * .88 + a[..., 1:2] * .5, 0, 255) / 255) ** 1.3; coul[..., 3] = a[..., 3] * rouge
     return base, coul
-PIECES = ((a, "katana3", (46, 790, 976, 940), .7), (casque, "casque", (178, 64, 848, 606), .9), (arriere, "nuque", (178, 64, 848, 606), .5), (mach, "machoire", (343, 700, 687, 876), .9)) if NIV3 else ((a, "chapeau", (50, 196, 974, 480), .42), (a, "katana", (28, 660, 960, 820), .5))
+PIECES = ((a, "katana3", (46, 790, 976, 940), .7), (casque, "casque", (178, 64, 848, 606), .9), (arriere, "nuque", (178, 64, 848, 606), .5), (mach, "machoire", (343, 700, 687, 876), .9)) if NIV3 else ((chapeau(a)[0], "chapeau", (50, 196, 974, 480), .42), (chapeau(a)[1], "dessous", (50, 196, 974, 480), .42), (a, "katana", (28, 660, 960, 820), .5))
 for source, nom, cadre, ech in PIECES:
     base, coul = separer(source)
     for suf, im in (("", base), ("_couleur", coul)):

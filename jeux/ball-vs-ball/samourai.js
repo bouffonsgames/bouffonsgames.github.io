@@ -7,10 +7,10 @@
 // b.rageSam (0 à 1, posé par ball-vs-ball.js) : colère du démon, forte pendant les coups géants.
 // Rien n'est alloué pendant le rendu.
 (() => {
-  const BVB = (window.BVB = window.BVB || {}), DOSSIER = "sprites/samourai/", VERSION = 4, IM = {}, C = { chapeau: [], katana: [], casque: [], nuque: [], machoire: [], katana3: [] };
+  const BVB = (window.BVB = window.BVB || {}), DOSSIER = "sprites/samourai/", VERSION = 5, IM = {}, C = { chapeau: [], dessous: [], katana: [], casque: [], nuque: [], machoire: [], katana3: [] };
   const FOND = ["#ff4d5e", "#3fa9ff", "#3ee08f", "#ffc83d"], VIF = ["#ff1f2c", "#1c8cff", "#12dc74", "#ffae00"], CLAIR = ["#ff8f86", "#a9dcff", "#a4f5cb", "#ffe08a"];   // couleurs des joueurs, plus vives et plus claires pour la lumière
   const TAU = Math.PI * 2, DUREE = 0.26, lisse = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
-  let reste = 12, lance = false;
+  let reste = 14, lance = false;
   function charger() {
     if (lance) return; lance = true;
     for (const n of Object.keys(C).flatMap((n) => [n, n + "_couleur"])) { const i = new Image(); i.onload = () => { if (!--reste) composer(); }; i.src = `${DOSSIER}${n}.png?v=${VERSION}`; IM[n] = i; }
@@ -68,7 +68,7 @@
   }
   const ecoule = (b) => (b.t - b.katana) * BVB.sim.PAS;
   function dos(ctx, b, temps, niv = 1) {
-    const p = b.place % 4, e = ecoule(b), r = b.katana > 0 ? lisse((e - DUREE * 0.8) / 0.16) : 1; if (r <= 0 && niv !== 3) return;   // sorti pendant le coup, puis il revient
+    const p = b.place % 4, e = ecoule(b), r = b.katana > 0 ? lisse((e - DUREE * 0.8) / 0.16) : 1;    // sorti pendant le coup, puis il revient
     const k = b.r / 48;
     if (niv === 3) {   // deux sabres croisés : un seul sort à chaque coup, l'un après l'autre
       const rage = b.rageSam || 0, g = Math.floor(b.katana) & 1; trainee(b, temps);
@@ -83,7 +83,9 @@
       balance(ctx, b, temps, elan(b, e)); ctx.drawImage(C.nuque[p], -335 / 5.1, -468 / 5.1, 670 / 5.1, 542 / 5.1);   // arrière du casque, caché par la bille
       ctx.restore(); return;
     }
-    ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k); fourreau(ctx, temps, r, p);
+    ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k); ctx.save(); balance(ctx, b, temps, elan(b, e)); ctx.drawImage(C.dessous[p], -462 / 7.4, -544 / 7.4 + POSE, 924 / 7.4, 284 / 7.4); ctx.restore();   // intérieur du chapeau, caché par la bille
+    if (r <= 0) { ctx.restore(); return; }
+    fourreau(ctx, temps, r, p);
     if (b.superPret) {   // coup spécial prêt : la lame s'illumine, un reflet la parcourt
       const o = 0.85 + 0.15 * Math.sin(temps * 7), x = 6 + ((temps * 0.9) % 1) * 90, y = -2 - x * x * 0.00085;
       ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.9 * o * r; ctx.save(); ctx.rotate(-0.07); ctx.drawImage(BVB.halo(VIF[p]), 14, -18, 104, 32); ctx.restore();
@@ -91,6 +93,7 @@
     }
     ctx.restore();
   }
+  const POSE = 1.8;   // le chapeau est enfoncé sur la bille
   function balance(ctx, b, temps, coup) {   // le casque penche avec le mouvement et accompagne le coup
     const v = Math.hypot(b.vx, b.vy) || 1; ctx.rotate((b.vx / v) * 0.045 + 0.012 * Math.sin(temps * 2.6) + 0.05 * coup * (Math.cos(b.katanaA) < 0 ? -1 : 1)); ctx.translate(0, -1.6 * coup);
   }
@@ -103,8 +106,8 @@
       ctx.drawImage(C.machoire[b.place % 4], -170 / 5.1, 168 / 5.1 + resp + 7 * claque, 344 / 5.1, 176 / 5.1);   // la mâchoire s'ouvre et claque
       ctx.drawImage(C.casque[b.place % 4], -335 / 5.1, -468 / 5.1 - 1.5 * claque, 670 / 5.1, 542 / 5.1); ctx.translate(0, -1.5 * claque); yeux(ctx, b, temps, rage); ctx.restore(); return;
     }
-    ctx.globalAlpha = 0.2; ctx.fillStyle = "#070a1c"; ctx.beginPath(); ctx.ellipse(0, -34.5, 38, 3.4, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;   // ombre du chapeau sur la bille
-    ctx.drawImage(C.chapeau[b.place % 4], -462 / 7.4, -544 / 7.4, 924 / 7.4, 284 / 7.4); ctx.restore();
+    ctx.globalAlpha = 0.2; ctx.fillStyle = "#070a1c"; ctx.beginPath(); ctx.ellipse(0, -41 + POSE, 31, 5.5, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(0, -41 + POSE, 30, 3.4, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;   // ombre du chapeau sur la bille
+    ctx.drawImage(C.chapeau[b.place % 4], -462 / 7.4, -544 / 7.4 + POSE, 924 / 7.4, 284 / 7.4); ctx.restore();
   }
   // Traînée : croissant effilé, fin au départ, plein près de la lame. R : bord extérieur (vraie portée) ; ep : épaisseur
   function croissant(ctx, R, a0, a1, ep, coul, al) {
