@@ -38,6 +38,7 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - Roi : une petite armée d'un seul type de soldat qui change de posture tout seul : bouclier si une bille ou un projectile va toucher le chef, arme de près si une bille est proche sans menacer, arme à distance sinon. Une époque par niveau : préhistoire (bois, battes, lances), Moyen Âge (acier, épées, arcs), futur proche (boucliers d'énergie qui renvoient les tirs, matraques, fusils à balles). Nom proposé : Le Conquérant (Chef de tribu, Roi, Général), à confirmer. Essai jouable fait hors du dépôt. Rien n'est codé dans le jeu.
 
 - Jauge de recharge (23 décembre, 1 h 05, demandé) : celle de l'Ange passe tout au fond, derrière les ailes, comme derrière le casque du Samouraï niveau 3. À faire pour les prochaines cartes habillées.
+- **Essai en cours (23 décembre, 1 h 16, demandé)** : plus de cercle de recharge en combat, et aucun signal à la place. Il reste visible en mode test. Si on s'aperçoit que quelque chose manque : lueur derrière la bille pendant la dernière seconde (déjà essayée), ou un signal propre à chaque personnage.
 
 # Compte à rebours (22 décembre, 18 h 10)
 
