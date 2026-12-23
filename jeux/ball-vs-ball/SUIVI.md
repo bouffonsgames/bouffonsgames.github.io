@@ -37,6 +37,8 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - À refaire : Chronomancien, Poséidon, Roi, et le pouvoir du Samouraï niveau 3.
 - Roi : une petite armée d'un seul type de soldat qui change de posture tout seul : bouclier si une bille ou un projectile va toucher le chef, arme de près si une bille est proche sans menacer, arme à distance sinon. Une époque par niveau : préhistoire (bois, battes, lances), Moyen Âge (acier, épées, arcs), futur proche (boucliers d'énergie qui renvoient les tirs, matraques, fusils à balles). Nom proposé : Le Conquérant (Chef de tribu, Roi, Général), à confirmer. Essai jouable fait hors du dépôt. Rien n'est codé dans le jeu.
 
+- Jauge de recharge (23 décembre, 1 h 05, demandé) : celle de l'Ange passe tout au fond, derrière les ailes, comme derrière le casque du Samouraï niveau 3. À faire pour les prochaines cartes habillées.
+
 # Compte à rebours (22 décembre, 18 h 10)
 
 - Bug : après un rechargement de page en pleine partie, l'horloge se calait sur une heure ancienne du serveur (compte à rebours de 10 s). Corrigé dans `js/partie-commune.js`. Le même calage existe dans leurs propres fichiers pour Petit Bac, Motus et Chaud Bouillant : pas encore touché.

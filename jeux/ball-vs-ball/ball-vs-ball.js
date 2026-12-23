@@ -1699,11 +1699,22 @@
     ctx.drawImage(BVB.halo(couleurPouvoir(b)), b.x - t2, b.y - t2, t2 * 2, t2 * 2);
     ctx.restore();
   }
+  function dessinerJauge(b, temps) {   // recharge du pouvoir, autour de la bille
+    const pr = progres(b);
+    if (pr != null) {
+      const col = couleurPouvoir(b), r = b.r + (a(b, "carapace") ? 12 : 8) + (b.bulle?.la ? 6 : 0);
+      ctx.save(); ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(255,255,255,.12)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, 6.283); ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.globalAlpha = pr >= 1 ? 0.6 + 0.4 * Math.sin(temps * 12) : 0.9;
+      ctx.beginPath(); ctx.arc(b.x, b.y, r, -Math.PI / 2, -Math.PI / 2 + pr * 6.283); ctx.stroke();
+      ctx.restore();
+    }
+  }
   function derriere(s, b, i, n, temps) {
     dessinerNiveau(b, temps);
     if (b.pouvoir === "ange" && vivant(b)) {
       const st = s.ange?.[i];
-      if (st && BVB.ange.pret()) { BVB.ange.maj(st, b, temps); BVB.ange.arriere(ctx, b, st, nv(b, "ange"), temps, ecrasement(s, b, i)); }
+      if (st && BVB.ange.pret()) { BVB.ange.maj(st, b, temps); dessinerJauge(b, temps); BVB.ange.arriere(ctx, b, st, nv(b, "ange"), temps, ecrasement(s, b, i)); }
       else { dessinerAiles(b, i, s, temps); if (nv(b, "ange") === 3) dessinerAnneauxAnge(b, temps, false); }
     }
     if (b.pouvoir === "ballon") dessinerNoeud(b, temps);
@@ -1798,16 +1809,7 @@
     ctx.restore();
     if (b.saigne?.fin > b.t) { ctx.save(); ctx.fillStyle = `rgba(200,10,40,${0.18 + 0.08 * Math.sin(temps * 10)})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 2, 0, 6.283); ctx.fill(); ctx.restore(); }
     dessinerPassifs(s, b, i, temps);
-    // Jauge de recharge du pouvoir autour de la bille
-    const pr = progres(b);
-    if (pr != null) {
-      const col = couleurPouvoir(b), r = b.r + (a(b, "carapace") ? 12 : 8) + (b.bulle?.la ? 6 : 0);
-      ctx.save(); ctx.lineCap = "round";
-      ctx.strokeStyle = "rgba(255,255,255,.12)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, 6.283); ctx.stroke();
-      ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.globalAlpha = pr >= 1 ? 0.6 + 0.4 * Math.sin(temps * 12) : 0.9;
-      ctx.beginPath(); ctx.arc(b.x, b.y, r, -Math.PI / 2, -Math.PI / 2 + pr * 6.283); ctx.stroke();
-      ctx.restore();
-    }
+    if (!(b.pouvoir === "ange" && s.ange?.[i] && BVB.ange.pret())) dessinerJauge(b, temps);   // celle de l'Ange est tout au fond, derrière ses ailes (derriere)
     if (b.pouvoir === "ange" && s.ange?.[i] && BVB.ange.pret()) BVB.ange.devantTout(ctx, b, s.ange[i], nv(b, "ange"), temps, ecrasement(s, b, i));
     if (b.pouvoir === "samourai") dessinerChapeau(b, temps);   // après la jauge : elle passe derrière le chapeau
   }
