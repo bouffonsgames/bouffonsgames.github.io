@@ -70,9 +70,9 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 
 # Simulateur 1 contre 1 (demandé le 23 décembre, 19 h 47)
 
-- On choisit le pouvoir, les 2 passifs et les niveaux des DEUX billes, puis elles s'affrontent comme dans une vraie partie (vrais PV, dégâts, un gagnant). Tout changement relance le combat, avec un départ au hasard.
+- On choisit le pouvoir, les 2 passifs et les niveaux des DEUX billes, puis elles s'affrontent comme dans une vraie partie (vrais PV, dégâts, un gagnant). Changer une carte remet les billes au départ et attend : le combat ne part qu'avec « Prêt, lancer le combat » ou Espace (demandé, 19 h 57).
 - Deux entrées : le bouton « Simulation » de l'accueil (partie locale, `p.local`, sans code ni serveur), et le mode test à deux billes (au choix des cartes et sous l'arène). L'option « Cible » garde les PV infinis ; contre elle, son propre niveau change toujours en direct.
-- Tout est local à l'écran (`adapterDuel`, `relancerDuel` dans `ball-vs-ball.js`) : aucun appel au serveur, aucune migration. Les choix sont retenus dans le navigateur (`bvb_simulation`). Avec 3 ou 4 billes, le mode test reste comme avant.
+- Tout est local à l'écran (`adapterDuel`, `preparerDuel`, `lancerDuel` dans `ball-vs-ball.js`) : aucun appel au serveur, aucune migration. Les choix sont retenus dans le navigateur (`bvb_simulation`). Avec 3 ou 4 billes, le mode test reste comme avant.
 
 # Pics de poison en sprites (mis en ligne pour test)
 

@@ -204,7 +204,7 @@ span.bvb-mode-test { display: inline-block; padding: 8px 14px; border-radius: 99
 .bvb-offre.tout .bvb-carte-niv { display: none; }
 .bvb-niveaux { display: inline-flex; align-items: center; gap: 6px; margin: 0 auto 14px; padding: 5px 6px 5px 14px; border-radius: 999px; background: #f1eff9; font-weight: 800; font-size: 14px; }
 .bvb-niveaux button { min-width: 38px; height: 32px; border: 0; border-radius: 999px; background: #fff; font: inherit; font-weight: 900; cursor: pointer; box-shadow: inset 0 0 0 2px #dcd8ee; }
-.bvb-niveaux button.actif { background: #3ee08f; color: #0f2a1d; box-shadow: none; }
+.bvb-niveaux button.actif { background: #3ee08f !important; color: #0f2a1d !important; box-shadow: none; }   /* !important : le thème sombre du site réécrit les boutons blancs */
 #bvb-modale-carte p.bvb-modale-niv { margin-top: 8px; padding: 7px 10px; border-radius: 12px; background: #f3f1fb; font-size: 14px; text-align: left; }
 #bvb-modale-carte p.bvb-modale-niv.n3 { background: #ece7fb; }
 #bvb-modale-carte p.bvb-modale-niv b { margin-right: 4px; color: #6a3cff; }
@@ -307,8 +307,8 @@ span.bvb-mode-test { display: inline-block; padding: 8px 14px; border-radius: 99
 .bvb-outils[hidden] { display: none; }
 .bvb-outil { min-height: 40px; padding: 8px 16px; border: 0; border-radius: 999px; background: #f1eff9; color: #2a2540; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
 .bvb-outil:hover { background: #e6e2fa; }
-.bvb-outil.lancer { background: #3ee08f; color: #0f2a1d; }
-.bvb-outil.lancer:hover { background: #57eca2; }
+.bvb-outil.lancer { background: #3ee08f !important; color: #0f2a1d !important; }
+.bvb-outil.lancer:hover { background: #57eca2 !important; }
 .bvb-test-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 14px; }
 /* Entraînement : vitesse et niveaux, sous l'arène */
 .bvb-labo { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: min(100%, 640px); margin: 16px auto 0; }
@@ -326,7 +326,7 @@ span.bvb-mode-test { display: inline-block; padding: 8px 14px; border-radius: 99
 .bvb-camp select { flex: 1; min-width: 0; height: 44px; padding: 0 10px; border: 0; border-radius: 12px; background: #fff; color: #2a2540; font: inherit; font-size: 16px; font-weight: 700; box-shadow: inset 0 0 0 2px #dcd8ee; cursor: pointer; }
 .bvb-camp-niv { display: flex; gap: 4px; }
 .bvb-camp-niv button { width: 36px; height: 44px; border: 0; border-radius: 10px; background: #fff; color: #2a2540; font: inherit; font-weight: 900; box-shadow: inset 0 0 0 2px #dcd8ee; cursor: pointer; }
-.bvb-camp-niv button[aria-pressed="true"] { background: #3ee08f; color: #0f2a1d; box-shadow: none; }
+.bvb-camp-niv button[aria-pressed="true"] { background: #3ee08f !important; color: #0f2a1d !important; box-shadow: none; }
 .bvb-camp-niv button:disabled { opacity: .4; cursor: default; }
 .bvb-camp select:focus-visible, .bvb-camp button:focus-visible { outline: 3px solid var(--c); outline-offset: 2px; }
-.bvb-labo > .bvb-outil.lancer { min-height: 46px; }
+.bvb-labo > .bvb-outil.lancer { min-height: 48px; padding: 8px 24px; font-size: 16px; }
