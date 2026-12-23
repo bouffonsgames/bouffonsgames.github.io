@@ -53,7 +53,7 @@
     const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy); if (d < 4) return; const n = Math.max(1, Math.round(d / (11.5 * e))), nx = -dy / d, ny = dx / d, an = Math.atan2(dy, dx);
     for (let q = 0; q < 2; q++) for (let i = q; i <= n; i += 2) { const u = i / n, w = mou * (Math.sin(u * Math.PI) + 0.25 * Math.sin(u * 9 + ph) * Math.sin(u * Math.PI)); ctx.save(); ctx.translate(x0 + dx * u + nx * w, y0 + dy * u + ny * w); ctx.rotate(an + mou * Math.PI * Math.cos(u * Math.PI) / d); ctx.scale(e, e); ctx.imageSmoothingQuality = "high"; ctx.drawImage(MAILLON[q], -12, -8, 24, 16); ctx.restore(); }
   }
-  const TAILLE_H = 0.37, BOUT = 128 * TAILLE_H, ANNEAU = 78 * TAILLE_H;   // TAILLE_H : taille du harpon dans l'arène (réduite de moitié, demandé le 23 décembre)
+  const TAILLE_H = 0.4625, BOUT = 128 * TAILLE_H, ANNEAU = 78 * TAILLE_H;   // TAILLE_H : taille du harpon dans l'arène (réduite de moitié, puis remontée de 25 %, demandé le 23 décembre)
   //   // de la main à la pointe, et de la main à l'anneau
 
   class Etat {
@@ -92,7 +92,7 @@
         const h = b.harpon; if (!h || b.pv <= 0) continue; const v = this.b[b.place % 4], k = b.r / 48;
         if (h.etat === "tient") this.tour(ctx, b, h, bs[h.cible]);
         if (h.etat === "lance" || h.etat === "tient") {   // la chaîne tendue, puis le harpon ; planté, sa pointe disparaît sous la bille
-          const c = Math.cos(h.ang), s = Math.sin(h.ang), re = h.etat === "tient" ? 17 : 0, mx = h.x - c * (BOUT - re), my = h.y - s * (BOUT - re), ax = mx - c * ANNEAU, ay = my - s * ANNEAU;
+          const c = Math.cos(h.ang), s = Math.sin(h.ang), re = h.etat === "tient" ? 21 : 0, mx = h.x - c * (BOUT - re), my = h.y - s * (BOUT - re), ax = mx - c * ANNEAU, ay = my - s * ANNEAU;
           if ((ax - b.x) * c + (ay - b.y) * s > b.r - 6) chaine(ctx, b.x + c * (b.r - 4), b.y + s * (b.r - 4), ax, ay, h.etat === "lance" ? 12 * Math.sin(this.temps * 60) : 0, this.temps * 30, 0.72);
           harpon(ctx, mx, my, h.ang, TAILLE_H, b.place);
         } else if (h.etat === "retour") this.main(ctx, b, v, k);
