@@ -34,7 +34,10 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 # Refonte des Prismatiques (en discussion, 23 décembre)
 
 - Idée de l'utilisateur : chaque Prismatique a une mécanique principale. Lasers : Ange (parfait, ne pas toucher). Zones : Chronomancien. Invocations : Roi. Corps à corps : Samouraï. Contrôle des déplacements : Poséidon. Places vides : projectiles, pièges, effets.
-- À refaire : Chronomancien, Poséidon, Roi, et le pouvoir du Samouraï niveau 3.
+- À refaire : Chronomancien, Poséidon, Roi.
+- Fait : animations du Samouraï, niveaux 1 à 3 (validé et mis en ligne le 23 décembre, 14 h 59). Tout est dans `samourai-vfx.js` : table `CHOREO` (durées, angles, épaisseurs, éclats), calques 0 à 5, affichage seulement (la simulation n'est jamais touchée). Page de réglage : `apercu-samourai.html` (ralenti ×0,5, ×0,25, ×0,1, image par image, calques, curseurs, angle et épaisseur des coupes).
+- Fait : ultime du Samouraï niveau 3. Le premier ennemi à portée est bloqué avec lui, prend 4 grosses coupures traversantes puis une double croix qui l'envoie au loin (environ 15 dégâts). Modules `anticipation`, `heavySlash`, `hitstop`, `finisher`, `knockback`. `slashCount` (3 à 5) est dans `simulation.js` ; `comboDegats` est le total partagé entre les coupures. Demandé : le Samouraï ne se téléporte pas, croix finale réduite (`finisher` L 172, ep 60).
+- Reste à faire : équilibrer le Samouraï niveau 3, trop fort (presque 100 % de victoires contre Canon, Ange et Poséidon niveau 3).
 - Roi : une petite armée d'un seul type de soldat qui change de posture tout seul : bouclier si une bille ou un projectile va toucher le chef, arme de près si une bille est proche sans menacer, arme à distance sinon. Une époque par niveau : préhistoire (bois, battes, lances), Moyen Âge (acier, épées, arcs), futur proche (boucliers d'énergie qui renvoient les tirs, matraques, fusils à balles). Nom proposé : Le Conquérant (Chef de tribu, Roi, Général), à confirmer. Essai jouable fait hors du dépôt. Rien n'est codé dans le jeu.
 
 - Jauge de recharge (23 décembre, 1 h 05, demandé) : celle de l'Ange passe tout au fond, derrière les ailes, comme derrière le casque du Samouraï niveau 3. À faire pour les prochaines cartes habillées.

@@ -79,9 +79,10 @@
     chrono: { zone: 1.8, ralenti: 0.6, periode: 9, duree: [2, 2, 1.5], monde: 0.3, soin: 5.25, clones: 3, cloneDegats: 0.23, bonus: 5, virage: 2.5, force: 0.672, forceNiv: [1, 0.8, 0.8] },
     roi: { periode: 5, orbite: 24, garde: 11, pv: 15, retour: 8, bouclierVitesse: 3.5, epeeVitesse: 760, epeeDegats: 6, epeeDuree: 0.8,
       archerTir: 1.6, flecheDegats: 3, flecheVitesse: 600, chevalTous: 1.6, chevalVitesse: 1000, chevalDegats: 5, grossit: 1.1, force: 1.499, forceNiv: [1, 0.748, 0.186] },
-    samourai: { portee: 34, tous: 0.8, degats: [3, 3, 4], saigne: 3, dps: [1.5, 1.5, 2.5], soin: 0.6, coupe: [0.25, 0.5, 0.75], periode: [5, 8, 7],
+    samourai: { portee: 34, tous: 0.8, degats: [3, 3, 3.2], saigne: 3, dps: [1.5, 1.5, 1.6], soin: 0.6, coupe: [0.25, 0.5, 0.75], periode: [5, 8, 10],
       superPortee: 75, superDegats: 9, superPousse: 650, tornade: 4, tornadeTous: 0.25, tornadePortee: 44, tornadeDegats: 1.5,
-      geants: 3, geantDegats: 9, geantLargeur: 28, geantPrepa: 0.35, geantEntre: 0.25, force: 0.43, forceNiv: [1, 2.096, 0.937] },
+      // slashCount : nombre de grosses coupures (3 à 5) ; comboDegats est leur total, partagé entre elles : changer leur nombre ne change pas l'équilibrage
+      slashCount: 4, comboPortee: 46, comboPrepa: 0.16, comboTous: 0.23, comboArret: 0.34, comboDegats: 19.6, comboFinal: 18, comboPousse: 1700, force: 0.43, forceNiv: [1, 2.096, 0.937] },
     poseidon: { periode: [7, 9, 9], tridents: [1, 2, 2], tridentVitesse: 520, tridentPortee: 290, tridentDegats: 3, tridentRayon: 12, tridentAttente: [0.35, 0.35, 0.2], tridentEcart: 0.6,
       annonce: 0.5, traverse: 1.1, bande: [70, 110, 110], pousse: [700, 900, 900], degats: [5, 8, 8], inonde: 5, soin: 2, soinTous: 0.5,
       inondeRalenti: 0.75, inondeVitesse: 1.3, ouragan: 4, ouraganForce: 520, ouraganDegats: 2, ouraganRalenti: 0.6, force: 0.852, forceNiv: [1, 0.269, 0.225] },
@@ -396,7 +397,7 @@
     w.paraFin = Math.max(w.paraFin, w.t + d);
     E(bs, { quoi: "paralyse", place: w.place, x: w.x, y: w.y });
   }
-  const ancre = (b) => b.gelFin > b.t || b.paraFin > b.t || b.colleFin > b.t;
+  const ancre = (b) => b.gelFin > b.t || b.paraFin > b.t || b.colleFin > b.t || b.lieFin > b.t;   // lieFin : pris dans l'enchaînement du Samouraï (les deux billes)
 
   // ------------------------------------------------------------------ Vitesse et déplacement
   function vitesseVoulue(bs, b) {
@@ -644,8 +645,8 @@
         if (dd < R * R) {
           q.coupes[m.place] = true;
           if (bs.alea() < V(m, "samourai", "coupe")) {
-            q.reste = 0; m.katanaA = atan2(dy, dx); m.katana = m.t;
-            E(bs, { quoi: "coupe", place: m.place, x: q.x, y: q.y, ang: m.katanaA }); return true;
+            q.reste = 0; if (!m.combo) { m.katanaA = atan2(dy, dx); m.katana = m.t; }
+            E(bs, { quoi: "coupe", place: m.place, x: q.x, y: q.y, ang: atan2(dy, dx), k: q.k, vx: q.vx, vy: q.vy, r: q.r }); return true;
           }
         }
       }
@@ -838,20 +839,8 @@
     },
     samourai(bs, b) {
       const niv = nv(b, "samourai");
-      if (niv === 1) { b.superPret = true; E(bs, { quoi: "superPret", place: b.place }); }
-      else if (niv === 2) { b.tornadeFin = b.t + S(REGLES.samourai.tornade); b.tornadeProchain = b.t; E(bs, { quoi: "tornade", place: b.place }); }
-      else {   // Shogun : coups de katana géants à travers l'arène
-        const l = cibles(bs, b);
-        for (let i = 0; i < REGLES.samourai.geants; i++) {
-          const c = l[i % Math.max(1, l.length)], an = bs.alea() * PI, ox = (bs.alea() - 0.5) * 40, oy = (bs.alea() - 0.5) * 40;
-          const cx = c ? c.x + ox : MILIEU, cy = c ? c.y + oy : MILIEU;
-          retard(bs, b, S(REGLES.samourai.geantEntre) * i, () => {
-            const coup = { x: cx, y: cy, an, frappe: b.t + S(REGLES.samourai.geantPrepa), place: b.place, largeur: REGLES.samourai.geantLargeur * T(b) };
-            (b.geants ||= []).push(coup);
-            E(bs, { quoi: "geantPrepa", place: b.place, x: cx, y: cy, ang: an });
-          });
-        }
-      }
+      if (niv === 2) { b.tornadeFin = b.t + S(REGLES.samourai.tornade); b.tornadeProchain = b.t; E(bs, { quoi: "tornade", place: b.place }); }
+      else { b.superPret = true; E(bs, { quoi: "superPret", place: b.place }); }   // niveau 1 : coup surpuissant ; niveau 3 : enchaînement, dès qu'un ennemi est à portée
     },
     poseidon(bs, b) {
       // La vague part dans la direction qui éloigne le plus d'ennemis : 0 vers la droite, 1 vers la gauche, 2 vers le bas, 3 vers le haut.
@@ -1157,8 +1146,28 @@
     blesser(bs, w, degats, { de: b, type: "choc", carte: "samourai" });
     if (vivant(w)) saigner(bs, w, b, P(b, dps), REGLES.samourai.saigne, "samourai");
   }
+  // Niveau 3, l'enchaînement : les deux billes sont bloquées ; quelques grosses coupures espacées, temps d'arrêt, puis un coup final qui envoie l'ennemi au loin.
+  function majCombo(bs, b) {
+    const R = REGLES.samourai, c = b.combo, w = c.w, t = b.t;
+    if (!vivant(w) || b.gelFin > t || b.paraFin > t || b.colleFin > t) { b.combo = null; b.lieFin = t; b.katana = t; E(bs, { quoi: "comboRate", place: b.place }); return; }   // cible morte, ou Samouraï arrêté par un autre
+    b.lieFin = t + 3; w.lieFin = w.t + 3; b.kx = b.ky = w.kx = w.ky = 0;
+    if (t < c.prochain) return;
+    const an = atan2(w.y - b.y, w.x - b.x), n = Math.max(3, Math.min(5, R.slashCount));
+    if (c.k < n) {
+      c.k++; c.prochain = t + S(c.k === n ? R.comboArret : R.comboTous);
+      E(bs, { quoi: "comboCoup", place: b.place, cible: w.place, k: c.k, sur: n, dernier: c.k === n, x: w.x, y: w.y, ang: an });
+      coupKatana(bs, b, w, P(b, R.comboDegats / n), V(b, "samourai", "dps"));
+      return;
+    }
+    b.combo = null; b.lieFin = t; w.lieFin = w.t;
+    const [ux, uy] = unite(w.x - b.x, w.y - b.y), v = Math.sqrt(w.vx * w.vx + w.vy * w.vy);
+    w.vx = ux * v; w.vy = uy * v; pousser(w, ux * R.comboPousse, uy * R.comboPousse);
+    E(bs, { quoi: "comboFin", place: b.place, cible: w.place, x: w.x, y: w.y, ang: an });
+    coupKatana(bs, b, w, P(b, R.comboFinal), V(b, "samourai", "dps"));
+  }
   function majSamourai(bs, b) {
     const R = REGLES.samourai, t = b.t;
+    if (b.combo) { majCombo(bs, b); return; }
     if (ancre(b)) return;
     if (b.tornadeFin > t) {   // tornade de coups : frappe en boucle tout autour
       if (t >= b.tornadeProchain) {
@@ -1168,18 +1177,15 @@
       }
       return;
     }
-    if (b.geants) for (const g of b.geants) if (!g.fait && t >= g.frappe) {   // coups géants qui traversent l'arène
-      g.fait = true;
-      const dx = cos(g.an), dy = sin(g.an), L = TAILLE * 1.5;
-      E(bs, { quoi: "geant", place: b.place, x: g.x, y: g.y, ang: g.an });
-      for (const w of cibles(bs, b)) if (distSegment(w.x, w.y, g.x - dx * L, g.y - dy * L, g.x + dx * L, g.y + dy * L) < (w.r + g.largeur) * (w.r + g.largeur)) coupKatana(bs, b, w, P(b, R.geantDegats), V(b, "samourai", "dps"));
-    }
-    if (b.geants) b.geants = b.geants.filter((g) => !g.fait || t - g.frappe < S(0.6));
     if (t - b.katana < S(R.tous)) return;
     const c = proche(bs, b);
     if (!c) return;
-    const portee = b.superPret ? R.superPortee * T(b) : R.portee * T(b), lim = b.r + c.r + portee;
+    const trois = nv(b, "samourai") === 3, portee = (b.superPret ? (trois ? R.comboPortee : R.superPortee) : R.portee) * T(b), lim = b.r + c.r + portee;
     if (d2(c.x, c.y, b.x, b.y) >= lim * lim) return;
+    if (b.superPret && trois) {
+      b.superPret = false; b.combo = { w: c, k: 0, prochain: t + S(R.comboPrepa) }; b.lieFin = t + 3; c.lieFin = c.t + 3;
+      E(bs, { quoi: "comboDebut", place: b.place, cible: c.place, x: c.x, y: c.y }); return;
+    }
     if (b.superPret) {   // coup surpuissant : plus grosse zone, repousse, plus de dégâts
       b.superPret = false;
       E(bs, { quoi: "superCoup", place: b.place, x: b.x, y: b.y, rayon: b.r + portee });

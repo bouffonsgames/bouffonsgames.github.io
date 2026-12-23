@@ -107,11 +107,11 @@
       seed: Math.round(e.x * 7 + e.y * 13), color: COULEURS[e.place]?.fond });
     return true;
   }
-  const etatAffiche = (bs, extra = {}) => ({ bs, n: 0, fini: false, envoye: false, fx: BVB.effets(), secousse: 0, flashEcran: 0, compte: null, fete: false,
+  const etatAffiche = (bs, extra = {}) => ({ bs, n: 0, fini: false, envoye: false, fx: BVB.effets(), sam: BVB.SamouraiVFX && bs.some((b) => b.pouvoir === "samourai") ? new BVB.SamouraiVFX() : null, secousse: 0, flashEcran: 0, compte: null, fete: false,
     flash: bs.map(() => 0), mort: bs.map(() => 0), traces: bs.map(() => []), ecrase: bs.map(() => ({ f: 0, a: 0 })), rot: bs.map(() => 0),
     elec: bs.map(() => 0), bouclier: bs.map(() => 0), canonAng: bs.map(() => 0), recul: bs.map(() => 0), aile: bs.map(() => 0), filFlash: bs.map(() => 0),
     tRecul: {}, bombeClics: {}, tAng: {}, esquive: bs.map(() => 0), souffle: bs.map(() => 0), sangFroid: bs.map(() => 0), apparait: bs.map(() => 1), oeilA: bs.map(() => 0),
-    gluFils: [], fissures: [], fantomes: [], trajets: bs.map(() => []), tic: 0, gonfle: bs.map(() => 0), murs: arene ? arene.tampon() : null,
+    gluFils: [], fantomes: [], trajets: bs.map(() => []), tic: 0, gonfle: bs.map(() => 0), murs: arene ? arene.tampon() : null,
     ange: bs.map((b) => (b.pouvoir === "ange" && BVB.ange ? BVB.ange.etat() : null)), ...extra });
   function preparerSim(p) {
     const cle = `${p.id}:${p.numero}`;
@@ -136,6 +136,11 @@
       case "degats": {
         s.flash[e.place] = 1;
         if (s.ange?.[e.place]) BVB.ange.touche(s.ange[e.place], e.montant);
+        const cpt = s.compteurs?.[e.place];
+        if (cpt?.actif && e.carte === "samourai") {   // enchaînement : un seul nombre qui grimpe, au lieu d'un texte par coup
+          cpt.total += e.montant; cpt.txt = `−${Math.round(cpt.total)}`; cpt.pop = 1; if (cpt.fin) { cpt.actif = false; cpt.vie = 1; }
+          break;
+        }
         const m = Math.max(1, Math.round(e.montant)), lent = e.type === "dot", gros = m >= 9;
         const col = e.carte === "pics" || e.carte === "puante" ? "#58ff9e" : e.carte === "parasite" ? "#c48bff" : e.carte === "feu" && lent ? "#ff9a3c"
           : lent && (e.carte === "samourai" || e.carte === "epines") ? "#ff4a5e" : e.type === "riposte" ? "#ff6a7a" : gros ? "#ffd23d" : "#ffffff";
@@ -247,20 +252,16 @@
       case "gardeFrappe": fx.anneau(e.x, e.y, 4, 30, 0.25, 3, "#ffffff"); s.secousse = Math.max(s.secousse, 6); son("katana", 0.7); break;
       case "fleche": son("pew", 0.5, 60); break;
       case "bloque": fx.lueur(e.x, e.y, 50, 0.15, "#ffe7a0"); for (let k = 0; k < 6; k++) fx.trait(e.x, e.y, (R() - 0.5) * 320, (R() - 0.5) * 320, 0.18, 2, "#ffffff"); son("garde", 0.8, 50); break;
-      case "katana": son("katana", 0.8, 60); break;
-      case "coupe": fx.texte(e.x, e.y - 18, "COUPÉ !", "#ffffff", { taille: 18, vie: 0.6 }); for (let k = 0; k < 8; k++) fx.trait(e.x, e.y, (R() - 0.5) * 420, (R() - 0.5) * 420, 0.2, 2, "#ffffff"); son("katana", 1, 40); break;
-      case "superPret": son("katana", 0.4); break;
-      case "superCoup": (s.superSam ??= {})[e.place] = b.t; fx.lueur(e.x, e.y, e.rayon * 1.6, 0.16, C(e.place)); s.secousse = Math.max(s.secousse, 9); son("katana", 1.5); break;
-      case "tornade": son("vent"); break;
+      case "katana": s.sam?.evenement(e, s.bs); if (!b.combo) son("katana", 0.8, 60); break;
+      case "coupe": s.sam?.evenement(e, s.bs); son("katana", 1, 40); son("garde", 0.5, 40); break;
+      case "superPret": s.sam?.evenement(e, s.bs); son("katana", 0.4); break;
+      case "superCoup": s.sam?.evenement(e, s.bs); son("katana", 1.5); son("vwoosh", 0.7); break;
+      case "tornade": s.sam?.evenement(e, s.bs); son("vent"); break;
       case "tornadeCoup": son("katana", 0.4, 70); break;
-      case "geantPrepa": son("katana", 0.3, 80); break;
-      case "geant": {
-        const dx = Math.cos(e.ang), dy = Math.sin(e.ang), L = TAILLE;
-        s.fissures.push({ x: e.x, y: e.y, dx, dy, vie: 4, max: 4, seed: R() * 1000 });
-        s.coups = s.coups || []; s.coups.push({ x: e.x, y: e.y, dx, dy, vie: 0.35, max: 0.35, L, place: e.place, l: REGLES.samourai.geantLargeur * (s.bs[e.place] ? SIM.T(s.bs[e.place]) : 1) }); (s.geantSam ??= {})[e.place] = s.bs[e.place]?.t;
-        s.secousse = Math.max(s.secousse, 18); s.flashEcran = Math.max(s.flashEcran, 0.25); son("katana", 1.8); son("boom", 0.6);
-        break;
-      }
+      case "comboRate": s.sam?.evenement(e, s.bs); for (const k in s.compteurs) { const c = s.compteurs[k]; if (c.de === e.place && c.actif) { c.actif = false; c.vie = 0.6; } } break;
+      case "comboDebut": s.sam?.evenement(e, s.bs); (s.compteurs ??= {})[e.cible] = { de: e.place, total: 0, txt: "", pop: 0, actif: true, fin: false, vie: 1, x: e.x, y: e.y }; son("katana", 1.4); son("vwoosh", 0.8); break;
+      case "comboCoup": s.sam?.evenement(e, s.bs); son("katana", 1.2 + e.k * 0.08); son("garde", 0.5); if (e.dernier) son("vwoosh", 0.9); break;
+      case "comboFin": s.sam?.evenement(e, s.bs); if (s.compteurs?.[e.cible]) s.compteurs[e.cible].fin = true; s.flashEcran = Math.max(s.flashEcran, 0.14); son("katana", 1.8); son("boom", 0.9); break;
       case "trident": son("vwoosh", 0.4, 90); break;
       case "tridentTouche": for (let k = 0; k < 8; k++) fx.point(e.x, e.y, (R() - 0.5) * 300, (R() - 0.5) * 300, 0.4, 2.5, "#8fd6ff"); son("choc", 0.6, 50); break;
       case "vagueAnnonce": son("vague"); break;
@@ -303,9 +304,9 @@
       if (c) s.tAng[q.id] = tourner(s.tAng[q.id] ?? Math.atan2(c.y - q.y, c.x - q.x), Math.atan2(c.y - q.y, c.x - q.x), dt * 8);
     }
     for (const g of s.gluFils) g.vie -= dt; s.gluFils = s.gluFils.filter((g) => g.vie > 0);
-    for (const f of s.fissures) f.vie -= dt; s.fissures = s.fissures.filter((f) => f.vie > 0);
+    for (const k in s.compteurs) { const c = s.compteurs[k]; c.pop = Math.max(0, c.pop - dt * 6); if (!c.actif && (c.vie -= dt) <= 0) delete s.compteurs[k]; }
     for (const f of s.fantomes) f.vie -= dt; s.fantomes = s.fantomes.filter((f) => f.vie > 0);
-    for (const c of s.coups || []) c.vie -= dt; if (s.coups) s.coups = s.coups.filter((c) => c.vie > 0);
+    s.sam?.maj(dt, s.bs);
     emettreCartes(s, dt, n);
     // Tic-tac du Chronomancien pendant son ralenti
     if (!s.muet && s.bs.some((b) => b.pouvoir === "chrono" && vivant(b) && b.chronoFin > b.t)) { s.tic -= dt; if (s.tic <= 0) { s.tic = 0.5; BVB.son("tictac"); } } else s.tic = 0;
@@ -551,7 +552,7 @@
       s.niveaux = niveauxLabo(s, m).slice(); s.niveaux[i] = v;
       SIM.changerNiveaux(s.bs, s.bs[m.place], s.niveaux);
       if (s.ange?.[m.place]) s.ange[m.place] = BVB.ange.etat();
-      s.gluFils = []; s.fissures = []; s.fantomes = [];
+      s.gluFils = []; s.fantomes = [];
       BVB.son("choix");
     }
     redessiner = true; renduLabo(p);
@@ -856,7 +857,11 @@
   }
   // Écrase la bille juste avant l'Onde de choc (elle se tasse).
   function ecrasement(s, b, i) { if (b.pouvoir === "onde" && vivant(b)) { const pr = progres(b) ?? 0; if (pr > 0.88) return { tasse: (pr - 0.88) / 0.12 }; } return s.ecrase[i]; }
-  function dessiner(p, t, sDemo = null) {
+  function dessiner(p, t, sDemo = null) {   // le Samouraï décale l'affichage des billes (recul, fente, gel) ; les positions exactes sont remises juste après
+    const sam = (sDemo || (p.statut === "combat" ? sim : null))?.sam, bs = (sDemo || sim)?.bs;
+    sam?.poser(bs); try { dessinerImage(p, t, sDemo); } finally { sam?.rendre(bs); }
+  }
+  function dessinerImage(p, t, sDemo) {
     const dpr = window.devicePixelRatio || 1, cote = canvas.clientWidth || TAILLE;
     if (canvas.width !== Math.round(cote * dpr)) canvas.width = canvas.height = Math.round(cote * dpr);
     const C = cadreVue(), k = canvas.width / (TAILLE + 2 * C);
@@ -869,6 +874,7 @@
       ctx.translate(MILIEU, MILIEU); ctx.scale(z, z); ctx.translate(-s.cam.x, -s.cam.y);
     }
     if (s?.vfx) ctx.translate(s.vfx.shakeX, s.vfx.shakeY);
+    if (s?.sam) ctx.translate(s.sam.sx, s.sam.sy);
     if (s?.secousse > 0.3) { const sc = Math.min(12, s.secousse); ctx.translate((Math.random() - 0.5) * sc, (Math.random() - 0.5) * sc); }
     if (arene) { arene.fond(ctx, canvas, nbJoueurs(p)); if (s) arene.dessinerImpacts(ctx, s.murs); }
     else ctx.drawImage(fondArene(canvas.width), -12, -12, TAILLE + 24, TAILLE + 24);
@@ -908,8 +914,11 @@
       s.fx.dessinerFumee(ctx); s.vfx?.drawUnder(ctx);   // fumée et boule de feu sous les billes : la photo et les PV restent lisibles
       for (const q of s.bs.pics || []) dessinerPic(q, n, temps);
       for (const b of s.bs) if (vivant(b) && b.attireFin > b.t) dessinerTrou(s, b, temps);
-      s.bs.forEach((b, i) => dessinerTrace(s.traces[i], b, COULEURS[i].fond, b.boostFin > b.t));
+      s.bs.forEach((b, i) => !s.sam?.fige(i) && dessinerTrace(s.traces[i], b, COULEURS[i].fond, b.boostFin > b.t));
       dessinerSol(s, n, temps);
+      const duel = s.bs.some((b) => vivant(b) && b.combo); s.sombre = (s.sombre || 0) + ((duel ? 1 : 0) - (s.sombre || 0)) * 0.2;   // enchaînement du Samouraï : l'arène s'assombrit, les billes restent éclairées
+      if (s.sombre > 0.02) { ctx.fillStyle = `rgba(4,6,22,${0.2 * s.sombre})`; ctx.fillRect(0, 0, TAILLE, TAILLE); }
+      s.sam?.dessous(ctx, s.bs);
       const avant = new Date(p.debut).getTime() - t;
       for (const c of s.bs.clones || []) dessinerClone(s, c, temps);
       s.bs.forEach((b, i) => {
@@ -919,6 +928,8 @@
       for (const b of s.bs) if (vivant(b) && b !== chrono) dessinerDessus(s, b, n, temps);
       dessinerVagues(s, temps);
       for (const f of s.fantomes) dessinerFantome(s, p, f);
+      s.sam?.dessus(ctx, s.bs);   // lames, croissants, coupures, éclats
+      for (const k in s.compteurs) dessinerCompteur(s, s.compteurs[k], +k);
       s.vfx?.drawOver(ctx); s.fx.dessiner(ctx, pos);
       if (chrono) {   // le Chronomancien ralentit l'arène : tout passe en noir et blanc, sauf lui
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -942,6 +953,8 @@
     }
   }
   function dessinerBilleComplete(s, p, b, i, n, temps, avant) {
+    const et = vivant(b) ? s.sam?.ecraser(b.place) : null;   // le Samouraï s'étire avec son coup (bille et costume ensemble)
+    if (et) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(et.a); ctx.scale(et.x, et.y); ctx.rotate(-et.a); ctx.translate(-b.x, -b.y); }
     if (vivant(b)) derriere(s, b, i, n, temps);
     if (vivant(b) && a(b, "echo")) {   // Écho : une silhouette fantôme qui suit la bille
       const tr = s.traces[i], q = tr[Math.max(0, tr.length - 8)];
@@ -950,6 +963,7 @@
     const st = vivant(b) ? s.ange?.[i] : null, tx = st ? st.ox * b.r : 0, ty = st ? st.oy * b.r : 0;
     dessinerBoule(b.x + tx, b.y + ty, joueurPlace(p, i), i, vivant(b) ? Math.ceil(b.pv) : 0, s.flash[i], s.mort[i], b.r, ecrasement(s, b, i), optionsBoule(s, b, i, temps));
     if (vivant(b)) devant(s, b, i, n, temps);
+    if (et) ctx.restore();
     if (avant > 0) fleche(b.x, b.y, Math.atan2(b.vy, b.vx), COULEURS[i].fond);
   }
   function dessinerClone(s, c, temps) {   // clone du Chronomancien : translucide, teinté de bleu
@@ -1089,15 +1103,7 @@
       const reste = (b.blastFin - b.t) * PAS, ecoule = REGLES.blast.duree - reste, k = Math.min(1, ecoule / 0.12, reste / 0.2);
       for (let i = 0; i < V(b, "blast", "rayons"); i++) for (const sg of b["segs" + i] || []) dessinerRayon(sg.x1, sg.y1, sg.x2, sg.y2, k * SIM.T(b), RAYON_ROSE, sg.proprio !== b.place);
     }
-    for (const b of bs) if (vivant(b) && b.pouvoir === "samourai") dessinerCoupsGeants(s, b, temps);
-    for (const f of s.fissures) dessinerFissure(f);
-    for (const c of s.coups || []) {   // trait blanc du coup de katana géant
-      if (BVB.samourai?.pret() && c.place != null) { BVB.samourai.coupGeant(ctx, c, TAILLE); continue; }
-      const k = c.vie / c.max;
-      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
-      for (const [w, col] of [[40, "rgba(255,200,200,.25)"], [16, "rgba(255,255,255,.7)"], [5, "#ffffff"]]) { ctx.strokeStyle = col; ctx.lineWidth = w * k; ctx.beginPath(); ctx.moveTo(c.x - c.dx * c.L, c.y - c.dy * c.L); ctx.lineTo(c.x + c.dx * c.L, c.y + c.dy * c.L); ctx.stroke(); }
-      ctx.restore();
-    }
+    for (const b of bs) if (vivant(b) && b.pouvoir === "samourai") dessinerColere(s, b, temps);
     for (const g of s.gluFils) {   // Glu : filets de colle verte entre les deux billes
       const u = bs[g.a], w = bs[g.b]; if (!u || !w) continue;
       const k = g.vie / g.max;
@@ -1592,35 +1598,20 @@
     ctx.fillStyle = b.superPret ? "#ff4a5e" : "#d8d8e8"; ctx.beginPath(); ctx.roundRect(b.r / e - 14, -2.5, 34, 5, 2); ctx.fill();
     ctx.restore();
   }
-  function dessinerFrappeSam(s, b, temps) {   // lame et traînée, par-dessus les billes
-    const R = REGLES.samourai, T = SIM.T(b), niv = nv(b, "samourai"), g = b.t - (s.superSam?.[b.place] ?? -1e9) < S(0.3);
-    if (niv === 2 && b.tornadeFin > b.t) BVB.samourai.tornade(ctx, b, R.tornadePortee * T, temps, Math.min(1, (b.tornadeFin - b.t) * PAS / 0.25));
-    else BVB.samourai.frappe(ctx, b, (g ? R.superPortee : R.portee) * T, g, niv);
+  function dessinerCompteur(s, c, place) {   // total de l'enchaînement, du côté opposé au Samouraï pour ne cacher personne
+    if (!c.txt) return;
+    const w = s.bs[place], b = s.bs[c.de];
+    if (c.actif && w && b) { const d = Math.hypot(w.x - b.x, w.y - b.y) || 1; c.x = w.x + (w.x - b.x) / d * (w.r + 34); c.y = w.y + (w.y - b.y) / d * (w.r + 30); }
+    const t = (c.fin ? 62 : 30 + Math.min(16, c.total * 1.6)) * (1 + 0.35 * c.pop), x = Math.max(50, Math.min(TAILLE - 50, c.x)), y = Math.max(44, Math.min(TAILLE - 24, c.y)) - (c.actif ? 0 : (1 - c.vie) * 26);
+    ctx.save(); ctx.globalAlpha = c.actif ? 1 : Math.min(1, c.vie * 2.5); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `900 ${Math.round(t)}px 'Bricolage Grotesque', system-ui, sans-serif`;
+    ctx.fillStyle = "rgba(6,8,28,.55)"; ctx.fillText(c.txt, x, y + t * 0.07); ctx.fillStyle = c.fin ? "#ffd23d" : "#ffffff"; ctx.fillText(c.txt, x, y); ctx.restore();
   }
-  function dessinerCoupsGeants(s, b, temps) {
-    if (nv(b, "samourai") > 1) {   // colère : monte juste avant le pouvoir, pleine pendant les coups géants ou la tornade, puis retombe
-      const pr = progres(b), e = (b.t - (s.geantSam?.[b.place] ?? -1e9)) * PAS, vise = b.tornadeFin > b.t || b.geants?.some((g) => !g.fait) || e < 0.45 ? 1 : pr > 0.85 ? (pr - 0.85) * 4 : 0;
+  function dessinerColere(s, b, temps) {
+    if (s.sam) { b.sortiSam = s.sam.sorti(b.place); b.claqueSam = s.sam.claque(b.place); }
+    if (nv(b, "samourai") > 1) {   // colère : monte juste avant le pouvoir, pleine pendant l'enchaînement ou la tornade, puis retombe
+      const pr = progres(b), vise = b.tornadeFin > b.t || b.combo ? 1 : b.superPret ? 0.8 : pr > 0.85 ? (pr - 0.85) * 4 : 0;   // niveau 3 : lames chargées, il attend sa proie
       b.rageSam = (b.rageSam || 0) + (vise - (b.rageSam || 0)) * (vise > (b.rageSam || 0) ? 0.3 : 0.06);
     }
-    for (const g of b.geants || []) if (!g.fait) {   // annonce : trait rouge fin en pointillés
-      const dx = Math.cos(g.an), dy = Math.sin(g.an), L = TAILLE * 1.5, k = borne01(1 - (g.frappe - b.t) / S(REGLES.samourai.geantPrepa));
-      if (BVB.samourai?.pret()) { BVB.samourai.annonce(ctx, g, L * 0.8, k, b.place); continue; }
-      ctx.save(); ctx.strokeStyle = `rgba(255,70,90,${0.3 + 0.5 * k})`; ctx.lineWidth = 2 + 3 * k; ctx.setLineDash([12, 10]); ctx.lineDashOffset = -temps * 80;
-      ctx.beginPath(); ctx.moveTo(g.x - dx * L, g.y - dy * L); ctx.lineTo(g.x + dx * L, g.y + dy * L); ctx.stroke(); ctx.restore();
-    }
-  }
-  function dessinerFissure(f) {   // l'arène se brise sous les coups géants (seulement pour le décor)
-    const k = Math.min(1, f.vie / 1);
-    ctx.save(); ctx.strokeStyle = `rgba(10,12,30,${0.75 * k})`; ctx.lineWidth = 3; ctx.lineJoin = "round";
-    let graine = f.seed; const R = () => { graine = (graine * 9301 + 49297) % 233280; return graine / 233280; };
-    for (const sg of [-1, 1]) {
-      ctx.beginPath(); ctx.moveTo(f.x, f.y);
-      let x = f.x, y = f.y;
-      for (let i = 0; i < 14; i++) { x += f.dx * sg * 48 + (R() - 0.5) * 18; y += f.dy * sg * 48 + (R() - 0.5) * 18; ctx.lineTo(x, y); }
-      ctx.stroke();
-    }
-    ctx.strokeStyle = `rgba(200,210,255,${0.35 * k})`; ctx.lineWidth = 1; ctx.stroke();
-    ctx.restore();
   }
   // Poséidon : trident à côté de la bille (ou en vol), barbe ; au niveau 3, barbe d'écume et couronne de corail
   function dessinerTrident(x, y, ang, e = 1) {
@@ -1818,7 +1809,6 @@
   }
   // Par-dessus toutes les billes : rayon de l'Ange, gardes du Roi, gouttes de Premier sang
   function dessinerDessus(s, b, n, temps) {
-    if (b.pouvoir === "samourai" && BVB.samourai?.pret()) dessinerFrappeSam(s, b, temps);
     if (b.pouvoir === "ange") {
       dessinerRayonAnge(s, b, temps);
       if (nv(b, "ange") >= 2 && BVB.rayonsYeux) BVB.rayonsYeux.dessiner(ctx, b, BVB.ange?.pret() ? s.ange?.[b.place] : null, nv(b, "ange"), s.bs, SIM.T(b), temps);
@@ -1868,7 +1858,7 @@
     if (id === "teleporteur") b.telePrepa = cycle(3, 0.6);
     if (id === "chrono") b.chronoFin = cycle(5, 1.2);
     if (id === "ballon") { const ph = (v.t % 6) / 6; if (ph < 0.75) { b.gonfle = ph / 0.75; b.vidangeFin = -1; } else { b.gonfle = 1 - (ph - 0.75) / 0.25; b.vidangeFin = b.t + 10; } b.charge = b.vidangeFin > b.t ? 1 : b.gonfle; b.r = R * (1 + REGLES.ballon.gonfle * b.gonfle * 0.6); }
-    if (id === "samourai") { chaque("katana", 1.1, () => { b.katana = b.t; b.katanaA = -2.4 + R0() * 1.6; }); if (nv(b, "samourai") === 2) b.tornadeFin = cycle(5, 1.5); }
+    if (id === "samourai") { chaque("katana", 1.1, () => { b.katana = b.t; b.katanaA = -2.4 + R0() * 1.6; v.sam?.evenement({ quoi: "katana", place: pl, ang: b.katanaA }, v.bs); }); v.sam?.maj(dt, v.bs); if (nv(b, "samourai") === 2) b.tornadeFin = cycle(5, 1.5); }
     if (id === "roi") for (const g of b.gardes) { g.ang = (g.ang || 0) + dt * (g.role === "bouclier" ? 0.8 : 1.2); const o = R + REGLES.roi.orbite * 1.45 * SIM.T(b); g.x = cx + Math.cos(g.ang) * o; g.y = cy + Math.sin(g.ang) * o; g.r = REGLES.roi.garde * 1.45 * SIM.T(b); }
     if (id === "poseidon") for (const tr of b.tridents) tr.etat = "pret";
     if (id === "ange" && nv(b, "ange") === 1) {   // le rayon doré en boucle (un seul objet, réutilisé à chaque image)
@@ -1977,9 +1967,8 @@
       if (a1("echo")) { const dx = Math.sin(temps * 1.6) * 14, dy = 10 + Math.cos(temps * 1.6) * 6; dessinerBoule(cx + dx, cy + dy, m, pl, null, 0, 0, b.r, null, { alpha: 0.22 }); }
       const sa = v.ange?.[pl];   // l'Ange tremble et recule : la bille suit ses ailes
       dessinerBoule(cx + (sa ? sa.ox * b.r : 0), cy + (sa ? sa.oy * b.r : 0), m, pl, null, v.flashV * 0.4, 0, b.r, ecrasement(s, b, pl), optionsBoule(s, b, pl, temps));
-      if (b.pouvoir === "samourai") dessinerCoupsGeants(s, b, temps);
-      devant(s, b, pl, 0, temps);
-      if (b.pouvoir === "samourai" && BVB.samourai?.pret()) dessinerFrappeSam(s, b, temps);
+      if (b.pouvoir === "samourai") dessinerColere(s, b, temps);
+      devant(s, b, pl, 0, temps); s.sam?.dessus(ctx, s.bs);
       if (b.pouvoir === "roi") dessinerGardes(b, temps);
       if (b.pouvoir === "ange" && nv(b, "ange") === 1) dessinerRayonAnge(s, b, temps, boutVitrine(b, cx, cy));
       v.vfx?.drawOver(ctx); fx.dessiner(ctx, () => [cx, cy, R]);

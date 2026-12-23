@@ -98,7 +98,7 @@ Object.assign(window.BVB, {
     samourai: { type: 0, rang: 2, nom: "Samouraï", emoji: "🗡️",
       desc: "Ton katana frappe un peu plus loin que ta bille (1,5 dégât). Chaque coup fait saigner 3 s (0,5 dégât par seconde, et l'adversaire ne peut plus se soigner) et le saignement te soigne. 25 % de chance de couper les projectiles. Toutes les 5 s, ton prochain coup est surpuissant (4 dégâts, plus grande zone, repousse).",
       niv2: "50 % de chance de couper les projectiles, coups de 2,5 dégâts. Ton coup spécial devient une tornade de coups pendant 4 s.",
-      niv3: "Shogun : 75 % de chance de couper. Ton coup spécial envoie 3 coups de katana géants à travers l'arène (3,5 dégâts chacun)." },
+      niv3: "Démon : 75 % de chance de couper, coups de 1,5 dégât. Toutes les 10 s, tes lames se chargent : le premier ennemi à portée est bloqué avec toi, prend 4 énormes coupures puis un coup final qui l'envoie au loin (15 dégâts en tout)." },
     poseidon: { type: 0, rang: 2, nom: "Poséidon", emoji: "🔱",
       desc: "Ton trident fait sans arrêt l'aller-retour vers l'adversaire le plus proche (2,5 dégâts à l'aller et au retour). Toutes les 7 s, une vague traverse l'arène, fait 4 dégâts et plaque les ennemis contre le mur d'en face.",
       niv2: "2 tridents. Ta vague devient un tsunami qui inonde l'arène 5 s : tu te soignes, tu vas plus vite, tes tridents partent plus vite et les ennemis sont ralentis.",

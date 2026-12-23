@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Réglage : animations du Samouraï</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0f22;color:#dfe5f7;font:15px/1.4 system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:20px;padding:16px;justify-content:center}
+canvas{width:min(92vw,660px);aspect-ratio:1;border-radius:12px;display:block}main{display:grid;gap:10px;align-content:start}aside{width:min(92vw,360px);display:grid;gap:14px;align-content:start}
+h1{font-size:18px;margin:0}h2{font-size:13px;margin:0 0 6px;color:#96a3cc;font-weight:600}.rang{display:flex;gap:8px;flex-wrap:wrap}
+button{background:#26315f;color:#fff;border:0;border-radius:8px;padding:9px 12px;min-height:40px;font:inherit;cursor:pointer}button:hover{background:#33417c}button:focus-visible,input:focus-visible{outline:2px solid #ffc53d}button[aria-pressed=true]{background:#e2293a}
+label{display:flex;align-items:center;gap:8px;padding:3px 0}label span{flex:1}output{min-width:56px;text-align:right;font-variant-numeric:tabular-nums}input[type=range]{width:130px}#image{width:100%}#info{font-variant-numeric:tabular-nums;color:#96a3cc}
+</style></head><body>
+<main><canvas id="c" width="1320" height="1320"></canvas><input type="range" id="image" min="0" max="100" value="0" aria-label="Image"><div id="info"></div></main>
+<aside>
+<h1>Animations du Samouraï</h1>
+<div><h2>Niveau</h2><div class="rang" id="niv"></div></div>
+<div><h2>Action</h2><div class="rang" id="act"></div></div>
+<div><h2>Lecture</h2><div class="rang" id="vit"></div><div class="rang" style="margin-top:8px"><button id="pause">Pause</button><button id="moins">Image −1</button><button id="plus">Image +1</button></div></div>
+<div><h2>Couleur du joueur</h2><div class="rang" id="coul"></div></div>
+<div id="couches"><h2>Calques</h2></div>
+<div id="regl"><h2>Réglages de cette action</h2></div>
+<button id="copier">Copier les réglages</button>
+<p style="margin:0;color:#96a3cc">C'est la vraie simulation du jeu, image par image. Clavier : espace pour la pause, flèches gauche et droite pour avancer d'une image.</p>
+</aside>
+<script src="effets.js"></script><script src="cartes.js"></script><script src="simulation.js"></script><script src="samourai.js"></script><script src="samourai-vfx.js"></script>
+<script>
+const $=(i)=>document.getElementById(i),cv=$("c"),g=cv.getContext("2d"),SIM=BVB.sim,CH=BVB.SamouraiVFX.CHOREO,DUREE=[130,300,220],FOND=["#ff4d5e","#3fa9ff","#3ee08f","#ffc83d"],BORD=["#d92a40","#1c7fdb","#1faa66","#d98d10"];
+SIM.REGLES.samourai.coupe=[1,1,1];   // ici seulement : tous les projectiles sont coupés
+let niv=3,act="ultime",vit=0.25,guide=false,pause=false,place=0,img=0,acc=0,bs,vfx,total=100,evts=[],montre=[true,true,true,true,true,true];
+const hasard=Math.random;let graine=1;const seme=()=>{graine=(graine*16807)%2147483647;return graine/2147483647};   // même hasard à chaque lecture : on peut revenir en arrière
+function depart(){
+  graine=7;const moi={place,cartes:["samourai"],niveaux:[niv]},lui={place:place?0:1,cartes:act==="projectile"?["canon"]:[],niveaux:[1]};
+  moi.depart={x:act==="ultime"&&niv===1?205:250,y:330,dx:1,dy:0.02};lui.depart={x:act==="projectile"?520:455,y:325,dx:-1,dy:0.05};
+  bs=SIM.creer({joueurs:place?[lui,moi]:[moi,lui]});const b=bs[place],w=bs[lui.place];w.vitesse=act==="projectile"?1:150;b.vitesse=act==="projectile"?1:170;w.pvmax=w.pv=100;b.katana=-999;   // sabre prêt tout de suite
+ 
+  if(act==="ultime")b.charge=0.995;else b.charge=-9;if(act==="projectile")w.charge=0.9;
+  vfx=new BVB.SamouraiVFX();vfx.montre=montre;vfx.guide=guide;img=0;evts=[];total=act==="ultime"?DUREE[niv-1]:act==="projectile"?170:120;$("image").max=total;
+}
+function pas(){Math.random=seme;for(let i=0;i<4;i++)for(const e of SIM.pas(bs)){if(vfx.evenement(e,bs))evts.push([img,e.quoi])}vfx.maj(1/60,bs);Math.random=hasard;img++}
+function aller(n){depart();n=Math.max(0,Math.min(total,n));while(img<n)pas();dessine()}
+function bille(b){const w=b.place;g.save();g.translate(b.x,b.y);g.fillStyle=BORD[w];g.beginPath();g.arc(0,0,b.r,0,7);g.fill();g.fillStyle=FOND[w];g.beginPath();g.arc(0,0,b.r-6,0,7);g.fill();g.restore();chiffres(b)}
+function chiffres(b){const w=b.place;g.save();g.translate(b.x,b.y);g.fillStyle="#fff";g.textAlign="center";g.font="900 34px system-ui";g.fillText(w===place?"A":"B",0,11);g.font="900 16px system-ui";g.fillText(Math.ceil(b.pv),0,38);g.restore()}
+function dessine(){
+  const k=1320/430,b=bs[place],t=img/60;g.setTransform(1,0,0,1,0,0);g.fillStyle="#1b2657";g.fillRect(0,0,1320,1320);g.setTransform(k,0,0,k,-(350-215)*k,-(325-215)*k);g.translate(vfx.sx,vfx.sy);
+  g.strokeStyle="rgba(150,175,255,.12)";g.lineWidth=1.2;g.beginPath();for(let i=0;i<=640;i+=40){g.moveTo(i,0);g.lineTo(i,640);g.moveTo(0,i);g.lineTo(640,i)}g.stroke();
+  if(b.combo){g.fillStyle="rgba(4,6,22,.2)";g.fillRect(-50,-50,800,800)}
+  vfx.poser(bs);try{
+    vfx.dessous(g,bs);for(const w of bs)if(w!==b&&w.pv>0){bille(w)}
+    for(const q of bs.projs)if(q.reste>0){g.fillStyle="#64728c";g.beginPath();g.arc(q.x,q.y,Math.max(9,q.r),0,7);g.fill()}
+    b.sortiSam=vfx.sorti(place);b.claqueSam=vfx.claque(place);b.rageSam=b.combo||b.tornadeFin>b.t?1:b.superPret&&niv>1?0.8:0;
+    const e=vfx.ecraser(place);g.save();if(e){g.translate(b.x,b.y);g.rotate(e.a);g.scale(e.x,e.y);g.rotate(-e.a);g.translate(-b.x,-b.y)}
+    if(BVB.samourai.pret()){BVB.samourai.dos(g,b,t,niv);bille(b);BVB.samourai.coiffe(g,b,t,niv);chiffres(b)}else bille(b);g.restore();vfx.dessus(g,bs);
+  }finally{vfx.rendre(bs)}
+  $("image").value=img;const d=evts.filter((q)=>q[0]<=img).pop();$("info").textContent=`Image ${img} / ${total} · ${Math.round(img/60*1000)} ms${vfx.gel>0?" · ARRÊT SUR IMAGE":""}${d?" · dernier événement : "+d[1]:""}`;
+}
+function boutons(id,l,lire,ecrire){const z=$(id);z.textContent="";for(const [v,n] of l){const b=document.createElement("button");b.textContent=n;b.setAttribute("aria-pressed",lire()===v);b.onclick=()=>{ecrire(v);boutons(id,l,lire,ecrire)};z.append(b)}}
+function cible(){return act==="projectile"?[["coupe",CH.coupe]]:act==="coup"?[["n"+niv,CH["n"+niv]]]:niv===1?[["super",CH.super]]:niv===2?[["tornade",CH.tornade]]:[["règles",{slashCount:0},SIM.REGLES.samourai],["anticipation",CH.combo.anticipation],["heavySlash",CH.combo.coupe],["finisher",CH.combo.fin]]}
+function reglages(){const z=$("regl");z.innerHTML="<h2>Réglages de cette action</h2>";for(const [n,cles,vrai] of cible()){const o=vrai||cles;for(const c in cles){const l=document.createElement("label"),s=document.createElement("span"),i=document.createElement("input"),v=document.createElement("output"),m=o["_"+c]??o[c];if(c[0]==="_")continue;s.textContent=n+"."+c;i.type="range";const nb=c==="slashCount";i.min=nb?3:0;i.max=nb?5:m*2.5||1;i.step=nb?1:m>=4?0.5:0.005;i.value=o[c];v.textContent=o[c];i.oninput=()=>{o[c]=+i.value;v.textContent=o[c];const q=img;aller(pause?q:0)};l.append(s,i,v);z.append(l)}}}
+const change=()=>{reglages();aller(0)};
+boutons("niv",[[1,"1 · Rōnin"],[2,"2 · Masque Oni"],[3,"3 · Démon"]],()=>niv,(v)=>{niv=v;change()});
+boutons("act",[["coup","Coup de sabre"],["projectile","Projectile coupé"],["ultime","Ultime"]],()=>act,(v)=>{act=v;change()});
+boutons("vit",[[1,"Vitesse réelle"],[0.5,"×0,5"],[0.25,"×0,25"],[0.1,"×0,1"]],()=>vit,(v)=>{vit=v});
+boutons("coul",[[0,"Rouge"],[1,"Bleu"]],()=>place,(v)=>{place=v;change()});
+["Traits de vitesse, envol","Croissants et onde","Lames et images rémanentes","Micro-coupures et fractures","Éclats et morceaux","Flash et texte"].forEach((n,i)=>{const l=document.createElement("label"),c=document.createElement("input"),s=document.createElement("span");c.type="checkbox";c.checked=true;c.onchange=()=>{montre[i]=c.checked;dessine()};s.textContent=i+" · "+n;l.append(c,s);$("couches").append(l)});
+{const l=document.createElement("label"),c=document.createElement("input"),s=document.createElement("span");c.type="checkbox";c.onchange=()=>{guide=vfx.guide=c.checked;dessine()};s.textContent="Afficher l'angle et l'épaisseur des coupes";l.append(c,s);$("couches").append(l)}
+const stop=(v)=>{pause=v;$("pause").textContent=v?"Lecture":"Pause"};$("pause").onclick=()=>stop(!pause);$("plus").onclick=()=>{stop(true);if(img<total){pas();dessine()}};$("moins").onclick=()=>{stop(true);aller(img-1)};$("image").oninput=(e)=>{stop(true);aller(+e.target.value)};
+$("copier").onclick=async()=>{const t=JSON.stringify(CH,null,1);try{await navigator.clipboard.writeText(t);$("copier").textContent="Copié !"}catch{$("copier").textContent="Copie impossible ici"}setTimeout(()=>$("copier").textContent="Copier les réglages",1500)};
+addEventListener("keydown",(e)=>{if(e.target.type==="range")return;if(e.code==="Space"){e.preventDefault();stop(!pause)}if(e.code==="ArrowRight")$("plus").click();if(e.code==="ArrowLeft")$("moins").click()});
+change();let av=0;window.__aller=aller;window.__regle=(n,a,p=0)=>{niv=n;act=a;place=p;stop(true);change()};
+(function boucle(t){const d=Math.min(0.05,(t-av)/1000||0);av=t;if(!pause){acc+=d*vit*60;let f=false;while(acc>=1){acc--;if(img>=total)depart();else pas();f=true}if(f||img===0)dessine()}requestAnimationFrame(boucle)})(0);
+</script></body></html>
