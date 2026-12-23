@@ -1277,7 +1277,7 @@
       h.fait = u; w.lieFin = w.t + 3; w.kx = w.ky = 0;
       w.x = borne(b.x + cos(an) * d, w.r, TAILLE - w.r); w.y = borne(b.y + sin(an) * d, w.r, TAILLE - w.r); 
       // Coincé près d'un mur : Poséidon s'écarte pour garder sa proie à bout de chaîne.
-      const ex = b.x - w.x, ey = b.y - w.y, e = Math.sqrt(ex * ex + ey * ey), manque = Math.min(4 * b.dt, b.r + w.r + 40 * T(b) - e);
+      const ex = b.x - w.x, ey = b.y - w.y, e = Math.sqrt(ex * ex + ey * ey), manque = Math.min(7 * b.dt, b.r + w.r + 40 * T(b) - e);
       if (manque > 0) { const [ux, uy] = e > 1 ? [ex / e, ey / e] : unite(MILIEU - w.x + 1, MILIEU - w.y); b.x = borne(b.x + ux * manque, b.r, TAILLE - b.r); b.y = borne(b.y + uy * manque, b.r, TAILLE - b.r); }
       h.ang = atan2(w.y - b.y, w.x - b.x); h.x = w.x - cos(h.ang) * w.r; h.y = w.y - sin(h.ang) * w.r;
       if (u >= 1) {

@@ -42,18 +42,19 @@
   // ---- images peintes une fois
   const toile = (w, h, k, f) => { const c = document.createElement("canvas"); c.width = Math.ceil(w * k); c.height = Math.ceil(h * k); const g = c.getContext("2d"); g.scale(k, k); f(g); return c; };
   const degrade = (g, a, b, l) => { const q = g.createLinearGradient(0, a, 0, b); l.forEach((v, i) => q.addColorStop(i / (l.length - 1), v)); return q; };
-  const HARPON = C.map((_, p) => toile(232, 84, 3, (g) => { g.translate(87, 42); peindreHarpon(g, p); }));   // centre (la main) en 87, 42
+  const HARPON = C.map((_, p) => toile(232, 84, 1.25, (g) => { g.translate(87, 42); peindreHarpon(g, p); }));   // centre (la main) en 87, 42
   const MAILLON = [
-    toile(24, 16, 5, (g) => { g.translate(12, 8); g.fillStyle = degrade(g, -6, 6, EAU); g.beginPath(); g.ellipse(0, 0, 10, 6.4, 0, 0, T); g.ellipse(0, 0, 5.6, 2.6, 0, 0, T, true); g.fill(); g.fillStyle = "rgba(255,255,255,.95)"; g.beginPath(); g.ellipse(-3, -4.5, 3.6, 0.95, -0.18, 0, T); g.fill(); }),
-    toile(24, 16, 5, (g) => { g.translate(12, 8); g.fillStyle = degrade(g, -2.6, 2.6, ["#ffffff", EAU[1], EAU[2]]); g.beginPath(); g.roundRect(-8, -2.4, 16, 4.8, 2.4); g.fill(); })];
-  const GOUTTE = [EAU, ["#ffffff", "#ffffff"]].map((l) => toile(44, 24, 4, (g) => { g.translate(26, 12); g.fillStyle = degrade(g, -8, 8, l); g.beginPath(); g.moveTo(-24, 0); g.quadraticCurveTo(0, -12, 8, -8); g.quadraticCurveTo(19, 0, 8, 8); g.quadraticCurveTo(0, 12, -24, 0); g.fill(); }));
-  function harpon(ctx, x, y, an, e, p) { ctx.save(); ctx.translate(x, y); ctx.rotate(an); ctx.scale(e, e); ctx.drawImage(HARPON[p % 4], -87, -42, 232, 84); ctx.restore(); }
-  function goutte(ctx, x, y, an, l, al, blanc) { ctx.save(); ctx.globalAlpha = al; ctx.translate(x, y); ctx.rotate(an); ctx.scale(l / 24, l / 24); ctx.drawImage(GOUTTE[blanc ? 1 : 0], -26, -12, 44, 24); ctx.restore(); }
+    toile(24, 16, 2, (g) => { g.translate(12, 8); g.fillStyle = degrade(g, -6, 6, EAU); g.beginPath(); g.ellipse(0, 0, 10, 6.4, 0, 0, T); g.ellipse(0, 0, 5.6, 2.6, 0, 0, T, true); g.fill(); g.fillStyle = "rgba(255,255,255,.95)"; g.beginPath(); g.ellipse(-3, -4.5, 3.6, 0.95, -0.18, 0, T); g.fill(); }),
+    toile(24, 16, 2, (g) => { g.translate(12, 8); g.fillStyle = degrade(g, -2.6, 2.6, ["#ffffff", EAU[1], EAU[2]]); g.beginPath(); g.roundRect(-8, -2.4, 16, 4.8, 2.4); g.fill(); })];
+  const GOUTTE = [EAU, ["#ffffff", "#ffffff"]].map((l) => toile(44, 24, 1.6, (g) => { g.translate(26, 12); g.fillStyle = degrade(g, -8, 8, l); g.beginPath(); g.moveTo(-24, 0); g.quadraticCurveTo(0, -12, 8, -8); g.quadraticCurveTo(19, 0, 8, 8); g.quadraticCurveTo(0, 12, -24, 0); g.fill(); }));
+  function harpon(ctx, x, y, an, e, p) { ctx.save(); ctx.translate(x, y); ctx.rotate(an); ctx.scale(e, e); ctx.imageSmoothingQuality = "high"; ctx.drawImage(HARPON[p % 4], -87, -42, 232, 84); ctx.restore(); }
+  function goutte(ctx, x, y, an, l, al, blanc) { ctx.save(); ctx.globalAlpha = al; ctx.translate(x, y); ctx.rotate(an); ctx.scale(l / 24, l / 24); ctx.imageSmoothingQuality = "high"; ctx.drawImage(GOUTTE[blanc ? 1 : 0], -26, -12, 44, 24); ctx.restore(); }
   function chaine(ctx, x0, y0, x1, y1, mou, ph, e) {
     const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy); if (d < 4) return; const n = Math.max(1, Math.round(d / (11.5 * e))), nx = -dy / d, ny = dx / d, an = Math.atan2(dy, dx);
-    for (let q = 0; q < 2; q++) for (let i = q; i <= n; i += 2) { const u = i / n, w = mou * (Math.sin(u * Math.PI) + 0.25 * Math.sin(u * 9 + ph) * Math.sin(u * Math.PI)); ctx.save(); ctx.translate(x0 + dx * u + nx * w, y0 + dy * u + ny * w); ctx.rotate(an + mou * Math.PI * Math.cos(u * Math.PI) / d); ctx.scale(e, e); ctx.drawImage(MAILLON[q], -12, -8, 24, 16); ctx.restore(); }
+    for (let q = 0; q < 2; q++) for (let i = q; i <= n; i += 2) { const u = i / n, w = mou * (Math.sin(u * Math.PI) + 0.25 * Math.sin(u * 9 + ph) * Math.sin(u * Math.PI)); ctx.save(); ctx.translate(x0 + dx * u + nx * w, y0 + dy * u + ny * w); ctx.rotate(an + mou * Math.PI * Math.cos(u * Math.PI) / d); ctx.scale(e, e); ctx.imageSmoothingQuality = "high"; ctx.drawImage(MAILLON[q], -12, -8, 24, 16); ctx.restore(); }
   }
-  const BOUT = 128 * 0.74, ANNEAU = 78 * 0.74;   // de la main à la pointe, et de la main à l'anneau
+  const TAILLE_H = 0.37, BOUT = 128 * TAILLE_H, ANNEAU = 78 * TAILLE_H;   // TAILLE_H : taille du harpon dans l'arène (réduite de moitié, demandé le 23 décembre)
+  //   // de la main à la pointe, et de la main à l'anneau
 
   class Etat {
     constructor() {
@@ -75,7 +76,7 @@
       this.temps += dt; for (const g of this.gerbes) if (g.q < 9) g.q += dt;
       for (const b of bs) {
         const v = this.b[b.place % 4], h = b.harpon; v.plante += dt; v.vol += dt; if (!b.jete) v.jet = false; if (!h) continue;
-        if (h.etat === "retour") { if (v.retour > 8) v.retour = 0; v.retour += dt; } else { v.retour = 9; if (h.etat !== "pret" && h.etat !== "arme") { const c = Math.cos(h.ang), s = Math.sin(h.ang); v.rx = h.x - c * (BOUT - 30); v.ry = h.y - s * (BOUT - 30); v.ra = h.ang; } }
+        if (h.etat === "retour") { if (v.retour > 8) v.retour = 0; v.retour += dt; } else { v.retour = 9; if (h.etat !== "pret" && h.etat !== "arme") { const c = Math.cos(h.ang), s = Math.sin(h.ang); v.rx = h.x - c * (BOUT - 15); v.ry = h.y - s * (BOUT - 15); v.ra = h.ang; } }
         v.rec += ((h.etat === "arme" ? 1 : 0) - v.rec) * Math.min(1, dt * 22);
         let but = h.etat === "arme" ? h.ang : null;   // au repos, le harpon suit l'ennemi le plus proche
         if (but === null) { let m = Infinity; for (const w of bs) if (w !== b && w.pv > 0) { const d = (w.x - b.x) ** 2 + (w.y - b.y) ** 2; if (d < m) { m = d; but = Math.atan2(w.y - b.y, w.x - b.x); } } }
@@ -91,18 +92,18 @@
         const h = b.harpon; if (!h || b.pv <= 0) continue; const v = this.b[b.place % 4], k = b.r / 48;
         if (h.etat === "tient") this.tour(ctx, b, h, bs[h.cible]);
         if (h.etat === "lance" || h.etat === "tient") {   // la chaîne tendue, puis le harpon ; planté, sa pointe disparaît sous la bille
-          const c = Math.cos(h.ang), s = Math.sin(h.ang), re = h.etat === "tient" ? 34 : 0, mx = h.x - c * (BOUT - re), my = h.y - s * (BOUT - re), ax = mx - c * ANNEAU, ay = my - s * ANNEAU;
-          if ((ax - b.x) * c + (ay - b.y) * s > b.r - 6) chaine(ctx, b.x + c * (b.r - 4), b.y + s * (b.r - 4), ax, ay, h.etat === "lance" ? 12 * Math.sin(this.temps * 60) : 0, this.temps * 30, 0.86);
-          harpon(ctx, mx, my, h.ang, 0.74, b.place);
+          const c = Math.cos(h.ang), s = Math.sin(h.ang), re = h.etat === "tient" ? 17 : 0, mx = h.x - c * (BOUT - re), my = h.y - s * (BOUT - re), ax = mx - c * ANNEAU, ay = my - s * ANNEAU;
+          if ((ax - b.x) * c + (ay - b.y) * s > b.r - 6) chaine(ctx, b.x + c * (b.r - 4), b.y + s * (b.r - 4), ax, ay, h.etat === "lance" ? 12 * Math.sin(this.temps * 60) : 0, this.temps * 30, 0.72);
+          harpon(ctx, mx, my, h.ang, TAILLE_H, b.place);
         } else if (h.etat === "retour") this.main(ctx, b, v, k);
         if (v.plante < 0.16 && h.etat === "tient") for (let i = 0; i < 9; i++) { const a = v.pa + Math.PI + (i / 8 - 0.5) * 2.4, d = 14 + 190 * v.plante; goutte(ctx, h.x + Math.cos(a) * d, h.y + Math.sin(a) * d, a, 20, 1 - v.plante / 0.16, i % 3 === 0); }
       }
       ctx.restore(); ctx.globalAlpha = 1;
     }
     main(ctx, b, v, k = b.r / 48) {   // à côté de la bille ; au retour, il revient se ranger
-      const c = Math.cos(v.an), s = Math.sin(v.an), av = (26 - 34 * v.rec) * k, x = b.x + c * av - s * 56 * k, y = b.y + s * av + c * 56 * k, h = b.harpon;
-      if (h?.etat === "retour") { const u = lis(v.retour / 0.4), a = ((v.an - v.ra + Math.PI) % T + T) % T - Math.PI; harpon(ctx, mix(v.rx, x, u), mix(v.ry, y, u), v.ra + a * u, mix(0.74, 0.74 * k, u), b.place); return; }
-      harpon(ctx, x, y, v.an, 0.74 * k, b.place);
+      const c = Math.cos(v.an), s = Math.sin(v.an), av = (8 - 24 * v.rec) * k, x = b.x + c * av - s * 57 * k, y = b.y + s * av + c * 57 * k, h = b.harpon;
+      if (h?.etat === "retour") { const u = lis(v.retour / 0.4), a = ((v.an - v.ra + Math.PI) % T + T) % T - Math.PI; harpon(ctx, mix(v.rx, x, u), mix(v.ry, y, u), v.ra + a * u, mix(TAILLE_H, TAILLE_H * k, u), b.place); return; }
+      harpon(ctx, x, y, v.an, TAILLE_H * k, b.place);
     }
     tour(ctx, b, h, w) {   // traînée d'eau de l'ennemi qui tourne : elle s'allonge avec la vitesse
       if (!w) return; const L = mix(0.12, 1.25, h.fait * h.fait), n = 26, r0 = Math.hypot(w.x - b.x, w.y - b.y), sg = h.sens;
