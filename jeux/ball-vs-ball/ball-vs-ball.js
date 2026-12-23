@@ -245,14 +245,8 @@
         break;
       }
       case "clone": fx.anneau(e.x, e.y, 4, b.r + 26, 0.45, 4, "#bfe8ff"); son("vwoosh", 0.6); break;
-      case "gardeTouche": for (let k = 0; k < 5; k++) fx.trait(e.x, e.y, (R() - 0.5) * 300, (R() - 0.5) * 300, 0.18, 2, "#ffe7a0"); son("garde", 0.6, 50); break;
-      case "gardeMort": fx.explosion(e.x, e.y, 0.35); son("pschit"); break;
-      case "gardeRevient": son("pose", 0.4); break;
-      case "gardeCharge": son("taureau", 0.4, 120); break;
-      case "gardeFrappe": fx.anneau(e.x, e.y, 4, 30, 0.25, 3, "#ffffff"); s.secousse = Math.max(s.secousse, 6); son("katana", 0.7); break;
-      case "fleche": son("pew", 0.5, 60); break;
-      case "bloque": fx.lueur(e.x, e.y, 50, 0.15, "#ffe7a0"); for (let k = 0; k < 6; k++) fx.trait(e.x, e.y, (R() - 0.5) * 320, (R() - 0.5) * 320, 0.18, 2, "#ffffff"); son("garde", 0.8, 50); break;
-      case "katana": s.sam?.evenement(e, s.bs); if (!b.combo) son("katana", 0.8, 60); break;
+      case "gardeCoup": case "gardeFrappe": case "roiTir": case "bloque": case "roiRenvoi": case "gardeTouche": case "gardeMort": case "gardeRevient":   // l'armée du Roi (roi.js)
+        BVB.roi?.evenement(e, b, fx, son); if (e.quoi === "bloque" && e.choc) s.secousse = Math.max(s.secousse, 4); break;
       case "coupe": s.sam?.evenement(e, s.bs); son("katana", 1, 40); son("garde", 0.5, 40); break;
       case "superPret": s.sam?.evenement(e, s.bs); son("katana", 0.4); break;
       case "superCoup": s.sam?.evenement(e, s.bs); son("katana", 1.5); son("vwoosh", 0.7); break;
@@ -307,6 +301,7 @@
     for (const k in s.compteurs) { const c = s.compteurs[k]; c.pop = Math.max(0, c.pop - dt * 6); if (!c.actif && (c.vie -= dt) <= 0) delete s.compteurs[k]; }
     for (const f of s.fantomes) f.vie -= dt; s.fantomes = s.fantomes.filter((f) => f.vie > 0);
     s.sam?.maj(dt, s.bs);
+    for (const b of s.bs) if (b.pouvoir === "roi") BVB.roi?.maj(dt, b);
     emettreCartes(s, dt, n);
     // Tic-tac du Chronomancien pendant son ralenti
     if (!s.muet && s.bs.some((b) => b.pouvoir === "chrono" && vivant(b) && b.chronoFin > b.t)) { s.tic -= dt; if (s.tic <= 0) { s.tic = 0.5; BVB.son("tictac"); } } else s.tic = 0;
@@ -852,7 +847,6 @@
     if (s.esquive[i] > 0) o.alpha = 1 - 0.55 * s.esquive[i];
     if (a(b, "explosion") && b.pv < b.pvmax * 0.3) o.rouge = 0.5 + 0.5 * Math.sin(temps * 14);
     if (b.pouvoir === "ballon" && b.gonfle > 0.8 && !(b.vidangeFin > b.t)) o.veines = (b.gonfle - 0.8) / 0.2;
-    if (nv(b, "roi") === 3) o.bord = "#c99a1a";
     return o;
   }
   // Écrase la bille juste avant l'Onde de choc (elle se tasse).
@@ -1114,6 +1108,7 @@
   }
   function dessinerProjectile(q, temps) {
     const c = COULEURS[q.place] || COULEURS[0], e = q.r / (q.k === "missile" ? 7 : q.k === "boulet" ? 8 : 6);
+    if (BVB.roi?.projectile(ctx, q)) return;
     if (q.k === "missile" && BVB.missile?.pret()) BVB.missile.trainee(ctx, q);
     if (q.k === "missile") return dessinerMissile(q.x, q.y, Math.atan2(q.vy, q.vx), q.place, temps, e);
     if (q.k === "boulet") return dessinerBombe(q, temps);
@@ -1510,56 +1505,6 @@
       ctx.restore();
     }
   }
-  // Roi : couronne et gardes (petites boules de la couleur du joueur, chacune avec son équipement)
-  function dessinerCouronne(b, temps) {
-    const e = b.r / 48 * (nv(b, "roi") === 3 ? 1.1 : 1), y = b.y - b.r - 2 * e;
-    ctx.save(); ctx.translate(b.x, y); ctx.scale(e, e);
-    const g = ctx.createLinearGradient(0, -24, 0, 2); g.addColorStop(0, "#fff2b0"); g.addColorStop(0.5, "#ffc83d"); g.addColorStop(1, "#b07800");
-    ctx.fillStyle = g; ctx.strokeStyle = "#5a3a00"; ctx.lineWidth = 1.8; ctx.lineJoin = "round";
-    ctx.beginPath(); ctx.moveTo(-22, 2); ctx.lineTo(-24, -16); ctx.lineTo(-12, -7); ctx.lineTo(0, -24); ctx.lineTo(12, -7); ctx.lineTo(24, -16); ctx.lineTo(22, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
-    for (const [x2, c] of [[-24, "#ff4d5e"], [0, "#3fa9ff"], [24, "#3ee08f"]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x2, x2 ? -16 : -24, 3, 0, 6.283); ctx.fill(); ctx.stroke(); }
-    ctx.fillStyle = "#ff4d5e"; ctx.beginPath(); ctx.arc(0, -4, 3.2, 0, 6.283); ctx.fill();
-    ctx.restore();
-  }
-  function dessinerArmure(b, temps) {   // Roi des rois : armure dorée
-    ctx.save();
-    const g = ctx.createLinearGradient(b.x - b.r, b.y - b.r, b.x + b.r, b.y + b.r); g.addColorStop(0, "#fff2b0"); g.addColorStop(0.5, "#ffc83d"); g.addColorStop(1, "#8a5a00");
-    ctx.strokeStyle = g; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 2, 0, 6.283); ctx.stroke();
-    ctx.fillStyle = "#fff2b0"; for (let k = 0; k < 8; k++) { const an = k * Math.PI / 4 + 0.39; ctx.beginPath(); ctx.arc(b.x + Math.cos(an) * (b.r - 2), b.y + Math.sin(an) * (b.r - 2), 2, 0, 6.283); ctx.fill(); }
-    ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.25 + 0.1 * Math.sin(temps * 3); const t2 = b.r * 1.7; ctx.drawImage(BVB.halo("#ffd23d"), b.x - t2, b.y - t2, t2 * 2, t2 * 2);
-    ctx.restore();
-  }
-  function dessinerGardes(b, temps) {
-    const c = COULEURS[b.place];
-    for (const g of b.gardes || []) {
-      if (g.pv <= 0) continue;
-      const r = g.r;
-      ctx.save(); ctx.translate(g.x, g.y);
-      ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(1.5, 3, r, r * 0.8, 0, 0, 6.283); ctx.fill();
-      const h = ctx.createRadialGradient(-r * 0.35, -r * 0.4, 1, 0, 0, r); h.addColorStop(0, "#ffffff"); h.addColorStop(0.3, c.fond); h.addColorStop(1, c.bord);
-      ctx.fillStyle = h; ctx.strokeStyle = "#1a1c2c"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.fill(); ctx.stroke();
-      const ang = g.role === "bouclier" ? g.ang : g.etat === "charge" ? Math.atan2(g.vy, g.vx) : g.ang + Math.PI / 2;
-      ctx.rotate(ang); const e = r / 11;
-      if (g.role === "bouclier") {   // bouclier tourné vers l'extérieur
-        ctx.fillStyle = "#c9cde4"; ctx.strokeStyle = "#1a1c2c"; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(r * 0.7, -10 * e); ctx.quadraticCurveTo(r + 9 * e, -9 * e, r + 9 * e, 0); ctx.quadraticCurveTo(r + 9 * e, 9 * e, r * 0.7, 10 * e); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = c.fond; ctx.beginPath(); ctx.arc(r + 3 * e, 0, 3 * e, 0, 6.283); ctx.fill();
-      } else if (g.role === "epee" || g.role === "cheval") {
-        ctx.strokeStyle = "#e8ecff"; ctx.lineWidth = 3 * e; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(r * 0.4, 0); ctx.lineTo(r + 14 * e, 0); ctx.stroke();
-        ctx.strokeStyle = "#8a5a2a"; ctx.lineWidth = 3 * e; ctx.beginPath(); ctx.moveTo(r * 0.55, -5 * e); ctx.lineTo(r * 0.55, 5 * e); ctx.stroke();
-        if (g.role === "cheval") {   // petite tête de cheval
-          ctx.rotate(-ang); ctx.fillStyle = "#8a5a3a"; ctx.strokeStyle = "#2a1a10"; ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.moveTo(-r * 0.2, -r * 0.6); ctx.quadraticCurveTo(-r * 0.2, -r * 1.5, r * 0.5, -r * 1.3); ctx.lineTo(r * 0.85, -r * 0.9); ctx.lineTo(r * 0.3, -r * 0.7); ctx.lineTo(r * 0.3, -r * 0.3); ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = "#2a1a10"; ctx.beginPath(); ctx.arc(r * 0.35, -r * 1.05, 1.2, 0, 6.283); ctx.fill();
-        }
-      } else if (g.role === "archer") {   // petit arc
-        ctx.strokeStyle = "#8a5a2a"; ctx.lineWidth = 2.2 * e; ctx.beginPath(); ctx.arc(r * 0.5, 0, 10 * e, -1.1, 1.1); ctx.stroke();
-        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(r * 0.5 + Math.cos(-1.1) * 10 * e, Math.sin(-1.1) * 10 * e); ctx.lineTo(r * 0.5 + Math.cos(1.1) * 10 * e, Math.sin(1.1) * 10 * e); ctx.stroke();
-        ctx.fillStyle = "#ffd23d"; ctx.beginPath(); ctx.moveTo(r + 10 * e, 0); ctx.lineTo(r + 5 * e, -3 * e); ctx.lineTo(r + 5 * e, 3 * e); ctx.closePath(); ctx.fill();
-      }
-      ctx.restore();
-    }
-  }
   // Samouraï : chapeau conique en paille beige, toujours à l'endroit ; arc de coupe du katana
   function dessinerChapeau(b, temps) {
     if (BVB.samourai?.pret()) return BVB.samourai.coiffe(ctx, b, temps, nv(b, "samourai"));   // sprites ; sinon, dessin de secours
@@ -1767,7 +1712,7 @@
     if (a(b, "taureau")) dessinerCornes(b, temps);
     if (b.pouvoir === "glace") dessinerGivre(b, temps);
     if (b.pouvoir === "miroir") dessinerMiroir(b, temps);
-    if (b.pouvoir === "roi") { if (nv(b, "roi") === 3) dessinerArmure(b, temps); dessinerCouronne(b, temps); }
+    if (b.pouvoir === "roi" && BVB.roi?.pret()) BVB.roi.couronne(ctx, b, temps, nv(b, "roi"));
     if (b.pouvoir === "poseidon") dessinerPoseidon(s, b, temps);
     if (b.pouvoir === "ange") {
       const niv = nv(b, "ange"), st = s.ange?.[i], sprites = !!st && BVB.ange.pret();
@@ -1812,7 +1757,7 @@
       dessinerRayonAnge(s, b, temps);
       if (nv(b, "ange") >= 2 && BVB.rayonsYeux) BVB.rayonsYeux.dessiner(ctx, b, BVB.ange?.pret() ? s.ange?.[b.place] : null, nv(b, "ange"), s.bs, SIM.T(b), temps);
     }
-    if (b.pouvoir === "roi") dessinerGardes(b, temps);
+    if (b.pouvoir === "roi" && BVB.roi?.pret()) BVB.roi.armee(ctx, b, temps, nv(b, "roi"));
     if (a(b, "premier_sang")) dessinerPremierSang(s, b, temps);
   }
 
@@ -1858,7 +1803,7 @@
     if (id === "chrono") b.chronoFin = cycle(5, 1.2);
     if (id === "ballon") { const ph = (v.t % 6) / 6; if (ph < 0.75) { b.gonfle = ph / 0.75; b.vidangeFin = -1; } else { b.gonfle = 1 - (ph - 0.75) / 0.25; b.vidangeFin = b.t + 10; } b.charge = b.vidangeFin > b.t ? 1 : b.gonfle; b.r = R * (1 + REGLES.ballon.gonfle * b.gonfle * 0.6); }
     if (id === "samourai") { chaque("katana", 1.1, () => { b.katana = b.t; b.katanaA = -2.4 + R0() * 1.6; v.sam?.evenement({ quoi: "katana", place: pl, ang: b.katanaA }, v.bs); }); v.sam?.maj(dt, v.bs); if (nv(b, "samourai") === 2) b.tornadeFin = cycle(5, 1.5); }
-    if (id === "roi") for (const g of b.gardes) { g.ang = (g.ang || 0) + dt * (g.role === "bouclier" ? 0.8 : 1.2); const o = R + REGLES.roi.orbite * 1.45 * SIM.T(b); g.x = cx + Math.cos(g.ang) * o; g.y = cy + Math.sin(g.ang) * o; g.r = REGLES.roi.garde * 1.45 * SIM.T(b); }
+    if (id === "roi") BVB.roi?.vitrine(dt, b, cx, cy, R, v.t);
     if (id === "poseidon") for (const tr of b.tridents) tr.etat = "pret";
     if (id === "ange" && nv(b, "ange") === 1) {   // le rayon doré en boucle (un seul objet, réutilisé à chaque image)
       const ph = b.t % S(3.5), f = (v.faisceau ||= { visee: 0, chargeFin: 0, fin: 0, parti: true, segs: null });
@@ -1968,7 +1913,7 @@
       dessinerBoule(cx + (sa ? sa.ox * b.r : 0), cy + (sa ? sa.oy * b.r : 0), m, pl, null, v.flashV * 0.4, 0, b.r, ecrasement(s, b, pl), optionsBoule(s, b, pl, temps));
       if (b.pouvoir === "samourai") dessinerColere(s, b, temps);
       devant(s, b, pl, 0, temps); s.sam?.dessus(ctx, s.bs);
-      if (b.pouvoir === "roi") dessinerGardes(b, temps);
+      if (b.pouvoir === "roi" && BVB.roi?.pret()) BVB.roi.armee(ctx, b, temps, nv(b, "roi"));
       if (b.pouvoir === "ange" && nv(b, "ange") === 1) dessinerRayonAnge(s, b, temps, boutVitrine(b, cx, cy));
       v.vfx?.drawOver(ctx); fx.dessiner(ctx, () => [cx, cy, R]);
       fx.dessinerTextes(ctx);

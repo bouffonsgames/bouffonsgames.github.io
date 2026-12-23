@@ -77,8 +77,11 @@
       rayons: [0, 4.2, 5], rayonsTous: 0.5, rayonsDegats: 2, soin: 0.35, anneauPv: 25, anneauRayon: 1.5,
       pluie: 6, pluieCanal: 0.5, pluieNombre: 20, pluieDegats: 1.5, pluieVitesse: 300, pluieVie: 2.6, force: 0.822, forceNiv: [1, 1.252, 0.22] },
     chrono: { zone: 1.8, ralenti: 0.6, periode: 9, duree: [2, 2, 1.5], monde: 0.3, soin: 5.25, clones: 3, cloneDegats: 0.23, bonus: 5, virage: 2.5, force: 0.672, forceNiv: [1, 0.8, 0.8] },
-    roi: { periode: 5, orbite: 24, garde: 11, pv: 15, retour: 8, bouclierVitesse: 3.5, epeeVitesse: 760, epeeDegats: 6, epeeDuree: 0.8,
-      archerTir: 1.6, flecheDegats: 3, flecheVitesse: 600, chevalTous: 1.6, chevalVitesse: 1000, chevalDegats: 5, grossit: 1.1, force: 1.499, forceNiv: [1, 0.748, 0.186] },
+    // Roi : une petite armée d'un seul type de soldat, qui change d'arme toute seule. Une époque par niveau. periode : un soldat tombé revient à chaque recharge
+    roi: { periode: [3.4, 3, 2.6], nombre: [4, 5, 6], orbite: 34, garde: 17, large: 9, pv: [11, 11, 12], chocBouclier: 4, chocSoldat: 4, usureRayon: 2.5,
+      defense: [2, 2, 3], melee: [2, 3, 3], leve: 0.1, tenue: 0.3, alerte: 190, prevoit: 0.7, pres: 125,
+      coupTous: [1.15, 1.15, 1.25], coupPortee: 76, coupDegats: [2.2, 1.6, 1.1], coupDelai: 0.13, repousse: [0, 330, 260], para: 0.35, paraTous: 2.5,
+      tirTous: [2.3, 2.3, 3.4], tirDegats: [2.2, 1.6, 0.55], tirVitesse: [330, 520, 680], tirEcart: [0.42, 0.08, 0.16], tirRayon: [6, 5, 4], rafale: [1, 1, 3], rafaleTous: 0.1, renvoiVitesse: 1.15, force: 1, forceNiv: [1, 1, 1] },
     samourai: { portee: 34, tous: 0.8, degats: [3, 3, 3.2], saigne: 3, dps: [1.5, 1.5, 1.6], soin: 0.6, coupe: [0.25, 0.5, 0.75], periode: [5, 8, 10],
       superPortee: 75, superDegats: 9, superPousse: 650, tornade: 4, tornadeTous: 0.25, tornadePortee: 44, tornadeDegats: 1.5,
       // slashCount : nombre de grosses coupures (3 à 5) ; comboDegats est leur total, partagé entre elles : changer leur nombre ne change pas l'équilibrage
@@ -160,7 +163,6 @@
     let r = RAYON;
     if (a(b, "geante")) r = Math.round(RAYON * V(b, "geante", "taille"));
     else if (a(b, "mini")) r = Math.round(RAYON * V(b, "mini", "taille"));
-    if (nv(b, "roi") === 3) r = Math.round(r * REGLES.roi.grossit);
     if (nv(b, "poseidon") === 3) r = Math.round(r * 1.08);   // Dieu des Océans : il grandit un peu
     return r;
   }
@@ -632,11 +634,17 @@
         }
       }
       if (m.pouvoir === "roi") {
-        for (const g of m.gardes) if (g.pv > 0 && g.role === "bouclier") {
-          const R = g.r + q.r;
+        for (const g of m.gardes) if (leve(m, g)) {
+          const R = g.r + REGLES.roi.large * T(m) + q.r;
           if (d2(g.x, g.y, q.x, q.y) < R * R) {
-            q.reste = 0; blesserGarde(bs, m, g, q.degats);
-            E(bs, { quoi: "bloque", place: m.place, x: q.x, y: q.y }); return true;
+            blesserGarde(bs, m, g, Math.min(q.degats, DEGATS));
+            const c = nv(m, "roi") === 3 && !NON_RENVOYABLE.has(q.k) && !q.renvoyeRoi ? proche(bs, m, q.x, q.y) : null;
+            if (c) {   // niveau 3 : le bouclier d'énergie renvoie le tir sur l'ennemi le plus proche
+              const v = Math.sqrt(q.vx * q.vx + q.vy * q.vy) * REGLES.roi.renvoiVitesse, [ux, uy] = unite(c.x - q.x, c.y - q.y);
+              q.vx = ux * v; q.vy = uy * v; q.place = m.place; q.rebonds = 0; q.reste = Math.max(q.reste, S(1.5)); q.renvoyeRoi = true;
+              E(bs, { quoi: "roiRenvoi", place: m.place, i: g.i, x: q.x, y: q.y }); return false;
+            }
+            q.reste = 0; E(bs, { quoi: "bloque", place: m.place, i: g.i, x: q.x, y: q.y }); return true;
           }
         }
       }
@@ -675,8 +683,8 @@
           const R = m.r + REGLES.miroir.ecart * T(m), t2 = intersectionCercle(x, y, dx, dy, m.x, m.y, R);
           if (t2 != null && t2 < tmin && dansMiroir(m, atan2(y + dy * t2 - m.y, x + dx * t2 - m.x))) { tmin = t2; quoi = "miroir"; obj = m; }
         }
-        if (m.pouvoir === "roi") for (const g of m.gardes) if (g.pv > 0 && g.role === "bouclier") {
-          const t2 = intersectionCercle(x, y, dx, dy, g.x, g.y, g.r);
+        if (m.pouvoir === "roi") for (const g of m.gardes) if (leve(m, g)) {
+          const t2 = intersectionCercle(x, y, dx, dy, g.x, g.y, g.r + REGLES.roi.large * T(m));
           if (t2 != null && t2 < tmin) { tmin = t2; quoi = "garde"; obj = [m, g]; }
         }
       }
@@ -720,7 +728,7 @@
           blesser(bs, w, degats, { de: own, type: "laser", carte });
         }
       }
-      if (sg.garde && pret(bs, `${carte}:${b.place}:garde`, attente)) blesserGarde(bs, sg.garde[0], sg.garde[1], degats);
+      if (sg.garde && pret(bs, `${carte}:${b.place}:garde`, attente)) blesserGarde(bs, sg.garde[0], sg.garde[1], Math.min(degats, REGLES.roi.usureRayon));
     }
   }
   const angleBlast = (b, k = 0) => b.blastA0 + REGLES.blast.rotation * b.t * PAS + k * PI;
@@ -834,8 +842,10 @@
         E(bs, { quoi: "clone", place: b.place, x: b.x, y: b.y });
       }
     },
-    roi(bs, b) {   // le garde épée fonce sur l'ennemi le plus proche
-      for (const g of b.gardes) if (g.pv > 0 && g.role === "epee" && g.etat === "orbite") lancerGarde(bs, b, g, REGLES.roi.epeeVitesse);
+    roi(bs, b) {   // renfort : un soldat tombé revient
+      const g = b.gardes.find((q) => q.pv <= 0); if (!g) return;
+      g.pv = g.pvmax; g.role = "tir"; g.depuis = b.t; g.frappe = -1; g.rafale = 0; g.prochain = b.t + S(0.4); g.tir = b.t + S(0.8);
+      E(bs, { quoi: "gardeRevient", place: b.place, i: g.i });
     },
     samourai(bs, b) {
       const niv = nv(b, "samourai");
@@ -1012,7 +1022,7 @@
   // Garde bouclier du Roi entre l'attaquant et la cible : il prend le coup.
   function gardeSurLeChemin(bs, b, w) {
     if (w.pouvoir !== "roi") return false;
-    for (const g of w.gardes) if (g.pv > 0 && g.role === "bouclier" && distSegment(g.x, g.y, b.x, b.y, w.x, w.y) < g.r * g.r) { blesserGarde(bs, w, g, 1); E(bs, { quoi: "bloque", place: w.place, x: g.x, y: g.y }); return true; }
+    for (const g of w.gardes) if (leve(w, g) && distSegment(g.x, g.y, b.x, b.y, w.x, w.y) < g.r * g.r) { blesserGarde(bs, w, g, 1); E(bs, { quoi: "bloque", place: w.place, i: g.i, x: g.x, y: g.y }); return true; }
     return false;
   }
   function majAnge(bs, b) {
@@ -1056,88 +1066,89 @@
       }
     }
   }
-  // --- Roi et ses gardes
+  // --- Roi et son armée. role : « bouclier » (un danger va toucher le Roi), « arme » (ennemi proche, sans danger), « tir » (sinon)
+  const leve = (b, g) => g.pv > 0 && g.role === "bouclier" && b.t >= g.depuis + S(REGLES.roi.leve);   // bouclier bien en place
   function initGardes(bs, b) {
-    const niv = nv(b, "roi"), roles = niv === 1 ? ["bouclier", "epee"] : niv === 2 ? ["bouclier", "epee", "archer"] : ["bouclier", "cheval", "cheval", "archer", "archer"];
-    b.gardes = roles.map((role, i) => ({ role, i, ang: i * TOUR / roles.length, pv: REGLES.roi.pv, retour: -1, etat: "orbite", x: b.x, y: b.y, vx: 0, vy: 0, fin: 0, tir: S(0.8 + i * 0.4), r: REGLES.roi.garde * T(b), prochain: S(0.8 + i * 0.8) }));
+    const R = REGLES.roi, n = V(b, "roi", "nombre");
+    b.gardes = Array.from({ length: n }, (_, i) => ({ i, role: "tir", ang: i * TOUR / n, ext: 0, pv: V(b, "roi", "pv"), pvmax: V(b, "roi", "pv"), x: b.x, y: b.y, r: R.garde * T(b), vise: 0, but: null, cible: null, depuis: 0, tenu: 0,
+      prochain: 0, frappe: -1, tir: S(0.7 + i * V(b, "roi", "tirTous") / n), rafale: 0, suite: 0 }));
   }
   function blesserGarde(bs, roi, g, m) {
-    g.pv -= m;
-    E(bs, { quoi: "gardeTouche", place: roi.place, i: g.i, x: g.x, y: g.y });
-    if (g.pv <= 0) { g.pv = 0; g.retour = roi.t + S(REGLES.roi.retour); g.etat = "orbite"; E(bs, { quoi: "gardeMort", place: roi.place, i: g.i, x: g.x, y: g.y }); }
+    if (g.pv <= 0) return;
+    g.pv -= m; E(bs, { quoi: "gardeTouche", place: roi.place, i: g.i, x: g.x, y: g.y });
+    if (g.pv <= 0) { g.pv = 0; g.frappe = -1; g.rafale = 0; E(bs, { quoi: "gardeMort", place: roi.place, i: g.i, x: g.x, y: g.y }); }
   }
-  function lancerGarde(bs, b, g, vitesse) {
-    const c = proche(bs, b, g.x, g.y);
-    if (!c) return;
-    const [ux, uy] = unite(c.x - g.x, c.y - g.y);
-    g.etat = "charge"; g.vx = ux * vitesse; g.vy = uy * vitesse; g.fin = b.t + S(REGLES.roi.epeeDuree); g.cible = c.place;
-    E(bs, { quoi: "gardeCharge", place: b.place, i: g.i });
+  function changerRole(g, role, t) { if (g.role !== role) { g.role = role; g.depuis = t; g.frappe = -1; g.rafale = 0; } }
+  // Ordres : qui prend le bouclier, l'arme de près ou l'arme à distance, et à quel angle autour du Roi
+  function ordresRoi(bs, b) {
+    const R = REGLES.roi, t = b.t, ligne = b.r + R.orbite * T(b), menaces = [], proches = [], vivants = b.gardes.filter((g) => g.pv > 0);
+    for (const q of bs.projs) {   // projectile dont la trajectoire passe sur le Roi
+      if (q.reste <= 0 || !ennemis(bs[q.place], b)) continue;
+      const dx = b.x - q.x, dy = b.y - q.y, v = Math.sqrt(q.vx * q.vx + q.vy * q.vy) || 1, av = (dx * q.vx + dy * q.vy) / v;
+      if (av > 0 && av < R.alerte && Math.abs(dx * q.vy - dy * q.vx) / v < b.r + q.r + 14) menaces.push([atan2(-dy, -dx), av / v]);
+    }
+    for (const w of cibles(bs, b)) {
+      const dx = w.x - b.x, dy = w.y - b.y, an = atan2(dy, dx), ecart = Math.sqrt(dx * dx + dy * dy) - w.r - ligne;
+      if ((w.blastFin > w.t) || (w.faisceaux && w.faisceaux.some((f) => w.t >= f.chargeFin)) || (w.yeux && w.yeux.some((y) => y.cible === b.place)) || (w.liensActifs && w.liensActifs.includes(b.place))) { menaces.push([an, 0.25]); continue; }   // rayon en cours
+      if (ecart > R.pres) continue;
+      const u = w.vx + w.kx - b.vx - b.kx, v = w.vy + w.ky - b.vy - b.ky, quand = borne(-(dx * u + dy * v) / (u * u + v * v || 1), 0, R.prevoit), px = dx + u * quand, py = dy + v * quand, touche = w.r + b.r + 14;
+      if (quand > 0 && px * px + py * py < touche * touche) menaces.push([an, quand]); else proches.push([an, w]);   // va-t-il toucher le Roi ?
+    }
+    menaces.sort((p, q) => p[1] - q[1] || p[0] - q[0]);
+    for (const g of b.gardes) { g.but = null; g.cible = null; }
+    const deux = menaces.length ? [menaces[0], menaces.find((m) => Math.abs(angleNorm(m[0] - menaces[0][0])) > 0.6)].filter(Boolean) : [];
+    const ranger = (l, an, pas) => { l.sort((p, q) => angleNorm(p.ang - an) - angleNorm(q.ang - an) || p.i - q.i); l.forEach((g, k) => { g.but = an + (k - (l.length - 1) / 2) * pas; }); };
+    const libres = (an, n, max) => vivants.filter((g) => g.but == null && Math.abs(angleNorm(g.ang - an)) <= max).sort((p, q) => Math.abs(angleNorm(p.ang - an)) - Math.abs(angleNorm(q.ang - an)) || p.i - q.i).slice(0, n);
+    for (const [an] of deux) { const l = libres(an, Math.ceil(Math.min(vivants.length, V(b, "roi", "defense")) / deux.length), 4); for (const g of l) { changerRole(g, "bouclier", t); g.tenu = t + S(R.tenue); } ranger(l, an, 0.4); }
+    for (const [an, w] of proches) { const l = libres(an, V(b, "roi", "melee"), 1.9).filter((g) => g.role !== "bouclier" || t >= g.tenu); for (const g of l) { changerRole(g, "arme", t); g.cible = w.place; } ranger(l, an, 0.48); }
+    const reste = vivants.filter((g) => g.but == null).sort((p, q) => angleNorm(p.ang) - angleNorm(q.ang) || p.i - q.i), base = reste.length ? reste[0].ang : 0;
+    reste.forEach((g, k) => { if (g.role !== "bouclier" || t >= g.tenu) changerRole(g, "tir", t); g.but = base + k * TOUR / reste.length + 0.12; g.calme = true; });
+    for (const g of vivants) if (!reste.includes(g)) g.calme = false;
   }
   function majGardes(bs, b) {
-    const R = REGLES.roi, t = b.t, orbite = b.r + R.orbite * T(b), vivants = b.gardes.filter((g) => g.pv > 0);
+    const R = REGLES.roi, t = b.t, niv = nv(b, "roi"), k = T(b), dt = PAS * b.dt, fige = b.gelFin > t || b.paraFin > t;   // Roi gelé ou paralysé : son armée s'arrête aussi
+    if (bs.n % 6 === 0 && !fige) ordresRoi(bs, b);
     for (const g of b.gardes) {
-      if (g.pv <= 0) { if (g.retour > 0 && t >= g.retour) { g.pv = R.pv; g.retour = -1; g.etat = "orbite"; E(bs, { quoi: "gardeRevient", place: b.place, i: g.i }); } continue; }
-      if (g.role === "bouclier") {   // se place devant le danger qui arrive (vitesse limitée : il peut rater)
-        const menace = menaceRoi(bs, b);
-        if (menace != null) { const d = angleNorm(menace - g.ang), m = R.bouclierVitesse * PAS * b.dt; g.ang += borne(d, -m, m); }
-        else g.ang += 0.8 * PAS * b.dt;
-      } else if (g.etat === "orbite") g.ang += 1.2 * PAS * b.dt;
-      if (g.etat === "orbite" || g.etat === "retour") {
-        const ox = b.x + cos(g.ang) * orbite, oy = b.y + sin(g.ang) * orbite;
-        if (g.etat === "retour") {
-          const [ux, uy] = unite(ox - g.x, oy - g.y), v = 700 * PAS * b.dt;
-          if (d2(g.x, g.y, ox, oy) < v * v * 2) { g.etat = "orbite"; g.x = ox; g.y = oy; } else { g.x += ux * v; g.y += uy * v; }
-        } else { g.x = ox; g.y = oy; }
-        if (g.role === "archer" && t >= g.tir) {   // l'archer tire des flèches
-          g.tir = t + S(R.archerTir);
-          const c = proche(bs, b, g.x, g.y);
-          if (c) { const [ux, uy] = unite(c.x - g.x, c.y - g.y); tirer(bs, b, "fleche", g.x + ux * 10, g.y + uy * 10, ux * R.flecheVitesse, uy * R.flecheVitesse, 4 * T(b), P(b, R.flecheDegats), S(1.4), "roi"); E(bs, { quoi: "fleche", place: b.place, i: g.i }); }
+      if (g.pv <= 0) continue;
+      const c = g.cible != null && vivant(bs[g.cible]) ? bs[g.cible] : null;
+      if (!fige && g.but != null) { const d = angleNorm(g.but - g.ang), m = (g.calme ? 1.6 : 8) * dt; g.ang = angleNorm(g.ang + borne(d * (g.calme ? 1 : Math.min(1, 14 * dt)), -m, m)); }
+      const ext = g.role === "arme" && c && t < g.prochain && t > g.prochain - S(V(b, "roi", "coupTous")) && g.frappe > 0 ? 26 : g.role === "arme" ? 8 : g.role === "bouclier" ? 4 : 0;   // il s'avance pour frapper
+      g.ext += borne(ext - g.ext, -260 * dt, 260 * dt);
+      const o = b.r + (R.orbite + g.ext) * k; g.x = borne(b.x + cos(g.ang) * o, g.r, TAILLE - g.r); g.y = borne(b.y + sin(g.ang) * o, g.r, TAILLE - g.r);
+      const v = c || proche(bs, b, g.x, g.y); if (v) { const d = Math.sqrt(d2(v.x, v.y, g.x, g.y)), av = g.role === "tir" ? Math.min(0.5, d / V(b, "roi", "tirVitesse")) * 0.8 : 0; g.vise = atan2(v.y + v.vy * av - g.y, v.x + v.vx * av - g.x); }
+      if (fige) continue;
+      if (g.role === "arme" && c && t >= g.depuis + S(0.12)) {
+        const lim = c.r + R.coupPortee * k - 15, tout = d2(c.x, c.y, g.x, g.y) < lim * lim;
+        if (g.frappe > 0 && t >= g.frappe) {
+          g.frappe = -1;
+          if (tout) {
+            E(bs, { quoi: "gardeFrappe", place: b.place, i: g.i, cible: c.place, x: c.x - cos(g.vise) * c.r, y: c.y - sin(g.vise) * c.r, ang: g.vise });
+            blesser(bs, c, P(b, V(b, "roi", "coupDegats")), { de: b, type: "choc", carte: "roi" });
+            if (niv === 3 && vivant(c) && pret(bs, `matraque:${b.place}:${c.place}`, S(R.paraTous))) paralyser(bs, c, S(R.para));
+          }
+        } else if (g.frappe < 0 && t >= g.prochain && tout) { g.frappe = t + S(R.coupDelai); g.prochain = t + S(V(b, "roi", "coupTous")); E(bs, { quoi: "gardeCoup", place: b.place, i: g.i }); }
+      }
+      if (g.role === "tir" && v) {
+        if (g.rafale > 0 && t >= g.suite || g.rafale <= 0 && t >= g.tir && t >= g.depuis + S(0.25)) {
+          if (g.rafale <= 0) { g.rafale = V(b, "roi", "rafale"); g.tir = t + S(V(b, "roi", "tirTous") * (0.9 + 0.2 * bs.alea())); }
+          g.rafale--; g.suite = t + S(R.rafaleTous);
+          const an = g.vise + (bs.alea() - 0.5) * V(b, "roi", "tirEcart"), vt = V(b, "roi", "tirVitesse");
+          tirer(bs, b, ["lance", "fleche", "tirRoi"][niv - 1], g.x + cos(an) * 12, g.y + sin(an) * 12, cos(an) * vt, sin(an) * vt, V(b, "roi", "tirRayon") * k, P(b, V(b, "roi", "tirDegats")), S(2.4), "roi");
+          E(bs, { quoi: "roiTir", place: b.place, i: g.i, x: g.x, y: g.y, ang: an, niv });
         }
-        if (g.role === "cheval" && g.etat === "orbite" && t >= g.prochain) { g.prochain = t + S(R.chevalTous); lancerGarde(bs, b, g, R.chevalVitesse); }
-      } else if (g.etat === "charge") {
-        const c = bs[g.cible];
-        if (c && vivant(c)) {   // le garde vise sa cible pendant la charge
-          const v = Math.sqrt(g.vx * g.vx + g.vy * g.vy), voulu = atan2(c.y - g.y, c.x - g.x), act = atan2(g.vy, g.vx), m = 6 * PAS * b.dt, an = act + borne(angleNorm(voulu - act), -m, m);
-          g.vx = cos(an) * v; g.vy = sin(an) * v;
-        }
-        g.x += g.vx * PAS * b.dt; g.y += g.vy * PAS * b.dt;
-        if (c && vivant(c) && d2(c.x, c.y, g.x, g.y) < (c.r + g.r) * (c.r + g.r)) {
-          blesser(bs, c, P(b, g.role === "cheval" ? R.chevalDegats : R.epeeDegats), { de: b, type: "choc", carte: "roi" });
-          E(bs, { quoi: "gardeFrappe", place: b.place, i: g.i, x: g.x, y: g.y }); g.etat = "retour";
-        } else if (t >= g.fin || g.x < 0 || g.x > TAILLE || g.y < 0 || g.y > TAILLE) g.etat = "retour";
       }
     }
-    // Une bille ennemie qui fonce sur le garde bouclier rebondit dessus.
-    for (const g of vivants) if (g.role === "bouclier") for (const w of bs) {
-      if (!vivant(w) || !ennemis(b, w)) continue;
-      const R2 = w.r + g.r, dd = d2(w.x, w.y, g.x, g.y);
+    // Une bille ennemie rebondit sur les boucliers levés ; elle bouscule les autres soldats et leur fait perdre des PV.
+    for (const g of b.gardes) if (g.pv > 0) for (const w of bs) {
+      if (w === b || !vivant(w) || !ennemis(b, w)) continue;
+      const haut = leve(b, g), R2 = w.r + g.r + (haut ? R.large * k - 4 : 0), dd = d2(w.x, w.y, g.x, g.y);
       if (dd >= R2 * R2 || dd === 0) continue;
+      if (!haut) { if (g.role !== "bouclier" && pret(bs, `soldat:${b.place}:${g.i}:${w.place}`, S(0.5))) blesserGarde(bs, b, g, R.chocSoldat); continue; }
       const d = Math.sqrt(dd), nx = (w.x - g.x) / d, ny = (w.y - g.y) / d, vn = w.vx * nx + w.vy * ny;
-      w.x = g.x + nx * R2; w.y = g.y + ny * R2;
-      if (vn < 0) { w.vx -= 2 * vn * nx; w.vy -= 2 * vn * ny; if (pret(bs, `garde:${b.place}:${w.place}`, ATTENTE_CHOC)) { blesserGarde(bs, b, g, DEGATS); E(bs, { quoi: "bloque", place: b.place, x: g.x, y: g.y }); } }
+      if (!ancre(w)) { w.x = borne(g.x + nx * R2, w.r, TAILLE - w.r); w.y = borne(g.y + ny * R2, w.r, TAILLE - w.r); }
+      if (vn < 0 && !ancre(w)) { w.vx -= 2 * vn * nx; w.vy -= 2 * vn * ny; }
+      if (pret(bs, `garde:${b.place}:${w.place}`, ATTENTE_CHOC)) { const f = V(b, "roi", "repousse"); if (f) pousser(w, nx * f, ny * f); blesserGarde(bs, b, g, R.chocBouclier); E(bs, { quoi: "bloque", place: b.place, i: g.i, x: g.x + nx * g.r, y: g.y + ny * g.r, choc: true }); }
     }
-  }
-  function menaceRoi(bs, b) {   // angle du danger le plus pressant (projectile, rayon, bille qui fonce sur le Roi)
-    let meilleur = null, score = Infinity;
-    for (const q of bs.projs) {
-      if (!ennemis(bs[q.place], b)) continue;
-      const dx = b.x - q.x, dy = b.y - q.y, dd = dx * dx + dy * dy;
-      if (dd > 260 * 260 || q.vx * dx + q.vy * dy <= 0) continue;
-      if (dd < score) { score = dd; meilleur = atan2(q.y - b.y, q.x - b.x); }
-    }
-    if (meilleur != null) return meilleur;
-    for (const w of bs) {
-      if (!vivant(w) || !ennemis(b, w)) continue;
-      const tire = (w.blastFin > w.t) || (w.faisceaux && w.faisceaux.some((f) => w.t >= f.chargeFin)) || (w.yeux && w.yeux.some((y) => y.cible === b.place)) || (w.liensActifs && w.liensActifs.includes(b.place));
-      if (tire) return atan2(w.y - b.y, w.x - b.x);
-    }
-    for (const w of bs) {
-      if (!vivant(w) || !ennemis(b, w)) continue;
-      const dx = b.x - w.x, dy = b.y - w.y, dd = dx * dx + dy * dy;
-      if (dd > 240 * 240 || (w.vx - b.vx) * dx + (w.vy - b.vy) * dy <= 0) continue;
-      if (dd < score) { score = dd; meilleur = atan2(w.y - b.y, w.x - b.x); }
-    }
-    return meilleur;
   }
   // --- Samouraï
   function coupKatana(bs, b, w, degats, dps) {
