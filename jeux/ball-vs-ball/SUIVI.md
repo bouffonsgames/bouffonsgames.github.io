@@ -35,6 +35,7 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 
 - Idée de l'utilisateur : chaque Prismatique a une mécanique principale. Lasers : Ange (parfait, ne pas toucher). Zones : Chronomancien. Invocations : Roi. Corps à corps : Samouraï. Contrôle des déplacements : Poséidon. Places vides : projectiles, pièges, effets.
 - À refaire : Chronomancien, Poséidon, Roi.
+- Cercle de recharge retiré partout, mode test compris (demandé le 23 décembre, 15 h 04).
 - Fait : animations du Samouraï, niveaux 1 à 3 (validé et mis en ligne le 23 décembre, 14 h 59). Tout est dans `samourai-vfx.js` : table `CHOREO` (durées, angles, épaisseurs, éclats), calques 0 à 5, affichage seulement (la simulation n'est jamais touchée). Page de réglage : `apercu-samourai.html` (ralenti ×0,5, ×0,25, ×0,1, image par image, calques, curseurs, angle et épaisseur des coupes).
 - Fait : ultime du Samouraï niveau 3. Le premier ennemi à portée est bloqué avec lui, prend 4 grosses coupures traversantes puis une double croix qui l'envoie au loin (environ 15 dégâts). Modules `anticipation`, `heavySlash`, `hitstop`, `finisher`, `knockback`. `slashCount` (3 à 5) est dans `simulation.js` ; `comboDegats` est le total partagé entre les coupures. Demandé : le Samouraï ne se téléporte pas, croix finale réduite (`finisher` L 172, ep 60).
 - Reste à faire : équilibrer le Samouraï niveau 3, trop fort (presque 100 % de victoires contre Canon, Ange et Poséidon niveau 3).

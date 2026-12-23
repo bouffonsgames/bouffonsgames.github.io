@@ -1690,8 +1690,7 @@
     ctx.drawImage(BVB.halo(couleurPouvoir(b)), b.x - t2, b.y - t2, t2 * 2, t2 * 2);
     ctx.restore();
   }
-  // Le cercle de recharge n'est montré qu'en mode test (essai du 23 décembre : combats sans cercle).
-  const jaugeVisible = () => BVB.jauge ?? !!jeu.partie?.mode_test;
+  const jaugeVisible = () => BVB.jauge ?? false;   // retirée partout, mode test compris (demandé) ; BVB.jauge = true dans la console la remet
   function dessinerJauge(b, temps) {   // recharge du pouvoir, autour de la bille
     if (!jaugeVisible()) return;
     const pr = progres(b);
