@@ -86,7 +86,10 @@
       superPortee: 75, superDegats: 9, superPousse: 650, tornade: 4, tornadeTous: 0.25, tornadePortee: 44, tornadeDegats: 1.5,
       // slashCount : nombre de grosses coupures (3 à 5) ; comboDegats est leur total, partagé entre elles : changer leur nombre ne change pas l'équilibrage
       slashCount: 4, comboPortee: 46, comboPrepa: 0.16, comboTous: 0.23, comboArret: 0.34, comboDegats: 19.6, comboFinal: 18, comboPousse: 1700, force: 0.43, forceNiv: [1, 2.096, 0.937] },
-    poseidon: { periode: [7, 9, 9], tridents: [1, 2, 2], tridentVitesse: 520, tridentPortee: 290, tridentDegats: 3, tridentRayon: 12, tridentAttente: [0.35, 0.35, 0.2], tridentEcart: 0.6,
+    // Poséidon niveau 1, le Harponneur : personne ne l'approche. Le harpon part sur celui qui vient vers lui, le tient au bout de la chaîne, le fait tourner et le jette contre le mur le plus loin.
+    harpon: { arme: 0.14, portee: 330, vitesse: 950, rayon: 10, degats: 3.52, distance: 232, tour: [0.35, 0.6], jet: 1500, mur: 14.1, sonne: 0.15, retour: 0.4, reserve: 2 },
+    // Poséidon : les niveaux 2 et 3 gardent l'ancien pouvoir (tridents, tsunami, ouragan) en attendant leur refonte.
+    poseidon: { periode: [3.6, 9, 9], tridents: [1, 2, 2], tridentVitesse: 520, tridentPortee: 290, tridentDegats: 3, tridentRayon: 12, tridentAttente: [0.35, 0.35, 0.2], tridentEcart: 0.6,
       annonce: 0.5, traverse: 1.1, bande: [70, 110, 110], pousse: [700, 900, 900], degats: [5, 8, 8], inonde: 5, soin: 2, soinTous: 0.5,
       inondeRalenti: 0.75, inondeVitesse: 1.3, ouragan: 4, ouraganForce: 520, ouraganDegats: 2, ouraganRalenti: 0.6, force: 0.852, forceNiv: [1, 0.269, 0.225] },
     // Passifs
@@ -214,7 +217,8 @@
     if (id === "oeil") b.yeux = Array.from({ length: V(b, "oeil", "yeux") }, () => ({ cible: null, debut: 0, prochain: 0, coupe: -1 }));
     if (id === "roi") initGardes(bs, b);
     if (id === "samourai") { b.katana = 0; b.katanaA = 0; }
-    if (id === "poseidon") b.tridents = Array.from({ length: V(b, "poseidon", "tridents") }, (_, k) => ({ etat: "pret", x: b.x, y: b.y, vx: 0, vy: 0, parcouru: 0, attente: S(0.3 + k * REGLES.poseidon.tridentEcart), touches: {} }));
+    if (id === "poseidon" && nv(b, "poseidon") === 1) { b.harpon = { etat: "pret", x: b.x, y: b.y, ang: 0, cible: null, fin: 0, fait: 0 }; b.harpons = 0; }
+    else if (id === "poseidon") b.tridents = Array.from({ length: V(b, "poseidon", "tridents") }, (_, k) => ({ etat: "pret", x: b.x, y: b.y, vx: 0, vy: 0, parcouru: 0, attente: S(0.3 + k * REGLES.poseidon.tridentEcart), touches: {} }));
     if (id === "ballon") { b.gonfle = 0; b.charge = 0; b.vidangeFin = -1; }
     if (id === "chrono") { b.chronoFin = -1; b.chronoDebut = -1; }
   }
@@ -226,7 +230,7 @@
     Object.assign(b, neuve);
     for (const k of ["pics", "feux", "fils", "bombes", "tourelles", "projs", "nuages", "explosions", "retards", "clones"]) bs[k] = [];
     bs.cd = {};
-    for (const w of bs) if (w !== b) Object.assign(w, { poison: null, brulure: null, parasites: [], saigne: null, puantes: {}, ralentis: [], gelFin: -1, paraFin: -1, colleFin: -1, ecrase: null, touches: {} });
+    for (const w of bs) if (w !== b) Object.assign(w, { poison: null, brulure: null, parasites: [], saigne: null, puantes: {}, ralentis: [], gelFin: -1, paraFin: -1, colleFin: -1, ecrase: null, touches: {}, jete: null, tenuPar: null, lieFin: -1 });
     initPouvoir(bs, b);
     if (typeof b.charge === "number" && b.pouvoir !== "ballon") b.charge = 0.85;   // le pouvoir part vite, pour le voir tout de suite
   }
@@ -432,6 +436,7 @@
   function deplacer(bs, b) {
     if (!vivant(b) || b.dt === 0) return;
     const t = b.t;
+    if (b.jete) return volerJete(bs, b);
     if (b.pouvoir === "ange" && !ancre(b)) { if (pilotageAnge(bs, b)) return; }
     if (ancre(b)) { b.kx = b.ky = 0; return; }
     if (b.pouvoir === "glace") {   // la bille de glace revient vers la bille qu'elle a gelée pour la briser
@@ -853,6 +858,7 @@
       else { b.superPret = true; E(bs, { quoi: "superPret", place: b.place }); }   // niveau 1 : coup surpuissant ; niveau 3 : enchaînement, dès qu'un ennemi est à portée
     },
     poseidon(bs, b) {
+      if (b.harpon) { b.harpons = Math.min(REGLES.harpon.reserve, b.harpons + 1); return; }   // niveau 1 : un harpon de plus, lancé dès que quelqu'un approche
       // La vague part dans la direction qui éloigne le plus d'ennemis : 0 vers la droite, 1 vers la gauche, 2 vers le bas, 3 vers le haut.
       const l = cibles(bs, b), dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
       let best = 0, score = -1;
@@ -1194,6 +1200,7 @@
     const trois = nv(b, "samourai") === 3, portee = (b.superPret ? (trois ? R.comboPortee : R.superPortee) : R.portee) * T(b), lim = b.r + c.r + portee;
     if (d2(c.x, c.y, b.x, b.y) >= lim * lim) return;
     if (b.superPret && trois) {
+      if (c.lieFin > c.t) return;   // déjà au bout d'un harpon : l'enchaînement attend
       b.superPret = false; b.combo = { w: c, k: 0, prochain: t + S(R.comboPrepa) }; b.lieFin = t + 3; c.lieFin = c.t + 3;
       E(bs, { quoi: "comboDebut", place: b.place, cible: c.place, x: c.x, y: c.y }); return;
     }
@@ -1209,7 +1216,95 @@
     coupKatana(bs, b, c, P(b, V(b, "samourai", "degats")), V(b, "samourai", "dps"));
   }
   // --- Poséidon
+  // --- Poséidon niveau 1 : le Harponneur
+  function proieHarpon(bs, b) {   // celui qui sera sur lui le plus tôt : la distance, moins le chemin qu'il fait vers lui
+    let c = null, min = Infinity; const R = REGLES.harpon;
+    for (const w of cibles(bs, b)) {
+      const dx = w.x - b.x, dy = w.y - b.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+      if (d > R.portee * T(b) || w.lieFin > w.t || w.jete) continue;
+      const vers = -((w.vx + w.kx - b.vx) * dx + (w.vy + w.ky - b.vy) * dy) / d, note = d - 0.6 * vers;
+      if (note < min) { min = note; c = w; }
+    }
+    return c;
+  }
+  function lacherHarpon(bs, b, prise) {
+    const h = b.harpon, w = h.cible != null ? bs[h.cible] : null;
+    if (prise && w && !w.jete) { w.lieFin = w.t; w.tenuPar = null; }
+    h.etat = "retour"; h.cible = null; h.fin = b.t + S(REGLES.harpon.retour);
+  }
+  function planterHarpon(bs, b, w) {
+    const R = REGLES.harpon, h = b.harpon, dx = w.x - b.x, dy = w.y - b.y;
+    const fait = blesser(bs, w, P(b, R.degats), { de: b, type: "proj", carte: "poseidon" }), tenu = fait > 0 && vivant(w) && !a(w, "stabilisateur") && !(w.lieFin > w.t);
+    E(bs, { quoi: "harponTouche", place: b.place, cible: w.place, x: h.x, y: h.y, ang: h.ang, tenu });
+    if (!tenu) return lacherHarpon(bs, b, false);
+    // Il sera lâché vers le mur le plus loin de Poséidon. Sens et longueur du tour : environ un tour, sans racler les murs.
+    const murs = [[TAILLE - b.x, 0], [b.x, Math.PI], [TAILLE - b.y, DEMI_PI], [b.y, -DEMI_PI]]; let dir = murs[0]; for (const m of murs) if (m[0] > dir[0]) dir = m;
+    const a0 = atan2(dy, dx), D = Math.max(R.distance * T(b), b.r + w.r + 24); let mieux = null, min = Infinity;
+    for (const sens of [1, -1]) {
+      let tour = (sens * (dir[1] - sens * DEMI_PI - a0)) % TOUR; if (tour < 0) tour += TOUR; if (tour < TOUR * 0.35) tour += TOUR;
+      let cout = Math.abs(tour / TOUR - 1) * 0.4;
+      for (let i = 1; i <= 12; i++) { const an = a0 + sens * tour * i / 12, x = b.x + cos(an) * D, y = b.y + sin(an) * D; cout += Math.max(0, w.r - x, x - TAILLE + w.r, w.r - y, y - TAILLE + w.r) / 600; }
+      if (cout < min) { min = cout; mieux = [sens, tour]; }
+    }
+    Object.assign(h, { etat: "tient", cible: w.place, a0, d0: Math.sqrt(dx * dx + dy * dy), D, sens: mieux[0], tour: mieux[1], dir: dir[1], debut: b.t, duree: S(R.tour[0] + R.tour[1] * mieux[1] / TOUR), fait: 0 });
+    w.tenuPar = b.place; w.lieFin = w.t + 3;
+  }
+  function majHarpon(bs, b) {
+    const R = REGLES.harpon, h = b.harpon, t = b.t, bloque = ancre(b);
+    if (h.etat === "pret") {
+      const c = proieHarpon(bs, b); h.x = b.x; h.y = b.y;
+      if (c && b.harpons > 0 && !bloque) { b.harpons--; h.etat = "arme"; h.cible = c.place; h.fin = t + S(R.arme); E(bs, { quoi: "harponArme", place: b.place }); }
+    }
+    if (h.etat === "arme") {
+      const c = vivant(bs[h.cible]) ? bs[h.cible] : null; if (!c || bloque) return lacherHarpon(bs, b, false);
+      const d = Math.sqrt(d2(c.x, c.y, b.x, b.y)) / (R.vitesse); h.ang = atan2(c.y + c.vy * d - b.y, c.x + c.vx * d - b.x); h.x = b.x; h.y = b.y;
+      if (t >= h.fin) { h.etat = "lance"; h.parcouru = b.r; h.x = b.x + cos(h.ang) * b.r; h.y = b.y + sin(h.ang) * b.r; E(bs, { quoi: "harponLance", place: b.place, ang: h.ang }); }
+      return;
+    }
+    if (h.etat === "lance") {
+      const pasH = R.vitesse * PAS * b.dt; h.x += cos(h.ang) * pasH; h.y += sin(h.ang) * pasH; h.parcouru += pasH;
+      for (const w of cibles(bs, b)) {
+        if (w.gardes) for (const g of w.gardes) if (leve(w, g) && d2(g.x, g.y, h.x, h.y) < (g.r + REGLES.roi.large) * (g.r + REGLES.roi.large)) { blesserGarde(bs, w, g, DEGATS); E(bs, { quoi: "bloque", place: w.place, i: g.i, x: h.x, y: h.y }); return lacherHarpon(bs, b, false); }   // arrêté par un bouclier du Roi
+        const lim = w.r + R.rayon * T(b);
+        if (d2(w.x, w.y, h.x, h.y) < lim * lim) return planterHarpon(bs, b, w);
+      }
+      if (h.parcouru > (R.portee + 40) * T(b) || h.x < 4 || h.x > TAILLE - 4 || h.y < 4 || h.y > TAILLE - 4) lacherHarpon(bs, b, false);
+      return;
+    }
+    if (h.etat === "tient") {
+      const w = bs[h.cible]; if (!vivant(w) || bloque) return lacherHarpon(bs, b, true);
+      const u = Math.min(1, (t - h.debut) / h.duree), q = Math.min(1, u * 2.4), an = h.a0 + h.sens * h.tour * u * (0.25 + 0.75 * u), d = h.d0 + (h.D - h.d0) * q * q * (3 - 2 * q);
+      h.fait = u; w.lieFin = w.t + 3; w.kx = w.ky = 0;
+      w.x = borne(b.x + cos(an) * d, w.r, TAILLE - w.r); w.y = borne(b.y + sin(an) * d, w.r, TAILLE - w.r); 
+      // Coincé près d'un mur : Poséidon s'écarte pour garder sa proie à bout de chaîne.
+      const ex = b.x - w.x, ey = b.y - w.y, e = Math.sqrt(ex * ex + ey * ey), manque = Math.min(4 * b.dt, b.r + w.r + 40 * T(b) - e);
+      if (manque > 0) { const [ux, uy] = e > 1 ? [ex / e, ey / e] : unite(MILIEU - w.x + 1, MILIEU - w.y); b.x = borne(b.x + ux * manque, b.r, TAILLE - b.r); b.y = borne(b.y + uy * manque, b.r, TAILLE - b.r); }
+      h.ang = atan2(w.y - b.y, w.x - b.x); h.x = w.x - cos(h.ang) * w.r; h.y = w.y - sin(h.ang) * w.r;
+      if (u >= 1) {
+        w.jete = { dx: cos(h.dir), dy: sin(h.dir), de: b.place, fin: w.t + S(1.2) };
+        E(bs, { quoi: "harponJet", place: b.place, cible: w.place, x: w.x, y: w.y, ang: h.dir }); lacherHarpon(bs, b, false);
+      }
+      return;
+    }
+    if (t >= h.fin) h.etat = "pret";   // retour en main
+  }
+  function volerJete(bs, w) {   // lâché : file tout droit jusqu'au mur
+    const j = w.jete, R = REGLES.harpon, v = R.jet * PAS * w.dt; w.lieFin = w.t + 3; w.kx = w.ky = 0; w.x += j.dx * v; w.y += j.dy * v;
+    let mur = null;
+    if (w.x <= w.r) mur = { x: 0, y: w.y, cote: 0, n: 0 }; else if (w.x >= TAILLE - w.r) mur = { x: TAILLE, y: w.y, cote: 1, n: Math.PI };
+    if (w.y <= w.r && (!mur || j.dy < -0.5)) mur = { x: w.x, y: 0, cote: 2, n: DEMI_PI }; else if (w.y >= TAILLE - w.r && (!mur || j.dy > 0.5)) mur = { x: w.x, y: TAILLE, cote: 3, n: -DEMI_PI };
+    const face = mur && cos(mur.n) * j.dx + sin(mur.n) * j.dy < -0.5;   // le mur visé, pas celui qu'il longe
+    w.x = borne(w.x, w.r, TAILLE - w.r); w.y = borne(w.y, w.r, TAILLE - w.r);
+    if (!face && w.t < j.fin) return;
+    const de = bs[j.de], m = Math.sqrt(w.vx * w.vx + w.vy * w.vy) || w.vitesse, an = (mur ? mur.n : atan2(-j.dy, -j.dx)) + (bs.alea() - 0.5) * 1.8;
+    w.jete = null; w.tenuPar = null; w.lieFin = w.t + S(R.sonne); w.vx = cos(an) * m; w.vy = sin(an) * m;
+    if (!mur) return;
+    E(bs, { quoi: "harponMur", place: w.place, de: j.de, x: mur.x, y: mur.y, ang: mur.n });
+    blesser(bs, w, P(de, R.mur), { de, type: "zone", carte: "poseidon" });
+    if (vivant(w)) toucheMur(bs, w, mur);
+  }
   function majPoseidon(bs, b) {
+    if (b.harpon) return majHarpon(bs, b);
     const R = REGLES.poseidon, t = b.t, inonde = b.inondeFin > t;
     for (const tr of b.tridents) {   // le trident en boucle : aller, retour, relance
       const vit = R.tridentVitesse * (inonde ? 1.5 : 1) * (nv(b, "poseidon") === 3 ? 1.25 : 1);
@@ -1407,6 +1502,7 @@
     for (let i = 0; i < corps.length; i++) for (let k = i + 1; k < corps.length; k++) {
       const u = corps[i], w = corps[k];
       if (!vivant(u) || !vivant(w)) continue;
+      if (u.tenuPar === w.place || w.tenuPar === u.place) continue;   // au bout du harpon : pas de choc avec Poséidon
       const ru = u.anneaux && (u.anneaux[0].pv > 0 || u.anneaux[1].pv > 0) ? u.r * REGLES.ange.anneauRayon : u.r;
       const rw = w.anneaux && (w.anneaux[0].pv > 0 || w.anneaux[1].pv > 0) ? w.r * REGLES.ange.anneauRayon : w.r;
       const dx = w.x - u.x, dy = w.y - u.y, dd = dx * dx + dy * dy, somme = ru + rw;

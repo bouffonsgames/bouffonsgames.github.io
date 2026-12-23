@@ -111,7 +111,7 @@
       seed: Math.round(e.x * 7 + e.y * 13), color: COULEURS[e.place]?.fond });
     return true;
   }
-  const etatAffiche = (bs, extra = {}) => ({ bs, n: 0, fini: false, envoye: false, fx: BVB.effets(), sam: BVB.SamouraiVFX && bs.some((b) => b.pouvoir === "samourai") ? new BVB.SamouraiVFX() : null, secousse: 0, flashEcran: 0, compte: null, fete: false,
+  const etatAffiche = (bs, extra = {}) => ({ bs, n: 0, fini: false, envoye: false, fx: BVB.effets(), sam: BVB.SamouraiVFX && bs.some((b) => b.pouvoir === "samourai") ? new BVB.SamouraiVFX() : null, po: BVB.harponneur && bs.some((b) => b.pouvoir === "poseidon") ? BVB.harponneur.etat() : null, secousse: 0, flashEcran: 0, compte: null, fete: false,
     flash: bs.map(() => 0), mort: bs.map(() => 0), traces: bs.map(() => []), ecrase: bs.map(() => ({ f: 0, a: 0 })), rot: bs.map(() => 0),
     elec: bs.map(() => 0), bouclier: bs.map(() => 0), canonAng: bs.map(() => 0), recul: bs.map(() => 0), aile: bs.map(() => 0), filFlash: bs.map(() => 0),
     tRecul: {}, bombeClics: {}, tAng: {}, esquive: bs.map(() => 0), souffle: bs.map(() => 0), sangFroid: bs.map(() => 0), apparait: bs.map(() => 1), oeilA: bs.map(() => 0),
@@ -262,6 +262,9 @@
       case "comboCoup": s.sam?.evenement(e, s.bs); son("katana", 1.2 + e.k * 0.08); son("garde", 0.5); if (e.dernier) son("vwoosh", 0.9); break;
       case "comboFin": s.sam?.evenement(e, s.bs); if (s.compteurs?.[e.cible]) s.compteurs[e.cible].fin = true; s.flashEcran = Math.max(s.flashEcran, 0.14); son("katana", 1.8); son("boom", 0.9); break;
       case "trident": son("vwoosh", 0.4, 90); break;
+      case "harponArme": case "harponLance": case "harponJet": s.po?.evenement(e, s.bs, son); break;   // Poséidon niveau 1 (poseidon.js)
+      case "harponTouche": s.po?.evenement(e, s.bs, son); s.secousse = Math.max(s.secousse, 5); break;
+      case "harponMur": s.po?.evenement(e, s.bs, son); s.secousse = Math.max(s.secousse, 12); s.ecrase[e.place] = { f: 1, a: e.ang }; break;
       case "tridentTouche": for (let k = 0; k < 8; k++) fx.point(e.x, e.y, (R() - 0.5) * 300, (R() - 0.5) * 300, 0.4, 2.5, "#8fd6ff"); son("choc", 0.6, 50); break;
       case "vagueAnnonce": son("vague"); break;
       case "inonde": son("vague", 0.6); break;
@@ -305,7 +308,7 @@
     for (const g of s.gluFils) g.vie -= dt; s.gluFils = s.gluFils.filter((g) => g.vie > 0);
     for (const k in s.compteurs) { const c = s.compteurs[k]; c.pop = Math.max(0, c.pop - dt * 6); if (!c.actif && (c.vie -= dt) <= 0) delete s.compteurs[k]; }
     for (const f of s.fantomes) f.vie -= dt; s.fantomes = s.fantomes.filter((f) => f.vie > 0);
-    s.sam?.maj(dt, s.bs);
+    s.sam?.maj(dt, s.bs); s.po?.maj(dt, s.bs);
     for (const b of s.bs) if (b.pouvoir === "roi") BVB.roi?.maj(dt, b);
     emettreCartes(s, dt, n);
     // Tic-tac du Chronomancien pendant son ralenti
@@ -1052,7 +1055,7 @@
       dessinerSol(s, n, temps);
       const duel = s.bs.some((b) => vivant(b) && b.combo); s.sombre = (s.sombre || 0) + ((duel ? 1 : 0) - (s.sombre || 0)) * 0.2;   // enchaînement du Samouraï : l'arène s'assombrit, les billes restent éclairées
       if (s.sombre > 0.02) { ctx.fillStyle = `rgba(4,6,22,${0.2 * s.sombre})`; ctx.fillRect(0, 0, TAILLE, TAILLE); }
-      s.sam?.dessous(ctx, s.bs);
+      s.sam?.dessous(ctx, s.bs); s.po?.dessous(ctx, s.bs);
       const avant = new Date(p.debut).getTime() - t;
       for (const c of s.bs.clones || []) dessinerClone(s, c, temps);
       s.bs.forEach((b, i) => {
@@ -1710,6 +1713,7 @@
   }
   function dessinerPoseidon(s, b, temps) {
     const e = b.r / 48, niv = nv(b, "poseidon");
+    if (b.harpon) { if (s.po && (b.harpon.etat === "pret" || b.harpon.etat === "arme")) s.po.main(ctx, b, s.po.b[b.place % 4]); return; }   // niveau 1 : le Harponneur
     // barbe (grise, ou d'écume au niveau 3)
     ctx.save(); ctx.translate(b.x, b.y + b.r * 0.62); ctx.scale(e, e);
     ctx.fillStyle = niv === 3 ? "rgba(255,255,255,.95)" : "#b9bfcc"; ctx.strokeStyle = niv === 3 ? "#9fdcff" : "#6a7080"; ctx.lineWidth = 1.5;
@@ -1944,7 +1948,7 @@
     if (id === "ballon") { const ph = (v.t % 6) / 6; if (ph < 0.75) { b.gonfle = ph / 0.75; b.vidangeFin = -1; } else { b.gonfle = 1 - (ph - 0.75) / 0.25; b.vidangeFin = b.t + 10; } b.charge = b.vidangeFin > b.t ? 1 : b.gonfle; b.r = R * (1 + REGLES.ballon.gonfle * b.gonfle * 0.6); }
     if (id === "samourai") { chaque("katana", 1.1, () => { b.katana = b.t; b.katanaA = -2.4 + R0() * 1.6; v.sam?.evenement({ quoi: "katana", place: pl, ang: b.katanaA }, v.bs); }); v.sam?.maj(dt, v.bs); if (nv(b, "samourai") === 2) b.tornadeFin = cycle(5, 1.5); }
     if (id === "roi") BVB.roi?.vitrine(dt, b, cx, cy, R, v.t);
-    if (id === "poseidon") for (const tr of b.tridents) tr.etat = "pret";
+    if (id === "poseidon") { for (const tr of b.tridents || []) tr.etat = "pret"; if (b.harpon) { v.po ??= BVB.harponneur?.etat(); const h = b.harpon, ph = v.t % 2.6; h.etat = ph > 1.9 && ph < 2.25 ? "arme" : "pret"; h.ang = -1.2; v.po?.maj(dt, v.bs); if (v.po && h.etat === "pret") v.po.b[pl % 4].an = -1.2; } }
     if (id === "ange" && nv(b, "ange") === 1) {   // le rayon doré en boucle (un seul objet, réutilisé à chaque image)
       const ph = b.t % S(3.5), f = (v.faisceau ||= { visee: 0, chargeFin: 0, fin: 0, parti: true, segs: null });
       f.visee = -2.2 + Math.sin(v.t * 0.5) * 0.9; f.chargeFin = b.t - ph + S(0.9); f.fin = b.t - ph + S(1.7);
