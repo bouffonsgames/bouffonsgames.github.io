@@ -1070,7 +1070,7 @@
   const leve = (b, g) => g.pv > 0 && g.role === "bouclier" && b.t >= g.depuis + S(REGLES.roi.leve);   // bouclier bien en place
   function initGardes(bs, b) {
     const R = REGLES.roi, n = V(b, "roi", "nombre");
-    b.gardes = Array.from({ length: n }, (_, i) => ({ i, role: "tir", ang: i * TOUR / n, ext: 0, pv: V(b, "roi", "pv"), pvmax: V(b, "roi", "pv"), x: b.x, y: b.y, r: R.garde * T(b), vise: 0, but: null, cible: null, depuis: 0, tenu: 0,
+    b.gardes = Array.from({ length: n }, (_, i) => ({ i, role: "tir", ang: i * TOUR / n, ext: 0, pv: V(b, "roi", "pv"), pvmax: V(b, "roi", "pv"), x: b.x + cos(i * TOUR / n) * (b.r + R.orbite * T(b)), y: b.y + sin(i * TOUR / n) * (b.r + R.orbite * T(b)), r: R.garde * T(b), vise: 0, but: null, cible: null, depuis: 0, tenu: 0,
       prochain: 0, frappe: -1, tir: S(0.7 + i * V(b, "roi", "tirTous") / n), rafale: 0, suite: 0 }));
   }
   function blesserGarde(bs, roi, g, m) {

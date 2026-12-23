@@ -330,3 +330,12 @@ span.bvb-mode-test { display: inline-block; padding: 8px 14px; border-radius: 99
 .bvb-camp-niv button:disabled { opacity: .4; cursor: default; }
 .bvb-camp select:focus-visible, .bvb-camp button:focus-visible { outline: 3px solid var(--c); outline-offset: 2px; }
 .bvb-labo > .bvb-outil.lancer { min-height: 48px; padding: 8px 24px; font-size: 16px; }
+.bvb-labo > .bvb-outil[data-duel="cent"], .bvb-labo > .bvb-outil[data-duel="stop"] { min-height: 48px; font-variant-numeric: tabular-nums; }
+.bvb-bilan { width: 100%; padding: 14px 16px; border-radius: 18px; background: #f1eff9; color: #2a2540; }
+.bvb-bilan-cotes { display: flex; justify-content: space-between; gap: 16px; }
+.bvb-bilan-cote { display: grid; gap: 2px; min-width: 0; font-weight: 800; }
+.bvb-bilan-cote:last-child { text-align: right; }
+.bvb-bilan-cote b { font-size: 34px; line-height: 1.1; font-weight: 900; font-variant-numeric: tabular-nums; }
+.bvb-bilan-cote small { font-size: 13px; font-weight: 600; }
+.bvb-bilan-barre { display: flex; gap: 3px; height: 14px; margin: 12px 0 0; border-radius: 999px; overflow: hidden; }
+.bvb-bilan-note { width: 100%; margin: 10px 0 0; font-size: 14px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }

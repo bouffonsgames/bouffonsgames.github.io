@@ -487,6 +487,7 @@
       (essai(p) && !p.local && (p.statut === "placement" || p.statut === "combat") ? `<button type="button" class="bvb-outil" data-outil="retour">🃏 Changer de cartes</button>` : ""));
   }
   async function outil(action) {
+    if (ouvriers.length) arreterBilan();
     if (jeu.partie?.local) { jeu.partie = sim = null; BVB.horloge = null; duo.relance = 0; return jeu.montrer("accueil"); }   // quitter la simulation
     if (envoiChoix) return;
     envoiChoix = true; BVB.son("choix");
@@ -540,7 +541,7 @@
     const b = (attr, txt, actif, titre = "") => `<button type="button" ${attr} class="${actif ? "actif" : ""}" aria-pressed="${!!actif}"${titre ? ` title="${titre}"` : ""}>${txt}</button>`;
     jeu.poser("#bvb-labo", `<div class="bvb-niveaux" role="group" aria-label="Vitesse du combat">${enAttente(p) ? "" : b(`data-labo="pause"`, enPause ? "▶ Reprendre" : "⏸ Pause", enPause, "Espace") + b(`data-labo="pas"`, "Image +1", false, "Flèche droite")}` +
       [[0.25, "×0,25"], [0.5, "×0,5"], [1, "×1"]].map(([v, t]) => b(`data-vitesse="${v}"`, t, v === vitesse)).join("") + `</div>` +
-      (simulable(p) ? `<button type="button" class="bvb-outil lancer" data-duel="lancer">${enAttente(p) ? "✅ Prêt, lancer le combat" : "↻ Relancer le combat"}</button><div class="bvb-camps">${campHTML(p, "moi")}${campHTML(p, "adv")}</div>` : "") +
+      (simulable(p) ? `<button type="button" class="bvb-outil lancer" data-duel="lancer">${enAttente(p) ? "✅ Prêt, lancer le combat" : "↻ Relancer le combat"}</button>${bilanHTML(p)}<div class="bvb-camps">${campHTML(p, "moi")}${campHTML(p, "adv")}</div>` : "") +
       (simulable(p) ? [] : m.cartes || []).map((id, i) => { const c = BVB.CARTES[id]; return c ? `<div class="bvb-niveaux" role="group" aria-label="Niveau de ${esc(c.nom)}">${c.emoji} ${esc(c.nom)}${[1, 2, 3].map((v) => b(`data-labo-niveau="${i}:${v}"`, v, v === nvx[i])).join("")}</div>` : ""; }).join(""));
   }
   function actionLabo(b) {
@@ -632,6 +633,7 @@
   // Un choix change : le combat s'arrête et attend qu'on le lance. Seule exception, contre une cible, son propre niveau change en direct.
   function reglerDuel(qui, i, cle, valeur) {
     const p = jeu.partie; if (!simulable(p)) return;
+    if (ouvriers.length) arreterBilan();
     const c = qui === "moi" ? reglageMoi(p) : reglageAdv(p); c[cle][i] = valeur;
     if (qui === "moi" && !p.local) duo.moi = c;
     garderDuel(); BVB.son("choix");
@@ -639,10 +641,50 @@
     if (qui === "moi" && cle === "niveaux" && !duo.attente && !reglageAdv(p).cartes[0]) { adapterDuel(p); changerNiveauxDirect(preparerSim(p), moi(), moi().niveaux.slice()); redessiner = true; return renduLabo(p); }
     preparerDuel(p);
   }
+  // --- 100 combats d'un coup : les mêmes règles, sans affichage, calculées à côté (Workers) pour que la page reste fluide.
+  const LOT = 100;
+  let bilan = null, ouvriers = [];   // bilan : { cle, vises, faits, v: [toi, adversaire, égalités], temps, pv: [reste de toi, reste de l'adversaire] }
+  const cleBilan = (p) => JSON.stringify([p.id, reglageMoi(p), reglageAdv(p)]);
+  function arreterBilan() { ouvriers.forEach((o) => o.terminate()); ouvriers = []; if (bilan) { bilan.vises = bilan.faits; if (!bilan.faits) bilan = null; } }
+  function simulerCent(p) {
+    if (ouvriers.length || !reglageAdv(p).cartes[0]) return;
+    const cle = cleBilan(p); if (bilan?.cle !== cle) bilan = { cle, vises: 0, faits: 0, v: [0, 0, 0], temps: 0, pv: [0, 0] };
+    const b = bilan, moiA = {}, advA = {}; b.vises += LOT; b.erreur = false; equiper(moiA, reglageMoi(p)); equiper(advA, reglageAdv(p)); BVB.son("choix");
+    const parties = Array.from({ length: LOT }, (_, i) => {   // une fois sur deux, les deux billes échangent leurs côtés
+      const inverse = i % 2; return { inverse, p: { joueurs: [{ place: inverse, ...moiA, depart: departHasard(inverse) }, { place: 1 - inverse, ...advA, depart: departHasard(1 - inverse) }] } };
+    });
+    const code = `self.window = self; importScripts(${JSON.stringify(document.querySelector('script[src*="simulation.js"]').src)}); onmessage = (e) => { for (const { p, inverse } of e.data) { const r = BVB.sim.simuler(p); postMessage({ inverse, g: r.gagnant, pv: r.pv, s: r.secondes }); } };`;
+    const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" })), nb = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+    ouvriers = Array.from({ length: nb }, (_, k) => {
+      const o = new Worker(url);
+      o.onmessage = ({ data: r }) => {
+        if (bilan !== b) return;
+        const qui = r.g < 0 ? 2 : r.g === r.inverse ? 0 : 1; b.v[qui]++; b.faits++; b.temps += r.s; if (qui < 2) b.pv[qui] += r.pv[r.g];
+        if (b.faits >= b.vises) { ouvriers.forEach((x) => x.terminate()); ouvriers = []; URL.revokeObjectURL(url); BVB.son("victoire"); }
+        if (labo(jeu.partie)) renduLabo(jeu.partie);
+      };
+      o.onerror = () => { arreterBilan(); bilan = { cle, erreur: true, vises: 0, faits: 0, v: [0, 0, 0], temps: 0, pv: [0, 0] }; if (labo(jeu.partie)) renduLabo(jeu.partie); };
+      o.postMessage(parties.filter((_, i) => i % nb === k)); return o;
+    });
+    renduLabo(p);
+  }
+  function bilanHTML(p) {
+    if (!reglageAdv(p).cartes[0]) return "";   // contre la cible, personne ne gagne
+    const b = bilan?.cle === cleBilan(p) ? bilan : null, calcul = b && ouvriers.length > 0, camps = [moi(), p.joueurs.find((j) => j.test)];
+    const bouton = calcul ? `<button type="button" class="bvb-outil" data-duel="stop">Arrêter · ${b.faits} / ${b.vises}</button>` : `<button type="button" class="bvb-outil" data-duel="cent">🎲 Simuler ${LOT} combats${b?.faits ? " de plus" : ""}</button>`;
+    if (!b || !b.faits) return bouton + (b?.erreur ? `<p class="bvb-bilan-note">Le calcul n'a pas pu démarrer sur ce navigateur.</p>` : "");
+    const pc = (n) => Math.round(n / b.faits * 100), nom = (j) => { const c = BVB.CARTES[(j.cartes || [])[0]]; return `${c.emoji} ${esc(c.nom)} ${(j.niveaux || [])[0] || 1}`; };
+    const cote = (i) => `<div class="bvb-bilan-cote" style="--c:${COULEURS[camps[i].place].fond}"><span>${nom(camps[i])}${i ? "" : " (toi)"}</span><b>${pc(b.v[i])} %</b><small>${b.v[i]} victoire${b.v[i] > 1 ? "s" : ""}${b.v[i] ? ` · ${Math.round(b.pv[i] / b.v[i])} PV restants en moyenne` : ""}</small></div>`;
+    return bouton + `<div class="bvb-bilan" role="status"><div class="bvb-bilan-cotes">${cote(0)}${cote(1)}</div>` +
+      `<div class="bvb-bilan-barre" aria-hidden="true"><i style="flex:${b.v[0]};background:${COULEURS[camps[0].place].fond}"></i><i style="flex:${b.v[2]};background:#9a97ad"></i><i style="flex:${b.v[1]};background:${COULEURS[camps[1].place].fond}"></i></div>` +
+      `<p class="bvb-bilan-note">${b.faits} combats · ${Math.round(b.temps / b.faits)} s en moyenne${b.v[2] ? ` · ${b.v[2]} égalité${b.v[2] > 1 ? "s" : ""}` : ""}</p></div>`;
+  }
   document.addEventListener("change", (e) => { const l = e.target.closest?.("[data-duel-carte]"); if (!l) return; const [qui, i] = l.dataset.duelCarte.split(":"); reglerDuel(qui, +i, "cartes", l.value || null); });
   document.addEventListener("click", (e) => {
     const n = e.target.closest("[data-duel-niveau]"); if (n) { const [qui, i, v] = n.dataset.duelNiveau.split(":"); return reglerDuel(qui, +i, "niveaux", +v); }
     const b = e.target.closest("[data-duel]"); if (!b) return;
+    if (b.dataset.duel === "cent") return simulable(jeu.partie) && simulerCent(jeu.partie);
+    if (b.dataset.duel === "stop") { arreterBilan(); return renduLabo(jeu.partie); }
     if (b.dataset.duel === "ouvrir") ouvrirSimulation(); else if (simulable(jeu.partie)) { BVB.son("choix"); lancerDuel(jeu.partie); }
   });
   document.addEventListener("keydown", (e) => {
