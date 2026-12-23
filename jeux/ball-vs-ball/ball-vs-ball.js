@@ -251,6 +251,7 @@
       case "clone": fx.anneau(e.x, e.y, 4, b.r + 26, 0.45, 4, "#bfe8ff"); son("vwoosh", 0.6); break;
       case "gardeCoup": case "gardeFrappe": case "roiTir": case "bloque": case "roiRenvoi": case "gardeTouche": case "gardeMort": case "gardeRevient":   // l'armée du Roi (roi.js)
         BVB.roi?.evenement(e, b, fx, son); if (e.quoi === "bloque" && e.choc) s.secousse = Math.max(s.secousse, 4); break;
+      case "katana": s.sam?.evenement(e, s.bs); if (!b.combo) son("katana", 0.8, 60); break;
       case "coupe": s.sam?.evenement(e, s.bs); son("katana", 1, 40); son("garde", 0.5, 40); break;
       case "superPret": s.sam?.evenement(e, s.bs); son("katana", 0.4); break;
       case "superCoup": s.sam?.evenement(e, s.bs); son("katana", 1.5); son("vwoosh", 0.7); break;

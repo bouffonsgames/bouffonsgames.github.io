@@ -124,6 +124,10 @@ function verif() {
     }
   }
   console.log(`${ok} combats OK, ${ko} en échec`);
+  // Chaque événement de la simulation doit être reçu par l'affichage (sinon une animation disparaît sans aucune erreur).
+  const lire = (f) => readFileSync(fileURLToPath(new URL(`../jeux/ball-vs-ball/${f}`, import.meta.url)), "utf8"), aff = lire("ball-vs-ball.js"), VOULUS = new Set(["oeilCoupe"]);   // sans effet, voulu
+  const perdus = [...new Set([...lire("simulation.js").matchAll(/quoi: "(\w+)"/g)].map((m) => m[1]))].filter((q) => !VOULUS.has(q) && !aff.includes(`case "${q}"`));
+  if (perdus.length) { console.log(`ATTENTION, événements sans affichage : ${perdus.join(", ")}`); process.exitCode = 1; }
 }
 async function tournoi(quoi, rang, N, niv) {
   const liste = quoi === "pouvoirs" ? RANGS_POUVOIRS[rang] : RANGS_PASSIFS[rang];
