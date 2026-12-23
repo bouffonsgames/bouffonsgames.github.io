@@ -28,6 +28,7 @@
     rpc: "ball_vs_ball", table: "bvb_parties", minJoueurs: 2, salonJoueursPerso: true,
     rendu: { salon: renduSalon, jeu: renduJeu, fin: renduFin },
     tic,
+    avantRendu: (p) => adapterDuel(p),
   });
   const { $, echapper: esc } = jeu;
   const moi = () => jeu.partie?.joueurs.find((j) => j.id === jeu.moi?.id) || {};
@@ -49,7 +50,10 @@
   }
   const pastille = (j, place) => j?.avatar
     ? `<span class="bvb-pp" style="--c:${COULEURS[place]?.fond || "#888"}"><img src="${esc(j.avatar)}" alt=""></span>`
-    : `<span class="bvb-pp" style="--c:${COULEURS[place]?.fond || "#888"}"><b>${j?.test ? "🎯" : esc((j?.pseudo || "?")[0].toUpperCase())}</b></span>`;
+    : `<span class="bvb-pp" style="--c:${COULEURS[place]?.fond || "#888"}"><b>${jeton(j)}</b></span>`;
+
+  // Sans photo : l'initiale ; 🎯 pour une bille test ; l'emoji de son pouvoir pour l'adversaire du simulateur.
+  const jeton = (j) => j?.adverse && !j.sac ? BVB.CARTES[(j.cartes || [])[0]]?.emoji || "🤖" : j?.test ? "🎯" : esc((j?.pseudo || "?")[0].toUpperCase());
 
   // ------------------------------------------------------------ Salon
   function renduSalon(p) {
@@ -114,9 +118,9 @@
     gluFils: [], fantomes: [], trajets: bs.map(() => []), tic: 0, gonfle: bs.map(() => 0), murs: arene ? arene.tampon() : null,
     ange: bs.map((b) => (b.pouvoir === "ange" && BVB.ange ? BVB.ange.etat() : null)), ...extra });
   function preparerSim(p) {
-    const cle = `${p.id}:${p.numero}`;
+    const cle = `${p.id}:${p.numero}:${duo.relance}`;
     if (sim?.cle === cle) return sim;
-    sim = etatAffiche(SIM.creer(p), { cle, numero: p.numero });
+    sim = etatAffiche(SIM.creer(p), { cle, numero: p.numero, ...(duo.relance ? { horloge: -1.5 } : {}) });   // combat relancé sur place : son propre compte à rebours
     enPause = unPas = false; redessiner = true;
     return sim;
   }
@@ -401,7 +405,7 @@
     }
   }
   function finir(s) {
-    if (s.envoye || moi().place == null) return;
+    if (s.envoye || moi().place == null || simulable(jeu.partie)) return;   // simulateur : rien à envoyer au serveur
     s.envoye = true;
     const pv = s.bs.map((b) => Math.ceil(Math.max(0, b.pv))), vivants = s.bs.filter(vivant);
     const gagnant = vivants.length === 1 ? vivants[0].place : -1;   // 0 vivant = égalité (rejouée en Classique)
@@ -479,9 +483,10 @@
     const hote = p.hote === jeu.moi.id, el = $("#bvb-outils");
     el.hidden = !(p.mode_test && hote);
     jeu.poser("#bvb-outils", el.hidden ? "" : `<button type="button" class="bvb-outil" data-outil="salon">← Menu</button>` +
-      (essai(p) && (p.statut === "placement" || p.statut === "combat") ? `<button type="button" class="bvb-outil" data-outil="retour">🃏 Changer de cartes</button>` : ""));
+      (essai(p) && !p.local && (p.statut === "placement" || p.statut === "combat") ? `<button type="button" class="bvb-outil" data-outil="retour">🃏 Changer de cartes</button>` : ""));
   }
   async function outil(action) {
+    if (jeu.partie?.local) { jeu.partie = sim = null; BVB.horloge = null; duo.relance = 0; return jeu.montrer("accueil"); }   // quitter la simulation
     if (envoiChoix) return;
     envoiChoix = true; BVB.son("choix");
     const m = moi(), i = (m.cartes || []).length - 1, reprise = action === "retour" && jeu.partie?.statut === "draft" && i >= 0 ? [m.cartes[i], +(m.niveaux || [])[i] || 1] : null;
@@ -525,7 +530,7 @@
   // ------------------------------------------------------------ Entraînement seul contre une cible : vitesse, pause, image par image, niveaux
   // Le combat suit alors un temps local (s.horloge, en secondes depuis le départ) au lieu de l'heure du serveur.
   let vitesse = 1, enPause = false, unPas = false, redessiner = true, coteVu = 0, tAffiche = 0;
-  const labo = (p) => !!p && p.statut === "combat" && !!p.mode_test && p.joueurs.some((j) => j.sac) && p.joueurs.filter((j) => !j.test).length === 1;
+  const labo = (p) => !!p && p.statut === "combat" && !!p.mode_test && (simulable(p) || p.joueurs.some((j) => j.sac)) && p.joueurs.filter((j) => !j.test).length === 1;
   const niveauxLabo = (s, m) => s.niveaux || (m.cartes || []).map((c, i) => Math.max(1, Math.min(3, +(m.niveaux || [])[i] || 1)));
   function renduLabo(p) {
     const el = $("#bvb-labo"); el.hidden = !labo(p);
@@ -534,7 +539,8 @@
     const b = (attr, txt, actif, titre = "") => `<button type="button" ${attr} class="${actif ? "actif" : ""}" aria-pressed="${!!actif}"${titre ? ` title="${titre}"` : ""}>${txt}</button>`;
     jeu.poser("#bvb-labo", `<div class="bvb-niveaux" role="group" aria-label="Vitesse du combat">${b(`data-labo="pause"`, enPause ? "▶ Reprendre" : "⏸ Pause", enPause, "Espace")}${b(`data-labo="pas"`, "Image +1", false, "Flèche droite")}` +
       [[0.25, "×0,25"], [0.5, "×0,5"], [1, "×1"]].map(([v, t]) => b(`data-vitesse="${v}"`, t, v === vitesse)).join("") + `</div>` +
-      (m.cartes || []).map((id, i) => { const c = BVB.CARTES[id]; return c ? `<div class="bvb-niveaux" role="group" aria-label="Niveau de ${esc(c.nom)}">${c.emoji} ${esc(c.nom)}${[1, 2, 3].map((v) => b(`data-labo-niveau="${i}:${v}"`, v, v === nvx[i])).join("")}</div>` : ""; }).join(""));
+      (simulable(p) ? `<button type="button" class="bvb-outil lancer" data-duel="relancer">↻ Relancer le combat</button><div class="bvb-camps">${campHTML(p, "moi")}${campHTML(p, "adv")}</div>` : "") +
+      (simulable(p) ? [] : m.cartes || []).map((id, i) => { const c = BVB.CARTES[id]; return c ? `<div class="bvb-niveaux" role="group" aria-label="Niveau de ${esc(c.nom)}">${c.emoji} ${esc(c.nom)}${[1, 2, 3].map((v) => b(`data-labo-niveau="${i}:${v}"`, v, v === nvx[i])).join("")}</div>` : ""; }).join(""));
   }
   function actionLabo(b) {
     const p = jeu.partie; if (!labo(p)) return;
@@ -543,17 +549,97 @@
     else if (b.dataset.labo === "pause") enPause = !enPause;
     else if (b.dataset.labo === "pas") { enPause = true; unPas = true; }
     else if (b.dataset.laboNiveau && !s.fini) {
-      const [i, v] = b.dataset.laboNiveau.split(":").map(Number), m = moi();
-      s.niveaux = niveauxLabo(s, m).slice(); s.niveaux[i] = v;
+      const [i, v] = b.dataset.laboNiveau.split(":").map(Number), m = moi(), nvx = niveauxLabo(s, m).slice(); nvx[i] = v;
+      changerNiveauxDirect(s, m, nvx);
+    }
+    redessiner = true; renduLabo(p);
+  }
+  function changerNiveauxDirect(s, m, niveaux) {
+      s.niveaux = niveaux;
       SIM.changerNiveaux(s.bs, s.bs[m.place], s.niveaux);
       if (s.ange?.[m.place]) s.ange[m.place] = BVB.ange.etat();
       s.gluFils = []; s.fantomes = [];
       BVB.son("choix");
-    }
-    redessiner = true; renduLabo(p);
   }
+
+  // ------------------------------------------------------------ Simulateur : un 1 contre 1 où l'on choisit les cartes des deux billes
+  // Tout se passe sur cet écran, le serveur n'en sait rien. Deux entrées : le bouton « Simulation » de l'accueil (partie locale, p.local),
+  // et le mode test à deux billes, où la cible peut devenir un vrai adversaire (vrais PV, dégâts, un gagnant).
+  const CLE_DUEL = "bvb_simulation", duo = { cle: null, moi: null, departs: null, relance: 0,
+    local: { moi: camp("poseidon"), adv: camp("ange") }, test: { adv: camp(null) } };   // pouvoir null = cible aux PV infinis
+  function camp(pouvoir) { return { cartes: [pouvoir, null, null], niveaux: [1, 1, 1] }; }
+  try {
+    const lu = JSON.parse(localStorage.getItem(CLE_DUEL) || "null"), bon = (c) => c && Array.isArray(c.cartes) && Array.isArray(c.niveaux) && c.cartes.length === 3 && c.cartes.every((id, i) => id == null || BVB.CARTES[id]?.type === (i ? 1 : 0));
+    if (bon(lu?.local?.moi) && lu.local.moi.cartes[0]) duo.local.moi = lu.local.moi; if (bon(lu?.local?.adv)) duo.local.adv = lu.local.adv; if (bon(lu?.test?.adv)) duo.test.adv = lu.test.adv;
+  } catch { /* réglages illisibles : on garde ceux de départ */ }
+  const garderDuel = () => { try { localStorage.setItem(CLE_DUEL, JSON.stringify({ local: duo.local, test: duo.test })); } catch { /* stockage bloqué */ } };
+  function simulable(p) { return !!p && !!p.mode_test && !classique(p) && p.statut !== "salon" && p.joueurs.length === 2 && p.joueurs.filter((j) => j.test).length === 1; }
+  const reglageAdv = (p) => (p.local ? duo.local : duo.test).adv;
+  function reglageMoi(p) {   // en mode test : les cartes prises au draft, tant qu'on ne les change pas ici
+    if (p.local) return duo.local.moi;
+    if (duo.moi) return duo.moi;
+    const m = moi(), r = camp(null); let k = 1;
+    (m.cartes || []).forEach((id, i) => { const z = BVB.CARTES[id]?.type === 0 ? 0 : k++; if (z < 3) { r.cartes[z] = id; r.niveaux[z] = +(m.niveaux || [])[i] || 1; } });
+    return r;
+  }
+  function equiper(j, c) { j.cartes = c.cartes.filter(Boolean); j.niveaux = c.niveaux.filter((_, i) => c.cartes[i]); }
+  // Avant chaque affichage : pose les choix du simulateur sur la partie reçue.
+  function adapterDuel(p) {
+    if (!simulable(p)) { if (!p.local) duo.relance = 0; return; }
+    const autre = p.joueurs.find((j) => j.test), m = p.joueurs.find((j) => !j.test), adv = reglageAdv(p);
+    autre.adverse = true; autre.sac = !adv.cartes[0]; autre.pseudo = autre.sac ? "Cible" : "Adversaire"; equiper(autre, autre.sac ? camp(null) : adv);
+    if (p.statut !== "combat") return;
+    const cle = `${p.id}:${p.numero}`;
+    if (duo.cle !== cle) { duo.cle = cle; duo.moi = duo.departs = null; duo.relance = p.local ? 1 : 0; }
+    if (p.local || duo.moi) equiper(m, reglageMoi(p));
+    if (p.local && !duo.departs) duo.departs = [departHasard(0), departHasard(1)];
+    if (duo.departs) for (const j of p.joueurs) j.depart = duo.departs[j.place];
+  }
+  function departHasard(place) {   // comme le serveur : un point de sa zone et une direction au hasard
+    const z = zone(place, 2), an = Math.random() * Math.PI * 2, d = (a0, b0) => a0 + RAYON + Math.random() * (b0 - a0 - 2 * RAYON);
+    return { x: Math.round(d(z.x0, z.x1)), y: Math.round(d(z.y0, z.y1)), dx: Math.cos(an), dy: Math.sin(an) };
+  }
+  function relancerDuel(p) {
+    duo.departs = [departHasard(0), departHasard(1)]; duo.relance++; enPause = false;
+    adapterDuel(p); jeu.rendu();
+  }
+  function ouvrirSimulation() {
+    if (!jeu.moi) return BG.ouvrirPseudo?.();
+    duo.numero = (duo.numero || 0) + 1; vitesse = 1;
+    jeu.recevoir({ id: "simulation", local: true, code: null, hote: jeu.moi.id, statut: "combat", mode: "rapide", mode_test: true, manche: 1, version: duo.numero, numero: duo.numero, debut: new Date().toISOString(), fin_phase: null,
+      joueurs: [{ id: jeu.moi.id, pseudo: jeu.moi.pseudo || "Toi", avatar: jeu.moi.avatar || BG.joueur?.avatar || null, place: 0 }, { id: "adversaire", pseudo: "Adversaire", test: true, place: 1 }] });
+    window.scrollTo({ top: 0 });
+  }
+  function campHTML(p, qui) {
+    const c = qui === "moi" ? reglageMoi(p) : reglageAdv(p), place = p.joueurs.find((j) => !!j.test === (qui === "adv"))?.place ?? 1, seul = qui === "adv" && !c.cartes[0];
+    const liste = (i) => {
+      const ids = Object.keys(BVB.CARTES).filter((id) => BVB.CARTES[id].type === (i ? 1 : 0) && !BVB.EN_COURS?.has(id)), autre = i ? c.cartes[3 - i] : null;
+      const interdit = (id) => id === autre || (id === "geante" && autre === "mini") || (id === "mini" && autre === "geante");
+      return (i ? `<option value="">Aucun passif</option>` : qui === "adv" ? `<option value="">🎯 Cible : PV infinis, aucun dégât</option>` : "") +
+        [2, 1, 0].map((r) => `<optgroup label="${BVB.RANGS[r].nom}">${ids.filter((id) => BVB.CARTES[id].rang === r).map((id) => `<option value="${id}"${id === c.cartes[i] ? " selected" : ""}${i && interdit(id) ? " disabled" : ""}>${BVB.CARTES[id].emoji} ${esc(BVB.CARTES[id].nom)}</option>`).join("")}</optgroup>`).join("");
+    };
+    return `<div class="bvb-camp" role="group" aria-label="${qui === "moi" ? "Tes cartes" : "Cartes de l'adversaire"}" style="--c:${COULEURS[place].fond}"><b class="bvb-camp-titre">${qui === "moi" ? "Toi" : "Adversaire"}</b>` +
+      [0, 1, 2].filter((i) => !i || !seul).map((i) => `<div class="bvb-camp-ligne"><select data-duel-carte="${qui}:${i}" aria-label="${i ? `Passif ${i}` : "Pouvoir"}">${liste(i)}</select>` +
+        `<span class="bvb-camp-niv" role="group" aria-label="Niveau">${[1, 2, 3].map((v) => `<button type="button" data-duel-niveau="${qui}:${i}:${v}" aria-label="Niveau ${v}" aria-pressed="${!!c.cartes[i] && v === c.niveaux[i]}"${c.cartes[i] ? "" : " disabled"}>${v}</button>`).join("")}</span></div>`).join("") + `</div>`;
+  }
+  // Un choix change : le combat repart tout de suite avec. Seule exception, contre une cible, son propre niveau change en direct.
+  function reglerDuel(qui, i, cle, valeur) {
+    const p = jeu.partie; if (!simulable(p)) return;
+    const c = qui === "moi" ? reglageMoi(p) : reglageAdv(p); c[cle][i] = valeur;
+    if (qui === "moi" && !p.local) duo.moi = c;
+    garderDuel(); BVB.son("choix");
+    if (p.statut !== "combat") { adapterDuel(p); return jeu.rendu(); }
+    if (qui === "moi" && cle === "niveaux" && !reglageAdv(p).cartes[0]) { adapterDuel(p); changerNiveauxDirect(preparerSim(p), moi(), moi().niveaux.slice()); redessiner = true; return renduLabo(p); }
+    relancerDuel(p);
+  }
+  document.addEventListener("change", (e) => { const l = e.target.closest?.("[data-duel-carte]"); if (!l) return; const [qui, i] = l.dataset.duelCarte.split(":"); reglerDuel(qui, +i, "cartes", l.value || null); });
+  document.addEventListener("click", (e) => {
+    const n = e.target.closest("[data-duel-niveau]"); if (n) { const [qui, i, v] = n.dataset.duelNiveau.split(":"); return reglerDuel(qui, +i, "niveaux", +v); }
+    const b = e.target.closest("[data-duel]"); if (!b) return;
+    if (b.dataset.duel === "ouvrir") ouvrirSimulation(); else if (simulable(jeu.partie)) { BVB.son("choix"); relancerDuel(jeu.partie); }
+  });
   document.addEventListener("keydown", (e) => {
-    if (!labo(jeu.partie) || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("input, textarea, button, a")) return;
+    if (!labo(jeu.partie) || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("input, textarea, select, button, a")) return;
     const quoi = e.code === "Space" ? "pause" : e.code === "ArrowRight" ? "pas" : null;
     if (quoi) { e.preventDefault(); actionLabo({ dataset: { labo: quoi } }); }
   });
@@ -565,7 +651,7 @@
   function renduDraft(p) {
     const m = moi(), mes = m.cartes || [], tour = mes.length, rang = rangTour(p, tour, m.offre);
     if (m.place != null && tour !== dernierTour) { dernierTour = tour; selection = survol = null; if (tour < 3) BVB.son(p.mode_test || rang == null ? "carte" : rang === 2 ? "rangPrisma" : rang ? "rangOr" : "rangArgent"); }
-    const autres = p.joueurs.filter((j) => j.id !== m.id).map((j) => `<span>${pastille(j, j.place)} ${esc(j.pseudo)} · ${j.sac ? "cible sans pouvoir" : j.pret || (j.cartes || []).length >= 3 ? "✅" : `${(j.cartes || []).length}/3`}</span>`).join("");
+    const autres = p.joueurs.filter((j) => j.id !== m.id).map((j) => `<span>${pastille(j, j.place)} ${esc(j.pseudo)} · ${j.sac ? "cible sans pouvoir" : j.adverse ? (j.cartes || []).map((id) => `${BVB.CARTES[id].emoji} ${esc(BVB.CARTES[id].nom)}`).join(", ") : j.pret || (j.cartes || []).length >= 3 ? "✅" : `${(j.cartes || []).length}/3`}</span>`).join("");
     structureCartes();
     jeu.poser("#bvb-resultat", "");
     // Mode test : on choisit aussi le niveau de la carte (1 à 3).
@@ -581,7 +667,7 @@
         `<div class="bvb-offre${p.mode_test ? " tout" : ""}">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`, p.mode_test ? niveauTest : 1)).join("")}</div>` +
         `${boutonReroll(p, m)}<p class="bvb-draft-aide">Clique sur une carte pour voir ta bille avec, puis valide.</p><button type="button" class="bouton plein" id="bvb-valider" hidden>Valider</button>`
       : `<h2>✅ Tes 3 cartes sont prêtes</h2><p class="bvb-attente">En attente des autres joueurs…</p>`);
-    jeu.poser("#bvb-draft-autres", autres);
+    jeu.poser("#bvb-draft-autres", simulable(p) ? `<div class="bvb-camps">${campHTML(p, "adv")}</div>` : autres);
     majSelection();
   }
   // Draft et écran entre les manches : même structure (résultat de la manche, choix, aperçu de la bille, les autres joueurs).
@@ -760,6 +846,10 @@
     }
     if (p.statut === "combat") {
       const avant = new Date(p.debut).getTime() - t;
+      if (simulable(p) && sim?.fini) {
+        const v = sim.bs.filter(vivant), g = v.length === 1 ? joueurPlace(p, v[0].place) : null, c = BVB.CARTES[(g?.cartes || [])[0]];
+        return g ? `🏆 <b style="color:${COULEURS[g.place].fond}">${c ? `${c.emoji} ${esc(c.nom)}` : esc(g.pseudo)}${g.test ? "" : " (toi)"}</b> gagne en ${Math.round(sim.n * PAS)} s, il lui reste ${Math.ceil(v[0].pv)} PV` : "🤝 Égalité : les deux billes tombent en même temps";
+      }
       return avant > 0 ? "Prêts…" : p.joueurs.some((j) => j.sac) ? "🎯 Entraînement : la cible ne fait aucun dégât et ne meurt jamais" : "Combat !";
     }
     return "";
@@ -794,7 +884,7 @@
       g.addColorStop(0, "#fff"); g.addColorStop(0.2, c.fond); g.addColorStop(1, c.bord);
       ctx.fillStyle = g; ctx.fillRect(-RAYON, -RAYON, RAYON * 2, RAYON * 2);
       ctx.fillStyle = "#fff"; ctx.font = "900 34px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(j?.test ? "🎯" : (j?.pseudo || "?")[0].toUpperCase(), 0, 2);
+      ctx.fillText(jeton(j), 0, 2);
     }
     if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash * 0.45})`; ctx.fillRect(-RAYON, -RAYON, RAYON * 2, RAYON * 2); }
     if (o.rouge > 0) { ctx.fillStyle = `rgba(255,40,40,${o.rouge * 0.45})`; ctx.fillRect(-RAYON, -RAYON, RAYON * 2, RAYON * 2); }

@@ -68,6 +68,12 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - En combat, seul contre une cible : vitesse ×0,25 / ×0,5 / ×1, pause (Espace), image par image (flèche droite), et niveau 1 / 2 / 3 de chaque carte en direct (la bille repart à neuf sur place, l'arène est vidée). Tout est local à l'écran, le serveur ne le sait pas.
 - Serveur : `supabase/82_ball_vs_ball_mode_test.sql` (actions `pret`, `retour`, `salon`). Décision : en Classique, le mode test garde les billes test normales, sinon une manche ne finirait jamais.
 
+# Simulateur 1 contre 1 (demandé le 23 décembre, 19 h 47)
+
+- On choisit le pouvoir, les 2 passifs et les niveaux des DEUX billes, puis elles s'affrontent comme dans une vraie partie (vrais PV, dégâts, un gagnant). Tout changement relance le combat, avec un départ au hasard.
+- Deux entrées : le bouton « Simulation » de l'accueil (partie locale, `p.local`, sans code ni serveur), et le mode test à deux billes (au choix des cartes et sous l'arène). L'option « Cible » garde les PV infinis ; contre elle, son propre niveau change toujours en direct.
+- Tout est local à l'écran (`adapterDuel`, `relancerDuel` dans `ball-vs-ball.js`) : aucun appel au serveur, aucune migration. Les choix sont retenus dans le navigateur (`bvb_simulation`). Avec 3 ou 4 billes, le mode test reste comme avant.
+
 # Pics de poison en sprites (mis en ligne pour test)
 
 - `pics.js` + `sprites/pics/` : niveau 1 = 3 pointes ; niveau 2 = couronne de ronces à 4 pointes ; niveau 3 = la même + 4 grands cristaux. Pic de mur en cristal, avec un socle à la couleur du joueur. La bille reste celle du jeu. L'ancien dessin sert de secours si les images ne se chargent pas.
