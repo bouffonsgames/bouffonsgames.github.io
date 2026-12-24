@@ -26,7 +26,7 @@
     });
   }
   const pret = () => { charger(); return !!C.harpon; };
-  const poser = (ctx, n, p) => { const z = PIECES[n]; ctx.imageSmoothingQuality = "high"; ctx.drawImage(C[n][p % 4], z[0], z[1], z[2], z[3]); };
+  const poser = (ctx, n, p) => { const z = PIECES[n]; ctx.imageSmoothingQuality = "high"; BVB.marbre.piece(ctx, C[n][p % 4], z[0], z[1], z[2], z[3]); };
   // ---- images peintes une fois
   const toile = (w, h, k, f) => { const c = document.createElement("canvas"); c.width = Math.ceil(w * k); c.height = Math.ceil(h * k); const g = c.getContext("2d"); g.scale(k, k); f(g); return c; };
   const degrade = (g, a, b, l) => { const q = g.createLinearGradient(0, a, 0, b); l.forEach((v, i) => q.addColorStop(i / (l.length - 1), v)); return q; };
@@ -40,7 +40,7 @@
   const GOUTTE = [EAU, ["#ffffff", "#ffffff"]].map((l) => toile(44, 24, 1.6, (g) => { g.translate(26, 12); g.fillStyle = degrade(g, -8, 8, l); g.beginPath(); g.moveTo(-24, 0); g.quadraticCurveTo(0, -12, 8, -8); g.quadraticCurveTo(19, 0, 8, 8); g.quadraticCurveTo(0, 12, -24, 0); g.fill(); }));
   function harpon(ctx, x, y, an, e, p) { ctx.save(); ctx.translate(x, y); ctx.rotate(an); ctx.scale(e, e); if (pret()) poser(ctx, "harpon", p); ctx.restore(); }
   function couronne(ctx, b, temps) {
-    if (!pret()) return; const k = b.r / 48, v = Math.hypot(b.vx, b.vy) || 1; ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k); ctx.drawImage(VENTOUSES[b.place % 4], -50, -50, 100, 100);
+    if (!pret()) return; const k = b.r / 48, v = Math.hypot(b.vx, b.vy) || 1; ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k); if (!BVB.marbre.passe) ctx.drawImage(VENTOUSES[b.place % 4], -50, -50, 100, 100);
     ctx.rotate(b.vx / v * 0.05 + 0.014 * Math.sin(temps * 2.4)); ctx.translate(0, 0.5 * Math.sin(temps * 3.1)); poser(ctx, "couronne1", b.place); ctx.restore();
   }
   function goutte(ctx, x, y, an, l, al, blanc) { ctx.save(); ctx.globalAlpha = al; ctx.translate(x, y); ctx.rotate(an); ctx.scale(l / 24, l / 24); ctx.imageSmoothingQuality = "high"; ctx.drawImage(GOUTTE[blanc ? 1 : 0], -26, -12, 44, 24); ctx.restore(); }

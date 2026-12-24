@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Réglage : lumière des billes</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0f22;color:#dfe5f7;font:15px/1.4 system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:20px;padding:16px;justify-content:center}
+canvas{width:min(92vw,660px);aspect-ratio:1;border-radius:12px;display:block}main{display:grid;gap:10px;align-content:start}aside{width:min(92vw,360px);display:grid;gap:14px;align-content:start}
+h1{font-size:18px;margin:0}h2{font-size:13px;margin:0 0 6px;color:#96a3cc;font-weight:600}.rang{display:flex;gap:8px;flex-wrap:wrap}
+button{background:#26315f;color:#fff;border:0;border-radius:8px;padding:9px 12px;min-height:40px;font:inherit;cursor:pointer}button:hover{background:#33417c}button:focus-visible,input:focus-visible{outline:2px solid #ffc53d}button[aria-pressed=true]{background:#e2293a}
+label{display:flex;align-items:center;gap:8px;padding:3px 0}label span{flex:1}output{min-width:56px;text-align:right;font-variant-numeric:tabular-nums}input[type=range]{width:130px}#image{width:100%}#info{font-variant-numeric:tabular-nums;color:#96a3cc}
+
+button.on{background:#e8edff;color:#111838}select,input[type=file],input[type=color]{background:#26315f;color:#fff;border:0;border-radius:8px;min-height:40px;padding:6px 10px;font:inherit;max-width:100%}input[type=color]{width:56px;padding:4px}canvas{aspect-ratio:1/1.12}
+</style></head><body>
+<main><canvas id="c" width="1320" height="1478"></canvas></main>
+<aside>
+<h1>Ombres et lumières des billes</h1>
+<div><h2>Couleur de la bille</h2><div class="rang" id="coul"></div></div>
+<div><h2>Au centre</h2><div class="rang" id="centre"></div><div class="rang" style="margin-top:8px"><input type="file" id="fichier" accept="image/*" aria-label="Essayer ta propre photo"></div></div>
+<div><h2>Photo : comment elle se fond (ppMaskMode)</h2><div class="rang" id="mode"></div></div>
+<div><h2>Accessoire</h2><div class="rang"><select id="acc" aria-label="Accessoire"></select></div></div>
+<div><h2>Voir une couche</h2><div class="rang" id="couches"></div></div>
+<div id="regl"><h2>Réglages</h2></div>
+<button id="copier">Copier les réglages</button>
+<p style="margin:0;color:#96a3cc">C'est le même dessin que dans le jeu (boule.js). Ta photo reste sur ton appareil, rien n'est envoyé. En bas : la taille réelle dans l'arène, pour les quatre joueurs.</p>
+</aside>
+<script src="effets.js"></script><script src="cartes.js"></script><script src="simulation.js"></script><script src="boule.js"></script><script src="samourai.js"></script><script src="roi.js"></script><script src="poseidon.js"></script>
+<script>
+const $=(i)=>document.getElementById(i),cv=$("c"),g=cv.getContext("2d"),M=BVB.marbre,NOMS=["Rouge","Bleu","Vert","Or"],COUL=["#ee2638","#1f86f2","#14bd68","#f7ae0c"],DEF={...M.reglages};
+let place=0,libre=null,centre="lettre",perso=null,acc="",seule="";
+// portraits inventés, un clair et un sombre, pour tester les cas difficiles
+const portrait=(ciel,peau,cheveux,habit)=>{const c=document.createElement("canvas");c.width=c.height=400;const h=c.getContext("2d");const e=(x,y,a,b,f)=>{h.fillStyle=f;h.beginPath();h.ellipse(x,y,a,b,0,0,7);h.fill()};h.fillStyle=ciel;h.fillRect(0,0,400,400);e(200,420,140,115,habit);h.fillStyle=peau;h.fillRect(170,250,60,75);e(200,195,78,95,peau);h.fillStyle=cheveux;h.beginPath();h.ellipse(200,130,90,66,0,Math.PI,7);h.fill();for(const x of[170,230]){e(x,192,13,9,"#fff");e(x+1,192,6.5,6.5,"#241a16")}h.strokeStyle="#7d3b2b";h.lineWidth=6;h.lineCap="round";h.beginPath();h.arc(200,225,30,.35,2.8);h.stroke();return c};
+const PP={claire:portrait("#f4f1ea","#f3c9a8","#d9b36a","#ffffff"),sombre:portrait("#171a26","#7a4a33","#0c0a0c","#23283c")};
+const boutons=(id,l,lu,f)=>{const d=$(id);d.innerHTML="";l.forEach(([v,n])=>{const b=document.createElement("button");b.textContent=n;b.setAttribute("aria-pressed",lu()===v);b.className=lu()===v?"on":"";b.onclick=()=>{f(v);boutons(id,l,lu,f)};d.append(b)});if(id==="coul"){const i=document.createElement("input");i.type="color";i.value=libre||COUL[place];i.setAttribute("aria-label","Autre couleur");i.oninput=()=>{libre=i.value};d.append(i)}};
+boutons("coul",NOMS.map((n,i)=>[i,n]),()=>libre?-1:place,(v)=>{place=v;libre=null});
+const cen=[["lettre","Lettre"],["claire","Photo claire"],["sombre","Photo sombre"],["perso","Ma photo"]],lireC=()=>centre,ecrC=(v)=>{if(v==="perso"&&!perso){$("fichier").click();return}centre=v};boutons("centre",cen,lireC,ecrC);
+$("fichier").onchange=(e)=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{perso=i;centre="perso";boutons("centre",cen,lireC,ecrC)};i.src=URL.createObjectURL(f)};
+boutons("mode",[["under_specular","Fondue sous le reflet"],["clean_ring","Nette, avec un anneau"]],()=>M.reglages.ppMaskMode,(v)=>{M.reglages.ppMaskMode=v});
+[["","Aucun"],["poseidon1","Poséidon : couronne et harpon"],["samourai1","Samouraï 1 : chapeau"],["samourai2","Samouraï 2 : masque et corde"],["samourai3","Samouraï 3 : casque"],["roi1","Roi 1"],["roi2","Roi 2"],["roi3","Roi 3"]].forEach(([v,n])=>$("acc").add(new Option(n,v)));$("acc").onchange=(e)=>{acc=e.target.value};
+boutons("couches",[["","Tout"],["base","Base"],["sphere","Sphère"],["specular","Reflet"],["rim","Contre-jour"],["ombres","Ombres"]],()=>seule,(v)=>{seule=v;for(const k in M.couches)M.couches[k]=!v||k===v;M.vider()});
+[["lightAngle","Angle de la lumière",-180,180,1],["specularStrength","Reflet",0,1,.05],["rimStrength","Contre-jour",0,1,.05],["ombreStrength","Ombres des accessoires",0,1,.05]].forEach(([k,n,a,b,p])=>{const l=document.createElement("label"),s=document.createElement("span"),i=document.createElement("input"),o=document.createElement("output"),deg=k==="lightAngle",v=deg?Math.round(DEF[k]*180/Math.PI):DEF[k];s.textContent=n;Object.assign(i,{type:"range",min:a,max:b,step:p,value:v});const m=()=>{o.textContent=deg?i.value+"°":(+i.value).toFixed(2)};i.oninput=()=>{M.reglages[k]=deg?i.value*Math.PI/180:+i.value;m()};m();l.append(s,i,o);$("regl").append(l)});
+$("copier").onclick=async()=>{const t=JSON.stringify({...M.reglages,lightAngle:+(M.reglages.lightAngle).toFixed(3)});try{await navigator.clipboard.writeText(t);$("copier").textContent="Copié"}catch{$("copier").textContent=t}setTimeout(()=>$("copier").textContent="Copier les réglages",2500)};
+const po=BVB.harponneur.etat(),bs=COUL.concat("").map((_,i)=>({place:i%4,x:0,y:0,r:48,vx:1,vy:0,pv:95,katana:0,katanaA:0,t:0,cartes:[],niveaux:[],harpon:{etat:"pret",ang:-1.2}}));
+for(const v of po.b)v.an=-1.2;
+const tenu=(c,b)=>po.main(c,b,po.b[b.place]);
+function bille(b,col,t,pv){
+  const im=centre==="lettre"?null:centre==="perso"?perso:PP[centre];
+  g.save();g.translate(b.x,b.y);M.drawMarbleShading(g,{radius:b.r,baseColor:col,hasPortrait:!!im,portrait:im});g.restore();
+  const n=+acc.slice(-1),q=acc.slice(0,-1),l=q==="poseidon"&&BVB.harponneur.pret()?[[tenu],[BVB.harponneur.couronne,t]]:q==="samourai"&&BVB.samourai.pret()?[[BVB.samourai.coiffe,t,n]]:q==="roi"&&BVB.roi.pret()?[[BVB.roi.couronne,t,n]]:[];
+  for(const [f,...a] of l)M.ombres(g,b.x,b.y,b.r,col,f,b,...a);
+  g.save();g.translate(b.x,b.y);g.scale(b.r/48,b.r/48);g.textAlign="center";if(!im){g.font="900 34px system-ui,sans-serif";g.textBaseline="middle";M.texte(g,"A",0,2,col)}g.textBaseline="alphabetic";g.font="900 17px system-ui,sans-serif";M.texte(g,String(pv),0,44,col,.7);g.restore();
+  if(!seule)for(const [f,...a] of l.reverse())f(g,b,...a);
+}
+function image(ms){const t=ms/1000;g.setTransform(2,0,0,2,0,0);M.ecran=2;const f=g.createLinearGradient(0,0,0,739);f.addColorStop(0,"#1b2657");f.addColorStop(1,"#141a3c");g.fillStyle=f;g.fillRect(0,0,660,739);
+  g.strokeStyle="rgba(140,170,255,.08)";for(let x=30;x<740;x+=60){g.beginPath();g.moveTo(x,0);g.lineTo(x,739);g.moveTo(0,x);g.lineTo(660,x);g.stroke()}
+  Object.assign(bs[4],{place,x:320,y:330,r:165});bille(bs[4],libre||COUL[place],t,95);
+  for(let i=0;i<4;i++){Object.assign(bs[i],{x:90+i*160,y:650,r:36});bille(bs[i],COUL[i],t,[100,87,64,42][i])}requestAnimationFrame(image)}
+requestAnimationFrame(image);
+</script></body></html>

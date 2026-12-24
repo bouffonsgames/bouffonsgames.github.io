@@ -27,7 +27,7 @@
     });
   }
   const pret = () => { charger(); return !!C.tir3; };
-  const poser = (ctx, n, p) => { const z = PIECES[n]; ctx.drawImage(C[n][p], z[0], z[1], z[2], z[3]); };
+  const poser = (ctx, n, p) => { const z = PIECES[n]; BVB.marbre.piece(ctx, C[n][p], z[0], z[1], z[2], z[3]); };
   const vers = (v, but, k) => v + (but - v) * Math.min(1, k), lisse = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), ressort = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2));
   const etat = (g) => (g.v ||= { m: 0, s: 0, d: 1, sw: 0, rec: 0, tir: 9, pop: 0, touche: 0, vis: g.vise || 0, ph: g.i * 1.7, chute: 0, x: g.x, y: g.y });
 

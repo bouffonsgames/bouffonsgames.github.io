@@ -100,33 +100,32 @@
   function balance(ctx, b, temps, coup) {   // le casque penche avec le mouvement et accompagne le coup
     const v = Math.hypot(b.vx, b.vy) || 1; ctx.rotate((b.vx / v) * 0.045 + 0.012 * Math.sin(temps * 2.6) + 0.05 * coup * (Math.cos(b.katanaA) < 0 ? -1 : 1)); ctx.translate(0, -1.6 * coup);
   }
-  function bout(ctx, im, x, y, a, px, py, w, h) { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.drawImage(im, -px / 5.92, -py / 5.92, w / 5.92, h / 5.92); ctx.restore(); }
+  const piece = (ctx, im, x, y, w, h) => BVB.marbre ? BVB.marbre.piece(ctx, im, x, y, w, h) : ctx.drawImage(im, x, y, w, h);   // l'image, ou son ombre portée (boule.js)
+  function bout(ctx, im, x, y, a, px, py, w, h) { ctx.save(); ctx.translate(x, y); ctx.rotate(a); piece(ctx, im, -px / 5.92, -py / 5.92, w / 5.92, h / 5.92); ctx.restore(); }
   function ceinture(ctx, p, temps, dx, dy, rage, claque) {   // corde nouée ; ses deux bouts traînent derrière le mouvement
     const v = 0.07 + 0.12 * rage + 0.42 * claque, f = 1 + 2.5 * rage + 3 * claque; ctx.save(); ctx.translate(0, 2.4);
     bout(ctx, C.bout1[p], 313 / 5.92, 99 / 5.92, 0.12 + 0.3 * dy + v * Math.sin(temps * 3.1 * f), 14, 36, 160, 100);
     bout(ctx, C.bout2[p], 311 / 5.92, 145 / 5.92, -0.3 * dx + v * Math.sin(temps * 2.7 * f + 1.4), 32, 32, 100, 190);
-    ctx.drawImage(C.corde[p], -287 / 5.92, 23 / 5.92, 620 / 5.92, 180 / 5.92); ctx.restore();
+    piece(ctx, C.corde[p], -287 / 5.92, 23 / 5.92, 620 / 5.92, 180 / 5.92); ctx.restore();
   }
   const elan = (b, e) => b.katana > 0 && e < 0.3 ? Math.sin((e / 0.3) * Math.PI) : 0;
   function coiffe(ctx, b, temps, niv = 1) {
-    const k = b.r / 48, coup = elan(b, ecoule(b));
+    const ombre = !!BVB.marbre?.passe, k = b.r / 48, coup = elan(b, ecoule(b));
     ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k); balance(ctx, b, temps, coup);
     if (niv === 3) {
       const rage = b.rageSam || 0;
-      ctx.drawImage(C.machoire[b.place % 4], -170 / 5.1, 168 / 5.1, 344 / 5.1, 176 / 5.1);   // mâchoire fixe (demandé)
-      ctx.drawImage(C.casque[b.place % 4], -335 / 5.1, -468 / 5.1, 670 / 5.1, 542 / 5.1); yeux(ctx, b, temps, rage, 12.3, -36.8); ctx.restore(); return;
+      piece(ctx, C.machoire[b.place % 4], -170 / 5.1, 168 / 5.1, 344 / 5.1, 176 / 5.1);   // mâchoire fixe (demandé)
+      piece(ctx, C.casque[b.place % 4], -335 / 5.1, -468 / 5.1, 670 / 5.1, 542 / 5.1); if (!ombre) yeux(ctx, b, temps, rage, 12.3, -36.8); ctx.restore(); return;
     }
     if (niv === 2) {   // masque Oni porté sur le côté ; il s'éveille pendant la tornade
       const rage = b.rageSam || 0, e = 1 + 0.08 * rage;
       const p = b.place % 4, q = b.place % 8, dx = DIR[q * 2], dy = DIR[q * 2 + 1];
-      ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 48, 0, TAU); ctx.clip(); ctx.globalAlpha = 0.6; ctx.drawImage(BVB.halo("#1c0512"), -62, -52, 60, 56); ctx.restore();   // ombre du masque sur la bille
       ceinture(ctx, p, temps, dx, dy, rage, b.claqueSam || 0);
       ctx.translate(-31.9, -31.1); ctx.rotate(0.03 * Math.sin(temps * 2.4) - 0.1 * coup + 0.05 * rage * Math.sin(temps * 24)); ctx.scale(e, e);
-      ctx.drawImage(C.masque[p], -274 / 5.4, -308 / 5.4, 400 / 5.4, 440 / 5.4); ctx.translate(-2.9, -0.9); ctx.rotate(-0.527); yeux(ctx, b, temps, rage, 10.6, 0, rage > 0.03);
+      piece(ctx, C.masque[p], -274 / 5.4, -308 / 5.4, 400 / 5.4, 440 / 5.4); ctx.translate(-2.9, -0.9); ctx.rotate(-0.527); if (!ombre) yeux(ctx, b, temps, rage, 10.6, 0, rage > 0.03);
       ctx.restore(); return;
     }
-    ctx.globalAlpha = 0.2; ctx.fillStyle = "#070a1c"; ctx.beginPath(); ctx.ellipse(0, -41 + POSE, 31, 5.5, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(0, -41 + POSE, 30, 3.4, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;   // ombre du chapeau sur la bille
-    ctx.drawImage(C.chapeau[b.place % 4], -462 / 7.4, -544 / 7.4 + POSE, 924 / 7.4, 284 / 7.4); ctx.restore();
+    piece(ctx, C.chapeau[b.place % 4], -462 / 7.4, -544 / 7.4 + POSE, 924 / 7.4, 284 / 7.4); ctx.restore();
   }
   // Lame seule, garde en (0, 0), pointe à +97 : la poignée dépasserait de l'autre côté de la bille
   const lame = (ctx, p, niv) => niv === 3 ? ctx.drawImage(C.katana3[p], 228, 0, 423, 105, 7, -11.2, 90.6, 22.5) : ctx.drawImage(C.katana[p], 150, 0, 316, 80, 300 / 6.7 - 272 / 6.7 + 0.5, -100 / 6.7, 632 / 6.7, 160 / 6.7);

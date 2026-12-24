@@ -1,31 +1,121 @@
-// Ball vs Ball : le volume des billes (à l'essai sur Poséidon seulement, pour comparer : option « volume » de dessinerBoule). Tout est peint une fois par couleur (et une fois par photo), puis seulement posé.
-// BVB.boule.corps(p)         la bille nue, à la couleur du joueur
-// BVB.boule.photo(im)        la photo bombée, fondue sur les bords
-// BVB.boule.dessus(p, photo) ombre, lumière de bord et reflet, par-dessus la photo
+// Ball vs Ball : ombres et lumières sphériques des billes (joueurs, clones, toute bille à venir). Affichage seulement.
+//
+// BVB.marbre.drawMarbleShading(ctx, { radius, baseColor, lightAngle, specularStrength, rimStrength, hasPortrait, portrait, ppMaskMode })
+//     dessine une bille centrée sur l'origine du repère courant. Ordre : base, sphère, reflet, contre-jour, photo.
+//     Le texte et les ombres d'accessoires se posent ensuite, dans cet ordre :
+// BVB.marbre.ombres(ctx, x, y, r, dessin, a, b, c, d)   rejoue « dessin(ctx, a, b, c, d) » en ombre courte, décalée selon la lumière et limitée à la sphère
+// BVB.marbre.piece(ctx, image, x, y, w, h)              à la place de ctx.drawImage dans un accessoire : l'image, ou son ombre pendant « ombres »
+// BVB.marbre.texte(ctx, txt, x, y, couleur)             texte blanc avec une ombre fine de la même teinte que la bille
+// BVB.marbre.reglages                                   valeurs par défaut (lumière, forces, ppMaskMode : "under_specular" ou "clean_ring")
+// BVB.marbre.couches                                    { base, sphere, specular, rim, ombres } : true ou false, pour inspecter chaque couche
+//
+// Les couches sont peintes une fois par (couleur, taille, lumière, forces, photo ou non), puis seulement posées : rien n'est alloué pendant le rendu.
 (() => {
-  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, N = 320, D = 104, R = 48, P = new WeakMap(), CORPS = [], DESSUS = [[], []];   // N pixels pour D unités
-  const TONS = [["#ff8d8a", "#fb3b45", "#e01f33", "#a90f27", "#5e0519", "#ff9aa0"], ["#8fd2ff", "#2f9dff", "#1379e0", "#0a4fa6", "#04265c", "#9ad6ff"], ["#8ff5bd", "#25d57c", "#0fae5e", "#077541", "#023c22", "#a4f7cb"], ["#ffeb9c", "#ffc526", "#eea005", "#b56c00", "#643600", "#fff0b8"]];
-  const toile = (f) => { const c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d"); g.scale(N / D, N / D); g.translate(D / 2, D / 2); f(g); return c; };
-  const rad = (g, x0, y0, r0, x1, y1, r1, l) => { const q = g.createRadialGradient(x0, y0, r0, x1, y1, r1); l.forEach(([o, c]) => q.addColorStop(o, c)); return q; };
-  const a = (h, al) => `rgba(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join()},${al})`;
-  const rond = (g, f, r = R) => { g.fillStyle = f; g.beginPath(); g.arc(0, 0, r, 0, T); g.fill(); };
-  const corps = (p) => (CORPS[p % 4] ||= toile((g) => { const c = TONS[p % 4]; rond(g, rad(g, -15, -18, 2, -5, -6, R * 1.22, [[0, c[0]], [0.3, c[1]], [0.62, c[2]], [1, c[3]]])); }));
-  function photo(im) {   // anneaux concentriques : le centre est un peu grossi, les bords se tassent, comme une image collée sur une boule
-    let c = P.get(im); if (c) return c; const m = Math.min(im.naturalWidth || im.width, im.naturalHeight || im.height), W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, r = R - 2;
-    c = toile((g) => {
-      g.imageSmoothingQuality = "high";
-      for (let i = 60; i > 0; i--) { const u = i / 60, s = Math.asin(u * 0.94) / Math.asin(0.94) / u, e = 2 * r / m / s; g.save(); g.beginPath(); g.arc(0, 0, r * u, 0, T); g.clip(); g.drawImage(im, -W * e / 2, -H * e / 2, W * e, H * e); g.restore(); }
-      g.globalCompositeOperation = "destination-in"; rond(g, rad(g, 0, 0, 0, 0, 0, R, [[0, "#000"], [0.79, "#000"], [0.875, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,0)"]]));
-    }); P.set(im, c); return c;
+  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, HALO = 14;   // HALO : lueur autour d'une bille de rayon 48
+  const reglages = { lightAngle: Math.atan2(-0.65, -0.45), specularStrength: 0.5, rimStrength: 0.6, ombreStrength: 0.5, ppMaskMode: "under_specular" };
+  const couches = { base: true, sphere: true, specular: true, rim: true, ombres: true };
+  const borne = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+
+  // ---- couleurs : éclaircir et assombrir sans griser
+  function tsl(h) {
+    if (h.length === 4) h = "#" + h[1] + h[1] + h[2] + h[2] + h[3] + h[3];
+    const [r, v, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), M = Math.max(r, v, b), m = Math.min(r, v, b), l = (M + m) / 2, d = M - m;
+    return [d ? ((M === r ? (v - b) / d + 6 : M === v ? (b - r) / d + 2 : (r - v) / d + 4) % 6) * 60 : 0, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l];
   }
-  const dessus = (p, ph) => (DESSUS[ph ? 1 : 0][p % 4] ||= toile((g) => {
-    const c = TONS[p % 4]; g.beginPath(); g.arc(0, 0, R, 0, T); g.clip();
-    rond(g, rad(g, -13, -16, R * 0.62, -13, -16, R * 1.5, ph ? [[0, a(c[3], 0)], [0.42, a(c[3], 0.06)], [0.74, a(c[4], 0.42)], [1, a(c[4], 0.74)]] : [[0, a(c[4], 0)], [0.45, a(c[4], 0.16)], [0.8, a(c[4], 0.6)], [1, a(c[4], 0.78)]]));   // ombre en bas à droite
-    if (ph) { g.save(); g.translate(0, R * 0.98); g.scale(1.5, 1); rond(g, rad(g, 0, 0, 12, 0, 0, 24, [[0, a(c[3], 0.96)], [0.55, a(c[3], 0.86)], [1, a(c[3], 0)]]), 26); g.restore(); }   // la couleur du joueur remonte derrière les PV
-    else rond(g, rad(g, 0, R * 0.95, 4, 0, R * 0.95, 34, [[0, a(c[4], 0.4)], [0.5, a(c[4], 0.25)], [1, a(c[4], 0)]]));
-    rond(g, rad(g, 0, 0, R * 0.84, 0, 0, R, [[0, a(c[5], 0)], [0.6, a(c[5], 0.12)], [1, a(c[5], 0.62)]]));   // lumière qui revient sur le bord
-    g.save(); g.translate(-17, -21); g.rotate(-0.75); g.scale(1, 0.66); rond(g, rad(g, 0, 0, 0, 0, 0, 21, [[0, `rgba(255,255,255,${ph ? 0.36 : 0.72})`], [0.35, `rgba(255,255,255,${ph ? 0.18 : 0.42})`], [1, "rgba(255,255,255,0)"]]), 21); g.restore();   // grand reflet doux
-    g.save(); g.translate(-20.5, -25); g.rotate(-0.75); g.scale(1, 0.56); rond(g, rad(g, 0, 0, 3.4, 0, 0, 6.6, [[0, "rgba(255,255,255,.95)"], [1, "rgba(255,255,255,0)"]]), 7); g.restore();   // point de lumière net
-  }));
-  BVB.boule = { corps, photo, dessus, D };
+  const TONS = new Map();
+  function tons(base) {
+    let t = TONS.get(base); if (t) return t; const [h, s, l] = tsl(base), gris = s < 0.12;
+    const jaune = h > 34 && h < 70 ? (h - 28) : 0;   // l'or s'assombrit vers l'orange brun, pas vers le kaki
+    const c = (dh, ks, kl, ajout = 0) => { const S = gris ? s : borne(s * ks, 0, 1), L = borne(l * kl + ajout, 0.04, 0.96); return (a = 1) => `hsla(${(h + dh + 360) % 360},${S * 100}%,${L * 100}%,${a})`; };
+    t = { clair: c(0, 1.05, 1, (1 - l) * 0.24), base: c(0, 1, 1), moyen: c(-jaune * 0.35, 1.12, 0.74), sombre: c(-jaune * 0.6, 1.2, 0.46), profond: c(-jaune * 0.7, 1.25, 0.29), rebond: c(0, 1.1, 1, (1 - l) * 0.52) };
+    TONS.set(base, t); return t;
+  }
+
+  // ---- couches peintes, dans un repère où le rayon vaut 48
+  const R = 48, D = 2 * (R + HALO + 2);
+  const TAILLES = [96, 160, 256, 400, 640];   // demi-tailles d'image disponibles : la plus proche au-dessus de la taille à l'écran
+  const toile = (n, f) => { const c = document.createElement("canvas"); c.width = c.height = n; const g = c.getContext("2d"); g.scale(n / D, n / D); g.translate(D / 2, D / 2); g.imageSmoothingQuality = "high"; f(g); return c; };
+  const rad = (g, x0, y0, r0, x1, y1, r1, ...l) => { const q = g.createRadialGradient(x0, y0, r0, x1, y1, r1); for (let i = 0; i < l.length; i += 2) q.addColorStop(l[i], l[i + 1]); return q; };
+  const disque = (g, f, r = R) => { g.fillStyle = f; g.beginPath(); g.arc(0, 0, r, 0, T); g.fill(); };
+  const lune = (g, dx, dy, r, f) => { g.fillStyle = f; g.beginPath(); g.arc(0, 0, R, 0, T); g.arc(dx, dy, r, 0, T, true); g.fill("evenodd"); };
+
+  function peindreFond(g, base) {   // 1. base : lueur courte et disque plein
+    if (!couches.base) return; const c = tons(base);
+    g.beginPath(); g.arc(0, 0, R + HALO, 0, T); g.arc(0, 0, R - 0.5, 0, T, true); g.fillStyle = rad(g, 0, 0, R - 1, 0, 0, R + HALO, 0, c.base(0.42), 0.35, c.base(0.17), 1, c.base(0)); g.fill();
+    disque(g, c.base());
+  }
+  function peindreLumiere(g, base, ang, spec, rim, pp) {   // 2, 3 et 4 ; pp : 0 sans photo, 1 par-dessus une photo (translucide, jamais de voile clair)
+    const c = tons(base), lx = Math.cos(ang), ly = Math.sin(ang);
+    g.save(); g.beginPath(); g.arc(0, 0, R, 0, T); g.clip();
+    if (couches.sphere) {
+      if (!pp) disque(g, rad(g, lx * R * 0.44, ly * R * 0.44, 0, lx * R * 0.2, ly * R * 0.2, R * 1.2, 0, c.clair(), 0.28, c.base(), 0.46, c.base(), 0.74, c.moyen(), 0.97, c.sombre(), 1, c.sombre()));
+      else disque(g, rad(g, lx * R * 0.3, ly * R * 0.3, R * 0.7, lx * R * 0.3, ly * R * 0.3, R * 1.3, 0, c.sombre(0), 0.5, c.sombre(0.3), 1, c.sombre(0.72)));
+      disque(g, rad(g, lx * R * 0.07, ly * R * 0.07, R * 0.78, lx * R * 0.07, ly * R * 0.07, R * 1.07, 0, c.profond(0), 0.5, c.profond(0.16), 1, c.profond(0.6)));   // bord qui se courbe
+    }
+    if (couches.specular && spec > 0) {
+      const tache = (d, a, b, al, net) => { g.save(); g.translate(lx * R * d, ly * R * d); g.rotate(ang + Math.PI / 2); g.scale(a / 10, b / 10); g.fillStyle = rad(g, 0, 0, 0, 0, 0, 10, 0, `rgba(255,255,255,${al})`, net, `rgba(255,255,255,${al * 0.86})`, 1, "rgba(255,255,255,0)"); g.beginPath(); g.arc(0, 0, 10, 0, T); g.fill(); g.restore(); };
+      if (!pp) { tache(0.58, 17, 9.4, spec * 0.62, 0.3); tache(0.66, 9, 4, Math.min(1, spec * 1.5), 0.62); }
+      else tache(0.8, 11, 3.2, spec * 0.95, 0.6);   // sur une photo : un petit croissant net, près du bord
+      g.save(); g.translate(-lx * R * 0.66, -ly * R * 0.66); g.rotate(ang + Math.PI / 2); g.scale(1.5, 0.62); g.fillStyle = rad(g, 0, 0, 0, 0, 0, 13, 0, c.rebond((pp ? 0.08 : 0.16) * spec * 2), 1, c.rebond(0)); g.beginPath(); g.arc(0, 0, 13, 0, T); g.fill(); g.restore();   // rebond discret
+    }
+    if (couches.rim && rim > 0) { lune(g, lx * 2.3, ly * 2.3, R + 0.2, c.rebond(rim * 0.55)); lune(g, lx * 1.1, ly * 1.1, R + 0.1, c.rebond(rim)); }
+    g.restore();
+  }
+  function peindreSocle(g, base) {   // sous les PV, avec une photo : la couleur du joueur remonte
+    if (!couches.sphere) return; const c = tons(base); g.save(); g.beginPath(); g.arc(0, 0, R, 0, T); g.clip(); g.translate(0, R * 1.02); g.scale(1.6, 1); g.fillStyle = rad(g, 0, 0, 12, 0, 0, 24, 0, c.sombre(0.95), 0.62, c.sombre(0.84), 1, c.sombre(0)); g.beginPath(); g.arc(0, 0, 25, 0, T); g.fill(); g.restore();
+  }
+
+  // ---- cache
+  const FONDS = new Map(), PHOTOS = [new WeakMap(), new WeakMap()], q8 = (x) => Math.round(borne(x, 0, 2) * 100);
+  let ecran = 1;   // pixels réels par unité du repère de l'arène (mis à jour par le jeu)
+  function rang(radius) { const n = D * radius / R * ecran; for (let i = 0; i < TAILLES.length; i++) if (TAILLES[i] >= n) return i; return TAILLES.length - 1; }
+  const masque = () => (couches.base ? 1 : 0) | (couches.sphere ? 2 : 0) | (couches.specular ? 4 : 0) | (couches.rim ? 8 : 0);
+  function image(base, ang, spec, rim, sorte, t) {   // sorte : 0 bille sans photo, 1 fond sous une photo fondue, 2 lumière sur la photo, 3 socle des PV, 4 fond autour d'une photo nette
+    let m = FONDS.get(base); if (!m) FONDS.set(base, (m = new Map()));
+    const a = Math.round((((ang % T) + T) % T) * 100), cle = ((((sorte * 8 + t) * 16 + masque()) * 700 + a) * 201 + q8(spec)) * 201 + q8(rim); let c = m.get(cle); if (c) return c;
+    if (m.size > 60) m.clear();   // page de réglage : les vieux essais ne s'accumulent pas
+    c = toile(TAILLES[t], (g) => {
+      if (sorte < 2 || sorte === 4) { peindreFond(g, base); peindreLumiere(g, base, ang, sorte === 1 ? 0 : spec, sorte === 1 ? 0 : rim, 0); }
+      else if (sorte === 2) peindreLumiere(g, base, ang, spec, rim, 1); else peindreSocle(g, base);
+    }); m.set(cle, c); return c;
+  }
+  function photo(im, net) {   // légèrement bombée ; bord net (clean_ring) ou fondu dans la couleur (under_specular)
+    const w = PHOTOS[net ? 1 : 0]; let c = w.get(im); if (c) return c; const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, m = Math.min(W, H), r = net ? R * 0.83 : R - 2;
+    c = toile(400, (g) => {
+      for (let i = 60; i > 0; i--) { const u = i / 60, k = net ? 0.8 : 0.94, s = Math.asin(u * k) / Math.asin(k) / u, e = 2 * r / m / s; g.save(); g.beginPath(); g.arc(0, 0, r * u, 0, T); g.clip(); g.drawImage(im, -W * e / 2, -H * e / 2, W * e, H * e); g.restore(); }
+      if (!net) { g.globalCompositeOperation = "destination-in"; disque(g, rad(g, 0, 0, 0, 0, 0, R, 0, "#000", 0.79, "#000", 0.88, "rgba(0,0,0,0)", 1, "rgba(0,0,0,0)")); }
+    }); w.set(im, c); return c;
+  }
+  const poser = (ctx, c, k) => ctx.drawImage(c, -D / 2 * k, -D / 2 * k, D * k, D * k);
+
+  function drawMarbleShading(ctx, o) {
+    const radius = o.radius, k = radius / R, base = o.baseColor, ang = o.lightAngle ?? reglages.lightAngle, spec = o.specularStrength ?? reglages.specularStrength, rim = o.rimStrength ?? reglages.rimStrength, t = rang(radius), pp = o.hasPortrait && o.portrait;
+    ctx.imageSmoothingQuality = "high";
+    if (!pp) { poser(ctx, image(base, ang, spec, rim, 0, t), k); return; }
+    const net = (o.ppMaskMode || reglages.ppMaskMode) === "clean_ring";
+    poser(ctx, image(base, ang, spec, rim, net ? 4 : 1, t), k); poser(ctx, photo(pp, net), k);
+    if (!net) poser(ctx, image(base, ang, spec, rim, 2, t), k);
+    poser(ctx, image(base, ang, spec, rim, 3, t), k);
+  }
+
+  // ---- 5. ombres portées des accessoires
+  const SIL = new WeakMap(), MARGE = 0.12; let passe = false, teinte = "#ff2430";
+  function silhouette(im) {   // forme de l'accessoire, adoucie, dans un ton profond de la bille
+    let m = SIL.get(im); if (!m) SIL.set(im, (m = new Map())); let c = m.get(teinte); if (c) return c;
+    const e = Math.min(1, 220 / Math.max(im.width, im.height)), w = im.width * e, h = im.height * e, mx = w * MARGE, my = h * MARGE, f = 0.022 * Math.max(w, h);
+    c = document.createElement("canvas"); c.width = Math.ceil(w + 2 * mx); c.height = Math.ceil(h + 2 * my); const g = c.getContext("2d"); g.globalAlpha = 0.14;
+    for (let i = 0; i < 18; i++) { const a = i * 2.4, d = f * Math.sqrt(i / 17); g.drawImage(im, mx + Math.cos(a) * d, my + Math.sin(a) * d, w, h); }
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-in"; g.fillStyle = tons(teinte).profond(); g.fillRect(0, 0, c.width, c.height); m.set(teinte, c); return c;
+  }
+  function piece(ctx, im, x, y, w, h) { if (passe) ctx.drawImage(silhouette(im), x - w * MARGE, y - h * MARGE, w * (1 + 2 * MARGE), h * (1 + 2 * MARGE)); else ctx.drawImage(im, x, y, w, h); }
+  function ombres(ctx, x, y, r, base, dessin, a, b, c, d) {
+    if (!couches.ombres || reglages.ombreStrength <= 0) return; const l = 0.085 * r, ang = reglages.lightAngle;
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, T); ctx.clip(); ctx.translate(-Math.cos(ang) * l, -Math.sin(ang) * l); ctx.globalAlpha *= reglages.ombreStrength; passe = true; teinte = base;
+    try { dessin(ctx, a, b, c, d); } finally { passe = false; ctx.restore(); }
+  }
+
+  // ---- 6. texte
+  function texte(ctx, txt, x, y, base, e = 1) { const c = tons(base); ctx.fillStyle = c.ombreTexte ||= c.profond(0.5); ctx.fillText(txt, x + 0.5 * e, y + 1.3 * e); ctx.fillStyle = "#ffffff"; ctx.fillText(txt, x, y); }
+
+  BVB.marbre = { drawMarbleShading, ombres, piece, texte, reglages, couches, tons, get passe() { return passe; }, set ecran(v) { ecran = v; }, vider() { FONDS.clear(); } };
 })();
