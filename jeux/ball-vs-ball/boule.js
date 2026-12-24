@@ -16,7 +16,7 @@
   // Rendus : « toy_soft » (figurine peinte, douce), « old » (24 décembre, plus brillant), « flat » (couleur seule, pour comparer). Essai dans le vrai jeu : ajouter ?billes=old (ou flat) à l'adresse.
   const PRESETS = ["old", "toy_soft", "flat"], voulu = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("billes");
   const reglages = { shadingPreset: PRESETS.includes(voulu) ? voulu : "toy_soft", highlightOpacity: 0.26, edgeDarken: 0.4, rimOpacity: 0.1, ombreDouce: 0.35,   // choisis par l'utilisateur le 24 décembre
-    lightAngle: Math.atan2(-0.65, -0.45), specularStrength: 0.5, rimStrength: 0.6, ombreStrength: 0.5, ppMaskMode: "medaillon", pvForme: "arc" };
+    lightAngle: Math.atan2(-0.65, -0.45), specularStrength: 0.5, rimStrength: 0.6, ombreStrength: 0.5, ppMaskMode: "medaillon", pvForme: "pilule" };
   const couches = { base: true, sphere: true, specular: true, rim: true, ombres: true };
   const borne = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 
@@ -32,7 +32,7 @@
     const jaune = h > 34 && h < 70 ? (h - 28) : 0;   // l'or s'assombrit vers l'orange brun, pas vers le kaki
     const c = (dh, ks, kl, ajout = 0) => { const S = gris ? s : borne(s * ks, 0, 1), L = borne(l * kl + ajout, 0.04, 0.96); return (a = 1) => `hsla(${(h + dh + 360) % 360},${S * 100}%,${L * 100}%,${a})`; };
     t = { clair: c(0, 1.05, 1, (1 - l) * 0.24), base: c(0, 1, 1), moyen: c(-jaune * 0.35, 1.12, 0.74), sombre: c(-jaune * 0.6, 1.2, 0.46), profond: c(-jaune * 0.7, 1.25, 0.29), rebond: c(0, 1.1, 1, (1 - l) * 0.52),
-      k: (f, a = 1) => c(f < 1 ? -jaune * (1 - f) * 0.9 : 0, 1 + Math.abs(f - 1) * 0.25, f)(a) };   // k(0.7) : 30 % plus sombre, à saturation égale
+      k: (f, a = 1) => c(f < 1 ? -jaune * (1 - f) * 0.9 : (h > 330 || h < 20 ? 40 * (f - 1) : 0), 1 + Math.abs(f - 1) * 0.25, f)(a) };   // k(0.7) : 30 % plus sombre, à saturation égale
     TONS.set(base, t); return t;
   }
 
@@ -46,7 +46,7 @@
 
   function peindreFond(g, base, lueur = 1) {   // 1. base : lueur courte et disque plein
     if (!couches.base) return; const c = tons(base);
-    g.beginPath(); g.arc(0, 0, R + HALO, 0, T); g.arc(0, 0, R - 0.5, 0, T, true); g.fillStyle = rad(g, 0, 0, R - 1, 0, 0, R + HALO, 0, c.base(0.42 * lueur), 0.35, c.base(0.17 * lueur), 1, c.base(0)); g.fill();
+    if (lueur > 0) { g.beginPath(); g.arc(0, 0, R + HALO, 0, T); g.arc(0, 0, R - 0.5, 0, T, true); g.fillStyle = rad(g, 0, 0, R - 1, 0, 0, R + HALO, 0, c.base(0.42 * lueur), 0.35, c.base(0.17 * lueur), 1, c.base(0)); g.fill(); }
     disque(g, c.base());
   }
   function peindreLumiere(g, base, ang, spec, rim, pp) {   // 2, 3 et 4 ; pp : 0 sans photo, 1 par-dessus une photo (translucide, jamais de voile clair)
@@ -80,7 +80,7 @@
       for (let i = 0; i <= 12; i++) { const u = i / 12, clair = 0.19 * (1 - doux(borne(u / 0.42))), noir = sombre * doux(borne((u - 0.36) / 0.62)); q.addColorStop(u, sorte === 2 ? c.k(1 - sombre * 1.3, noir * 0.75) : c.k(1 + clair - noir)); }
       disque(g, q); disque(g, rad(g, px * 0.12, py * 0.12, R * 0.8, px * 0.12, py * 0.12, R * 1.06, 0, c.k(1 - sombre * 1.15, 0), 1, c.k(1 - sombre * 1.15, sorte === 2 ? 0.12 : 0.3)));
     }
-    if (couches.rim && rim > 0) disque(g, rad(g, px * 0.17, py * 0.17, R * 0.95, px * 0.17, py * 0.17, R * 1.073, 0, c.rebond(0), 0.55, c.rebond(rim * 0.45), 1, c.rebond(rim)));
+    if (couches.rim && rim > 0) disque(g, rad(g, px * 0.17, py * 0.17, R * 0.95, px * 0.17, py * 0.17, R * 1.073, 0, c.k(1.3, 0), 0.55, c.k(1.3, rim * 0.6), 1, c.k(1.3, rim * 1.3)));
     g.restore();
   }
   function peindrePastille(g, op) {   // petite ellipse floue, inclinée de 35 degrés
@@ -92,17 +92,22 @@
   const MODES = ["under_specular", "clean_ring", "medaillon", "pleine", "autocollant"], RP = [0, 0, 0.8 * R, 0.925 * R, 0.6 * R], YP = [0, 0, 0, 0, -0.075 * R];
   // Forme du bas du médaillon, là où sont les PV (reglages.pvForme). HAUT(x) : hauteur où la photo s'arrête.
   const FORMES = ["arc", "croissant", "droite", "pilule", "chevron", "dome"], forme = () => Math.max(0, FORMES.indexOf(reglages.pvForme));
+  // « pilule » (en jeu) : la photo est un disque parfait, un seul arc de cercle ; la pilule des PV est posée par-dessus.
   const HAUT = [null, () => 99, () => 27.5, () => 99, (x) => 21 + 0.36 * Math.sqrt(x * x + 10), (x) => (Math.abs(x) < 22 ? 45.5 - Math.sqrt(484 - x * x) : 99)];
   function zoneFormee(g, f) {   // cercle de la photo coupé par HAUT, tracé point par point
     const r = f === 1 ? 0.75 * R : 0.8 * R, y = f === 1 ? -0.14 * R : 0, n = 160; g.beginPath(); g.arc(0, y, r, Math.PI, 0);
     for (let i = 1; i < n; i++) { const x = r * Math.cos(Math.PI * i / n); g.lineTo(x, Math.min(y + Math.sqrt(r * r - x * x), HAUT[f](x))); } g.closePath();
   }
-  function peindrePilule(g, base, sombre, e) {   // PV dans une pilule en relief, posée sur le bord
-    const c = tons(base); g.save(); g.shadowColor = c.k(0.3, 0.6); g.shadowBlur = 4 * e; g.shadowOffsetX = 0.8 * e; g.shadowOffsetY = 1.6 * e; const q = g.createLinearGradient(0, 29, 0, 47); q.addColorStop(0, c.k(1)); q.addColorStop(0.45, c.k(0.86)); q.addColorStop(1, c.k(1 - sombre * 0.75)); g.fillStyle = q; g.beginPath(); g.roundRect(-20.5, 29, 41, 18, 9); g.fill(); g.restore();
-    g.strokeStyle = c.rebond(0.4); g.lineWidth = 0.9; g.lineCap = "round"; g.beginPath(); g.moveTo(-12, 29.9); g.lineTo(11, 29.9); g.stroke();
+  function peindrePilule(g, base, sombre, e) {   // PV dans une pilule de la couleur du joueur, posée sur la coque sans dépasser de la bille
+    const c = tons(base), y = 29.5, h = 16.8; g.save(); g.beginPath(); g.arc(0, 0, R, 0, T); g.clip(); g.shadowColor = c.k(0.22, 0.55); g.shadowBlur = 2.6 * e; g.shadowOffsetY = 0.9 * e;
+    const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, c.k(0.98)); q.addColorStop(1, c.k(1 - sombre * 0.62)); g.fillStyle = q; g.beginPath(); g.roundRect(-19.8, y, 39.6, h, h / 2); g.fill(); g.restore();
+  }
+  function peindrePastilleAnneau(g, op) {   // avec une photo : la pastille douce reste sur l'anneau, jamais sur le visage
+    const a = reglages.lightAngle; g.rotate(a); g.translate(0.9 * R, 0); g.scale(0.066, 0.2); const q = g.createRadialGradient(0, 0, 0, 0, 0, R);
+    for (let i = 0; i <= 10; i++) { const u = i / 10; q.addColorStop(u, `rgba(255,255,255,${op * (1 - u * u * (3 - 2 * u))})`); } disque(g, q);
   }
   function zone(g, m) {   // forme de la photo ; en bas, un arc laisse la place des PV sur la couleur du joueur
-    const r = RP[m], y = YP[m]; if (m === 2 && forme()) return zoneFormee(g, forme()); g.beginPath(); if (m === 4) { g.arc(0, y, r, 0, T); return; }
+    const r = RP[m], y = YP[m]; const f = m === 2 ? forme() : 0; if (f && f !== 3) return zoneFormee(g, f); g.beginPath(); if (f === 3) { g.arc(0, 0, r, 0, T); return; } if (m === 4) { g.arc(0, y, r, 0, T); return; }
     const cy = 1.62 * R, rc = 1.08 * R, yy = (r * r - rc * rc + cy * cy) / (2 * cy), x = Math.sqrt(r * r - yy * yy);   // croisement du cercle de la photo et de l'arc
     g.arc(0, 0, r, Math.atan2(yy, -x), Math.atan2(yy, x)); g.arc(0, cy, rc, Math.atan2(yy - cy, x), Math.atan2(yy - cy, -x), true); g.closePath();
   }
@@ -110,10 +115,15 @@
     const c = tons(base);
     if (m === 3) { g.save(); zone(g, 3); g.clip(); peindreDoux(g, base, sombre, 0, 2); g.restore(); return; }
     if (m === 4) { g.save(); g.shadowColor = c.k(0.35, 0.6); g.shadowBlur = 5 * e; g.shadowOffsetX = 1.6 * e; g.shadowOffsetY = 2.6 * e; g.fillStyle = "#ffffff"; g.beginPath(); g.arc(0, YP[4], RP[4] + 2.4, 0, T); g.fill(); g.restore(); return; }
+    if (forme() === 3) return;   // anneau lisse et continu : aucun liseré
     g.save(); g.beginPath(); g.arc(0, 0, R, 0, T); g.clip(); g.translate(0.7, 0.95); zone(g, m); g.strokeStyle = c.rebond(0.55); g.lineWidth = 1.5; g.stroke(); g.restore();   // lèvre éclairée, en bas à droite
   }
   function peindreCreux(g, base, m, e) {   // ombre du bord sur la photo, en haut à gauche : elle est enfoncée dans la bille
-    const c = tons(base); g.save(); zone(g, m); g.clip(); g.shadowColor = c.k(0.3, 0.75); g.shadowBlur = 5 * e; g.shadowOffsetX = 1.7 * e; g.shadowOffsetY = 2.4 * e; g.fillStyle = c.k(0.5); zone(g, m); g.rect(-60, -60, 120, 120); g.fill("evenodd"); g.restore();
+    const c = tons(base);
+    if (forme() === 3) {   // cuvette : ombre circulaire régulière, un peu plus marquée du côté de la lumière
+      const r = RP[2], q = g.createRadialGradient(0.8, 1.2, r - 7, 0.8, 1.2, r + 1.4); for (let i = 0; i <= 8; i++) q.addColorStop(i / 8, c.k(0.22, 0.5 * Math.pow(i / 8, 2.2))); g.fillStyle = q; g.beginPath(); g.arc(0, 0, r + 0.12, 0, T); g.fill(); return;
+    }
+    g.save(); zone(g, m); g.clip(); g.shadowColor = c.k(0.3, 0.75); g.shadowBlur = 5 * e; g.shadowOffsetX = 1.7 * e; g.shadowOffsetY = 2.4 * e; g.fillStyle = c.k(0.5); zone(g, m); g.rect(-60, -60, 120, 120); g.fill("evenodd"); g.restore();
   }
 
   // ---- cache
@@ -121,13 +131,14 @@
   let ecran = 1;   // pixels réels par unité du repère de l'arène (mis à jour par le jeu)
   function rang(radius) { const n = D * radius / R * ecran; for (let i = 0; i < TAILLES.length; i++) if (TAILLES[i] >= n) return i; return TAILLES.length - 1; }
   const masque = () => (couches.base ? 1 : 0) | (couches.sphere ? 2 : 0) | (couches.specular ? 4 : 0) | (couches.rim ? 8 : 0);
-  function image(base, ang, spec, rim, sorte, t, pr = 0) {   // sorte : 0 bille sans photo, 1 fond sous une photo fondue, 2 lumière sur la photo, 3 socle des PV, 4 fond autour d'une photo nette, 5 pastille, 6 à 8 cadre d'une photo à plat, 9 creux du médaillon, 10 pilule des PV ; pr : rang du rendu dans PRESETS
+  function image(base, ang, spec, rim, sorte, t, pr = 0) {   // sorte : 0 bille sans photo, 1 fond sous une photo fondue, 2 lumière sur la photo, 3 socle des PV, 4 fond autour d'une photo nette, 5 pastille, 6 à 8 cadre d'une photo à plat, 9 creux du médaillon, 10 pilule des PV, 11 pastille sur l'anneau ; pr : rang du rendu dans PRESETS
     let m = FONDS.get(base); if (!m) FONDS.set(base, (m = new Map()));
     const a = Math.round((((ang % T) + T) % T) * 100), cle = (((((((sorte > 5 ? forme() : 0) * 3 + pr) * 16 + sorte) * 8 + t) * 16 + masque()) * 700 + a) * 201 + q8(spec)) * 201 + q8(rim); let c = m.get(cle); if (c) return c;
     if (m.size > 60) m.clear();   // page de réglage : les vieux essais ne s'accumulent pas
     c = toile(TAILLES[t], (g) => {
-      if (sorte >= 6) { const e = TAILLES[t] / D; if (sorte === 10) peindrePilule(g, base, spec, e); else if (sorte === 9) peindreCreux(g, base, 2, e); else peindreCadre(g, base, spec, rim, sorte - 4, e); return; }
-      if (pr) { if (sorte === 5) { peindrePastille(g, spec); return; } if (sorte < 2 || sorte === 4) peindreFond(g, base, 0.5); if (pr === 1 && sorte !== 5) peindreDoux(g, base, spec, rim, sorte === 1 || sorte === 4 ? 0 : sorte); else if (pr === 2 && sorte === 3) peindreSocle(g, base); }
+      if (sorte >= 6) { const e = TAILLES[t] / D; if (sorte === 10) peindrePilule(g, base, spec, e); else if (sorte === 11) peindrePastilleAnneau(g, reglages.highlightOpacity * 1.35); else if (sorte === 9) peindreCreux(g, base, 2, e); else peindreCadre(g, base, spec, rim, sorte - 4, e); return; }
+      if (pr) { if (sorte === 5) { peindrePastille(g, spec); return; } if (sorte < 2 || sorte === 4) peindreFond(g, base, 0);   // aucune lueur autour de la bille
+        if (pr === 1 && sorte !== 5) peindreDoux(g, base, spec, rim, sorte === 1 || sorte === 4 ? 0 : sorte); else if (pr === 2 && sorte === 3) peindreSocle(g, base); }
       else if (sorte < 2 || sorte === 4) { peindreFond(g, base); peindreLumiere(g, base, ang, sorte === 1 ? 0 : spec, sorte === 1 ? 0 : rim, 0); }
       else if (sorte === 2) peindreLumiere(g, base, ang, spec, rim, 1); else peindreSocle(g, base);
     }); m.set(cle, c); return c;
@@ -152,7 +163,7 @@
     const m = MODES.indexOf(o.ppMaskMode || reglages.ppMaskMode), net = m === 1;
     if (m >= 2) {   // photo à plat
       poser(ctx, image(base, ang, spec, rim, 4, t, pr), k); if (m !== 3) poser(ctx, image(base, ang, spec, rim, m + 4, t, pr), k); poser(ctx, photoPlate(pp, m), k);
-      if (m === 3) poser(ctx, image(base, ang, spec, rim, 7, t, pr), k); else if (m === 2) { poser(ctx, image(base, ang, spec, rim, 9, t, pr), k); if (reglages.pvForme === "pilule") poser(ctx, image(base, ang, spec, rim, 10, t, pr), k); } return;
+      if (m === 3) poser(ctx, image(base, ang, spec, rim, 7, t, pr), k); else if (m === 2) { poser(ctx, image(base, ang, spec, rim, 9, t, pr), k); if (couches.specular) poser(ctx, image(base, ang, spec, q8(reglages.highlightOpacity) / 100, 11, t, pr), k); if (reglages.pvForme === "pilule") poser(ctx, image(base, ang, spec, rim, 10, t, pr), k); } return;
     }
     poser(ctx, image(base, ang, spec, rim, net ? 4 : 1, t, pr), k); poser(ctx, photo(pp, net), k);
     if (!net && pr < 2) poser(ctx, image(base, ang, spec, rim, 2, t, pr), k);
