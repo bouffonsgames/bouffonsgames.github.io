@@ -102,10 +102,6 @@
     const c = tons(base), y = 29.5, h = 16.8; g.save(); g.beginPath(); g.arc(0, 0, R, 0, T); g.clip(); g.shadowColor = c.k(0.22, 0.55); g.shadowBlur = 2.6 * e; g.shadowOffsetY = 0.9 * e;
     const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, c.k(0.98)); q.addColorStop(1, c.k(1 - sombre * 0.62)); g.fillStyle = q; g.beginPath(); g.roundRect(-19.8, y, 39.6, h, h / 2); g.fill(); g.restore();
   }
-  function peindrePastilleAnneau(g, op) {   // avec une photo : la pastille douce reste sur l'anneau, jamais sur le visage
-    const a = reglages.lightAngle; g.rotate(a); g.translate(0.9 * R, 0); g.scale(0.075, 0.26); const q = g.createRadialGradient(0, 0, 0, 0, 0, R);
-    for (let i = 0; i <= 10; i++) { const u = i / 10; q.addColorStop(u, `rgba(255,255,255,${op * (1 - u * u * (3 - 2 * u))})`); } disque(g, q);
-  }
   function zone(g, m) {   // forme de la photo ; en bas, un arc laisse la place des PV sur la couleur du joueur
     const r = RP[m], y = YP[m]; const f = m === 2 ? forme() : 0; if (f && f !== 3) return zoneFormee(g, f); g.beginPath(); if (f === 3) { g.arc(0, 0, r, 0, T); return; } if (m === 4) { g.arc(0, y, r, 0, T); return; }
     // Grand cercle, arc au-dessus des PV, et deux congés tangents : rien que de vrais arcs de cercle, sans angle ni facette.
@@ -131,12 +127,12 @@
   let ecran = 1;   // pixels réels par unité du repère de l'arène (mis à jour par le jeu)
   function rang(radius) { const n = D * radius / R * ecran; for (let i = 0; i < TAILLES.length; i++) if (TAILLES[i] >= n) return i; return TAILLES.length - 1; }
   const masque = () => (couches.base ? 1 : 0) | (couches.sphere ? 2 : 0) | (couches.specular ? 4 : 0) | (couches.rim ? 8 : 0);
-  function image(base, ang, spec, rim, sorte, t, pr = 0) {   // sorte : 0 bille sans photo, 1 fond sous une photo fondue, 2 lumière sur la photo, 3 socle des PV, 4 fond autour d'une photo nette, 5 pastille, 6 à 8 cadre d'une photo à plat, 9 creux du médaillon, 10 pilule des PV, 11 pastille sur l'anneau ; pr : rang du rendu dans PRESETS
+  function image(base, ang, spec, rim, sorte, t, pr = 0) {   // sorte : 0 bille sans photo, 1 fond sous une photo fondue, 2 lumière sur la photo, 3 socle des PV, 4 fond autour d'une photo nette, 5 pastille, 6 à 8 cadre d'une photo à plat, 9 creux du médaillon, 10 pilule des PV ; pr : rang du rendu dans PRESETS
     let m = FONDS.get(base); if (!m) FONDS.set(base, (m = new Map()));
     const a = Math.round((((ang % T) + T) % T) * 100), cle = (((((((sorte > 5 ? forme() : 0) * 3 + pr) * 16 + sorte) * 8 + t) * 16 + masque()) * 700 + a) * 201 + q8(spec)) * 201 + q8(rim); let c = m.get(cle); if (c) return c;
     if (m.size > 60) m.clear();   // page de réglage : les vieux essais ne s'accumulent pas
     c = toile(TAILLES[t], (g) => {
-      if (sorte >= 6) { const e = TAILLES[t] / D; if (sorte === 10) peindrePilule(g, base, spec, e); else if (sorte === 11) peindrePastilleAnneau(g, reglages.highlightOpacity); else if (sorte === 9) peindreCreux(g, base, 2, e); else peindreCadre(g, base, spec, rim, sorte - 4, e); return; }
+      if (sorte >= 6) { const e = TAILLES[t] / D; if (sorte === 10) peindrePilule(g, base, spec, e); else if (sorte === 9) peindreCreux(g, base, 2, e); else peindreCadre(g, base, spec, rim, sorte - 4, e); return; }
       if (pr) { if (sorte === 5) { peindrePastille(g, spec); return; } if (sorte < 2 || sorte === 4) peindreFond(g, base, 0);   // aucune lueur autour de la bille
         if (pr === 1 && sorte !== 5) peindreDoux(g, base, spec, rim, sorte === 1 || sorte === 4 ? 0 : sorte); else if (pr === 2 && sorte === 3) peindreSocle(g, base); }
       else if (sorte < 2 || sorte === 4) { peindreFond(g, base); peindreLumiere(g, base, ang, sorte === 1 ? 0 : spec, sorte === 1 ? 0 : rim, 0); }
@@ -163,7 +159,7 @@
     const m = MODES.indexOf(o.ppMaskMode || reglages.ppMaskMode), net = m === 1;
     if (m >= 2) {   // photo à plat
       poser(ctx, image(base, ang, spec, rim, 4, t, pr), k); if (m !== 3) poser(ctx, image(base, ang, spec, rim, m + 4, t, pr), k); poser(ctx, photoPlate(pp, m), k);
-      if (m === 3) poser(ctx, image(base, ang, spec, rim, 7, t, pr), k); else if (m === 2) { poser(ctx, image(base, ang, spec, rim, 9, t, pr), k); if (couches.specular) poser(ctx, image(base, ang, spec, q8(reglages.highlightOpacity) / 100, 11, t, pr), k); if (reglages.pvForme === "pilule") poser(ctx, image(base, ang, spec, rim, 10, t, pr), k); } return;
+      if (m === 3) poser(ctx, image(base, ang, spec, rim, 7, t, pr), k); else if (m === 2) { poser(ctx, image(base, ang, spec, rim, 9, t, pr), k); if (reglages.pvForme === "pilule") poser(ctx, image(base, ang, spec, rim, 10, t, pr), k); } return;
     }
     poser(ctx, image(base, ang, spec, rim, net ? 4 : 1, t, pr), k); poser(ctx, photo(pp, net), k);
     if (!net && pr < 2) poser(ctx, image(base, ang, spec, rim, 2, t, pr), k);
