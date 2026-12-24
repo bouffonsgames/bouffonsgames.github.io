@@ -16,7 +16,8 @@
   // Rendus : « toy_soft » (figurine peinte, douce), « old » (24 décembre, plus brillant), « flat » (couleur seule, pour comparer). Essai dans le vrai jeu : ajouter ?billes=old (ou flat) à l'adresse.
   const PRESETS = ["old", "toy_soft", "flat"], voulu = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("billes");
   const reglages = { shadingPreset: PRESETS.includes(voulu) ? voulu : "toy_soft", highlightOpacity: 0.26, edgeDarken: 0.4, rimOpacity: 0.1, ombreDouce: 0.35,   // choisis par l'utilisateur le 24 décembre
-    lightAngle: Math.atan2(-0.65, -0.45), specularStrength: 0.5, rimStrength: 0.6, ombreStrength: 0.5, ppMaskMode: "medaillon", pvForme: "arc" };
+    lightAngle: Math.atan2(-0.65, -0.45), specularStrength: 0.5, rimStrength: 0.6, ombreStrength: 0.5, ppMaskMode: "medaillon", pvForme: "arc",
+    rebondBas: 0.5, rebondDouceur: 5.5 };   // lumière du bas de la photo : intensité (0 à 1) et largeur du fondu (en unités, rayon de la bille = 48)
   const couches = { base: true, sphere: true, specular: true, rim: true, ombres: true };
   const borne = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 
@@ -31,7 +32,7 @@
     let t = TONS.get(base); if (t) return t; const [h, s, l] = tsl(base), gris = s < 0.12;
     const jaune = h > 34 && h < 70 ? (h - 28) : 0;   // l'or s'assombrit vers l'orange brun, pas vers le kaki
     const c = (dh, ks, kl, ajout = 0) => { const S = gris ? s : borne(s * ks, 0, 1), L = borne(l * kl + ajout, 0.04, 0.96); return (a = 1) => `hsla(${(h + dh + 360) % 360},${S * 100}%,${L * 100}%,${a})`; };
-    t = { clair: c(0, 1.05, 1, (1 - l) * 0.24), base: c(0, 1, 1), moyen: c(-jaune * 0.35, 1.12, 0.74), sombre: c(-jaune * 0.6, 1.2, 0.46), profond: c(-jaune * 0.7, 1.25, 0.29), rebond: c(0, 1.1, 1, (1 - l) * 0.52),
+    t = { clair: c(0, 1.05, 1, (1 - l) * 0.24), base: c(0, 1, 1), moyen: c(-jaune * 0.35, 1.12, 0.74), sombre: c(-jaune * 0.6, 1.2, 0.46), profond: c(-jaune * 0.7, 1.25, 0.29), rebond: c(0, 1.1, 1, (1 - l) * 0.52), eclat: c(h > 330 || h < 20 ? 6 : 0, 1.2, 1.13),
       k: (f, a = 1) => c(f < 1 ? -jaune * (1 - f) * 0.9 : 0, 1 + Math.abs(f - 1) * 0.25, f)(a) };   // k(0.7) : 30 % plus sombre, à saturation égale
     TONS.set(base, t); return t;
   }
@@ -111,7 +112,7 @@
   function peindreLisere(g, large, couleur) {
     const a = arcsPhoto(), P = [], debut = -Math.PI - a.g1;
     const arc = (cx, cy, r, d, f, s, k) => { const n = Math.max(12, Math.ceil(Math.abs(f - d) * r * 1.5)); for (let i = 0; i <= n; i++) { const t = d + (f - d) * i / n, nx = Math.cos(t) * s, ny = Math.sin(t) * s; P.push([cx + Math.cos(t) * r, cy + Math.sin(t) * r, nx, ny, large * (k ? k(t) : 1)]); } };
-    arc(0, 0, a.r, debut, a.g1, 1, (t) => Math.max(doux(borne((t + 0.45) / 0.95)), doux(borne(1 - (t - debut) / 0.42)))); arc(a.x, a.y, a.co, a.g1, a.g2 + Math.PI, 1); arc(0, a.cy, a.rc, a.g2, -Math.PI - a.g2, -1); arc(-a.x, a.y, a.co, -a.g2, Math.PI - a.g1, 1);
+    arc(0, 0, a.r, debut, a.g1, 1, (t) => Math.max(doux(borne((t + 0.55) / 1.25)), doux(borne(1 - (t - debut) / 0.75)))); arc(a.x, a.y, a.co, a.g1, a.g2 + Math.PI, 1); arc(0, a.cy, a.rc, a.g2, -Math.PI - a.g2, -1); arc(-a.x, a.y, a.co, -a.g2, Math.PI - a.g1, 1);
     g.fillStyle = couleur; g.beginPath(); for (const [x, y, nx, ny, w] of P) g.lineTo(x + nx * w, y + ny * w); for (let i = P.length - 1; i >= 0; i--) { const [x, y, nx, ny, w] = P[i]; g.lineTo(x - nx * Math.min(0.7, w), y - ny * Math.min(0.7, w)); } g.closePath(); g.fill();
   }
   function zone(g, m) {   // forme de la photo ; en bas, un arc laisse la place des PV sur la couleur du joueur
@@ -123,7 +124,8 @@
     if (m === 3) { g.save(); zone(g, 3); g.clip(); peindreDoux(g, base, sombre, 0, 2); g.restore(); return; }
     if (m === 4) { g.save(); g.shadowColor = c.k(0.35, 0.6); g.shadowBlur = 5 * e; g.shadowOffsetX = 1.6 * e; g.shadowOffsetY = 2.6 * e; g.fillStyle = "#ffffff"; g.beginPath(); g.arc(0, YP[4], RP[4] + 2.4, 0, T); g.fill(); g.restore(); return; }
     if (forme() !== 0) return;
-    for (let i = 0; i < 8; i++) peindreLisere(g, 2.1 - i * 0.2, c.rebond(0.17));   // fondu en huit passes : clair contre la photo, puis se perd dans l'anneau
+    // Rebond de lumière peint : 24 voiles très fins, du plus large au plus étroit, dans la couleur du joueur. Aucun bord visible.
+    const n = 24, voile = c.eclat(1 - Math.pow(1 - borne(reglages.rebondBas, 0, 0.98), 1 / n)); for (let i = n; i > 0; i--) peindreLisere(g, reglages.rebondDouceur * Math.pow(i / n, 1.4), voile);
   }
   function peindreCreux(g, base, m, e) {   // ombre du bord sur la photo, en haut à gauche : elle est enfoncée dans la bille
     const c = tons(base);
