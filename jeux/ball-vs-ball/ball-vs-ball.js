@@ -918,18 +918,24 @@
   // Niveau des cartes qui gardent la lueur par défaut (les Prismatiques ont leur propre évolution).
   const PROPRES = new Set(["ange", "chrono", "roi", "samourai", "poseidon"]);
   const nivDefaut = (b) => { let m = 1; for (const c of b.cartes || []) if (!PROPRES.has(c)) m = Math.max(m, nv(b, c)); return m; };
+  const enRelief = (pouvoir) => pouvoir === "poseidon";   // nouvelle bille en relief, à l'essai : à étendre à toutes si l'utilisateur la choisit
   function dessinerBoule(x, y, j, place, pv, flash, mort, R = RAYON, ecr = null, o = {}) {
     const c = COULEURS[place], ech = (1 + mort * 0.5) * R / RAYON * (o.ech ?? 1), alpha = (1 - mort) * (o.alpha ?? 1);
     if (alpha <= 0) return;
     ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.scale(ech, ech);
     if (ecr?.tasse) { const f = ecr.tasse; ctx.scale(1 + 0.06 * f, 1 - 0.16 * f); }
     else if (ecr?.f > 0) { const f = Math.sin(ecr.f * Math.PI) * ecr.f; ctx.rotate(ecr.a); ctx.scale(1 - 0.2 * f, 1 + 0.14 * f); ctx.rotate(-ecr.a); }
-    ctx.shadowColor = c.lueur; ctx.shadowBlur = 24;
-    ctx.fillStyle = o.bord || c.bord; ctx.beginPath(); ctx.arc(0, 0, RAYON, 0, Math.PI * 2); ctx.fill();
+    const im = photo(j), vol = o.volume && BVB.boule && !o.bord ? BVB.boule : null, D = vol ? vol.D : 0;   // vol : nouvelle bille en relief
+    ctx.shadowColor = c.lueur; ctx.shadowBlur = vol ? 14 : 24;
+    if (vol) { ctx.imageSmoothingQuality = "high"; ctx.drawImage(vol.corps(place), -D / 2, -D / 2, D, D); } else {
+    ctx.fillStyle = o.bord || c.bord; ctx.beginPath(); ctx.arc(0, 0, RAYON, 0, Math.PI * 2); ctx.fill(); }
     ctx.shadowBlur = 0;
-    const im = photo(j);
-    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, RAYON - ANNEAU, 0, Math.PI * 2); ctx.clip();
-    if (im) {
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, vol ? RAYON : RAYON - ANNEAU, 0, Math.PI * 2); ctx.clip();
+    if (vol) {
+      if (im) ctx.drawImage(vol.photo(im), -D / 2, -D / 2, D, D);
+      ctx.drawImage(vol.dessus(place, !!im), -D / 2, -D / 2, D, D);
+      if (!im) { ctx.fillStyle = "#fff"; ctx.font = "900 34px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(jeton(j), 0, 2); }
+    } else if (im) {
       const r = Math.max((RAYON * 2) / im.naturalWidth, (RAYON * 2) / im.naturalHeight);
       ctx.drawImage(im, -im.naturalWidth * r / 2, -im.naturalHeight * r / 2, im.naturalWidth * r, im.naturalHeight * r);
     } else {
@@ -947,9 +953,11 @@
     }
     ctx.restore();
     if (pv != null) {   // PV dans un petit onglet qui remonte de l'anneau, en bas de la boule (rien ne dépasse du cercle)
-      ctx.save(); ctx.beginPath(); ctx.arc(0, 0, RAYON, 0, Math.PI * 2); ctx.clip();
-      ctx.fillStyle = o.bord || c.bord; ctx.beginPath(); ctx.roundRect(-22, RAYON - ANNEAU - 14, 44, 30, [9, 9, 0, 0]); ctx.fill();
-      ctx.restore();
+      if (!vol) {
+        ctx.save(); ctx.beginPath(); ctx.arc(0, 0, RAYON, 0, Math.PI * 2); ctx.clip();
+        ctx.fillStyle = o.bord || c.bord; ctx.beginPath(); ctx.roundRect(-22, RAYON - ANNEAU - 14, 44, 30, [9, 9, 0, 0]); ctx.fill();
+        ctx.restore();
+      }
       ctx.fillStyle = "#fff"; ctx.font = "900 17px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
       const m = ctx.measureText(String(pv)), milieu = ((RAYON - ANNEAU - 14) + RAYON) / 2;
       ctx.fillText(String(pv), 0, milieu + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
@@ -984,7 +992,7 @@
   }
   // Une bille de la partie : options de dessin (apparition du Téléporteur, translucide après une esquive, clignote avant l'Explosion finale…)
   function optionsBoule(s, b, i, temps) {
-    const o = {};
+    const o = {}; if (enRelief(b.pouvoir)) o.volume = true;
     if (s.apparait[i] < 1) o.ech = 0.35 + 0.65 * ease(s.apparait[i]);
     if (b.pouvoir === "teleporteur" && b.telePrepa > b.t) o.ech = (o.ech ?? 1) * (1 - 0.25 * borne01(1 - (b.telePrepa - b.t) / S(0.5)));
     if (s.esquive[i] > 0) o.alpha = 1 - 0.55 * s.esquive[i];
@@ -1042,7 +1050,7 @@
       if (d && m.place != null) {
         if (visee) { ctx.strokeStyle = teinte("visee", "rgba(255,255,255,.35)"); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(visee.x, visee.y); ctx.lineTo(visee.tx, visee.ty); ctx.stroke(); }
         if (d.tire >= 24) fleche(+d.x, +d.y, +d.a, COULEURS[m.place].fond);
-        dessinerBoule(+d.x, +d.y, m, m.place, null, 0, 0, rayonDe(m.cartes, m.niveaux));
+        dessinerBoule(+d.x, +d.y, m, m.place, null, 0, 0, rayonDe(m.cartes, m.niveaux), null, { volume: enRelief((m.cartes || [])[0]) });
       }
     } else if (s) {
       const n = s.bs.n || 0, temps = (t % 600000) / 1000, pos = posDe(s);   // petit nombre : les angles énormes cassent le dessin des arcs
