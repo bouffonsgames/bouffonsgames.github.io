@@ -13,9 +13,9 @@
 // Les couches sont peintes une fois par (couleur, taille, lumière, forces, photo ou non), puis seulement posées : rien n'est alloué pendant le rendu.
 (() => {
   const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, HALO = 14;   // HALO : lueur autour d'une bille de rayon 48
-  // Rendus : « toy_soft » (figurine peinte, douce), « old » (24 décembre, plus brillant), « flat » (couleur seule, pour comparer). Essai dans le vrai jeu : ajouter ?billes=toy_soft à l'adresse.
+  // Rendus : « toy_soft » (figurine peinte, douce), « old » (24 décembre, plus brillant), « flat » (couleur seule, pour comparer). Essai dans le vrai jeu : ajouter ?billes=old (ou flat) à l'adresse.
   const PRESETS = ["old", "toy_soft", "flat"], voulu = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("billes");
-  const reglages = { shadingPreset: PRESETS.includes(voulu) ? voulu : "old", highlightOpacity: 0.32, edgeDarken: 0.3, rimOpacity: 0.14, ombreDouce: 0.4,
+  const reglages = { shadingPreset: PRESETS.includes(voulu) ? voulu : "toy_soft", highlightOpacity: 0.26, edgeDarken: 0.4, rimOpacity: 0.26, ombreDouce: 0.35,   // choisis par l'utilisateur le 24 décembre
     lightAngle: Math.atan2(-0.65, -0.45), specularStrength: 0.5, rimStrength: 0.6, ombreStrength: 0.5, ppMaskMode: "under_specular" };
   const couches = { base: true, sphere: true, specular: true, rim: true, ombres: true };
   const borne = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);

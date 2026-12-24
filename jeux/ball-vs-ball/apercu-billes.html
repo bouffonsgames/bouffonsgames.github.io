@@ -26,7 +26,7 @@ button.on{background:#e8edff;color:#111838}select,input[type=file],input[type=co
 <script src="effets.js"></script><script src="cartes.js"></script><script src="simulation.js"></script><script src="boule.js"></script><script src="samourai.js"></script><script src="roi.js"></script><script src="poseidon.js"></script>
 <script>
 const $=(i)=>document.getElementById(i),cv=$("c"),g=cv.getContext("2d"),M=BVB.marbre,NOMS=["Rouge","Bleu","Vert","Or"],COUL=["#ee2638","#1f86f2","#14bd68","#f7ae0c"],DEF={...M.reglages};
-let place=0,libre=null,centre="lettre",perso=null,acc="",seule="",duo=true;const NR={flat:"À plat",toy_soft:"Figurine douce",old:"En ligne actuellement"};
+let place=0,libre=null,centre="lettre",perso=null,acc="",seule="",duo=true;const NR={flat:"À plat",toy_soft:"En ligne",old:"Ancien"};
 // portraits inventés, un clair et un sombre, pour tester les cas difficiles
 const portrait=(ciel,peau,cheveux,habit)=>{const c=document.createElement("canvas");c.width=c.height=400;const h=c.getContext("2d");const e=(x,y,a,b,f)=>{h.fillStyle=f;h.beginPath();h.ellipse(x,y,a,b,0,0,7);h.fill()};h.fillStyle=ciel;h.fillRect(0,0,400,400);e(200,420,140,115,habit);h.fillStyle=peau;h.fillRect(170,250,60,75);e(200,195,78,95,peau);h.fillStyle=cheveux;h.beginPath();h.ellipse(200,130,90,66,0,Math.PI,7);h.fill();for(const x of[170,230]){e(x,192,13,9,"#fff");e(x+1,192,6.5,6.5,"#241a16")}h.strokeStyle="#7d3b2b";h.lineWidth=6;h.lineCap="round";h.beginPath();h.arc(200,225,30,.35,2.8);h.stroke();return c};
 const PP={claire:portrait("#f4f1ea","#f3c9a8","#d9b36a","#ffffff"),sombre:portrait("#171a26","#7a4a33","#0c0a0c","#23283c")};
