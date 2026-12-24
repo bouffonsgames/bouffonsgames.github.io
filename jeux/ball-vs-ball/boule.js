@@ -16,7 +16,7 @@
   // Rendus : « toy_soft » (figurine peinte, douce), « old » (24 décembre, plus brillant), « flat » (couleur seule, pour comparer). Essai dans le vrai jeu : ajouter ?billes=old (ou flat) à l'adresse.
   const PRESETS = ["old", "toy_soft", "flat"], voulu = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("billes");
   const reglages = { shadingPreset: PRESETS.includes(voulu) ? voulu : "toy_soft", highlightOpacity: 0.26, edgeDarken: 0.4, rimOpacity: 0.1, ombreDouce: 0.35,   // choisis par l'utilisateur le 24 décembre
-    lightAngle: Math.atan2(-0.65, -0.45), specularStrength: 0.5, rimStrength: 0.6, ombreStrength: 0.5, ppMaskMode: "medaillon", pvForme: "arc" };
+    lightAngle: Math.atan2(-0.65, -0.45), specularStrength: 0.5, rimStrength: 0.6, ombreStrength: 0.5, ppMaskMode: "medaillon", pvForme: "pilule" };
   const couches = { base: true, sphere: true, specular: true, rim: true, ombres: true };
   const borne = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 
@@ -92,7 +92,7 @@
   const MODES = ["under_specular", "clean_ring", "medaillon", "pleine", "autocollant"], RP = [0, 0, 0.8 * R, 0.925 * R, 0.6 * R], YP = [0, 0, 0, 0, -0.075 * R];
   // Forme du bas du médaillon, là où sont les PV (reglages.pvForme). HAUT(x) : hauteur où la photo s'arrête.
   const FORMES = ["arc", "croissant", "droite", "pilule", "chevron", "dome"], forme = () => Math.max(0, FORMES.indexOf(reglages.pvForme));
-  // « arc » (en jeu) : le 100 est posé directement sur l'anneau. « pilule » : la photo est un disque parfait, un seul arc de cercle ; la pilule des PV est posée par-dessus.
+  // « arc » : le 100 est posé directement sur l'anneau. « pilule » (en jeu) : la photo est un disque parfait, un seul arc de cercle ; la pilule des PV est posée par-dessus.
   const HAUT = [null, () => 99, () => 27.5, () => 99, (x) => 21 + 0.36 * Math.sqrt(x * x + 10), (x) => (Math.abs(x) < 22 ? 45.5 - Math.sqrt(484 - x * x) : 99)];
   function zoneFormee(g, f) {   // cercle de la photo coupé par HAUT, tracé point par point
     const r = f === 1 ? 0.75 * R : 0.8 * R, y = f === 1 ? -0.14 * R : 0, n = 160; g.beginPath(); g.arc(0, y, r, Math.PI, 0);
@@ -112,14 +112,11 @@
     const c = tons(base);
     if (m === 3) { g.save(); zone(g, 3); g.clip(); peindreDoux(g, base, sombre, 0, 2); g.restore(); return; }
     if (m === 4) { g.save(); g.shadowColor = c.k(0.35, 0.6); g.shadowBlur = 5 * e; g.shadowOffsetX = 1.6 * e; g.shadowOffsetY = 2.6 * e; g.fillStyle = "#ffffff"; g.beginPath(); g.arc(0, YP[4], RP[4] + 2.4, 0, T); g.fill(); g.restore(); return; }
-    // médaillon : l'anneau reste lisse et continu, sans aucun liseré
+    if (forme() === 3) { g.fillStyle = c.rebond(0.6); g.beginPath(); g.arc(0.85, 1.1, RP[2] + 0.55, 0, T); g.fill(); }   // liseré de lumière en bas à droite : un disque décalé sous celui de la photo, il s'affine tout seul
   }
   function peindreCreux(g, base, m, e) {   // ombre du bord sur la photo, en haut à gauche : elle est enfoncée dans la bille
     const c = tons(base);
-    if (forme() === 3) {   // cuvette : ombre circulaire régulière, un peu plus marquée du côté de la lumière
-      const r = RP[2], q = g.createRadialGradient(0.8, 1.2, r - 7, 0.8, 1.2, r + 1.4); for (let i = 0; i <= 8; i++) q.addColorStop(i / 8, c.k(0.22, 0.5 * Math.pow(i / 8, 2.2))); g.fillStyle = q; g.beginPath(); g.arc(0, 0, r + 0.12, 0, T); g.fill(); return;
-    }
-    g.save(); zone(g, m); g.clip(); g.shadowColor = c.k(0.3, 0.75); g.shadowBlur = 5 * e; g.shadowOffsetX = 0.7 * e; g.shadowOffsetY = 1.1 * e; g.fillStyle = c.k(0.5); zone(g, m); g.rect(-60, -60, 120, 120); g.fill("evenodd"); g.restore();
+    g.save(); zone(g, m); g.clip(); g.shadowColor = c.k(0.3, 0.75); g.shadowBlur = 5 * e; g.shadowOffsetX = 1.7 * e; g.shadowOffsetY = 2.4 * e; g.fillStyle = c.k(0.5); zone(g, m); g.rect(-60, -60, 120, 120); g.fill("evenodd"); g.restore();
   }
 
   // ---- cache
