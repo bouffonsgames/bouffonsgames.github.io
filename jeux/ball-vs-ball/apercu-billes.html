@@ -17,15 +17,16 @@ button.on{background:#e8edff;color:#111838}select,input[type=file],input[type=co
 <div><h2>Au centre</h2><div class="rang" id="centre"></div><div class="rang" style="margin-top:8px"><input type="file" id="fichier" accept="image/*" aria-label="Essayer ta propre photo"></div></div>
 <div><h2>Photo : comment elle se fond (ppMaskMode)</h2><div class="rang" id="mode"></div></div>
 <div><h2>Accessoire</h2><div class="rang"><select id="acc" aria-label="Accessoire"></select></div></div>
+<div><h2>Rendu</h2><div class="rang" id="rendu"></div></div>
 <div><h2>Voir une couche</h2><div class="rang" id="couches"></div></div>
 <div id="regl"><h2>Réglages</h2></div>
 <button id="copier">Copier les réglages</button>
-<p style="margin:0;color:#96a3cc">C'est le même dessin que dans le jeu (boule.js). Ta photo reste sur ton appareil, rien n'est envoyé. En bas : la taille réelle dans l'arène, pour les quatre joueurs.</p>
+<p style="margin:0;color:#96a3cc">C'est le même dessin que dans le jeu (boule.js). Ta photo reste sur ton appareil, rien n'est envoyé. En bas : les quatre joueurs, en petit comme dans l'arène.</p>
 </aside>
 <script src="effets.js"></script><script src="cartes.js"></script><script src="simulation.js"></script><script src="boule.js"></script><script src="samourai.js"></script><script src="roi.js"></script><script src="poseidon.js"></script>
 <script>
 const $=(i)=>document.getElementById(i),cv=$("c"),g=cv.getContext("2d"),M=BVB.marbre,NOMS=["Rouge","Bleu","Vert","Or"],COUL=["#ee2638","#1f86f2","#14bd68","#f7ae0c"],DEF={...M.reglages};
-let place=0,libre=null,centre="lettre",perso=null,acc="",seule="";
+let place=0,libre=null,centre="lettre",perso=null,acc="",seule="",duo=true;const NR={flat:"À plat",toy_soft:"Figurine douce",old:"En ligne actuellement"};
 // portraits inventés, un clair et un sombre, pour tester les cas difficiles
 const portrait=(ciel,peau,cheveux,habit)=>{const c=document.createElement("canvas");c.width=c.height=400;const h=c.getContext("2d");const e=(x,y,a,b,f)=>{h.fillStyle=f;h.beginPath();h.ellipse(x,y,a,b,0,0,7);h.fill()};h.fillStyle=ciel;h.fillRect(0,0,400,400);e(200,420,140,115,habit);h.fillStyle=peau;h.fillRect(170,250,60,75);e(200,195,78,95,peau);h.fillStyle=cheveux;h.beginPath();h.ellipse(200,130,90,66,0,Math.PI,7);h.fill();for(const x of[170,230]){e(x,192,13,9,"#fff");e(x+1,192,6.5,6.5,"#241a16")}h.strokeStyle="#7d3b2b";h.lineWidth=6;h.lineCap="round";h.beginPath();h.arc(200,225,30,.35,2.8);h.stroke();return c};
 const PP={claire:portrait("#f4f1ea","#f3c9a8","#d9b36a","#ffffff"),sombre:portrait("#171a26","#7a4a33","#0c0a0c","#23283c")};
@@ -35,23 +36,27 @@ const cen=[["lettre","Lettre"],["claire","Photo claire"],["sombre","Photo sombre
 $("fichier").onchange=(e)=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{perso=i;centre="perso";boutons("centre",cen,lireC,ecrC)};i.src=URL.createObjectURL(f)};
 boutons("mode",[["under_specular","Fondue sous le reflet"],["clean_ring","Nette, avec un anneau"]],()=>M.reglages.ppMaskMode,(v)=>{M.reglages.ppMaskMode=v});
 [["","Aucun"],["poseidon1","Poséidon : couronne et harpon"],["samourai1","Samouraï 1 : chapeau"],["samourai2","Samouraï 2 : masque et corde"],["samourai3","Samouraï 3 : casque"],["roi1","Roi 1"],["roi2","Roi 2"],["roi3","Roi 3"]].forEach(([v,n])=>$("acc").add(new Option(n,v)));$("acc").onchange=(e)=>{acc=e.target.value};
+boutons("rendu",[["cote","Côte à côte"],["flat",NR.flat],["toy_soft",NR.toy_soft],["old",NR.old]],()=>duo?"cote":M.reglages.shadingPreset,(v)=>{duo=v==="cote";M.reglages.shadingPreset=duo?"toy_soft":v});M.reglages.shadingPreset="toy_soft";
 boutons("couches",[["","Tout"],["base","Base"],["sphere","Sphère"],["specular","Reflet"],["rim","Contre-jour"],["ombres","Ombres"]],()=>seule,(v)=>{seule=v;for(const k in M.couches)M.couches[k]=!v||k===v;M.vider()});
-[["lightAngle","Angle de la lumière",-180,180,1],["specularStrength","Reflet",0,1,.05],["rimStrength","Contre-jour",0,1,.05],["ombreStrength","Ombres des accessoires",0,1,.05]].forEach(([k,n,a,b,p])=>{const l=document.createElement("label"),s=document.createElement("span"),i=document.createElement("input"),o=document.createElement("output"),deg=k==="lightAngle",v=deg?Math.round(DEF[k]*180/Math.PI):DEF[k];s.textContent=n;Object.assign(i,{type:"range",min:a,max:b,step:p,value:v});const m=()=>{o.textContent=deg?i.value+"°":(+i.value).toFixed(2)};i.oninput=()=>{M.reglages[k]=deg?i.value*Math.PI/180:+i.value;m()};m();l.append(s,i,o);$("regl").append(l)});
+[["highlightOpacity","Pastille de reflet",0,.6,.02],["edgeDarken","Bord assombri",0,.6,.02],["rimOpacity","Contre-jour",0,.5,.02],["ombreDouce","Ombres des accessoires",0,1,.05]].forEach(([k,n,a,b,p])=>{const l=document.createElement("label"),s=document.createElement("span"),i=document.createElement("input"),o=document.createElement("output"),deg=k==="lightAngle",v=deg?Math.round(DEF[k]*180/Math.PI):DEF[k];s.textContent=n;Object.assign(i,{type:"range",min:a,max:b,step:p,value:v});const m=()=>{o.textContent=deg?i.value+"°":(+i.value).toFixed(2)};i.oninput=()=>{M.reglages[k]=deg?i.value*Math.PI/180:+i.value;m()};m();l.append(s,i,o);$("regl").append(l)});
 $("copier").onclick=async()=>{const t=JSON.stringify({...M.reglages,lightAngle:+(M.reglages.lightAngle).toFixed(3)});try{await navigator.clipboard.writeText(t);$("copier").textContent="Copié"}catch{$("copier").textContent=t}setTimeout(()=>$("copier").textContent="Copier les réglages",2500)};
 const po=BVB.harponneur.etat(),bs=COUL.concat("").map((_,i)=>({place:i%4,x:0,y:0,r:48,vx:1,vy:0,pv:95,katana:0,katanaA:0,t:0,cartes:[],niveaux:[],harpon:{etat:"pret",ang:-1.2}}));
 for(const v of po.b)v.an=-1.2;
 const tenu=(c,b)=>po.main(c,b,po.b[b.place]);
-function bille(b,col,t,pv){
+function bille(b,col,t,pv,pre){const avant=M.reglages.shadingPreset;if(pre)M.reglages.shadingPreset=pre;
   const im=centre==="lettre"?null:centre==="perso"?perso:PP[centre];
   g.save();g.translate(b.x,b.y);M.drawMarbleShading(g,{radius:b.r,baseColor:col,hasPortrait:!!im,portrait:im});g.restore();
   const n=+acc.slice(-1),q=acc.slice(0,-1),l=q==="poseidon"&&BVB.harponneur.pret()?[[tenu],[BVB.harponneur.couronne,t]]:q==="samourai"&&BVB.samourai.pret()?[[BVB.samourai.coiffe,t,n]]:q==="roi"&&BVB.roi.pret()?[[BVB.roi.couronne,t,n]]:[];
+  const L=()=>{g.save();g.translate(b.x,b.y);g.scale(b.r/48,b.r/48);g.textAlign="center";g.font="900 34px system-ui,sans-serif";g.textBaseline="middle";if(!im)M.texte(g,"A",0,2,col);M.reflet(g,48,col,!!im);g.restore()};L();
   for(const [f,...a] of l)M.ombres(g,b.x,b.y,b.r,col,f,b,...a);
-  g.save();g.translate(b.x,b.y);g.scale(b.r/48,b.r/48);g.textAlign="center";if(!im){g.font="900 34px system-ui,sans-serif";g.textBaseline="middle";M.texte(g,"A",0,2,col)}g.textBaseline="alphabetic";g.font="900 17px system-ui,sans-serif";M.texte(g,String(pv),0,44,col,.7);g.restore();
-  if(!seule)for(const [f,...a] of l.reverse())f(g,b,...a);
+  g.save();g.translate(b.x,b.y);g.scale(b.r/48,b.r/48);g.textAlign="center";g.textBaseline="alphabetic";g.font="900 17px system-ui,sans-serif";M.texte(g,String(pv),0,44,col,.7);g.restore();
+  if(!seule)for(const [f,...a] of l.reverse())f(g,b,...a);M.reglages.shadingPreset=avant;
 }
 function image(ms){const t=ms/1000;g.setTransform(2,0,0,2,0,0);M.ecran=2;const f=g.createLinearGradient(0,0,0,739);f.addColorStop(0,"#1b2657");f.addColorStop(1,"#141a3c");g.fillStyle=f;g.fillRect(0,0,660,739);
   g.strokeStyle="rgba(140,170,255,.08)";for(let x=30;x<740;x+=60){g.beginPath();g.moveTo(x,0);g.lineTo(x,739);g.moveTo(0,x);g.lineTo(660,x);g.stroke()}
-  Object.assign(bs[4],{place,x:320,y:330,r:165});bille(bs[4],libre||COUL[place],t,95);
-  for(let i=0;i<4;i++){Object.assign(bs[i],{x:90+i*160,y:650,r:36});bille(bs[i],COUL[i],t,[100,87,64,42][i])}requestAnimationFrame(image)}
+  const col=libre||COUL[place];
+  if(duo)["flat","toy_soft","old"].forEach((p,i)=>{const x=115+i*215,mil=i===1;Object.assign(bs[4],{place,x,y:270,r:88});bille(bs[4],col,t,95,p);g.fillStyle=mil?"#fff":"#96a3cc";g.font="600 17px system-ui,sans-serif";g.textAlign="center";g.textBaseline="alphabetic";g.fillText(NR[p],x,410);for(let k=0;k<4;k++){Object.assign(bs[k],{x:x-(k%2?-42:42),y:k<2?525:655,r:34});bille(bs[k],COUL[k],t,[100,87,64,42][k],p)}});
+  else{Object.assign(bs[4],{place,x:320,y:330,r:165});bille(bs[4],col,t,95)
+  for(let i=0;i<4;i++){Object.assign(bs[i],{x:90+i*160,y:650,r:36});bille(bs[i],COUL[i],t,[100,87,64,42][i])}}requestAnimationFrame(image)}
 requestAnimationFrame(image);
 </script></body></html>

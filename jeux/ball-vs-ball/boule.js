@@ -6,13 +6,17 @@
 // BVB.marbre.ombres(ctx, x, y, r, dessin, a, b, c, d)   rejoue « dessin(ctx, a, b, c, d) » en ombre courte, décalée selon la lumière et limitée à la sphère
 // BVB.marbre.piece(ctx, image, x, y, w, h)              à la place de ctx.drawImage dans un accessoire : l'image, ou son ombre pendant « ombres »
 // BVB.marbre.texte(ctx, txt, x, y, couleur)             texte blanc avec une ombre fine de la même teinte que la bille
+// BVB.marbre.reflet(ctx, radius, base, photo)       pastille douce de « toy_soft », à poser après la photo ou la lettre
 // BVB.marbre.reglages                                   valeurs par défaut (lumière, forces, ppMaskMode : "under_specular" ou "clean_ring")
 // BVB.marbre.couches                                    { base, sphere, specular, rim, ombres } : true ou false, pour inspecter chaque couche
 //
 // Les couches sont peintes une fois par (couleur, taille, lumière, forces, photo ou non), puis seulement posées : rien n'est alloué pendant le rendu.
 (() => {
   const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, HALO = 14;   // HALO : lueur autour d'une bille de rayon 48
-  const reglages = { lightAngle: Math.atan2(-0.65, -0.45), specularStrength: 0.5, rimStrength: 0.6, ombreStrength: 0.5, ppMaskMode: "under_specular" };
+  // Rendus : « toy_soft » (figurine peinte, douce), « old » (24 décembre, plus brillant), « flat » (couleur seule, pour comparer). Essai dans le vrai jeu : ajouter ?billes=toy_soft à l'adresse.
+  const PRESETS = ["old", "toy_soft", "flat"], voulu = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("billes");
+  const reglages = { shadingPreset: PRESETS.includes(voulu) ? voulu : "old", highlightOpacity: 0.32, edgeDarken: 0.3, rimOpacity: 0.14, ombreDouce: 0.4,
+    lightAngle: Math.atan2(-0.65, -0.45), specularStrength: 0.5, rimStrength: 0.6, ombreStrength: 0.5, ppMaskMode: "under_specular" };
   const couches = { base: true, sphere: true, specular: true, rim: true, ombres: true };
   const borne = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 
@@ -27,7 +31,8 @@
     let t = TONS.get(base); if (t) return t; const [h, s, l] = tsl(base), gris = s < 0.12;
     const jaune = h > 34 && h < 70 ? (h - 28) : 0;   // l'or s'assombrit vers l'orange brun, pas vers le kaki
     const c = (dh, ks, kl, ajout = 0) => { const S = gris ? s : borne(s * ks, 0, 1), L = borne(l * kl + ajout, 0.04, 0.96); return (a = 1) => `hsla(${(h + dh + 360) % 360},${S * 100}%,${L * 100}%,${a})`; };
-    t = { clair: c(0, 1.05, 1, (1 - l) * 0.24), base: c(0, 1, 1), moyen: c(-jaune * 0.35, 1.12, 0.74), sombre: c(-jaune * 0.6, 1.2, 0.46), profond: c(-jaune * 0.7, 1.25, 0.29), rebond: c(0, 1.1, 1, (1 - l) * 0.52) };
+    t = { clair: c(0, 1.05, 1, (1 - l) * 0.24), base: c(0, 1, 1), moyen: c(-jaune * 0.35, 1.12, 0.74), sombre: c(-jaune * 0.6, 1.2, 0.46), profond: c(-jaune * 0.7, 1.25, 0.29), rebond: c(0, 1.1, 1, (1 - l) * 0.52),
+      k: (f, a = 1) => c(f < 1 ? -jaune * (1 - f) * 0.9 : 0, 1 + Math.abs(f - 1) * 0.25, f)(a) };   // k(0.7) : 30 % plus sombre, à saturation égale
     TONS.set(base, t); return t;
   }
 
@@ -39,9 +44,9 @@
   const disque = (g, f, r = R) => { g.fillStyle = f; g.beginPath(); g.arc(0, 0, r, 0, T); g.fill(); };
   const lune = (g, dx, dy, r, f) => { g.fillStyle = f; g.beginPath(); g.arc(0, 0, R, 0, T); g.arc(dx, dy, r, 0, T, true); g.fill("evenodd"); };
 
-  function peindreFond(g, base) {   // 1. base : lueur courte et disque plein
+  function peindreFond(g, base, lueur = 1) {   // 1. base : lueur courte et disque plein
     if (!couches.base) return; const c = tons(base);
-    g.beginPath(); g.arc(0, 0, R + HALO, 0, T); g.arc(0, 0, R - 0.5, 0, T, true); g.fillStyle = rad(g, 0, 0, R - 1, 0, 0, R + HALO, 0, c.base(0.42), 0.35, c.base(0.17), 1, c.base(0)); g.fill();
+    g.beginPath(); g.arc(0, 0, R + HALO, 0, T); g.arc(0, 0, R - 0.5, 0, T, true); g.fillStyle = rad(g, 0, 0, R - 1, 0, 0, R + HALO, 0, c.base(0.42 * lueur), 0.35, c.base(0.17 * lueur), 1, c.base(0)); g.fill();
     disque(g, c.base());
   }
   function peindreLumiere(g, base, ang, spec, rim, pp) {   // 2, 3 et 4 ; pp : 0 sans photo, 1 par-dessus une photo (translucide, jamais de voile clair)
@@ -65,17 +70,36 @@
     if (!couches.sphere) return; const c = tons(base); g.save(); g.beginPath(); g.arc(0, 0, R, 0, T); g.clip(); g.translate(0, R * 1.02); g.scale(1.6, 1); g.fillStyle = rad(g, 0, 0, 12, 0, 0, 24, 0, c.sombre(0.95), 0.62, c.sombre(0.84), 1, c.sombre(0)); g.beginPath(); g.arc(0, 0, 25, 0, T); g.fill(); g.restore();
   }
 
+  // ---- « toy_soft » : figurine peinte. Dégradé doux, bord assombri dans la teinte, filet de contre-jour à peine visible, aucun brillant.
+  const doux = (x) => x * x * (3 - 2 * x);
+  function peindreDoux(g, base, sombre, rim, sorte) {   // sorte : 0 bille, 2 lumière par-dessus une photo, 3 socle des PV
+    const c = tons(base), px = -0.25 * R, py = -0.35 * R, loin = R * 1.43; g.save(); g.beginPath(); g.arc(0, 0, R, 0, T); g.clip();
+    if (sorte === 3) { if (couches.sphere) { g.translate(0, R * 1.02); g.scale(1.6, 1); disque(g, rad(g, 0, 0, 12, 0, 0, 24, 0, c.k(1 - sombre * 0.9, 0.97), 0.6, c.k(1 - sombre * 0.8, 0.88), 1, c.k(1 - sombre * 0.8, 0)), 25); } g.restore(); return; }
+    if (couches.sphere) {
+      const q = g.createRadialGradient(px, py, 0, px, py, loin);
+      for (let i = 0; i <= 12; i++) { const u = i / 12, clair = 0.19 * (1 - doux(borne(u / 0.42))), noir = sombre * doux(borne((u - 0.36) / 0.62)); q.addColorStop(u, sorte === 2 ? c.k(1 - sombre * 1.3, noir * 0.75) : c.k(1 + clair - noir)); }
+      disque(g, q); disque(g, rad(g, px * 0.12, py * 0.12, R * 0.8, px * 0.12, py * 0.12, R * 1.06, 0, c.k(1 - sombre * 1.15, 0), 1, c.k(1 - sombre * 1.15, sorte === 2 ? 0.12 : 0.3)));
+    }
+    if (couches.rim && rim > 0) disque(g, rad(g, px * 0.17, py * 0.17, R * 0.95, px * 0.17, py * 0.17, R * 1.073, 0, c.rebond(0), 0.55, c.rebond(rim * 0.45), 1, c.rebond(rim)));
+    g.restore();
+  }
+  function peindrePastille(g, op) {   // petite ellipse floue, inclinée de 35 degrés
+    g.translate(-0.32 * R, -0.46 * R); g.rotate(-35 * Math.PI / 180); g.scale(0.25, 0.145); const q = g.createRadialGradient(0, 0, 0, 0, 0, R);
+    for (let i = 0; i <= 10; i++) q.addColorStop(i / 10, `rgba(255,255,255,${op * (1 - doux(i / 10))})`); disque(g, q);
+  }
+
   // ---- cache
   const FONDS = new Map(), PHOTOS = [new WeakMap(), new WeakMap()], q8 = (x) => Math.round(borne(x, 0, 2) * 100);
   let ecran = 1;   // pixels réels par unité du repère de l'arène (mis à jour par le jeu)
   function rang(radius) { const n = D * radius / R * ecran; for (let i = 0; i < TAILLES.length; i++) if (TAILLES[i] >= n) return i; return TAILLES.length - 1; }
   const masque = () => (couches.base ? 1 : 0) | (couches.sphere ? 2 : 0) | (couches.specular ? 4 : 0) | (couches.rim ? 8 : 0);
-  function image(base, ang, spec, rim, sorte, t) {   // sorte : 0 bille sans photo, 1 fond sous une photo fondue, 2 lumière sur la photo, 3 socle des PV, 4 fond autour d'une photo nette
+  function image(base, ang, spec, rim, sorte, t, pr = 0) {   // sorte : 0 bille sans photo, 1 fond sous une photo fondue, 2 lumière sur la photo, 3 socle des PV, 4 fond autour d'une photo nette, 5 pastille ; pr : rang du rendu dans PRESETS
     let m = FONDS.get(base); if (!m) FONDS.set(base, (m = new Map()));
-    const a = Math.round((((ang % T) + T) % T) * 100), cle = ((((sorte * 8 + t) * 16 + masque()) * 700 + a) * 201 + q8(spec)) * 201 + q8(rim); let c = m.get(cle); if (c) return c;
+    const a = Math.round((((ang % T) + T) % T) * 100), cle = (((((pr * 8 + sorte) * 8 + t) * 16 + masque()) * 700 + a) * 201 + q8(spec)) * 201 + q8(rim); let c = m.get(cle); if (c) return c;
     if (m.size > 60) m.clear();   // page de réglage : les vieux essais ne s'accumulent pas
     c = toile(TAILLES[t], (g) => {
-      if (sorte < 2 || sorte === 4) { peindreFond(g, base); peindreLumiere(g, base, ang, sorte === 1 ? 0 : spec, sorte === 1 ? 0 : rim, 0); }
+      if (pr) { if (sorte === 5) { peindrePastille(g, spec); return; } if (sorte < 2 || sorte === 4) peindreFond(g, base, 0.5); if (pr === 1 && sorte !== 5) peindreDoux(g, base, spec, rim, sorte === 1 || sorte === 4 ? 0 : sorte); else if (pr === 2 && sorte === 3) peindreSocle(g, base); }
+      else if (sorte < 2 || sorte === 4) { peindreFond(g, base); peindreLumiere(g, base, ang, sorte === 1 ? 0 : spec, sorte === 1 ? 0 : rim, 0); }
       else if (sorte === 2) peindreLumiere(g, base, ang, spec, rim, 1); else peindreSocle(g, base);
     }); m.set(cle, c); return c;
   }
@@ -89,20 +113,22 @@
   const poser = (ctx, c, k) => ctx.drawImage(c, -D / 2 * k, -D / 2 * k, D * k, D * k);
 
   function drawMarbleShading(ctx, o) {
-    const radius = o.radius, k = radius / R, base = o.baseColor, ang = o.lightAngle ?? reglages.lightAngle, spec = o.specularStrength ?? reglages.specularStrength, rim = o.rimStrength ?? reglages.rimStrength, t = rang(radius), pp = o.hasPortrait && o.portrait;
+    const radius = o.radius, k = radius / R, base = o.baseColor, ang = o.lightAngle ?? reglages.lightAngle, pr = Math.max(0, PRESETS.indexOf(o.shadingPreset || reglages.shadingPreset)), spec = pr ? reglages.edgeDarken : o.specularStrength ?? reglages.specularStrength, rim = pr ? reglages.rimOpacity : o.rimStrength ?? reglages.rimStrength, t = rang(radius), pp = o.hasPortrait && o.portrait;
     ctx.imageSmoothingQuality = "high";
-    if (!pp) { poser(ctx, image(base, ang, spec, rim, 0, t), k); return; }
+    if (!pp) { poser(ctx, image(base, ang, spec, rim, 0, t, pr), k); return; }
     const net = (o.ppMaskMode || reglages.ppMaskMode) === "clean_ring";
-    poser(ctx, image(base, ang, spec, rim, net ? 4 : 1, t), k); poser(ctx, photo(pp, net), k);
-    if (!net) poser(ctx, image(base, ang, spec, rim, 2, t), k);
-    poser(ctx, image(base, ang, spec, rim, 3, t), k);
+    poser(ctx, image(base, ang, spec, rim, net ? 4 : 1, t, pr), k); poser(ctx, photo(pp, net), k);
+    if (!net && pr < 2) poser(ctx, image(base, ang, spec, rim, 2, t, pr), k);
+    poser(ctx, image(base, ang, spec, rim, 3, t, pr), k);
   }
+
+  function reflet(ctx, radius, base, photo = false, preset = null) { if ((preset || reglages.shadingPreset) !== "toy_soft" || !couches.specular || reglages.highlightOpacity <= 0) return; ctx.imageSmoothingQuality = "high"; poser(ctx, image(base, 0, reglages.highlightOpacity * (photo ? 0.6 : 1), 0, 5, rang(radius), 1), radius / R); }
 
   // ---- 5. ombres portées des accessoires
   const SIL = new WeakMap(), MARGE = 0.12; let passe = false, teinte = "#ff2430";
   function silhouette(im) {   // forme de l'accessoire, adoucie, dans un ton profond de la bille
     let m = SIL.get(im); if (!m) SIL.set(im, (m = new Map())); let c = m.get(teinte); if (c) return c;
-    const e = Math.min(1, 220 / Math.max(im.width, im.height)), w = im.width * e, h = im.height * e, mx = w * MARGE, my = h * MARGE, f = 0.022 * Math.max(w, h);
+    const e = Math.min(1, 220 / Math.max(im.width, im.height)), w = im.width * e, h = im.height * e, mx = w * MARGE, my = h * MARGE, f = 0.03 * Math.max(w, h);
     c = document.createElement("canvas"); c.width = Math.ceil(w + 2 * mx); c.height = Math.ceil(h + 2 * my); const g = c.getContext("2d"); g.globalAlpha = 0.14;
     for (let i = 0; i < 18; i++) { const a = i * 2.4, d = f * Math.sqrt(i / 17); g.drawImage(im, mx + Math.cos(a) * d, my + Math.sin(a) * d, w, h); }
     g.globalAlpha = 1; g.globalCompositeOperation = "source-in"; g.fillStyle = tons(teinte).profond(); g.fillRect(0, 0, c.width, c.height); m.set(teinte, c); return c;
@@ -110,12 +136,12 @@
   function piece(ctx, im, x, y, w, h) { if (passe) ctx.drawImage(silhouette(im), x - w * MARGE, y - h * MARGE, w * (1 + 2 * MARGE), h * (1 + 2 * MARGE)); else ctx.drawImage(im, x, y, w, h); }
   function ombres(ctx, x, y, r, base, dessin, a, b, c, d) {
     if (!couches.ombres || reglages.ombreStrength <= 0) return; const l = 0.085 * r, ang = reglages.lightAngle;
-    ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, T); ctx.clip(); ctx.translate(-Math.cos(ang) * l, -Math.sin(ang) * l); ctx.globalAlpha *= reglages.ombreStrength; passe = true; teinte = base;
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, T); ctx.clip(); ctx.translate(-Math.cos(ang) * l, -Math.sin(ang) * l); ctx.globalAlpha *= reglages.shadingPreset === "toy_soft" ? reglages.ombreDouce : reglages.ombreStrength; passe = true; teinte = base;
     try { dessin(ctx, a, b, c, d); } finally { passe = false; ctx.restore(); }
   }
 
   // ---- 6. texte
   function texte(ctx, txt, x, y, base, e = 1) { const c = tons(base); ctx.fillStyle = c.ombreTexte ||= c.profond(0.5); ctx.fillText(txt, x + 0.5 * e, y + 1.3 * e); ctx.fillStyle = "#ffffff"; ctx.fillText(txt, x, y); }
 
-  BVB.marbre = { drawMarbleShading, ombres, piece, texte, reglages, couches, tons, get passe() { return passe; }, set ecran(v) { ecran = v; }, vider() { FONDS.clear(); } };
+  BVB.marbre = { drawMarbleShading, reflet, PRESETS, ombres, piece, texte, reglages, couches, tons, get passe() { return passe; }, set ecran(v) { ecran = v; }, vider() { FONDS.clear(); } };
 })();

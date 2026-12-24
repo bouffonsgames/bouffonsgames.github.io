@@ -936,9 +936,10 @@
     const im = photo(j);
     optBille.radius = RAYON; optBille.baseColor = o.bord || c.bille; optBille.hasPortrait = !!im; optBille.portrait = im;
     BVB.marbre.drawMarbleShading(ctx, optBille);   // volume, reflet, contre-jour et photo (boule.js)
+    if (!im) { ctx.font = "900 34px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; BVB.marbre.texte(ctx, jeton(j), 0, 2, c.bille); }
+    BVB.marbre.reflet(ctx, RAYON, optBille.baseColor, !!im);
     if (o.b) { ctx.save(); ctx.scale(1 / ech, 1 / ech); ctx.translate(-x, -y); ombresAccessoires(o.s, o.b, o.temps, c.bille); ctx.restore(); }
     ctx.save(); ctx.beginPath(); ctx.arc(0, 0, RAYON, 0, Math.PI * 2); ctx.clip();
-    if (!im) { ctx.font = "900 34px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; BVB.marbre.texte(ctx, jeton(j), 0, 2, c.bille); }
     if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash * 0.45})`; ctx.fillRect(-RAYON, -RAYON, RAYON * 2, RAYON * 2); }
     if (o.rouge > 0) { ctx.fillStyle = `rgba(255,40,40,${o.rouge * 0.45})`; ctx.fillRect(-RAYON, -RAYON, RAYON * 2, RAYON * 2); }
     if (o.veines > 0) {   // Ballon gonflé à bloc : veines et fissures
