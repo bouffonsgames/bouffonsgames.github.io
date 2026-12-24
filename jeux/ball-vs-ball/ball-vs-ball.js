@@ -1713,7 +1713,7 @@
   }
   function dessinerPoseidon(s, b, temps) {
     const e = b.r / 48, niv = nv(b, "poseidon");
-    if (b.harpon) { if (s.po && (b.harpon.etat === "pret" || b.harpon.etat === "arme")) s.po.main(ctx, b, s.po.b[b.place % 4]); return; }   // niveau 1 : le Harponneur
+    if (b.harpon) { BVB.harponneur?.couronne(ctx, b, temps); if (s.po && (b.harpon.etat === "pret" || b.harpon.etat === "arme")) s.po.main(ctx, b, s.po.b[b.place % 4]); return; }   // niveau 1 : le Harponneur
     // barbe (grise, ou d'écume au niveau 3)
     ctx.save(); ctx.translate(b.x, b.y + b.r * 0.62); ctx.scale(e, e);
     ctx.fillStyle = niv === 3 ? "rgba(255,255,255,.95)" : "#b9bfcc"; ctx.strokeStyle = niv === 3 ? "#9fdcff" : "#6a7080"; ctx.lineWidth = 1.5;
