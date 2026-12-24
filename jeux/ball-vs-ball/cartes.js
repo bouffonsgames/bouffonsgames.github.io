@@ -102,7 +102,7 @@ Object.assign(window.BVB, {
       niv3: "Démon : 75 % de chance de couper, coups de 1,5 dégât. Toutes les 10 s, tes lames se chargent : le premier ennemi à portée est bloqué avec toi, prend 4 énormes coupures puis un coup final qui l'envoie au loin (15 dégâts en tout)." },
     poseidon: { type: 0, rang: 2, nom: "Poséidon", emoji: "🔱",
       desc: "Personne ne t'approche. Toutes les 3,6 s, ton harpon part sur l'ennemi qui vient vers toi (3 dégâts), le tient à distance au bout d'une chaîne d'eau, le fait tourner et l'écrase contre le mur le plus loin de toi (12 dégâts).",
-      niv2: "Bientôt refait. En attendant, c'est l'ancien Poséidon : 2 tridents, et une vague qui inonde l'arène 5 s (tu te soignes, tu vas plus vite, les ennemis sont ralentis).",
+      niv2: "Il lui pousse deux tentacules. Le droit tient le harpon : il plante l'ennemi (3 dégâts) et le lance d'un seul geste contre un mur au hasard (12 dégâts). Le gauche tient un canon à eau : toutes les 5 s environ, il repousse un ennemi trop proche jusqu'au mur et l'y colle (2 dégâts toutes les 0,3 s contre le mur).",
       niv3: "Bientôt refait. En attendant, c'est l'ancien Poséidon : 2 tridents encore plus rapides, et un ouragan sur toute l'arène pendant 4 s." },
     // ---------------------------------------------------------------- Passifs Argent
     epines: { type: 1, rang: 0, nom: "Épines", emoji: "🦔", desc: "Tes chocs font +1 dégât.", niv2: "+1,2 dégât.", niv3: "+1,2 dégât, et l'adversaire touché saigne un peu pendant 2 s." },

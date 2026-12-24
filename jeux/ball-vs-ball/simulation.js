@@ -87,11 +87,15 @@
       // slashCount : nombre de grosses coupures (3 à 5) ; comboDegats est leur total, partagé entre elles : changer leur nombre ne change pas l'équilibrage
       slashCount: 4, comboPortee: 46, comboPrepa: 0.16, comboTous: 0.23, comboArret: 0.34, comboDegats: 19.6, comboFinal: 18, comboPousse: 1700, force: 0.43, forceNiv: [1, 2.096, 0.937] },
     // Poséidon niveau 1, le Harponneur : personne ne l'approche. Le harpon part sur celui qui vient vers lui, le tient au bout de la chaîne, le fait tourner et le jette contre le mur le plus loin.
-    harpon: { arme: 0.14, portee: 330, vitesse: 950, rayon: 10, degats: 3.52, distance: 232, tour: [0.35, 0.6], jet: 1500, mur: 14.1, sonne: 0.15, retour: 0.4, reserve: 2 },
-    // Poséidon : les niveaux 2 et 3 gardent l'ancien pouvoir (tridents, tsunami, ouragan) en attendant leur refonte.
-    poseidon: { periode: [3.6, 9, 9], tridents: [1, 2, 2], tridentVitesse: 520, tridentPortee: 290, tridentDegats: 3, tridentRayon: 12, tridentAttente: [0.35, 0.35, 0.2], tridentEcart: 0.6,
+    harpon: { arme: 0.14, portee: 330, vitesse: 950, rayon: 10, degats: 3.52, distance: 232, tour: [0.35, 0.6], jet: 1500, mur: 14.1, sonne: 0.15, retour: 0.4, reserve: 2,
+      // niveau 2 : tenu par un tentacule, il lance d'un seul geste. tenir + elan + coup : durées ; un peu en arrière (recul), puis un quart de tour (angle) ; depart : direction du lâcher, après la fin du geste
+      quart: { tenir: 0.08, elan: 0.26, coup: 0.3, recul: 0.34, angle: 1.49, depart: [0.7, 1.4], distance: 214 } },
+    // Poséidon niveau 2, le canon à eau du bras gauche : repousse un ennemi proche jusqu'au mur et l'y colle. Portée comptée depuis le bord de la bille (la moitié du harpon) ; murDegats seulement contre un mur
+    jetEau: { portee: 165, longueur: 340, largeur: 14, repos: -2.62, vise: 0.2, tourne: 7, suit: 1.5, duree: 1.3, pousse: 380, murDegats: 2.35, murTous: 0.3, attente: 4, premier: 1, combo: 1.6 },
+    // Poséidon : le niveau 3 garde l'ancien pouvoir (tridents, ouragan) en attendant sa refonte.
+    poseidon: { periode: [3.6, 3.6, 9], tridents: [1, 2, 2], tridentVitesse: 520, tridentPortee: 290, tridentDegats: 3, tridentRayon: 12, tridentAttente: [0.35, 0.35, 0.2], tridentEcart: 0.6,
       annonce: 0.5, traverse: 1.1, bande: [70, 110, 110], pousse: [700, 900, 900], degats: [5, 8, 8], inonde: 5, soin: 2, soinTous: 0.5,
-      inondeRalenti: 0.75, inondeVitesse: 1.3, ouragan: 4, ouraganForce: 520, ouraganDegats: 2, ouraganRalenti: 0.6, force: 0.852, forceNiv: [1, 0.269, 0.225] },
+      inondeRalenti: 0.75, inondeVitesse: 1.3, ouragan: 4, ouraganForce: 520, ouraganDegats: 2, ouraganRalenti: 0.6, force: 0.852, forceNiv: [1, 1, 0.225] },
     // Passifs
     epines: { bonus: [1, 1.2, 1.2], saigne: 2, dps: 0.15},
     turbo: { vitesse: [1.45, 1.6, 1.7], bonus: 0.75},
@@ -217,7 +221,10 @@
     if (id === "oeil") b.yeux = Array.from({ length: V(b, "oeil", "yeux") }, () => ({ cible: null, debut: 0, prochain: 0, coupe: -1 }));
     if (id === "roi") initGardes(bs, b);
     if (id === "samourai") { b.katana = 0; b.katanaA = 0; }
-    if (id === "poseidon" && nv(b, "poseidon") === 1) { b.harpon = { etat: "pret", x: b.x, y: b.y, ang: 0, cible: null, fin: 0, fait: 0 }; b.harpons = 0; }
+    if (id === "poseidon" && nv(b, "poseidon") < 3) {
+      b.harpon = { etat: "pret", x: b.x, y: b.y, ang: 0, cible: null, fin: 0, fait: 0 }; b.harpons = 0;
+      if (nv(b, "poseidon") === 2) b.jetEau = { etat: "attend", ang: REGLES.jetEau.repos, cible: null, debut: 0, fin: S(REGLES.jetEau.premier), long: 0, touche: false, mur: false, tick: 0, combo: null, comboFin: -1 };
+    }
     else if (id === "poseidon") b.tridents = Array.from({ length: V(b, "poseidon", "tridents") }, (_, k) => ({ etat: "pret", x: b.x, y: b.y, vx: 0, vy: 0, parcouru: 0, attente: S(0.3 + k * REGLES.poseidon.tridentEcart), touches: {} }));
     if (id === "ballon") { b.gonfle = 0; b.charge = 0; b.vidangeFin = -1; }
     if (id === "chrono") { b.chronoFin = -1; b.chronoDebut = -1; }
@@ -230,7 +237,7 @@
     Object.assign(b, neuve);
     for (const k of ["pics", "feux", "fils", "bombes", "tourelles", "projs", "nuages", "explosions", "retards", "clones"]) bs[k] = [];
     bs.cd = {};
-    for (const w of bs) if (w !== b) Object.assign(w, { poison: null, brulure: null, parasites: [], saigne: null, puantes: {}, ralentis: [], gelFin: -1, paraFin: -1, colleFin: -1, ecrase: null, touches: {}, jete: null, tenuPar: null, lieFin: -1 });
+    for (const w of bs) if (w !== b) Object.assign(w, { poison: null, brulure: null, parasites: [], saigne: null, puantes: {}, ralentis: [], gelFin: -1, paraFin: -1, colleFin: -1, ecrase: null, touches: {}, jete: null, tenuPar: null, arrose: null, lieFin: -1 });
     initPouvoir(bs, b);
     if (typeof b.charge === "number" && b.pouvoir !== "ballon") b.charge = 0.85;   // le pouvoir part vite, pour le voir tout de suite
   }
@@ -858,7 +865,7 @@
       else { b.superPret = true; E(bs, { quoi: "superPret", place: b.place }); }   // niveau 1 : coup surpuissant ; niveau 3 : enchaînement, dès qu'un ennemi est à portée
     },
     poseidon(bs, b) {
-      if (b.harpon) { b.harpons = Math.min(REGLES.harpon.reserve, b.harpons + 1); return; }   // niveau 1 : un harpon de plus, lancé dès que quelqu'un approche
+      if (b.harpon) { b.harpons = Math.min(REGLES.harpon.reserve, b.harpons + 1); return; }   // niveaux 1 et 2 : un harpon de plus, lancé dès que quelqu'un approche
       // La vague part dans la direction qui éloigne le plus d'ennemis : 0 vers la droite, 1 vers la gauche, 2 vers le bas, 3 vers le haut.
       const l = cibles(bs, b), dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
       let best = 0, score = -1;
@@ -1215,8 +1222,7 @@
     }
     coupKatana(bs, b, c, P(b, V(b, "samourai", "degats")), V(b, "samourai", "dps"));
   }
-  // --- Poséidon
-  // --- Poséidon niveau 1 : le Harponneur
+  // --- Poséidon niveaux 1 et 2 : le harpon
   function proieHarpon(bs, b) {   // celui qui sera sur lui le plus tôt : la distance, moins le chemin qu'il fait vers lui
     let c = null, min = Infinity; const R = REGLES.harpon;
     for (const w of cibles(bs, b)) {
@@ -1237,7 +1243,8 @@
     const fait = blesser(bs, w, P(b, R.degats), { de: b, type: "proj", carte: "poseidon" }), tenu = fait > 0 && vivant(w) && !a(w, "stabilisateur") && !(w.lieFin > w.t);
     E(bs, { quoi: "harponTouche", place: b.place, cible: w.place, x: h.x, y: h.y, ang: h.ang, tenu });
     if (!tenu) return lacherHarpon(bs, b, false);
-    // Il sera lâché vers le mur le plus loin de Poséidon. Sens et longueur du tour : environ un tour, sans racler les murs.
+    if (b.jetEau) return prendreElan(bs, b, w, dx, dy);
+    // Niveau 1. Il sera lâché vers le mur le plus loin de Poséidon. Sens et longueur du tour : environ un tour, sans racler les murs.
     const murs = [[TAILLE - b.x, 0], [b.x, Math.PI], [TAILLE - b.y, DEMI_PI], [b.y, -DEMI_PI]]; let dir = murs[0]; for (const m of murs) if (m[0] > dir[0]) dir = m;
     const a0 = atan2(dy, dx), D = Math.max(R.distance * T(b), b.r + w.r + 24); let mieux = null, min = Infinity;
     for (const sens of [1, -1]) {
@@ -1249,6 +1256,16 @@
     Object.assign(h, { etat: "tient", cible: w.place, a0, d0: Math.sqrt(dx * dx + dy * dy), D, sens: mieux[0], tour: mieux[1], dir: dir[1], debut: b.t, duree: S(R.tour[0] + R.tour[1] * mieux[1] / TOUR), fait: 0 });
     w.tenuPar = b.place; w.lieFin = w.t + 3;
   }
+  // Niveau 2 : un seul geste, d'un côté ou de l'autre au hasard (l'autre côté si celui-là racle nettement un mur) ; le mur touché en dépend.
+  function prendreElan(bs, b, w, dx, dy) {
+    const Q = REGLES.harpon.quart, h = b.harpon, a0 = atan2(dy, dx), D = Math.max(Q.distance * T(b), b.r + w.r + 60), fin = Q.angle - Q.recul;
+    const cout = (sens) => { let c = 0; for (let i = 0; i <= 6; i++) { const an = a0 + sens * (Q.angle * i / 6 - Q.recul), x = b.x + cos(an) * D, y = b.y + sin(an) * D; c += Math.max(0, w.r - x, x - TAILLE + w.r) + Math.max(0, w.r - y, y - TAILLE + w.r); } return c; };
+    let sens = bs.alea() < 0.5 ? 1 : -1; const lache = Q.depart[0] + (Q.depart[1] - Q.depart[0]) * bs.alea();
+    if (cout(sens) > cout(-sens) + 120) sens = -sens;
+    Object.assign(h, { etat: "tient", cible: w.place, a0, d0: Math.sqrt(dx * dx + dy * dy), D, sens, dir: a0 + sens * (fin + lache), debut: b.t, fait: 0 });
+    w.tenuPar = b.place; w.lieFin = w.t + 3;
+  }
+  const doux = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
   function majHarpon(bs, b) {
     const R = REGLES.harpon, h = b.harpon, t = b.t, bloque = ancre(b);
     if (h.etat === "pret") {
@@ -1273,8 +1290,14 @@
     }
     if (h.etat === "tient") {
       const w = bs[h.cible]; if (!vivant(w) || bloque) return lacherHarpon(bs, b, true);
-      const u = Math.min(1, (t - h.debut) / h.duree), q = Math.min(1, u * 2.4), an = h.a0 + h.sens * h.tour * u * (0.25 + 0.75 * u), d = h.d0 + (h.D - h.d0) * q * q * (3 - 2 * q);
-      h.fait = u; w.lieFin = w.t + 3; w.kx = w.ky = 0;
+      let u, an, d;
+      if (b.jetEau) {   // niveau 2 : il arme son geste, puis fouette
+        const Q = R.quart, ec = (t - h.debut) * PAS, arme = doux((ec - Q.tenir) / Q.elan); u = borne((ec - Q.tenir - Q.elan) / Q.coup, 0, 1);
+        const coup = u * u * (1.5 - 0.5 * u); an = h.a0 + h.sens * (Q.angle * coup - Q.recul * arme); d = h.d0 + (h.D - h.d0) * arme; h.fait = coup;
+      } else {
+        u = Math.min(1, (t - h.debut) / h.duree); const q = Math.min(1, u * 2.4); an = h.a0 + h.sens * h.tour * u * (0.25 + 0.75 * u); d = h.d0 + (h.D - h.d0) * q * q * (3 - 2 * q); h.fait = u;
+      }
+       w.lieFin = w.t + 3; w.kx = w.ky = 0;
       w.x = borne(b.x + cos(an) * d, w.r, TAILLE - w.r); w.y = borne(b.y + sin(an) * d, w.r, TAILLE - w.r); 
       // Coincé près d'un mur : Poséidon s'écarte pour garder sa proie à bout de chaîne.
       const ex = b.x - w.x, ey = b.y - w.y, e = Math.sqrt(ex * ex + ey * ey), manque = Math.min(7 * b.dt, b.r + w.r + 40 * T(b) - e);
@@ -1283,6 +1306,7 @@
       if (u >= 1) {
         w.jete = { dx: cos(h.dir), dy: sin(h.dir), de: b.place, fin: w.t + S(1.2) };
         E(bs, { quoi: "harponJet", place: b.place, cible: w.place, x: w.x, y: w.y, ang: h.dir }); lacherHarpon(bs, b, false);
+        if (b.jetEau) { b.jetEau.combo = w.place; b.jetEau.comboFin = t + S(REGLES.jetEau.combo); }   // le canon à eau peut finir le travail
       }
       return;
     }
@@ -1303,7 +1327,53 @@
     blesser(bs, w, P(de, R.mur), { de, type: "zone", carte: "poseidon" });
     if (vivant(w)) toucheMur(bs, w, mur);
   }
+  // --- Poséidon niveau 2 : le canon à eau. attend (recharge) → pret → vise → tire
+  const prisAilleurs = (b, w) => w.lieFin > w.t && w.arrose !== b.place;   // au bout d'un harpon, dans un enchaînement, ou sous le jet d'un autre
+  function proieJet(bs, b) {   // le plus proche à portée ; plus loin seulement pour celui que le harpon vient de jeter
+    const R = REGLES.jetEau, j = b.jetEau, h = b.harpon, k = T(b); let c = null, min = Infinity;
+    for (const w of cibles(bs, b)) {
+      const d = Math.sqrt(d2(w.x, w.y, b.x, b.y)) - b.r, suite = j.combo === w.place && j.comboFin > b.t;
+      if (d > (suite ? R.longueur : R.portee) * k || (!suite && prisAilleurs(b, w)) || w.tenuPar === b.place && !w.jete || (h.cible === w.place && h.etat !== "retour")) continue;
+      const note = suite ? -1 : d; if (note < min) { min = note; c = w; }
+    }
+    return c;
+  }
+  function finirJet(bs, b, tire) {
+    const R = REGLES.jetEau, j = b.jetEau, w = j.cible != null ? bs[j.cible] : null;
+    if (w && w.arrose === b.place) { w.arrose = null; if (!w.jete && w.tenuPar == null && w.lieFin <= w.t + 3) w.lieFin = w.t; }
+    if (tire) E(bs, { quoi: "jetFin", place: b.place });
+    j.etat = tire ? "attend" : "pret"; j.cible = null; j.touche = j.mur = false; j.fin = b.t + (tire ? S(R.attente) * (a(b, "recharge") ? V(b, "recharge", "facteur") : 1) : 0);
+  }
+  function majJet(bs, b) {
+    const R = REGLES.jetEau, j = b.jetEau, t = b.t, bloque = ancre(b), k = T(b);
+    if (j.etat === "attend") { if (t < j.fin) return; j.etat = "pret"; }
+    if (j.etat === "pret") {
+      const c = bloque ? null : proieJet(bs, b); if (!c) return;
+      j.etat = "vise"; j.cible = c.place; j.ang = R.repos; j.debut = t; j.fin = t + S(R.vise);
+    }
+    const w = bs[j.cible], dx = w.x - b.x, dy = w.y - b.y, d = Math.sqrt(dx * dx + dy * dy) || 1, ecart = angleNorm(atan2(dy, dx) - j.ang), pasA = (j.etat === "vise" ? R.tourne : R.suit) * PAS * b.dt;
+    if (!vivant(w) || bloque) return finirJet(bs, b, j.etat === "tire");
+    j.ang = angleNorm(j.ang + borne(ecart, -pasA, pasA));
+    if (j.etat === "vise") {
+      if (d - b.r > R.longueur * k || t > j.fin + S(1.2) || (w.tenuPar === b.place && !w.jete)) return finirJet(bs, b, false);
+      if (t < j.fin || Math.abs(ecart) > 0.12 || w.jete || prisAilleurs(b, w)) return;
+      j.etat = "tire"; j.debut = t; j.fin = t + S(R.duree); j.tick = 0; j.mur = false; E(bs, { quoi: "jetTire", place: b.place, cible: w.place, ang: j.ang });
+    }
+    if (t >= j.fin) return finirJet(bs, b, true);
+    const ux = cos(j.ang), uy = sin(j.ang), devant = dx * ux + dy * uy, cote = Math.abs(dx * uy - dy * ux);
+    j.touche = devant > 0 && d - b.r <= R.longueur * k && cote < w.r + R.largeur * k && !w.jete && !prisAilleurs(b, w);
+    j.long = j.touche ? Math.max(b.r, d - w.r) : b.r + R.longueur * k;
+    if (!j.touche) { j.mur = false; return; }
+    const lourd = a(w, "stabilisateur"), v = R.pousse * (lourd ? 0.5 : 1) * (0.35 + 0.65 * Math.min(1, (t - j.debut) / S(0.35))) * PAS * w.dt;   // Stabilisateur : poussé deux fois moins, jamais bloqué
+    const x = w.x + ux * v, y = w.y + uy * v, mur = x < w.r || x > TAILLE - w.r || y < w.r || y > TAILLE - w.r;
+    if (!mur) { w.x = x; w.y = y; } else { w.x = borne(w.x, w.r, TAILLE - w.r); w.y = borne(w.y, w.r, TAILLE - w.r); }
+    if (!lourd) { w.arrose = b.place; w.lieFin = w.t + 3; w.kx = w.ky = 0; }
+    if (mur && !j.mur) { E(bs, { quoi: "jetMur", place: b.place, cible: w.place, x: w.x, y: w.y }); if (!j.tick) j.tick = t + S(0.15); }
+    j.mur = mur;
+    if (mur && t >= j.tick) { j.tick = t + S(R.murTous); blesser(bs, w, P(b, R.murDegats), { de: b, type: "zone", carte: "poseidon" }); }
+  }
   function majPoseidon(bs, b) {
+    if (b.jetEau) majJet(bs, b);
     if (b.harpon) return majHarpon(bs, b);
     const R = REGLES.poseidon, t = b.t, inonde = b.inondeFin > t;
     for (const tr of b.tridents) {   // le trident en boucle : aller, retour, relance

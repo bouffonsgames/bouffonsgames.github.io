@@ -1,4 +1,4 @@
-// Ball vs Ball : Poséidon niveau 1, le Harponneur (affichage seulement ; règles dans simulation.js, REGLES.harpon).
+// Ball vs Ball : Poséidon niveaux 1 (le Harponneur) et 2 (deux tentacules : harpon et canon à eau). Affichage seulement ; règles dans simulation.js, REGLES.harpon et REGLES.jetEau.
 // La couronne et le harpon viennent de sprites/poseidon/ ; les maillons de la chaîne, les gouttes et les ventouses sont peints une fois au chargement, puis seulement posés : rien n'est alloué pendant le rendu.
 // const po = BVB.harponneur.etat()   un état par combat
 // po.evenement(e, bs, son)           lancer, planter, jeter, impact au mur
@@ -40,7 +40,7 @@
   const GOUTTE = [EAU, ["#ffffff", "#ffffff"]].map((l) => toile(44, 24, 1.6, (g) => { g.translate(26, 12); g.fillStyle = degrade(g, -8, 8, l); g.beginPath(); g.moveTo(-24, 0); g.quadraticCurveTo(0, -12, 8, -8); g.quadraticCurveTo(19, 0, 8, 8); g.quadraticCurveTo(0, 12, -24, 0); g.fill(); }));
   function harpon(ctx, x, y, an, e, p) { ctx.save(); ctx.translate(x, y); ctx.rotate(an); ctx.scale(e, e); if (pret()) poser(ctx, "harpon", p); ctx.restore(); }
   function couronne(ctx, b, temps) {
-    if (!pret()) return; const k = b.r / 48, v = Math.hypot(b.vx, b.vy) || 1; ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k); if (!BVB.marbre.passe) ctx.drawImage(VENTOUSES[b.place % 4], -50, -50, 100, 100);
+    if (!pret()) return; const k = b.r / 48, v = Math.hypot(b.vx, b.vy) || 1; ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k); if (!BVB.marbre.passe && !b.jetEau) ctx.drawImage(VENTOUSES[b.place % 4], -50, -50, 100, 100);
     ctx.rotate(b.vx / v * 0.05 + 0.014 * Math.sin(temps * 2.4)); ctx.translate(0, 0.5 * Math.sin(temps * 3.1)); poser(ctx, "couronne1", b.place); ctx.restore();
   }
   function goutte(ctx, x, y, an, l, al, blanc) { ctx.save(); ctx.globalAlpha = al; ctx.translate(x, y); ctx.rotate(an); ctx.scale(l / 24, l / 24); ctx.imageSmoothingQuality = "high"; ctx.drawImage(GOUTTE[blanc ? 1 : 0], -26, -12, 44, 24); ctx.restore(); }
@@ -48,13 +48,89 @@
     const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy); if (d < 4) return; const n = Math.max(1, Math.round(d / (11.5 * e))), nx = -dy / d, ny = dx / d, an = Math.atan2(dy, dx);
     for (let q = 0; q < 2; q++) for (let i = q; i <= n; i += 2) { const u = i / n, w = mou * (Math.sin(u * Math.PI) + 0.25 * Math.sin(u * 9 + ph) * Math.sin(u * Math.PI)); ctx.save(); ctx.translate(x0 + dx * u + nx * w, y0 + dy * u + ny * w); ctx.rotate(an + mou * Math.PI * Math.cos(u * Math.PI) / d); ctx.scale(e, e); ctx.imageSmoothingQuality = "high"; ctx.drawImage(MAILLON[q], -12, -8, 24, 16); ctx.restore(); }
   }
+  // ---- niveau 2 : bras, petites pattes et canon (outils/bvb_poseidon_bras.py), une image par couleur ; chargés au premier Poséidon niveau 2
+  const N2 = { bras: [], patte: [], canon: [], prise: [], anse: [] }; let reste2 = 12, lance2 = false;
+  function pret2() {
+    if (!lance2) { lance2 = true; for (const n of ["bras", "patte", "canon"]) for (let p = 0; p < 4; p++) { const i = new Image(); i.onload = () => { N2[n][p] = i; if (!--reste2) composer2(); }; i.src = `${DOSSIER}${n}${p}.webp?v=1`; } }
+    return pret() && !!N2.anse[3];
+  }
+  function composer2() {
+    for (let p = 0; p < 4; p++) {
+      const t = BVB.marbre.tons(["#ee2638", "#1f86f2", "#14bd68", "#f7ae0c"][p]);
+      for (const [n, a, b] of [["bras", 0.14, 0.225], ["patte", 0.26, 0.55]]) N2[n][p] = toile(N2[n][p].width, N2[n][p].height, 1, (g) => {   // la bille fait une ombre douce sur la racine
+        g.drawImage(N2[n][p], 0, 0); g.globalCompositeOperation = "source-atop"; const w = g.canvas.width, q = g.createLinearGradient(w * a, 0, w * b, 0); q.addColorStop(0, t.k(0.34, 0.6)); q.addColorStop(1, t.k(0.34, 0)); g.fillStyle = q; g.fillRect(0, 0, w, g.canvas.height); });
+      N2.prise[p] = tours(t, 5.2, [[4.4, 4, 1], [3.7, 3.2, 0.2], [2.9, 1.8, -0.6]], 6.6); N2.anse[p] = tours(t, 12, [[4.4, 4, 1.6], [3.6, 2.4, -0.6]], 6.4);
+    }
+  }
+  // le bout du tentacule enroulé (autour du manche, autour du canon) : quelques tours lisses, peints une fois ; repère : la main en 0,0, l'objet vers la droite
+  const tours = (t, l, W, pas) => toile(56, 48, 5, (g) => {
+    g.translate(18, 24); const n = 14, K = 36;
+    W.forEach(([w0, w1, lg], i) => {
+      const P = []; for (let k = 0; k <= n; k++) { const u = k / 7 - 1; P.push([i * pas + u * 1.7, -u * (l + lg)]); }
+      const d = Math.hypot(3.4, 2 * (l + lg)), nx = 2 * (l + lg) / d, ny = 3.4 / d, w = (k) => mix(w0, w1, Math.pow(k / n, 0.8));
+      for (let j = 0; j < K; j++) {
+        const f = j / (K - 1), e = 1 - 0.86 * f, dx = -0.17 * f, dy = -0.36 * f; g.fillStyle = t.k(f < 0.5 ? mix(0.56, 1, lis(f / 0.5)) : mix(1, 1.17, lis((f - 0.5) / 0.5))); g.beginPath();
+        for (let k = 0; k <= n; k++) g.lineTo(P[k][0] + (nx * e + dx) * w(k), P[k][1] + (ny * e + dy) * w(k));
+        const a = Math.atan2(ny, nx); g.arc(P[n][0] + dx * w1, P[n][1] + dy * w1, w1 * e, a, a - Math.PI, true);
+        for (let k = n; k >= 0; k--) g.lineTo(P[k][0] - (nx * e - dx) * w(k), P[k][1] - (ny * e - dy) * w(k));
+        g.arc(P[0][0] + dx * w0, P[0][1] + dy * w0, w0 * e, a + Math.PI, a, true); g.fill();
+      }
+    });
+  });
+  // courbe lisse par KN points de passage (KX, KY) → points régulièrement espacés (PX, PY) ; tampons fixes
+  const KX = new Float32Array(10), KY = new Float32Array(10), OX = new Float32Array(41), OY = new Float32Array(41), OL = new Float32Array(41), PX = new Float32Array(41), PY = new Float32Array(41), NB = 30; let KN = 0, LONG = 0;
+  const point = (a, d) => { KX[KN] = Math.cos(a) * d; KY[KN++] = Math.sin(a) * d; };
+  const cat = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+  function courbe(n) {
+    const m = KN - 1;
+    for (let j = 0; j <= n; j++) { const u = j / n * m, i = Math.min(m - 1, Math.floor(u)), t = u - i, a = Math.max(0, i - 1), d = Math.min(m, i + 2); OX[j] = cat(KX[a], KX[i], KX[i + 1], KX[d], t); OY[j] = cat(KY[a], KY[i], KY[i + 1], KY[d], t); OL[j] = j ? OL[j - 1] + Math.hypot(OX[j] - OX[j - 1], OY[j] - OY[j - 1]) : 0; }
+    LONG = OL[n]; for (let j = 0, i = 1; j <= n; j++) { const d = LONG * j / n; while (i < n && OL[i] < d) i++; const t = (d - OL[i - 1]) / (OL[i] - OL[i - 1] || 1); PX[j] = mix(OX[i - 1], OX[i], t); PY[j] = mix(OY[i - 1], OY[i], t); }
+  }
+  // l'image du tentacule posée le long de la courbe, par tranches qui se recouvrent
+  function ruban(ctx, im, n, haut, sens, pied) {
+    const dl = LONG / n, pas = im.width / n; ctx.imageSmoothingQuality = "medium";
+    for (let i = 0; i < n; i++) {
+      const s = (i + 0.5) / n, k = haut * (1 + pied * Math.pow(1 - Math.min(1, s / 0.22), 2)), sw = Math.min(im.width - i * pas, pas * 1.55);
+      ctx.save(); ctx.translate(PX[i], PY[i]); ctx.rotate(Math.atan2(PY[i + 1] - PY[i], PX[i + 1] - PX[i])); ctx.scale(1, sens); ctx.drawImage(im, i * pas, 0, sw, im.height, -dl * 0.2, -k / 2, dl * sw / pas + dl * 0.2, k); ctx.restore();
+    }
+  }
+  const tourne = (d) => { d %= T; return d > Math.PI ? d - T : d < -Math.PI ? d + T : d; };
+  const POSE = { canonMain: -2.42, canon: -2.62, harponMain: -0.72, harpon: -1.95 }, BOUCHE = 36;   // au repos, comme sur le modèle : le canon en haut à gauche, le harpon en haut à droite
+  function bras(ra, ha, hd, t, ph) {   // de la racine (angle ra, sous la bille) à la main (angle ha, distance hd) ; il ondule
+    const d = ha - ra; KN = 0; point(ra, 30); point(ra, 50);
+    for (let i = 0; i < 4; i++) { const u = i === 0 ? 0.12 : i === 1 ? 0.42 : i === 2 ? 0.8 : 1, r = i === 0 ? 70 : i === 1 ? 88 : i === 2 ? hd * 0.94 : hd, o = i === 0 ? 1 : i === 1 ? 1.6 : i === 2 ? 1.2 : 0; point(ra + d * u + Math.sin(t * 2.4 - u * 3 + ph) * 0.045 * o, mix(r, hd, u * u * u * 0.6)); }
+    courbe(NB);
+  }
+  const EAUX = ["#1668c4", "#2f9bf0", "#6fc6ff", "#c9efff", "#ffffff"], EAUXL = [1, 0.86, 0.64, 0.4, 0.2], ECUME = ["#2f9bf0", "#a6e0ff", "#ffffff"], ECUMEL = [1, 0.76, 0.5];
+  function bordEau(x, sg, j, k, D, x0, x1, u, v, t, choc) {
+    const f = x / D, w = 50 * k * (0.36 + 0.2 * f) * (1 + 0.13 * Math.sin(x * 0.085 - t * 46 + j * 1.3 + sg * 2) + 0.07 * Math.sin(x * 0.19 - t * 71 + sg * 4)) * Math.min(1, 0.62 + (x - x0) / 60);
+    return w * (u < 1 || !choc ? Math.sqrt(Math.min(1, (x1 - x) / 26 + 0.05)) : 1) * (v > 0 ? Math.sqrt(Math.min(1, (x - x0) / 60 + 0.02)) : 1);
+  }
+  // jet d'eau, de la bouche du canon (0,0, vers la droite) à D ; u : avancée de la tête, v : de la queue ; choc : il s'écrase sur quelqu'un
+  function jet(ctx, x, y, an, D, u, v, t, choc) {
+    if (D < 6 || u <= v) return; ctx.save(); ctx.translate(x, y); ctx.rotate(an); const x0 = D * v, x1 = D * u;
+    if (choc > 0) for (let j = 0; j < 3; j++) {   // l'écume déborde autour de la bille touchée, sans jamais passer sur sa photo ni ses PV (elle est dessous)
+      ctx.globalAlpha = choc; ctx.fillStyle = ECUME[j]; ctx.beginPath(); for (let i = 0; i <= 60; i++) { const w = i / 60 * T, r = 56 * ECUMEL[j] * (1 + 0.07 * Math.sin(w * 5 + t * 31) + 0.05 * Math.sin(w * 8 - t * 47)); ctx.lineTo(D + 6 + Math.cos(w) * r * 0.62, Math.sin(w) * r * 1.02); } ctx.fill();
+    }
+    for (let j = 0; j < 5; j++) {
+      ctx.globalAlpha = j ? 1 : 0.95; ctx.fillStyle = EAUX[j]; ctx.beginPath();
+      for (let i = 0; i <= 30; i++) { const q = mix(x0, x1, i / 30); ctx.lineTo(q, -bordEau(q, 0, j, EAUXL[j], D, x0, x1, u, v, t, choc)); }
+      for (let i = 30; i >= 0; i--) { const q = mix(x0, x1, i / 30); ctx.lineTo(q, bordEau(q, 1, j, EAUXL[j], D, x0, x1, u, v, t, choc)); } ctx.fill();
+    }
+    for (let i = 0; i < 9; i++) { const q = mix(x0, x1, (h01(i) + t * 3.1) % 1); if (q + 26 > x1) continue; ctx.globalAlpha = i % 2 ? 0.9 : 0.55; ctx.fillStyle = i % 2 ? "#ffffff" : EAUX[1]; ctx.beginPath(); ctx.roundRect(q, (h01(i + 20) - 0.5) * 25, 26, 2.6, 1.3); ctx.fill(); }
+    for (let i = 0; i < 12; i++) { const f = (h01(i + 50) + t * 2.2) % 1, sg = i % 2 ? 1 : -1, q = mix(x0, x1, f); if (q < x1 - 6) goutte(ctx, q, sg * (25 + 26 * f * h01(i + 70)), sg * 0.35, 12 + 7 * h01(i), 1 - f * 0.7, i % 3 === 0); }
+    if (choc > 0) for (let i = 0; i < 24; i++) { const f = (h01(i + 90) + t * 3.4) % 1, sg = i % 2 ? 1 : -1, a = sg * (1.25 + 1.25 * h01(i + 11)), r = 46 + 74 * f * (0.5 + 0.5 * h01(i + 33)); goutte(ctx, D + 8 + Math.cos(a) * r, Math.sin(a) * r, a, (26 - 10 * f) * (0.7 + 0.5 * h01(i)), (1 - f) * choc, i % 3 === 0); }
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+
   const TAILLE_H = 0.509, BOUT = 128 * TAILLE_H, ANNEAU = 78 * TAILLE_H;   // TAILLE_H : taille du harpon dans l'arène (réduite de moitié, puis remontée de 25 % et de 10 %, demandé le 23 décembre)
   //   // de la main à la pointe, et de la main à l'anneau
 
   class Etat {
     constructor() {
       this.temps = 0; this.gerbes = Array.from({ length: 4 }, () => ({ q: 9, x: 0, y: 0, an: 0, g: 0 }));
-      this.b = Array.from({ length: 4 }, () => ({ an: null, rec: 0, retour: 9, rx: 0, ry: 0, ra: 0, plante: 9, px: 0, py: 0, pa: 0, vol: 9, vx: 0, vy: 0, jet: false }));
+      this.b = Array.from({ length: 4 }, () => ({ an: null, rec: 0, retour: 9, rx: 0, ry: 0, ra: 0, plante: 9, px: 0, py: 0, pa: 0, vol: 9, vx: 0, vy: 0, jet: false,
+        cu: 0, ca: POSE.canon, cq: POSE.canon, cd: 122, hu: 0, hq: 0, ha: 0, jt: 9, jq: 9, jl: 0, jc: 0, bx: 0, by: 0, pres: false, ox: 0, oy: 0 }));   // niveau 2 : bras du canon (cu : tendu, cq : angle), bras du harpon (hu, hq), jet (jt : depuis le départ, jq : depuis la fin)
     }
     evenement(e, bs, son) {
       const v = this.b[(e.quoi === "harponMur" ? e.de : e.place) % 4];
@@ -63,6 +139,9 @@
         case "harponLance": son("vwoosh", 0.9); son("katana", 0.4); return true;
         case "harponTouche": v.plante = 0; v.px = e.x; v.py = e.y; v.pa = e.ang; son("choc", 0.8, 40); son("garde", 0.6, 40); return true;
         case "harponJet": { const w = this.b[e.cible % 4]; w.jet = true; w.vol = 0; w.vx = e.x; w.vy = e.y; son("vwoosh", 1.2); return true; }
+        case "jetTire": v.jt = 0; v.jq = 9; son("vague", 0.75); son("vwoosh", 0.6); return true;
+        case "jetFin": v.jq = 0; return true;
+        case "jetMur": son("choc", 0.5, 60); son("vague", 0.4); return true;
         case "harponMur": { let g = this.gerbes[0]; for (const o of this.gerbes) if (o.q > g.q) g = o; g.q = 0; g.x = e.x; g.y = e.y; g.an = e.ang; g.g = (g.g + 17) % 900; this.b[e.place % 4].jet = false; son("boom", 0.8); son("choc", 1); return true; }
       }
       return false;
@@ -71,7 +150,8 @@
       this.temps += dt; for (const g of this.gerbes) if (g.q < 9) g.q += dt;
       for (const b of bs) {
         const v = this.b[b.place % 4], h = b.harpon; v.plante += dt; v.vol += dt; if (!b.jete) v.jet = false; if (!h) continue;
-        if (h.etat === "retour") { if (v.retour > 8) v.retour = 0; v.retour += dt; } else { v.retour = 9; if (h.etat !== "pret" && h.etat !== "arme") { const c = Math.cos(h.ang), s = Math.sin(h.ang); v.rx = h.x - c * (BOUT - 15); v.ry = h.y - s * (BOUT - 15); v.ra = h.ang; } }
+        if (b.jetEau) this.majBras(dt, b, v, h, bs);
+        if (h.etat === "retour") { if (v.retour > 8) v.retour = 0; v.retour += dt; } else { v.retour = 9; if (h.etat !== "pret" && h.etat !== "arme") { const c = Math.cos(h.ang), s = Math.sin(h.ang); v.rx = h.x - c * (BOUT - 15); v.ry = h.y - s * (BOUT - 15); v.ra = h.ang; v.pres = h.etat === "tient"; v.ox = v.rx - b.x; v.oy = v.ry - b.y; } }
         v.rec += ((h.etat === "arme" ? 1 : 0) - v.rec) * Math.min(1, dt * 22);
         let but = h.etat === "arme" ? h.ang : null;   // au repos, le harpon suit l'ennemi le plus proche
         if (but === null) { let m = Infinity; for (const w of bs) if (w !== b && w.pv > 0) { const d = (w.x - b.x) ** 2 + (w.y - b.y) ** 2; if (d < m) { m = d; but = Math.atan2(w.y - b.y, w.x - b.x); } } }
@@ -79,14 +159,49 @@
         let q = (but - v.an) % T; if (q > Math.PI) q -= T; else if (q < -Math.PI) q += T; v.an += q * Math.min(1, dt * (h.etat === "arme" ? 20 : 6));
       }
     }
+    majBras(dt, b, v, h, bs) {
+      const j = b.jetEau, tire = j.etat === "tire", arme = tire || j.etat === "vise", k = b.r / 48;
+      if (arme) { if (v.cu <= 0) v.cq = POSE.canonMain + tourne(j.ang - POSE.canonMain); else v.cq += tourne(j.ang - v.ca); v.ca = j.ang; }
+      v.cu = arme ? Math.min(1, v.cu + dt / 0.28) : Math.max(0, v.cu - dt / 0.4); v.jt += dt; v.jq += dt;
+      let loin = 122; if (arme && bs[j.cible]) { const w = bs[j.cible]; loin = Math.max(68, Math.min(112, (Math.hypot(w.x - b.x, w.y - b.y) - w.r) / k - BOUCHE - 8)); }   // tout près : le bras se replie
+      v.cd += (loin - v.cd) * Math.min(1, dt * 14); if (tire) { v.jl = j.long; v.jc += ((j.touche ? 1 : 0) - v.jc) * Math.min(1, dt * 20); } else if (v.jq > 0.12) v.jc = 0;
+      const pris = h.etat === "arme" || h.etat === "lance" || h.etat === "tient";
+      if (pris) { if (v.hu <= 0) v.hq = POSE.harponMain + tourne(h.ang - POSE.harponMain); else v.hq += tourne(h.ang - v.ha); v.ha = h.ang; }
+      v.hu = pris ? Math.min(1, v.hu + dt / 0.13) : Math.max(0, v.hu - dt / 0.42);
+    }
+    deuxBras(ctx, b, v, h) {   // niveau 2, tout est sous les billes : petites pattes, bras au canon, jet, bras au harpon
+      const k = b.r / 48, t = this.temps + b.place * 1.7, p = b.place % 4, cu = lis(v.cu), hu = lis(v.hu), tire = b.jetEau.etat === "tire", rec = tire ? 5 + 2 * Math.sin(t * 60) : 0;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k);
+      for (let s = -1; s < 2; s += 2) { KN = 4; KX[0] = s * 25; KY[0] = 25; KX[1] = s * 37; KY[1] = 39; KX[2] = s * 47; KY[2] = 48; KX[3] = s * 56 + s * Math.sin(t * 3) * 1.2; KY[3] = 57; courbe(12); ruban(ctx, N2.patte[p], 12, 23, s, 0.15); }
+      // --- bras gauche : le canon à eau
+      const mc = mix(POSE.canonMain, v.cq, 0.86 * cu), ca = mix(POSE.canon + 0.05 * Math.sin(t * 2), v.cq, cu); bras(-2.36 + 0.3 * cu * (v.cq - POSE.canonMain), mc, v.cd - rec, t, 0);
+      const cx = PX[NB], cy = PY[NB], cc = Math.cos(ca), cs = Math.sin(ca); ruban(ctx, N2.bras[p], NB, 25, 1, 0.5);
+      if (tire || v.jq < 0.12) {
+        const ox = cx + cc * BOUCHE, oy = cy + cs * BOUCHE, bx = Math.cos(b.jetEau.ang) * (v.jl / k), by = Math.sin(b.jetEau.ang) * (v.jl / k); if (tire) { v.bx = bx; v.by = by; }
+        const dx = v.bx - ox, dy = v.by - oy, D = Math.hypot(dx, dy); if (dx * cc + dy * cs > 0) jet(ctx, ox, oy, Math.atan2(dy, dx), D, Math.min(1, v.jt / 0.09), tire ? 0 : v.jq / 0.12, t, v.jt > 0.08 ? v.jc * (tire ? 1 : 1 - v.jq / 0.12) : 0);
+      }
+      const im = N2.canon[p], fl = cc < 0 ? -1 : 1; ctx.save(); ctx.translate(cx, cy); ctx.rotate(ca); ctx.scale(1, fl); const hc = 60 * im.height / im.width; ctx.drawImage(im, -21.6, -hc / 2, 60, hc); ctx.translate(-7, 0); ctx.drawImage(N2.anse[p], -18, -24, 56, 48); ctx.restore();
+      // --- bras droit : le harpon
+      const libre = h.etat === "lance" || h.etat === "tient", hm = mix(POSE.harponMain, v.hq, 0.97 * hu); bras(-0.78 + 0.3 * hu * (v.hq - POSE.harponMain), hm, mix(121, libre ? 82 : 96, hu), t, 2);
+      const hx = PX[NB], hy = PY[NB], repos = POSE.harpon + 0.05 * Math.sin(t * 2 + 1), ha = repos + tourne(v.hq - repos) * hu; let tenu = true;
+      if (libre || h.etat === "retour") {   // en vol, planté, ou de retour en main : position prise dans l'arène, ramenée dans ce repère
+        const u = libre ? 0 : lis(v.retour / (v.pres ? 0.14 : 0.32)), re = h.etat === "tient" ? 23 : 0, an = libre ? h.ang : v.ra + tourne(ha - v.ra) * u, wx = libre ? h.x - Math.cos(an) * (BOUT - re) : v.pres ? b.x + v.ox : v.rx, wy = libre ? h.y - Math.sin(an) * (BOUT - re) : v.pres ? b.y + v.oy : v.ry;
+        const x = mix((wx - b.x) / k, hx, u), y = mix((wy - b.y) / k, hy, u), e = TAILLE_H * mix(1 / k, 1, u), c = Math.cos(an), s = Math.sin(an), ax = x - c * 78 * e, ay = y - s * 78 * e; tenu = Math.hypot(x - hx, y - hy) < 42 * e / TAILLE_H;
+        if ((ax - hx) * c + (ay - hy) * s > 4) chaine(ctx, hx, hy, ax, ay, h.etat === "lance" ? 8 * Math.sin(this.temps * 60) : 0, this.temps * 30, 0.72);
+        harpon(ctx, x, y, an, e, p); ruban(ctx, N2.bras[p], NB, 25, 1, 0.5); if (tenu) this.prise(ctx, hx, hy, an, p);
+      } else { harpon(ctx, hx, hy, ha, TAILLE_H, p); ruban(ctx, N2.bras[p], NB, 25, 1, 0.5); this.prise(ctx, hx, hy, ha, p); }
+      ctx.restore();
+    }
+    prise(ctx, x, y, an, p) { ctx.save(); ctx.translate(x, y); ctx.rotate(an); if (Math.cos(an) < 0) ctx.scale(1, -1); ctx.translate(-3, 0); ctx.drawImage(N2.prise[p], -18, -24, 56, 48); ctx.restore(); }
     dessous(ctx, bs) {
       ctx.save();
       for (const g of this.gerbes) if (g.q < 1.7) this.gerbe(ctx, g);
       for (const b of bs) {
         if (b.jete && b.pv > 0) this.volee(ctx, b, this.b[b.place % 4]);
         const h = b.harpon; if (!h || b.pv <= 0) continue; const v = this.b[b.place % 4], k = b.r / 48;
-        if (h.etat === "tient") this.tour(ctx, b, h, bs[h.cible]);
-        if (h.etat === "lance" || h.etat === "tient") {   // la chaîne tendue, puis le harpon ; planté, sa pointe disparaît sous la bille
+        if (h.etat === "tient" && !(b.jetEau && h.fait < 0.03)) this.tour(ctx, b, h, bs[h.cible], b.jetEau ? 1.35 * h.fait : mix(0.12, 1.25, h.fait * h.fait));
+        if (b.jetEau && pret2()) this.deuxBras(ctx, b, v, h);
+        else if (h.etat === "lance" || h.etat === "tient") {   // la chaîne tendue, puis le harpon ; planté, sa pointe disparaît sous la bille
           const c = Math.cos(h.ang), s = Math.sin(h.ang), re = h.etat === "tient" ? 23 : 0, mx = h.x - c * (BOUT - re), my = h.y - s * (BOUT - re), ax = mx - c * ANNEAU, ay = my - s * ANNEAU;
           if ((ax - b.x) * c + (ay - b.y) * s > b.r - 6) chaine(ctx, b.x + c * (b.r - 4), b.y + s * (b.r - 4), ax, ay, h.etat === "lance" ? 12 * Math.sin(this.temps * 60) : 0, this.temps * 30, 0.72);
           harpon(ctx, mx, my, h.ang, TAILLE_H, b.place);
@@ -100,8 +215,8 @@
       if (h?.etat === "retour") { const u = lis(v.retour / 0.4), a = ((v.an - v.ra + Math.PI) % T + T) % T - Math.PI; harpon(ctx, mix(v.rx, x, u), mix(v.ry, y, u), v.ra + a * u, mix(TAILLE_H, TAILLE_H * k, u), b.place); return; }
       harpon(ctx, x, y, v.an, TAILLE_H * k, b.place);
     }
-    tour(ctx, b, h, w) {   // traînée d'eau de l'ennemi qui tourne : elle s'allonge avec la vitesse
-      if (!w) return; const L = mix(0.12, 1.25, h.fait * h.fait), n = 26, r0 = Math.hypot(w.x - b.x, w.y - b.y), sg = h.sens;
+    tour(ctx, b, h, w, L) {   // traînée d'eau de l'ennemi qui tourne : elle s'allonge avec la vitesse
+      if (!w) return; const n = 26, r0 = Math.hypot(w.x - b.x, w.y - b.y), sg = h.sens;
       for (let c = 0; c < 7; c++) {
         ctx.globalAlpha = TAL[c]; ctx.fillStyle = TRAINE[c]; const l = 40 * (1 - c * 0.135); ctx.beginPath();
         for (let i = 0; i <= n; i++) { const f = i / n, a = h.ang - sg * (L * (1 - f) + 0.12), r = r0 + 20 + 22 * Math.pow(f, 0.8); ctx.lineTo(b.x + Math.cos(a) * r, b.y + Math.sin(a) * r); }
@@ -128,6 +243,6 @@
       ctx.restore();
     }
   }
-  BVB.harponneur = { etat: () => new Etat(), pret, couronne };
+  BVB.harponneur = { etat: () => new Etat(), pret, pret2, couronne };
   addEventListener("load", () => setTimeout(charger, 900));
 })();
