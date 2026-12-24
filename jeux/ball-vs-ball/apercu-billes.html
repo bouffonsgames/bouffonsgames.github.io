@@ -16,6 +16,7 @@ button.on{background:#e8edff;color:#111838}select,input[type=file],input[type=co
 <div><h2>Couleur de la bille</h2><div class="rang" id="coul"></div></div>
 <div><h2>Au centre</h2><div class="rang" id="centre"></div><div class="rang" style="margin-top:8px"><input type="file" id="fichier" accept="image/*" aria-label="Essayer ta propre photo"></div></div>
 <div><h2>Photo : comment elle est posée</h2><div class="rang" id="mode"></div></div>
+<div><h2>Forme autour des PV (avec une photo en médaillon)</h2><div class="rang" id="forme"></div></div>
 <div><h2>Accessoire</h2><div class="rang"><select id="acc" aria-label="Accessoire"></select></div></div>
 <div><h2>Rendu</h2><div class="rang" id="rendu"></div></div>
 <div><h2>Voir une couche</h2><div class="rang" id="couches"></div></div>
@@ -35,6 +36,7 @@ boutons("coul",NOMS.map((n,i)=>[i,n]),()=>libre?-1:place,(v)=>{place=v;libre=nul
 const cen=[["lettre","Lettre"],["claire","Photo claire"],["sombre","Photo sombre"],["perso","Ma photo"]],lireC=()=>centre,ecrC=(v)=>{if(v==="perso"&&!perso){$("fichier").click();return}centre=v};boutons("centre",cen,lireC,ecrC);
 $("fichier").onchange=(e)=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{perso=i;centre="perso";boutons("centre",cen,lireC,ecrC)};i.src=URL.createObjectURL(f)};
 boutons("mode",[["medaillon","Médaillon (en ligne)"],["pleine","Pleine boule"],["autocollant","Autocollant"],["under_specular","Ancienne"]],()=>M.reglages.ppMaskMode,(v)=>{M.reglages.ppMaskMode=v});
+boutons("forme",[["arc","Arc (en ligne)"],["croissant","1 · Croissant"],["droite","2 · Coupe droite"],["pilule","3 · Pilule"],["chevron","4 · Chevron"],["dome","5 · Dôme"]],()=>M.reglages.pvForme,(v)=>{M.reglages.pvForme=v});
 [["","Aucun"],["poseidon1","Poséidon : couronne et harpon"],["samourai1","Samouraï 1 : chapeau"],["samourai2","Samouraï 2 : masque et corde"],["samourai3","Samouraï 3 : casque"],["roi1","Roi 1"],["roi2","Roi 2"],["roi3","Roi 3"]].forEach(([v,n])=>$("acc").add(new Option(n,v)));$("acc").onchange=(e)=>{acc=e.target.value};
 boutons("rendu",[["cote","Côte à côte"],["flat",NR.flat],["toy_soft",NR.toy_soft],["old",NR.old]],()=>duo?"cote":M.reglages.shadingPreset,(v)=>{duo=v==="cote";M.reglages.shadingPreset=duo?"toy_soft":v});M.reglages.shadingPreset="toy_soft";
 boutons("couches",[["","Tout"],["base","Base"],["sphere","Sphère"],["specular","Reflet"],["rim","Contre-jour"],["ombres","Ombres"]],()=>seule,(v)=>{seule=v;for(const k in M.couches)M.couches[k]=!v||k===v;M.vider()});

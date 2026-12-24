@@ -16,7 +16,7 @@
   // Rendus : « toy_soft » (figurine peinte, douce), « old » (24 décembre, plus brillant), « flat » (couleur seule, pour comparer). Essai dans le vrai jeu : ajouter ?billes=old (ou flat) à l'adresse.
   const PRESETS = ["old", "toy_soft", "flat"], voulu = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("billes");
   const reglages = { shadingPreset: PRESETS.includes(voulu) ? voulu : "toy_soft", highlightOpacity: 0.26, edgeDarken: 0.4, rimOpacity: 0.1, ombreDouce: 0.35,   // choisis par l'utilisateur le 24 décembre
-    lightAngle: Math.atan2(-0.65, -0.45), specularStrength: 0.5, rimStrength: 0.6, ombreStrength: 0.5, ppMaskMode: "medaillon" };
+    lightAngle: Math.atan2(-0.65, -0.45), specularStrength: 0.5, rimStrength: 0.6, ombreStrength: 0.5, ppMaskMode: "medaillon", pvForme: "arc" };
   const couches = { base: true, sphere: true, specular: true, rim: true, ombres: true };
   const borne = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 
@@ -90,8 +90,19 @@
 
   // ---- photos à plat, sans déformation : « medaillon » (incrustée), « pleine » (jusqu'au bord), « autocollant » (posée dessus)
   const MODES = ["under_specular", "clean_ring", "medaillon", "pleine", "autocollant"], RP = [0, 0, 0.8 * R, 0.925 * R, 0.6 * R], YP = [0, 0, 0, 0, -0.075 * R];
+  // Forme du bas du médaillon, là où sont les PV (reglages.pvForme). HAUT(x) : hauteur où la photo s'arrête.
+  const FORMES = ["arc", "croissant", "droite", "pilule", "chevron", "dome"], forme = () => Math.max(0, FORMES.indexOf(reglages.pvForme));
+  const HAUT = [null, () => 99, () => 27.5, () => 99, (x) => 21 + 0.36 * Math.sqrt(x * x + 10), (x) => (Math.abs(x) < 22 ? 45.5 - Math.sqrt(484 - x * x) : 99)];
+  function zoneFormee(g, f) {   // cercle de la photo coupé par HAUT, tracé point par point
+    const r = f === 1 ? 0.75 * R : 0.8 * R, y = f === 1 ? -0.14 * R : 0, n = 160; g.beginPath(); g.arc(0, y, r, Math.PI, 0);
+    for (let i = 1; i < n; i++) { const x = r * Math.cos(Math.PI * i / n); g.lineTo(x, Math.min(y + Math.sqrt(r * r - x * x), HAUT[f](x))); } g.closePath();
+  }
+  function peindrePilule(g, base, sombre, e) {   // PV dans une pilule en relief, posée sur le bord
+    const c = tons(base); g.save(); g.shadowColor = c.k(0.3, 0.6); g.shadowBlur = 4 * e; g.shadowOffsetX = 0.8 * e; g.shadowOffsetY = 1.6 * e; const q = g.createLinearGradient(0, 29, 0, 47); q.addColorStop(0, c.k(1)); q.addColorStop(0.45, c.k(0.86)); q.addColorStop(1, c.k(1 - sombre * 0.75)); g.fillStyle = q; g.beginPath(); g.roundRect(-20.5, 29, 41, 18, 9); g.fill(); g.restore();
+    g.strokeStyle = c.rebond(0.4); g.lineWidth = 0.9; g.lineCap = "round"; g.beginPath(); g.moveTo(-12, 29.9); g.lineTo(11, 29.9); g.stroke();
+  }
   function zone(g, m) {   // forme de la photo ; en bas, un arc laisse la place des PV sur la couleur du joueur
-    const r = RP[m], y = YP[m]; g.beginPath(); if (m === 4) { g.arc(0, y, r, 0, T); return; }
+    const r = RP[m], y = YP[m]; if (m === 2 && forme()) return zoneFormee(g, forme()); g.beginPath(); if (m === 4) { g.arc(0, y, r, 0, T); return; }
     const cy = 1.62 * R, rc = 1.08 * R, yy = (r * r - rc * rc + cy * cy) / (2 * cy), x = Math.sqrt(r * r - yy * yy);   // croisement du cercle de la photo et de l'arc
     g.arc(0, 0, r, Math.atan2(yy, -x), Math.atan2(yy, x)); g.arc(0, cy, rc, Math.atan2(yy - cy, x), Math.atan2(yy - cy, -x), true); g.closePath();
   }
@@ -106,16 +117,16 @@
   }
 
   // ---- cache
-  const FONDS = new Map(), PHOTOS = [0, 1, 2, 3, 4].map(() => new WeakMap()), q8 = (x) => Math.round(borne(x, 0, 2) * 100);
+  const FONDS = new Map(), PHOTOS = Array.from({ length: 12 }, () => new WeakMap()), q8 = (x) => Math.round(borne(x, 0, 2) * 100);
   let ecran = 1;   // pixels réels par unité du repère de l'arène (mis à jour par le jeu)
   function rang(radius) { const n = D * radius / R * ecran; for (let i = 0; i < TAILLES.length; i++) if (TAILLES[i] >= n) return i; return TAILLES.length - 1; }
   const masque = () => (couches.base ? 1 : 0) | (couches.sphere ? 2 : 0) | (couches.specular ? 4 : 0) | (couches.rim ? 8 : 0);
-  function image(base, ang, spec, rim, sorte, t, pr = 0) {   // sorte : 0 bille sans photo, 1 fond sous une photo fondue, 2 lumière sur la photo, 3 socle des PV, 4 fond autour d'une photo nette, 5 pastille, 6 à 8 cadre d'une photo à plat, 9 creux du médaillon ; pr : rang du rendu dans PRESETS
+  function image(base, ang, spec, rim, sorte, t, pr = 0) {   // sorte : 0 bille sans photo, 1 fond sous une photo fondue, 2 lumière sur la photo, 3 socle des PV, 4 fond autour d'une photo nette, 5 pastille, 6 à 8 cadre d'une photo à plat, 9 creux du médaillon, 10 pilule des PV ; pr : rang du rendu dans PRESETS
     let m = FONDS.get(base); if (!m) FONDS.set(base, (m = new Map()));
-    const a = Math.round((((ang % T) + T) % T) * 100), cle = (((((pr * 16 + sorte) * 8 + t) * 16 + masque()) * 700 + a) * 201 + q8(spec)) * 201 + q8(rim); let c = m.get(cle); if (c) return c;
+    const a = Math.round((((ang % T) + T) % T) * 100), cle = (((((((sorte > 5 ? forme() : 0) * 3 + pr) * 16 + sorte) * 8 + t) * 16 + masque()) * 700 + a) * 201 + q8(spec)) * 201 + q8(rim); let c = m.get(cle); if (c) return c;
     if (m.size > 60) m.clear();   // page de réglage : les vieux essais ne s'accumulent pas
     c = toile(TAILLES[t], (g) => {
-      if (sorte >= 6) { const e = TAILLES[t] / D; if (sorte === 9) peindreCreux(g, base, 2, e); else peindreCadre(g, base, spec, rim, sorte - 4, e); return; }
+      if (sorte >= 6) { const e = TAILLES[t] / D; if (sorte === 10) peindrePilule(g, base, spec, e); else if (sorte === 9) peindreCreux(g, base, 2, e); else peindreCadre(g, base, spec, rim, sorte - 4, e); return; }
       if (pr) { if (sorte === 5) { peindrePastille(g, spec); return; } if (sorte < 2 || sorte === 4) peindreFond(g, base, 0.5); if (pr === 1 && sorte !== 5) peindreDoux(g, base, spec, rim, sorte === 1 || sorte === 4 ? 0 : sorte); else if (pr === 2 && sorte === 3) peindreSocle(g, base); }
       else if (sorte < 2 || sorte === 4) { peindreFond(g, base); peindreLumiere(g, base, ang, sorte === 1 ? 0 : spec, sorte === 1 ? 0 : rim, 0); }
       else if (sorte === 2) peindreLumiere(g, base, ang, spec, rim, 1); else peindreSocle(g, base);
@@ -129,8 +140,8 @@
     }); w.set(im, c); return c;
   }
   function photoPlate(im, m) {
-    let c = PHOTOS[m].get(im); if (c) return c; const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, e = 2 * RP[m] / Math.min(W, H);
-    c = toile(400, (g) => { zone(g, m); g.clip(); g.drawImage(im, -W * e / 2, YP[m] - H * e / 2, W * e, H * e); }); PHOTOS[m].set(im, c); return c;
+    const w = PHOTOS[m === 2 ? 5 + forme() : m]; let c = w.get(im); if (c) return c; const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, haut = m === 2 && forme() === 1, e = 2 * (haut ? 0.75 * R : RP[m]) / Math.min(W, H), y = haut ? -0.14 * R : YP[m];
+    c = toile(400, (g) => { zone(g, m); g.clip(); g.drawImage(im, -W * e / 2, y - H * e / 2, W * e, H * e); }); w.set(im, c); return c;
   }
   const poser = (ctx, c, k) => ctx.drawImage(c, -D / 2 * k, -D / 2 * k, D * k, D * k);
 
@@ -141,7 +152,7 @@
     const m = MODES.indexOf(o.ppMaskMode || reglages.ppMaskMode), net = m === 1;
     if (m >= 2) {   // photo à plat
       poser(ctx, image(base, ang, spec, rim, 4, t, pr), k); if (m !== 3) poser(ctx, image(base, ang, spec, rim, m + 4, t, pr), k); poser(ctx, photoPlate(pp, m), k);
-      if (m === 3) poser(ctx, image(base, ang, spec, rim, 7, t, pr), k); else if (m === 2) poser(ctx, image(base, ang, spec, rim, 9, t, pr), k); return;
+      if (m === 3) poser(ctx, image(base, ang, spec, rim, 7, t, pr), k); else if (m === 2) { poser(ctx, image(base, ang, spec, rim, 9, t, pr), k); if (reglages.pvForme === "pilule") poser(ctx, image(base, ang, spec, rim, 10, t, pr), k); } return;
     }
     poser(ctx, image(base, ang, spec, rim, net ? 4 : 1, t, pr), k); poser(ctx, photo(pp, net), k);
     if (!net && pr < 2) poser(ctx, image(base, ang, spec, rim, 2, t, pr), k);
