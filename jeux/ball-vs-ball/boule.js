@@ -7,7 +7,7 @@
 // BVB.marbre.piece(ctx, image, x, y, w, h)              à la place de ctx.drawImage dans un accessoire : l'image, ou son ombre pendant « ombres »
 // BVB.marbre.texte(ctx, txt, x, y, couleur)             texte blanc avec une ombre fine de la même teinte que la bille
 // BVB.marbre.reflet(ctx, radius, base, photo)       pastille douce de « toy_soft », à poser après la photo ou la lettre
-// BVB.marbre.reglages                                   valeurs par défaut (lumière, forces, ppMaskMode : "under_specular" ou "clean_ring")
+// BVB.marbre.reglages                                   valeurs par défaut (lumière, forces, ppMaskMode : "under_specular", "clean_ring", "medaillon", "pleine" ou "autocollant")
 // BVB.marbre.couches                                    { base, sphere, specular, rim, ombres } : true ou false, pour inspecter chaque couche
 //
 // Les couches sont peintes une fois par (couleur, taille, lumière, forces, photo ou non), puis seulement posées : rien n'est alloué pendant le rendu.
@@ -88,16 +88,34 @@
     for (let i = 0; i <= 10; i++) q.addColorStop(i / 10, `rgba(255,255,255,${op * (1 - doux(i / 10))})`); disque(g, q);
   }
 
+  // ---- photos à plat, sans déformation : « medaillon » (incrustée), « pleine » (jusqu'au bord), « autocollant » (posée dessus)
+  const MODES = ["under_specular", "clean_ring", "medaillon", "pleine", "autocollant"], RP = [0, 0, 0.8 * R, 0.925 * R, 0.6 * R], YP = [0, 0, 0, 0, -0.075 * R];
+  function zone(g, m) {   // forme de la photo ; en bas, un arc laisse la place des PV sur la couleur du joueur
+    const r = RP[m], y = YP[m]; g.beginPath(); if (m === 4) { g.arc(0, y, r, 0, T); return; }
+    const cy = 1.62 * R, rc = 1.08 * R, yy = (r * r - rc * rc + cy * cy) / (2 * cy), x = Math.sqrt(r * r - yy * yy);   // croisement du cercle de la photo et de l'arc
+    g.arc(0, 0, r, Math.atan2(yy, -x), Math.atan2(yy, x)); g.arc(0, cy, rc, Math.atan2(yy - cy, x), Math.atan2(yy - cy, -x), true); g.closePath();
+  }
+  function peindreCadre(g, base, sombre, rim, m, e) {   // e : pixels par unité (les ombres du canevas ignorent l'échelle)
+    const c = tons(base);
+    if (m === 3) { g.save(); zone(g, 3); g.clip(); peindreDoux(g, base, sombre, 0, 2); g.restore(); return; }
+    if (m === 4) { g.save(); g.shadowColor = c.k(0.35, 0.6); g.shadowBlur = 5 * e; g.shadowOffsetX = 1.6 * e; g.shadowOffsetY = 2.6 * e; g.fillStyle = "#ffffff"; g.beginPath(); g.arc(0, YP[4], RP[4] + 2.4, 0, T); g.fill(); g.restore(); return; }
+    g.save(); g.beginPath(); g.arc(0, 0, R, 0, T); g.clip(); g.translate(0.7, 0.95); zone(g, m); g.strokeStyle = c.rebond(0.55); g.lineWidth = 1.5; g.stroke(); g.restore();   // lèvre éclairée, en bas à droite
+  }
+  function peindreCreux(g, base, m, e) {   // ombre du bord sur la photo, en haut à gauche : elle est enfoncée dans la bille
+    const c = tons(base); g.save(); zone(g, m); g.clip(); g.shadowColor = c.k(0.3, 0.75); g.shadowBlur = 5 * e; g.shadowOffsetX = 1.7 * e; g.shadowOffsetY = 2.4 * e; g.fillStyle = c.k(0.5); zone(g, m); g.rect(-60, -60, 120, 120); g.fill("evenodd"); g.restore();
+  }
+
   // ---- cache
-  const FONDS = new Map(), PHOTOS = [new WeakMap(), new WeakMap()], q8 = (x) => Math.round(borne(x, 0, 2) * 100);
+  const FONDS = new Map(), PHOTOS = [0, 1, 2, 3, 4].map(() => new WeakMap()), q8 = (x) => Math.round(borne(x, 0, 2) * 100);
   let ecran = 1;   // pixels réels par unité du repère de l'arène (mis à jour par le jeu)
   function rang(radius) { const n = D * radius / R * ecran; for (let i = 0; i < TAILLES.length; i++) if (TAILLES[i] >= n) return i; return TAILLES.length - 1; }
   const masque = () => (couches.base ? 1 : 0) | (couches.sphere ? 2 : 0) | (couches.specular ? 4 : 0) | (couches.rim ? 8 : 0);
-  function image(base, ang, spec, rim, sorte, t, pr = 0) {   // sorte : 0 bille sans photo, 1 fond sous une photo fondue, 2 lumière sur la photo, 3 socle des PV, 4 fond autour d'une photo nette, 5 pastille ; pr : rang du rendu dans PRESETS
+  function image(base, ang, spec, rim, sorte, t, pr = 0) {   // sorte : 0 bille sans photo, 1 fond sous une photo fondue, 2 lumière sur la photo, 3 socle des PV, 4 fond autour d'une photo nette, 5 pastille, 6 à 8 cadre d'une photo à plat, 9 creux du médaillon ; pr : rang du rendu dans PRESETS
     let m = FONDS.get(base); if (!m) FONDS.set(base, (m = new Map()));
-    const a = Math.round((((ang % T) + T) % T) * 100), cle = (((((pr * 8 + sorte) * 8 + t) * 16 + masque()) * 700 + a) * 201 + q8(spec)) * 201 + q8(rim); let c = m.get(cle); if (c) return c;
+    const a = Math.round((((ang % T) + T) % T) * 100), cle = (((((pr * 16 + sorte) * 8 + t) * 16 + masque()) * 700 + a) * 201 + q8(spec)) * 201 + q8(rim); let c = m.get(cle); if (c) return c;
     if (m.size > 60) m.clear();   // page de réglage : les vieux essais ne s'accumulent pas
     c = toile(TAILLES[t], (g) => {
+      if (sorte >= 6) { const e = TAILLES[t] / D; if (sorte === 9) peindreCreux(g, base, 2, e); else peindreCadre(g, base, spec, rim, sorte - 4, e); return; }
       if (pr) { if (sorte === 5) { peindrePastille(g, spec); return; } if (sorte < 2 || sorte === 4) peindreFond(g, base, 0.5); if (pr === 1 && sorte !== 5) peindreDoux(g, base, spec, rim, sorte === 1 || sorte === 4 ? 0 : sorte); else if (pr === 2 && sorte === 3) peindreSocle(g, base); }
       else if (sorte < 2 || sorte === 4) { peindreFond(g, base); peindreLumiere(g, base, ang, sorte === 1 ? 0 : spec, sorte === 1 ? 0 : rim, 0); }
       else if (sorte === 2) peindreLumiere(g, base, ang, spec, rim, 1); else peindreSocle(g, base);
@@ -110,19 +128,27 @@
       if (!net) { g.globalCompositeOperation = "destination-in"; disque(g, rad(g, 0, 0, 0, 0, 0, R, 0, "#000", 0.79, "#000", 0.88, "rgba(0,0,0,0)", 1, "rgba(0,0,0,0)")); }
     }); w.set(im, c); return c;
   }
+  function photoPlate(im, m) {
+    let c = PHOTOS[m].get(im); if (c) return c; const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, e = 2 * RP[m] / Math.min(W, H);
+    c = toile(400, (g) => { zone(g, m); g.clip(); g.drawImage(im, -W * e / 2, YP[m] - H * e / 2, W * e, H * e); }); PHOTOS[m].set(im, c); return c;
+  }
   const poser = (ctx, c, k) => ctx.drawImage(c, -D / 2 * k, -D / 2 * k, D * k, D * k);
 
   function drawMarbleShading(ctx, o) {
     const radius = o.radius, k = radius / R, base = o.baseColor, ang = o.lightAngle ?? reglages.lightAngle, pr = Math.max(0, PRESETS.indexOf(o.shadingPreset || reglages.shadingPreset)), spec = pr ? reglages.edgeDarken : o.specularStrength ?? reglages.specularStrength, rim = pr ? reglages.rimOpacity : o.rimStrength ?? reglages.rimStrength, t = rang(radius), pp = o.hasPortrait && o.portrait;
     ctx.imageSmoothingQuality = "high";
     if (!pp) { poser(ctx, image(base, ang, spec, rim, 0, t, pr), k); return; }
-    const net = (o.ppMaskMode || reglages.ppMaskMode) === "clean_ring";
+    const m = MODES.indexOf(o.ppMaskMode || reglages.ppMaskMode), net = m === 1;
+    if (m >= 2) {   // photo à plat
+      poser(ctx, image(base, ang, spec, rim, 4, t, pr), k); if (m !== 3) poser(ctx, image(base, ang, spec, rim, m + 4, t, pr), k); poser(ctx, photoPlate(pp, m), k);
+      if (m === 3) poser(ctx, image(base, ang, spec, rim, 7, t, pr), k); else if (m === 2) poser(ctx, image(base, ang, spec, rim, 9, t, pr), k); return;
+    }
     poser(ctx, image(base, ang, spec, rim, net ? 4 : 1, t, pr), k); poser(ctx, photo(pp, net), k);
     if (!net && pr < 2) poser(ctx, image(base, ang, spec, rim, 2, t, pr), k);
     poser(ctx, image(base, ang, spec, rim, 3, t, pr), k);
   }
 
-  function reflet(ctx, radius, base, photo = false, preset = null) { if ((preset || reglages.shadingPreset) !== "toy_soft" || !couches.specular || reglages.highlightOpacity <= 0) return; ctx.imageSmoothingQuality = "high"; poser(ctx, image(base, 0, reglages.highlightOpacity * (photo ? 0.6 : 1), 0, 5, rang(radius), 1), radius / R); }
+  function reflet(ctx, radius, base, photo = false, preset = null) { if ((preset || reglages.shadingPreset) !== "toy_soft" || !couches.specular || reglages.highlightOpacity <= 0 || (photo && (reglages.ppMaskMode === "medaillon" || reglages.ppMaskMode === "autocollant"))) return; ctx.imageSmoothingQuality = "high"; poser(ctx, image(base, 0, reglages.highlightOpacity * (photo ? 0.6 : 1), 0, 5, rang(radius), 1), radius / R); }
 
   // ---- 5. ombres portées des accessoires
   const SIL = new WeakMap(), MARGE = 0.12; let passe = false, teinte = "#ff2430";
