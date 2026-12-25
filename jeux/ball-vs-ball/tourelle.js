@@ -30,7 +30,6 @@
   function dessiner(ctx, x, y, ang, recul, place, e) {
     const p = place % 4, k = 2 * e;
     ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-    ctx.globalAlpha = 0.28; ctx.fillStyle = "#050818"; ctx.beginPath(); ctx.ellipse(1.2, 2, 15.5, 15, 0, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1;   // ombre au sol, et fond du socle
     ctx.drawImage(C.socle[p], -195 * U, -195 * U, 390 * U, 390 * U);   // socle : centre du dessin (265, 290)
     ctx.rotate(ang);                                                   // tête : elle tourne autour de (655, 290)
     ctx.drawImage(IM.tube, 100 * U - bosse(recul) * 4.5, -60 * U, 235 * U, 120 * U);
