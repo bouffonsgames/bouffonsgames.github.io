@@ -17,7 +17,11 @@
     ctx.restore();
   }
   // Parois et creux peints avec la peinture de la bille, préparées une seule fois par couleur (l'accessoire ne tourne pas : jamais sur les PV ni la photo).
-  const IMR = [], TETE = new Image(), LU = 156, HU = 136, KI = 7, K = 5, RUCHES = [], TETES = [null, [[0, 47, 1]], [[-25.5, 47, 1], [25.5, 47, 1]], [[0, 47, 1], [-51.4, 47, 0.97], [51.4, 47.8, 0.94]]];   // têtes : angle, distance, taille ; un trou sur deux reste vide, pour qu'on voie l'intérieur
+  const IMR = [], TETE = new Image(), LU = 156, HU = 136, KI = 7, K = 5, RUCHES = [], NOMBRE = [0, 2, 4, 6];   // larves visibles par niveau
+  // toutes les alvéoles, par niveau : angle (radians), distance au centre, taille
+  const COTE = [[], [[0, 47.8, 1], [-26, 48.4, 1], [26, 48.4, 1]], [[0, 48, 1], [-25.4, 48.2, 1], [25.4, 48.2, 1], [-49.5, 47, 0.9], [49.5, 47, 0.9]],
+    [[0, 47.8, 1], [-25.8, 48.2, 1], [25.8, 48.2, 1], [-51.4, 48, 0.98], [51, 48.6, 0.95], [-77, 48.4, 0.97], [77, 52.4, 0.86]]];
+  const TROUS = COTE.map((l) => l.flatMap(([d, r, t]) => [[d * Math.PI / 180, r, t], [Math.PI - d * Math.PI / 180, r, t]]));
   let reste = -1;
   function pretRuche() { if (reste < 0) { reste = 4; TETE.onload = () => { reste--; }; for (let n = 1; n < 4; n++) { const i = IMR[n] = new Image(); i.onload = () => { reste--; }; i.src = `sprites/parasite/ruche${n}.webp?v=${VERSION}`; } TETE.src = `sprites/parasite/tete.webp?v=${VERSION}`; } return !reste; }
   function preparer(niv, place, coul) {
@@ -27,13 +31,20 @@
     for (const [i, teinte] of [[2, t(1.25)], [1, t(0.34)], [3, t(0.2)], [4, t(0.62)]]) { g.globalCompositeOperation = i > 2 ? "source-over" : "source-atop"; const d = neuf(), e = d.getContext("2d"); calque(e, i); e.globalCompositeOperation = "source-in"; e.fillStyle = teinte; e.fillRect(0, 0, LU * K, HU * K); g.drawImage(d, 0, 0); }
     return c;
   }
-  const etat = () => ({ sortie: 0 });
+  const etat = () => ({ sortie: 0, avant: 0, change: true, vue: 0, tour: 0, t: -1, choix: [] });
+  function tirer(E, niv, place) {   // au hasard, mais le même tirage sur tous les écrans : il dépend de la bille et du nombre de tirages (affichage seulement)
+    const n = TROUS[niv].length, l = E.choix; l.length = n; for (let i = 0; i < n; i++) l[i] = i;
+    let g = (E.tour++ * 7919 + place * 104729 + 12345) >>> 0; for (let i = 0; i < NOMBRE[niv]; i++) { g = (Math.imul(g ^ (g >>> 15), 2246822519) + 3266489917) >>> 0; const k = i + (g >>> 8) % (n - i), x = l[i]; l[i] = l[k]; l[k] = x; }
+  }
   function ruche(ctx, E, niv, place, coul, charge, temps) {   // dans le repère de la bille (centre, rayon 48)
     if (!pretRuche()) return; ctx.save(); ctx.imageSmoothingQuality = "high"; ctx.drawImage(RUCHES[niv * 4 + place % 4] || preparer(niv, place % 4, coul), -LU / 2, -HU / 2, LU, HU);
-    E.sortie += (Math.max(0, Math.min(1, (charge - 0.3) / 0.7)) - E.sortie) * 0.15; const s = E.sortie;   // la larve pointe la tête quand elle est prête
-    for (let c = -1; c < 2; c += 2) for (const [d, rho, t] of TETES[niv]) {   // cachée au fond de l'alvéole, elle avance jusqu'au bord ; le corps suit l'hexagone, le visage reste droit
-      const a = d * Math.PI / 180, av = s * s * (3 - 2 * s), z = 17.6 * t * (0.6 + 0.4 * av) * (1 + (0.012 + 0.02 * av) * Math.sin(temps * 5 + c + d)), r = rho + 0.2 - 2.2 * (1 - av), clair = Math.max(0, Math.min(1, (av - 0.1) / 0.7));
-      ctx.save(); ctx.translate(c * Math.cos(a) * r, Math.sin(a) * r); const tour = c * (a - Math.round(a / (Math.PI / 3)) * Math.PI / 3), base = ctx.globalAlpha;
+    const dt = E.t < 0 || temps < E.t ? 0 : Math.min(0.05, temps - E.t); E.t = temps; if (charge < E.avant - 0.25) E.change = true; E.avant = charge;
+    if (E.change && E.vue <= 0) { tirer(E, niv, place); E.change = false; E.sortie = 0; }   // toutes rentrées : elles ressortent ailleurs
+    E.sortie += ((E.change ? 0 : Math.max(0, Math.min(1, (charge - 0.3) / 0.7))) - E.sortie) * Math.min(1, dt * (E.change ? 16 : 9)); const s = E.sortie;
+    E.vue = Math.max(0, Math.min(1, E.vue + dt * (E.change ? (s < 0.35 ? -9 : 0) : 6)));
+    for (let i = 0; i < NOMBRE[niv]; i++) {   // cachée au fond de l'alvéole, elle avance jusqu'au bord ; le corps suit l'hexagone, le visage reste droit
+      const [a, rho, t] = TROUS[niv][E.choix[i]], av = s * s * (3 - 2 * s), z = 17.6 * t * (0.6 + 0.4 * av) * (1 + (0.012 + 0.02 * av) * Math.sin(temps * 5 + i * 1.7)), r = rho - 0.4 - 2.2 * (1 - av), clair = Math.max(0, Math.min(1, (av - 0.1) / 0.7));
+      ctx.save(); ctx.translate(Math.cos(a) * r, Math.sin(a) * r); const tour = a - Math.round(a / (Math.PI / 3)) * Math.PI / 3, base = ctx.globalAlpha * E.vue;
       for (let k = clair < 1 ? 1 : 0; k >= 0; k--) { if (!k && clair <= 0) break; ctx.globalAlpha = k ? base : base * clair; ctx.save(); ctx.rotate(tour); ctx.drawImage(TETE, k * 352, 0, 176, 176, -z / 2, -z / 2, z, z); ctx.restore(); ctx.drawImage(TETE, k * 352 + 176, 0, 176, 176, -z / 2, -z / 2, z, z); }
       ctx.restore();
     }

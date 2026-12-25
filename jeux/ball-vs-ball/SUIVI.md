@@ -124,7 +124,7 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - Des alvéoles poussent dans le bord de la bille : 3 de chaque côté au niveau 1, 5 au niveau 2, tout le tour (14) au niveau 3. Jamais devant la photo ni les PV ; elles ne tournent pas avec la bille.
 - Peintes avec la peinture de la bille, creux dans un ton foncé de la même couleur. L'intérieur des trous garde ses marches (demandé).
 - 20 h 21 : larves refaites par Gemini, tassées dans l'alvéole et qui épousent l'hexagone. Cachées au fond pendant la recharge, elles avancent jusqu'au bord quand le parasite est prêt.
-- Les larves prêtes : 1, 2 puis 3 de chaque côté. Décision prise seul : un trou sur deux reste vide au niveau 3, pour qu'on voie l'intérieur.
+- 20 h 26 (demandé) : à chaque recharge, elles ressortent dans des alvéoles tirées au hasard. 2, 4 puis 6 larves selon le niveau. Le tirage est le même sur tous les écrans, et ne touche pas à la simulation.
 - Affichage seulement : la bille ne touche pas de plus loin, les règles et l'équilibre n'ont pas changé.
 - Dessin : `parasite.js` ; calques : `sprites/parasite/ruche1` à `ruche3` et `tete` ; découpe : outils/bvb_parasite_ruche.py (niveau=image:centre x:centre y:rayon ; 512:512:342, 515:448.5:372.5, 512:512:351).
 
