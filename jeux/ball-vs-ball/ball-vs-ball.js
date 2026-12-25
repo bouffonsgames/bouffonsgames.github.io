@@ -117,7 +117,7 @@
     flash: bs.map(() => 0), mort: bs.map(() => 0), traces: bs.map(() => []), ecrase: bs.map(() => ({ f: 0, a: 0 })), rot: bs.map(() => 0),
     elec: bs.map(() => 0), bouclier: bs.map(() => 0), canonAng: bs.map(() => 0), recul: bs.map(() => 0), aile: bs.map(() => 0), filFlash: bs.map(() => 0),
     tRecul: {}, bombeClics: {}, tAng: {}, esquive: bs.map(() => 0), souffle: bs.map(() => 0), sangFroid: bs.map(() => 0), apparait: bs.map(() => 1), oeilA: bs.map(() => 0),
-    gluFils: [], fantomes: [], cle: BVB.chrono ? bs.map(BVB.chrono.etat) : [], pot: bs.map((b) => ({ a: Math.atan2(-b.vy, -b.vx), t: 0 })), tic: 0, gonfle: bs.map(() => 0), murs: arene ? arene.tampon() : null,
+    gluFils: [], fantomes: [], cle: BVB.chrono ? bs.map(BVB.chrono.etat) : [], champs: BVB.champ ? bs.map(BVB.champ.etat) : [], pot: bs.map((b) => ({ a: Math.atan2(-b.vy, -b.vx), t: 0 })), tic: 0, gonfle: bs.map(() => 0), murs: arene ? arene.tampon() : null,
     ange: bs.map((b) => (b.pouvoir === "ange" && BVB.ange ? BVB.ange.etat() : null)), ...extra });
   function preparerSim(p) {
     const cle = `${p.id}:${p.numero}:${duo.relance}`;
@@ -179,7 +179,7 @@
       case "pic": fx.pic(e.x, e.y, C(e.place)); son("pic"); break;
       case "empoisonne": if (b.poison?.carte === "poseidon") for (let k = 0; k < 9; k++) fx.bulle(e.x + (R() - 0.5) * b.r * 2.2, e.y + b.r * (0.5 + 0.5 * R()), "#a67bff"); else fx.empoisonne(e.x, e.y); son("empoisonne", 1, 100); if (a(b, "sang_froid")) s.sangFroid[e.place] = 1; break;
       case "champ": { const o = s.bs[e.place], w = s.bs[e.cible], an = Math.atan2(w.y - o.y, w.x - o.x); fx.eclair([o.x + Math.cos(an) * o.r, o.y + Math.sin(an) * o.r], e.cible, "#c77dff", 0.16); son("zap", 1, 60); break; }
-      case "champAllume": fx.anneau(b.x, b.y, b.r, b.r * V(b, "champ", "taille") * SIM.T(b), 0.35, 4, "#d6a8ff"); son("zap", 1.2); break;
+      case "champAllume": son("zap", 1.2); break;
       case "trou": fx.ouvertureTrou(b.x, b.y); s.secousse = Math.max(s.secousse, 5); son("trou"); break;
       case "supernova": fx.explosion(e.x, e.y, 1.6); fx.anneau(e.x, e.y, 30, e.rayon, 0.6, 9, "#ff6ad5"); fx.anneau(e.x, e.y, 20, e.rayon * 0.8, 0.5, 5, "#ffffff"); fx.lueur(e.x, e.y, 320, 0.4, "#b07bff"); s.secousse = 24; s.flashEcran = 0.45; son("boom", 1.6); break;
       case "mort": fx.mort(e.x, e.y, C(e.place), b.r); s.secousse = 22; s.flashEcran = 0.75; son("mort"); break;
@@ -1517,30 +1517,8 @@
     }
     if (a(b, "regen") && R() < 2.5 * dt) fx.croix?.(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.2) * b.r, "#5dff8f");   // Régénération : petites croix vertes qui montent
   }
-  // Champ de force : anneaux de plasma violets ; allumé 3 s toutes les 6 s, visible mais éteint entre deux.
-  function champPlasma(b, temps) {
-    const r = b.r * V(b, "champ", "taille") * SIM.T(b), on = b.champFin > b.t;
-    ctx.save(); ctx.globalAlpha = on ? 1 : 0.32;
-    const g = ctx.createRadialGradient(b.x, b.y, b.r, b.x, b.y, r); g.addColorStop(0, "rgba(150,70,255,0)"); g.addColorStop(1, `rgba(150,70,255,${on ? 0.2 : 0.08})`);
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, 6.283); ctx.fill();
-    ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
-    const vit = on ? 1 : 0.25;
-    for (let k = 0; k < 3; k++) {
-      const deb = temps * (2.2 + k * 0.7) * vit * (k % 2 ? -1 : 1) + k * 2, rr = r - k * 4 * b.r / 48;
-      ctx.strokeStyle = k === 1 ? "rgba(255,140,240,.8)" : "rgba(190,120,255,.85)"; ctx.lineWidth = (4 - k) * b.r / 48;
-      ctx.beginPath(); ctx.arc(b.x, b.y, rr, deb, deb + 2.2); ctx.stroke();
-      ctx.beginPath(); ctx.arc(b.x, b.y, rr, deb + Math.PI, deb + Math.PI + 1.4); ctx.stroke();
-    }
-    if (on) {
-      ctx.strokeStyle = "rgba(230,200,255,.9)"; ctx.lineWidth = 1.5;
-      for (let k = 0; k < 4; k++) {   // grésillement sur le bord
-        const a0 = Math.random() * 6.283; ctx.beginPath();
-        for (let s = 0; s <= 6; s++) { const an = a0 + 0.25 * s / 6, rr = r + (Math.random() - 0.5) * 10 * b.r / 48; ctx[s ? "lineTo" : "moveTo"](b.x + Math.cos(an) * rr, b.y + Math.sin(an) * rr); }
-        ctx.stroke();
-      }
-    }
-    ctx.restore();
-  }
+  // Champ de force : une bulle élastique (champ.js) ; allumée 3 s toutes les 6 s, visible mais éteinte entre deux.
+  const dessinerChamp = (s, b, i, temps, murs) => BVB.champ?.dessiner(ctx, s.champs[i], b, b.r * V(b, "champ", "taille") * SIM.T(b), b.champFin > b.t, s.bs, temps, murs);
   // Ballon : petit nœud de baudruche à l'arrière, qui traîne et se balance
   function dessinerNoeud(b, temps) {
     const v = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / v, uy = b.vy / v, an = Math.atan2(-uy, -ux) + Math.sin(temps * 5) * 0.25, c = COULEURS[b.place];
@@ -1732,7 +1710,7 @@
     if (b.brulure?.fin > b.t) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.4; const t2 = b.r * 1.7; ctx.drawImage(BVB.halo("#ff8a2e"), b.x - t2, b.y - t2, t2 * 2, t2 * 2); ctx.restore(); }
     if (a(b, "feu")) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.3 + 0.1 * Math.sin(temps * 11); const t2 = b.r * 1.65; ctx.drawImage(BVB.halo("#ff7a2e"), b.x - t2, b.y - t2, t2 * 2, t2 * 2); ctx.restore(); }
     if (a(b, "pics")) cristauxPics(b, temps);
-    if (a(b, "champ")) champPlasma(b, temps);
+    if (a(b, "champ")) dessinerChamp(s, b, i, temps, s === vitrine ? 0 : TAILLE);
     if (b.pouvoir === "teleporteur" && b.telePrepa > b.t) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.6; const t2 = b.r * 2.1; ctx.drawImage(BVB.halo(VIOLET), b.x - t2, b.y - t2, t2 * 2, t2 * 2); ctx.restore(); }
     const rg = rageNiv(b);
     ctx.save(); ctx.globalCompositeOperation = "lighter";

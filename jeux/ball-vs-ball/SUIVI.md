@@ -88,6 +88,12 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - Dessin : `puante.js` ; pièces : outils/bvb_puante_pieces.py (image source hors du dépôt). La fumée sort du bout de la cheminée (`REGLES.puante.sortie`, en rayons) et plus du centre de la bille. Conséquence : environ 15 points de victoires de plus au niveau 1 (Canon 30 → 45 %, Lance-missiles 49 → 67 %, Pyromane 55 → 65 %). Rien n'a été rééquilibré.
 - Refusés : bocal en verre rond, grande cheminée à trois fentes, idées non industrielles (fiole, champignon, mouffette, chaudron, plante, aérosol, fromage, baril, volcan). **Goût de l'utilisateur pour les machines : métal sombre taillé net, biseaux, gros boulons, style usine.**
 
+# Champ de force : la bulle élastique (25 décembre, 17 h 34, style 2 choisi par l'utilisateur)
+
+- Une bulle de savon épaisse (violet, reflets rose et turquoise) remplace les arcs violets. Son esquisse : quand un ennemi entre, la paroi s'enfonce ; quand il sort, elle s'étire autour de lui, le lâche et revient en vibrant. Elle s'aplatit contre les murs, tremble quand la bille rebondit, gonfle quand elle s'allume ; éteinte, elle est plus petite et presque transparente.
+- Dessin : `champ.js` (120 points reliés par des ressorts). Affichage seulement : les règles, la zone de dégâts et l'équilibre n'ont pas changé. Même style aux trois niveaux (plus grande aux niveaux 2 et 3).
+- Styles essayés et non retenus : nid d'abeilles, lignes de champ, paroi liquide.
+
 # Simulateur 1 contre 1 (demandé le 23 décembre, 19 h 47)
 
 - On choisit le pouvoir, les 2 passifs et les niveaux des DEUX billes, puis elles s'affrontent comme dans une vraie partie (vrais PV, dégâts, un gagnant). Changer une carte remet les billes au départ et attend : le combat ne part qu'avec « Prêt, lancer le combat » ou Espace (demandé, 19 h 57).
