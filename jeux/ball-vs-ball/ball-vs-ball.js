@@ -972,6 +972,8 @@
     if (!im) { ctx.font = "900 34px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; BVB.marbre.texte(ctx, jeton(j), 0, 2, c.bille); }
     BVB.marbre.reflet(ctx, RAYON, optBille.baseColor, !!im);
     if (o.b) { ctx.save(); ctx.scale(1 / ech, 1 / ech); ctx.translate(-x, -y); ombresAccessoires(o.s, o.b, o.temps, c.bille); ctx.restore(); }
+    let gene = 0;   // Blast : quand une griffe passe derrière les PV, une petite plaque de la couleur de la bille garde le chiffre lisible
+    if (o.b?.pouvoir === "blast") for (let q = 0; q < V(o.b, "blast", "rayons"); q++) { dessinerEmetteur(o.b, place, q, o.temps); const d = angleBlast(o.b, q) - Math.PI / 2, e = Math.abs(d - Math.round(d / (2 * Math.PI)) * 2 * Math.PI); gene = Math.max(gene, borne01((1 - e) / 0.18)); }
     if (o.b?.pouvoir === "parasite") BVB.parasite?.ruche(ctx, o.s.nids[o.i], nv(o.b, "parasite"), o.b, o.s.bs, c.bille, progres(o.b) ?? 1, o.temps);
     if (o.b?.pouvoir === "ballon") BVB.ballon?.noeud(ctx, o.s.noeuds[o.i], nv(o.b, "ballon"), place, c.bille, flash, o.rouge || 0);   // la peinture de la bille se prolonge jusqu'au nœud
     ctx.save(); ctx.beginPath(); ctx.arc(0, 0, RAYON, 0, Math.PI * 2); ctx.clip();
@@ -981,6 +983,7 @@
     if (pv != null) {   // PV en bas de la bille, sur sa partie sombre
       ctx.font = "900 17px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
       const m = ctx.measureText(String(pv)), milieu = ((RAYON - ANNEAU - 14) + RAYON) / 2;
+      if (gene > 0) { const l = m.width + 9; ctx.save(); ctx.globalAlpha *= gene; ctx.fillStyle = BVB.marbre.tons(c.bille).k(0.66); ctx.beginPath(); ctx.roundRect(-l / 2, milieu - 8.4, l, 16.8, 8.4); ctx.fill(); ctx.restore(); }
       BVB.marbre.texte(ctx, String(pv), 0, milieu + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2, c.bille, 0.7);
     }
     ctx.restore();
@@ -1388,7 +1391,7 @@
     ctx.restore();
   }
   // Blast (blast.js) : le rayon passe sous les billes, pour que la photo et les PV restent nets ; ses impacts et le blaster, au-dessus.
-  const oRayon = { x1: 0, y1: 0, x2: 0, y2: 0, temps: 0, k: 1, echelle: 1, theme: "blast", bouche: 0, fin: false }, oImpact = { x: 0, y: 0, nx: 1, ny: 0, temps: 0, k: 1, echelle: 1, theme: "blast", taille: 1, graine: 0 }, oBlaster = { x: 0, y: 0, r: 48, angle: 0, place: 0, charge: 0, tir: 0, reste: 1, temps: 0, theme: "blast" };
+  const oRayon = { x1: 0, y1: 0, x2: 0, y2: 0, temps: 0, k: 1, echelle: 1, theme: "blast", bouche: 0, fin: false }, oImpact = { x: 0, y: 0, nx: 1, ny: 0, temps: 0, k: 1, echelle: 1, theme: "blast", taille: 1, graine: 0 }, oBlaster = { x: 0, y: 0, r: 48, angle: 0, place: 0, charge: 0, tir: 0, reste: 1, temps: 0, theme: "blast", couleur: "" };
   const memeCamp = (u, w) => (u.proprio ?? u.place) === (w.proprio ?? w.place);
   const forceBlast = (b) => { const reste = (b.blastFin - b.t) * PAS, e = REGLES.blast.duree - reste; return reste <= 0 ? 0 : Math.min(borne01(e / 0.08) * (1 + 0.45 * Math.max(0, 1 - e / 0.28)), borne01(reste / 0.2)); };   // il claque à l'allumage, puis se referme
   function dessinerRayonsBlast(b, temps) {
@@ -1411,8 +1414,8 @@
       } }
     }
   }
-  function dessinerEmetteur(b, place, k = 0, temps = 0) {
-    const f = forceBlast(b); oBlaster.x = b.x; oBlaster.y = b.y; oBlaster.r = b.r; oBlaster.angle = angleBlast(b, k); oBlaster.place = place; oBlaster.charge = progres(b) ?? 0; oBlaster.tir = Math.min(1, f); oBlaster.reste = (b.blastFin - b.t) * PAS / REGLES.blast.duree; oBlaster.temps = temps; BVB.blast?.blaster(ctx, oBlaster);
+  function dessinerEmetteur(b, place, k = 0, temps = 0) {   // dans le repère de la bille : il s'écrase et disparaît avec elle
+    const f = forceBlast(b); oBlaster.couleur = COULEURS[place].bille; oBlaster.angle = angleBlast(b, k); oBlaster.place = place; oBlaster.charge = progres(b) ?? 0; oBlaster.tir = Math.min(1, f); oBlaster.reste = (b.blastFin - b.t) * PAS / REGLES.blast.duree; oBlaster.temps = temps; BVB.blast?.blaster(ctx, oBlaster);
   }
   function dessinerGele(b) {   // boule prise dans la glace
     const reste = (b.gelFin - b.t) * PAS, k = Math.min(1, reste / 0.2);
@@ -1708,7 +1711,6 @@
       else { dessinerAiles(b, i, s, temps); if (nv(b, "ange") === 3) dessinerAnneauxAnge(b, temps, false); }
     }
     if (b.pouvoir === "parasite") { BVB.parasite?.pret(); BVB.parasite?.pretRuche(); }   // charge les images avant le premier choc
-    if (a(b, "blast")) for (let k = 0; k < V(b, "blast", "rayons"); k++) dessinerEmetteur(b, i, k, temps);
     if (b.pouvoir === "ballon") BVB.ballon?.ficelle(ctx, b, s.noeuds[i], temps, nv(b, "ballon"), b.vidangeFin > b.t);
     if (b.pouvoir === "onde") dessinerOndeRepos(b, temps);
     if (b.pouvoir === "samourai") dessinerKatana(b, temps);

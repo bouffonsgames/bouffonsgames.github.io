@@ -2,18 +2,18 @@
 // Tout est peint une fois (bandes et éclats, par thème de couleur), puis seulement posé : rien n'est créé pendant le rendu.
 // BVB.blast.rayon(ctx, o)     un segment, sous les billes. o : { x1, y1, x2, y2, temps, k (allumage, 0 à 1), echelle, theme, bouche (part du blaster), fin (dernier segment) }
 // BVB.blast.impact(ctx, o)    la décharge. o : { x, y, nx, ny (normale de la surface touchée), temps, k, echelle, theme, taille, graine }
-// BVB.blast.blaster(ctx, o)   l'arme et l'éclair de bouche. o : { x, y, r, angle, place, charge (0 à 1), tir (0 à 1), reste (0 à 1), temps, theme }
+// BVB.blast.blaster(ctx, o)   l'arme et l'éclair de bouche. o : { x, y, r, angle, place, charge (0 à 1), tir (0 à 1), reste (0 à 1), temps, theme, couleur (de la bille, pour l'ombre) }
 // BVB.blast.THEMES, BVB.blast.reglages : couleurs, largeurs, intensités
 (() => {
-  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, VERSION = 2, IM = [], borne = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), doux = (x) => x * x * (3 - 2 * x);
+  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, VERSION = 3, IM = [], borne = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), doux = (x) => x * x * (3 - 2 * x);
   const THEMES = {   // du bord vers le cœur
     blast: { aura: [168, 22, 128], bord: [112, 10, 92], gaine: [240, 26, 128], chaud: [255, 118, 186], coeur: [255, 246, 250] },
     renvoi: { aura: [40, 110, 190], bord: [16, 58, 120], gaine: [70, 176, 240], chaud: [176, 230, 255], coeur: [250, 254, 255] },   // renvoyé par un miroir
   };
-  const reglages = { aura: 25, gaine: 11.5, coeur: 2.1, opaciteAura: 0.7, opaciteOnde: 0.42, vitesse: 520, bouche: 97 };   // demi-largeurs en unités de l'arène (la zone qui blesse fait 12) ; vitesse de défilement ; distance du bout des rails (bille de rayon 48)
-  let reste = 5, lance = false;
+  const reglages = { aura: 25, gaine: 11.5, coeur: 2.1, opaciteAura: 0.7, opaciteOnde: 0.42, vitesse: 520, bouche: 97.2 };   // demi-largeurs en unités de l'arène (la zone qui blesse fait 12) ; vitesse de défilement ; distance du bout des rails (bille de rayon 48)
+  let reste = 6, lance = false;
   function pret() {
-    if (!lance) { lance = true; for (let i = 0; i < 5; i++) { const m = IM[i] = new Image(); m.onload = () => { reste--; }; m.src = `sprites/blast/${i < 4 ? "blaster" + i : "barre"}.webp?v=${VERSION}`; } }
+    if (!lance) { lance = true; for (let i = 0; i < 6; i++) { const m = IM[i] = new Image(); m.onload = () => { reste--; }; m.src = `sprites/blast/${i < 4 ? "blaster" + i : i < 5 ? "barre" : "ombre"}.webp?v=${VERSION}`; } }
     return !reste;
   }
   const toile = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
@@ -78,12 +78,17 @@
     for (let i = 0; i < 5; i++) { const v = (o.temps * (2.6 + alea(i + g) * 1.8) + alea(i * 5 + g)) % 1, h = Math.floor(o.temps * (2.6 + alea(i + g) * 1.8) + alea(i * 5 + g)), a = (alea(h * 3.1 + i) - 0.5) * 2.7, r = (6 + 30 * v) * e, l = 7 * (1 - v) * e; ctx.globalAlpha = base * k * (1 - v); ctx.strokeStyle = i % 2 ? t.trait : t.halo; ctx.lineWidth = 1.7 * e; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a) * (r + l), Math.sin(a) * (r + l)); ctx.stroke(); }   // micro-étincelles
     ctx.restore();
   }
-  // Blaster : 15,6 pixels de l'image de départ par unité. Il est dessiné sous la bille : ses deux griffes épousent son bord, les PV restent lisibles.
-  const GX = 47.7 - 166 / 15.6, GY = -512 / 15.6, GW = 1024 / 15.6, GH = 1024 / 15.6, B0 = 532 / 1024, B1 = 911 / 1024;
+  // Blaster : toile de 1100 x 1024 pixels, 16,5 par unité. Il est posé sur la bille : sa base mord de 3 unités sur le bord et ses deux griffes de 8, sans jamais atteindre la photo (38,4).
+  const GX = 45 - 200 / 16.5, GY = -512 / 16.5, GW = 1100 / 16.5, GH = 1024 / 16.5, B0 = 652 / 1100, B1 = 1031 / 1100, OMBRES = [];
+  function ombre(place, coul) {   // ombre d'appui des griffes, dans la teinte foncée de la bille
+    const im = IM[5], c = OMBRES[place] = toile(im.width, im.height), g = c.getContext("2d"); g.drawImage(im, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = BVB.marbre.tons(coul).k(0.2); g.fillRect(0, 0, c.width, c.height); return c;
+  }
   function blaster(ctx, o) {
     if (!pret()) return false; const t = textures(o.theme || "blast"), z = o.r / 48, c = borne(o.charge), tir = borne(o.tir || 0), temps = o.temps;
-    ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.angle); ctx.scale(z, z); ctx.imageSmoothingQuality = "high";
-    const tremble = tir ? 0.55 : c > 0.82 ? (c - 0.82) / 0.18 * 0.5 : 0; ctx.translate(-2.2 * tir + tremble * Math.sin(temps * 83), tremble * Math.sin(temps * 97 + 1));   // il tremble avant le tir, et recule pendant
+    ctx.save(); ctx.translate(o.x, o.y); ctx.scale(z, z); ctx.imageSmoothingQuality = "high";
+    if (o.couleur) { ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 48, 0, T); ctx.clip(); ctx.translate(1.3, 2); ctx.rotate(o.angle); ctx.globalAlpha *= 0.62; ctx.drawImage(OMBRES[o.place % 4] || ombre(o.place % 4, o.couleur), GX, GY, GW, GH); ctx.restore(); }
+    ctx.rotate(o.angle);
+    const tremble = tir ? 0.55 : c > 0.82 ? (c - 0.82) / 0.18 * 0.5 : 0; ctx.translate(tremble * Math.sin(temps * 83) - 0.7 * tir, tremble * Math.sin(temps * 97 + 1));   // il tremble avant et pendant le tir, sans lâcher la bille
     ctx.drawImage(IM[o.place % 4], GX, GY, GW, GH);
     const plein = tir ? Math.max(0.12, o.reste ?? 1) : c; if (plein > 0.01) { const im = IM[4], w = (B1 - B0) * plein; ctx.drawImage(im, B0 * im.width, 0, w * im.width, im.height, GX + B0 * GW, GY, w * GW, GH); }   // la barre se remplit avec la recharge et se vide pendant le tir
     const lueur = tir ? 0.75 : c > 0.82 ? (c - 0.82) / 0.18 * 0.5 : 0; if (lueur > 0.02) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = lueur * (0.85 + 0.15 * Math.sin(temps * 37)); ctx.drawImage(t.aura, 1, 0, 2, 128, GX + B0 * GW, -6.5, (B1 - B0) * GW * (tir ? 1 : plein), 13); }
