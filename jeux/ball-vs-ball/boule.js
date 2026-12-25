@@ -71,6 +71,12 @@
     if (!couches.sphere) return; const c = tons(base); g.save(); g.beginPath(); g.arc(0, 0, R, 0, T); g.clip(); g.translate(0, R * 1.02); g.scale(1.6, 1); g.fillStyle = rad(g, 0, 0, 12, 0, 0, 24, 0, c.sombre(0.95), 0.62, c.sombre(0.84), 1, c.sombre(0)); g.beginPath(); g.arc(0, 0, 25, 0, T); g.fill(); g.restore();
   }
 
+  // La peinture de la bille (même dégradé, même lumière), prolongée hors du rond : pour ce qui sort d'elle, comme le nœud du Ballon.
+  function prolonger(g, base) {
+    const c = tons(base), sombre = reglages.edgeDarken, px = -0.25 * R, py = -0.35 * R, q = g.createRadialGradient(px, py, 0, px, py, R * 1.43), doux = (x) => x * x * (3 - 2 * x);
+    for (let i = 0; i <= 12; i++) { const u = i / 12; q.addColorStop(u, c.k(1 + 0.19 * (1 - doux(borne(u / 0.42))) - sombre * doux(borne((u - 0.36) / 0.62)))); } return q;
+  }
+
   // ---- « toy_soft » : figurine peinte. Dégradé doux, bord assombri dans la teinte, filet de contre-jour à peine visible, aucun brillant.
   const doux = (x) => x * x * (3 - 2 * x);
   function peindreDoux(g, base, sombre, rim, sorte) {   // sorte : 0 bille, 2 lumière par-dessus une photo, 3 socle des PV
@@ -200,5 +206,5 @@
   // ---- 6. texte
   function texte(ctx, txt, x, y, base, e = 1) { const c = tons(base); ctx.fillStyle = c.ombreTexte ||= c.profond(0.5); ctx.fillText(txt, x + 0.5 * e, y + 1.3 * e); ctx.fillStyle = "#ffffff"; ctx.fillText(txt, x, y); }
 
-  BVB.marbre = { drawMarbleShading, reflet, PRESETS, ombres, piece, texte, reglages, couches, tons, get passe() { return passe; }, set ecran(v) { ecran = v; }, vider() { FONDS.clear(); } };
+  BVB.marbre = { drawMarbleShading, reflet, PRESETS, ombres, piece, texte, reglages, couches, tons, prolonger, get passe() { return passe; }, set ecran(v) { ecran = v; }, vider() { FONDS.clear(); } };
 })();

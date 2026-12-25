@@ -957,6 +957,7 @@
     if (!im) { ctx.font = "900 34px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; BVB.marbre.texte(ctx, jeton(j), 0, 2, c.bille); }
     BVB.marbre.reflet(ctx, RAYON, optBille.baseColor, !!im);
     if (o.b) { ctx.save(); ctx.scale(1 / ech, 1 / ech); ctx.translate(-x, -y); ombresAccessoires(o.s, o.b, o.temps, c.bille); ctx.restore(); }
+    if (o.b?.pouvoir === "ballon") BVB.ballon?.noeud(ctx, o.s.noeuds[o.i], nv(o.b, "ballon"), place, c.bille, flash, o.rouge || 0);   // la peinture de la bille se prolonge jusqu'au nœud
     ctx.save(); ctx.beginPath(); ctx.arc(0, 0, RAYON, 0, Math.PI * 2); ctx.clip();
     if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash * 0.45})`; ctx.fillRect(-RAYON, -RAYON, RAYON * 2, RAYON * 2); }
     if (o.rouge > 0) { ctx.fillStyle = `rgba(255,40,40,${o.rouge * 0.45})`; ctx.fillRect(-RAYON, -RAYON, RAYON * 2, RAYON * 2); }
@@ -996,7 +997,7 @@
   }
   // Une bille de la partie : options de dessin (apparition du Téléporteur, translucide après une esquive, clignote avant l'Explosion finale…)
   function optionsBoule(s, b, i, temps) {
-    const o = { s, b, temps };
+    const o = { s, b, i, temps };
     if (s.apparait[i] < 1) o.ech = 0.35 + 0.65 * ease(s.apparait[i]);
     if (b.pouvoir === "teleporteur" && b.telePrepa > b.t) o.ech = (o.ech ?? 1) * (1 - 0.25 * borne01(1 - (b.telePrepa - b.t) / S(0.5)));
     if (s.esquive[i] > 0) o.alpha = 1 - 0.55 * s.esquive[i];
@@ -1692,7 +1693,7 @@
       if (st && BVB.ange.pret()) { BVB.ange.maj(st, b, temps); dessinerJauge(b, temps); BVB.ange.arriere(ctx, b, st, nv(b, "ange"), temps, ecrasement(s, b, i)); }
       else { dessinerAiles(b, i, s, temps); if (nv(b, "ange") === 3) dessinerAnneauxAnge(b, temps, false); }
     }
-    if (b.pouvoir === "ballon") BVB.ballon?.dessiner(ctx, b, s.noeuds[i], temps, nv(b, "ballon"), b.vidangeFin > b.t);
+    if (b.pouvoir === "ballon") BVB.ballon?.ficelle(ctx, b, s.noeuds[i], temps, nv(b, "ballon"), b.vidangeFin > b.t);
     if (b.pouvoir === "onde") dessinerOndeRepos(b, temps);
     if (b.pouvoir === "samourai") dessinerKatana(b, temps);
     if (b.chargeFin > b.t) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.55; const t2 = b.r * 1.9; ctx.drawImage(BVB.halo("#ff4a2e"), b.x - t2, b.y - t2, t2 * 2, t2 * 2); ctx.restore(); }

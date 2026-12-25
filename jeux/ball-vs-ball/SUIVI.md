@@ -103,13 +103,14 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - Téléporteur : marqué `retiree` dans `cartes.js` (plus proposé, plus dans la bibliothèque ni la simulation), mais encore jouable pour les parties en cours.
 - Pas d'équilibrage : niveau 1 environ 57 % contre le Canon et 33 % contre le Samouraï ; niveau 3 trop fort (93 à 100 %).
 
-# Ballon : nouveau nœud (25 décembre, 18 h 24, proposition 2 de la planche de Gemini, choisie par l'utilisateur)
+# Ballon : trois nœuds, un par niveau (25 décembre, 18 h 39, planche de Gemini envoyée par l'utilisateur)
 
-- Un gros nœud dodu à l'arrière de la bille, à la couleur du joueur, sans contour et mat. La ficelle est une petite corde simulée qui traîne et se balance ; le nœud tremble quand le ballon se vide.
-- Taille selon le niveau (demandé, 18 h 33) : niveau 1 petit et fin, niveau 2 gros, niveau 3 énorme ; la ficelle suit (`LARGE`, `LONG`, `CORDE` dans `ballon.js`).
-- Craquelures du ballon gonflé : enlevées (demandé). Affichage seulement : les règles et l'équilibre n'ont pas changé.
-- Dessin : `ballon.js` ; images : `sprites/ballon/` ; découpe : outils/bvb_ballon_pieces.py.
-- Non retenus : le classique (1), l'étiré (3), la boucle (4).
+- Niveau 1 fin et étiré, niveau 2 dodu, niveau 3 énorme avec collerette. Sans contour et mat (redemandé à 18 h 42).
+- Le nœud n'a pas sa propre couleur : il est peint avec la peinture de la bille (`BVB.marbre.prolonger` dans `boule.js`), même lumière quelle que soit la direction, et se fond sur le bord de la bille. Il s'écrase, s'éclaire et disparaît avec elle.
+- La ficelle est une petite corde simulée ; le nœud tremble quand le ballon se vide. Craquelures du ballon gonflé : enlevées (demandé).
+- Affichage seulement : les règles et l'équilibre n'ont pas changé.
+- Dessin : `ballon.js` ; calques : `sprites/ballon/` ; découpe : outils/bvb_ballon_pieces.py.
+- Remplacé : le nœud dodu unique de 18 h 24, agrandi ou réduit selon le niveau (refusé : « le même design »).
 
 # Simulateur 1 contre 1 (demandé le 23 décembre, 19 h 47)
 
