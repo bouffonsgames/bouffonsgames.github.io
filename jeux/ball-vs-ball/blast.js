@@ -3,17 +3,18 @@
 // BVB.blast.rayon(ctx, o)     un segment, sous les billes. o : { x1, y1, x2, y2, temps, k (allumage, 0 à 1), echelle, theme, bouche (part du blaster), fin (dernier segment) }
 // BVB.blast.impact(ctx, o)    la décharge. o : { x, y, nx, ny (normale de la surface touchée), temps, k, echelle, theme, taille, graine }
 // BVB.blast.blaster(ctx, o)   l'arme et l'éclair de bouche. o : { x, y, r, angle, place, niv, charge (0 à 1), tir (0 à 1), reste (0 à 1), temps, theme, couleur (de la bille, pour l'ombre) }
+// BVB.blast.vaisseau(ctx, o)  niveau 3 : les deux canons et l'armature autour de la bille, en une fois. Même o.
 // BVB.blast.THEMES, BVB.blast.reglages : couleurs, largeurs, intensités
 (() => {
-  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, VERSION = 6, IM = [], borne = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), doux = (x) => x * x * (3 - 2 * x);
+  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, VERSION = 7, IM = [], borne = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), doux = (x) => x * x * (3 - 2 * x);
   const THEMES = {   // du bord vers le cœur
     blast: { aura: [168, 22, 128], bord: [112, 10, 92], gaine: [240, 26, 128], chaud: [255, 118, 186], coeur: [255, 246, 250] },
     renvoi: { aura: [40, 110, 190], bord: [16, 58, 120], gaine: [70, 176, 240], chaud: [176, 230, 255], coeur: [250, 254, 255] },   // renvoyé par un miroir
   };
-  const reglages = { aura: 25, gaine: 11.5, coeur: 2.1, opaciteAura: 0.7, opaciteOnde: 0.42, vitesse: 520, bouche: 93.6 };   // demi-largeurs en unités de l'arène (la zone qui blesse fait 12) ; vitesse de défilement ; distance du bout des rails (bille de rayon 48)
-  let reste = 10, lance = false;
+  const reglages = { aura: 25, gaine: 11.5, coeur: 2.1, opaciteAura: 0.7, opaciteOnde: 0.42, vitesse: 520, bouche: 93.6, bouche3: 110.4 };   // demi-largeurs en unités de l'arène (la zone qui blesse fait 12) ; vitesse de défilement ; distance du bout des rails (bille de rayon 48)
+  let reste = 16, lance = false;
   function pret() {
-    if (!lance) { lance = true; for (let i = 0; i < 10; i++) { const m = IM[i] = new Image(); m.onload = () => { reste--; }; m.src = `sprites/blast/${i === 4 ? "barre" : i === 5 ? "ombre" : i < 4 ? "blaster1" + i : "blaster2" + (i - 6)}.webp?v=${VERSION}`; } }   // 0 à 3 : niveau 1 ; 6 à 9 : niveaux 2 et 3
+    if (!lance) { lance = true; for (let i = 0; i < 16; i++) { const m = IM[i] = new Image(); m.onload = () => { reste--; }; m.src = `sprites/blast/${i === 4 ? "barre" : i === 5 ? "ombre" : i < 4 ? "blaster1" + i : i < 10 ? "blaster2" + (i - 6) : i < 14 ? "vaisseau" + (i - 10) : i === 14 ? "barre3" : "ombre3"}.webp?v=${VERSION}`; } }   // 0 à 3 : niveau 1 ; 6 à 9 : niveau 2 ; 10 à 15 : le vaisseau du niveau 3
     return !reste;
   }
   const toile = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
@@ -80,8 +81,8 @@
   }
   // Blaster : image de 980 x 1024 pixels, 15,6 par unité. Il est posé sur la bille : sa base mord de 4 unités sur le bord et ses deux griffes de 7, sans jamais atteindre la photo (38,4).
   const GX = 43.6 - 155 / 15.6, GY = -512 / 15.6, GW = 980 / 15.6, GH = 1024 / 15.6, B0 = 532 / 980, B1 = 911 / 980, OMBRES = [];
-  function ombre(place, coul) {   // ombre d'appui des griffes, dans la teinte foncée de la bille
-    const im = IM[5], c = OMBRES[place] = toile(im.width, im.height), g = c.getContext("2d"); g.drawImage(im, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = BVB.marbre.tons(coul).k(0.2); g.fillRect(0, 0, c.width, c.height); return c;
+  function ombre(n, coul) {   // ombre d'appui des griffes ou de l'armature (n à partir de 4), dans la teinte foncée de la bille
+    const im = IM[n < 4 ? 5 : 15], c = OMBRES[n] = toile(im.width, im.height), g = c.getContext("2d"); g.drawImage(im, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = BVB.marbre.tons(coul).k(0.2); g.fillRect(0, 0, c.width, c.height); return c;
   }
   function blaster(ctx, o) {
     if (!pret()) return false; const t = textures(o.theme || "blast"), z = o.r / 48, c = borne(o.charge), tir = borne(o.tir || 0), temps = o.temps;
@@ -97,5 +98,22 @@
     }
     ctx.restore(); return true;
   }
-  BVB.blast = { pret, rayon, impact, blaster, THEMES, reglages };
+  // Niveau 3 : la bille devient un vaisseau. Une seule image (canons et armature), centrée sur la bille ; l'anneau couvre son bord, de 43,7 à 55 unités : la photo (38,4) et les PV restent dégagés.
+  const VW = 120.22, VH = 164.35, VY = -82.07, V0 = 83.91, V1 = 106.96, VB = -3.7, VC = 4.24, VO = 55.98;
+  function vaisseau(ctx, o) {
+    if (!pret()) return false; const t = textures(o.theme || "blast"), z = o.r / 48, c = borne(o.charge), tir = borne(o.tir || 0), temps = o.temps, n = o.place % 4;
+    ctx.save(); ctx.translate(o.x, o.y); ctx.scale(z, z); ctx.imageSmoothingQuality = "high";
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 48, 0, T); ctx.clip(); ctx.translate(1.2, 1.9); ctx.rotate(o.angle); ctx.globalAlpha *= 0.6; ctx.drawImage(OMBRES[4 + n] || ombre(4 + n, o.couleur), -VO, -VO, 2 * VO, 2 * VO); ctx.restore();
+    ctx.rotate(o.angle); const tremble = tir ? 0.5 : c > 0.82 ? (c - 0.82) / 0.18 * 0.45 : 0; ctx.translate(tremble * Math.sin(temps * 83), tremble * Math.sin(temps * 97 + 1));
+    ctx.drawImage(IM[10 + n], -VW, VY, 2 * VW, VH);
+    const plein = tir ? Math.max(0.12, o.reste ?? 1) : c, lueur = tir ? 0.75 : c > 0.82 ? (c - 0.82) / 0.18 * 0.5 : 0, im = IM[14], base = ctx.globalAlpha;
+    for (let q = 0; q < 2; q++) {   // les deux canons se chargent et tirent ensemble
+      if (q) ctx.rotate(Math.PI); if (plein > 0.01) ctx.drawImage(im, 0, 0, im.width * plein, im.height, V0, VB, (V1 - V0) * plein, VC - VB);
+      ctx.globalCompositeOperation = "lighter"; if (lueur > 0.02) { ctx.globalAlpha = base * lueur * (0.85 + 0.15 * Math.sin(temps * 37)); ctx.drawImage(t.aura, 1, 0, 2, 128, V0, -6.5, (V1 - V0) * (tir ? 1 : plein), 13); }
+      if (tir > 0.02) { const f = 0.86 + 0.14 * alea(Math.floor(temps * 30) + q * 7), w = 42 * f * (0.6 + 0.4 * tir), h = 26 * (0.9 + 0.1 * Math.sin(temps * 61 + q)) * (0.5 + 0.5 * tir); ctx.globalAlpha = base * 0.95 * tir; ctx.drawImage(t.bouche, reglages.bouche3 - 2 - w * 0.21, -h / 2, w, h); }
+      ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = base;
+    }
+    ctx.restore(); return true;
+  }
+  BVB.blast = { pret, rayon, impact, blaster, vaisseau, THEMES, reglages };
 })();

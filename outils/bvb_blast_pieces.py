@@ -2,7 +2,7 @@
 # Ball vs Ball : les blasters du Blast, découpés dans les images de Gemini (toutes au même repère : 1024 x 1024, tourné vers la droite, accroché à une bille rouge sur fond blanc).
 # Niveau 1 : le corps vient d'une image à fond transparent, l'accroche de la version posée sur la bille. Niveau 2 : tout vient d'une seule image ; son or prend la couleur du joueur.
 # Range blaster{niveau}{joueur} (pierre et touches à la couleur du joueur, barre éteinte), barre (la barre rose seule) et ombre (sous les griffes) dans jeux/ball-vs-ball/sprites/blast/.
-# Usage : python3 outils/bvb_blast_pieces.py corps1.webp niveau1.png niveau2.png   (numpy, opencv-python, pillow)
+# Usage : python3 outils/bvb_blast_pieces.py corps1.webp niveau1.png niveau2.png vaisseau3.webp   (numpy, opencv-python, pillow)
 import os, sys
 import numpy as np, cv2
 from PIL import Image
@@ -45,3 +45,30 @@ def ranger(niv, c, a):
     v, u = np.nonzero(rose > .5); w = np.nonzero(plein); print("niveau", niv, "barre", u.min(), u.max(), "x", w[1].min(), w[1].max(), "y", w[0].min(), w[0].max(), "bord intérieur", np.nonzero(plein[512])[0].min()); return rose
 rose = ranger(1, c, a); sauver("barre", c, a * rose); sauver("ombre", np.full(c.shape, 255.), flou(a * (x < 300), 12))
 if len(sys.argv) > 3: ranger(2, *decouper(sys.argv[3], 2000))
+# --- niveau 3 : le vaisseau (image 1344 x 756, deux canons reliés par une armature autour de la bille). On garde la moitié droite, dont le canon est raccourci, puis on la retourne : les deux côtés sont pareils.
+# Range vaisseau{joueur}, barre3 (barre rose du canon droit) et ombre3, centrés sur la bille ; 9,2 pixels par unité ici, 6 dans le jeu.
+def vaisseau(chemin):
+    CX, CY, U, KV = 671, 377.5, 9.2, 6 / 9.2
+    g = np.array(Image.open(chemin).convert("RGB"))[:, CX:]; g = cv2.resize(g, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC).astype(np.float32)
+    g = np.hstack([g[:, :800], g[:, 930:990], g[:, 1044:]])   # deux bouts droits du canon retirés
+    g = np.hstack([g[:, :760], cv2.resize(g[:, 760:], None, fx=.86, fy=1, interpolation=cv2.INTER_AREA)]); h, w = g.shape[:2]; y, x = np.mgrid[0:h, 0:w].astype(np.float32); rr = np.hypot(x, y - 2 * CY)
+    r, v, b = g[..., 0], g[..., 1], g[..., 2]
+    bille = cv2.morphologyEx(((r - v > 38) & (np.abs(v - b) < 60) & (rr < 412)).astype(np.uint8), cv2.MORPH_CLOSE, el(5)); bille = grand(bille); bille = cv2.dilate(bille, el(5))
+    m = cv2.morphologyEx((cv2.medianBlur(g.clip(0, 255).astype(np.uint8), 5).min(2) < 241).astype(np.uint8), cv2.MORPH_CLOSE, el(5)); t = np.pad(1 - m, ((1, 1), (0, 1)), constant_values=1); _, l = cv2.connectedComponents(t.astype(np.uint8), connectivity=4); fond = (l == l[0, -1])[1:-1, :-1]
+    fond |= cv2.dilate(((g.min(2) > 200) & (x > 640) & (np.abs(y - 2 * CY) < 66)).astype(np.uint8), el(7)) > 0   # entre les rails, tout ce qui est clair est du fond
+    objet = ((~fond) & (bille == 0)).astype(np.uint8); objet = cv2.morphologyEx(objet, cv2.MORPH_OPEN, el(7)); _, l, s, _ = cv2.connectedComponentsWithStats(objet, connectivity=4); objet = np.isin(l, [i for i in range(1, len(s)) if s[i, 4] > 1500]).astype(np.uint8)
+    objet = (flou(objet, 3.6) > .5).astype(np.uint8); c = etendre(g, cv2.erode(objet, el(13)), 9); a = flou(cv2.erode(objet, el(5)), 1.1); plein = a > .5   # le trait du bord disparaît sous la couleur de l'intérieur
+    r, v, b = c[..., 0], c[..., 1], c[..., 2]; carre = np.ones((9, 9), np.uint8); bord = lambda q: flou(cv2.dilate(q, np.ones((3, 3), np.uint8)), 1.)
+    pierre = bord(cv2.morphologyEx(grand((b - r > 70) & plein), cv2.MORPH_CLOSE, carre)); rose = bord(cv2.morphologyEx(grand((r - v > 110) & (x > 600) & plein), cv2.MORPH_CLOSE, carre))
+    dore = cv2.morphologyEx(cv2.morphologyEx(((r - b > 40) & (v - b > 10) & plein).astype(np.uint8), cv2.MORPH_CLOSE, el(11)), cv2.MORPH_OPEN, el(7)); dore = bord(dore)
+    lum = c @ np.array([.3, .5, .2], np.float32); norme = lambda m: (lambda p, q: np.clip((lum - p) / max(q - p, 1), 0, 1))(*np.percentile(lum[m > .9], [1, 99.5]))
+    reflet = np.clip((r - b - 2) / 24, 0, 1) * (rose < .5) * (dore < .5); base = c + (np.dstack([lum * .97, lum, lum * 1.05]) - c) * reflet[..., None]
+    base = base * (1 - rose[..., None]) + rampe(norme(rose), ((44, 34, 48), (74, 52, 70), (112, 84, 104))) * rose[..., None]
+    def poser(nom, col, al, deux=True, k=KV):
+        D = lambda q: np.concatenate([q[:, ::-1], q], 1) if deux else q
+        p = cv2.resize(D(np.dstack([col * al[..., None], al * 255]).astype(np.float32)), None, fx=k, fy=k, interpolation=cv2.INTER_AREA); q = np.maximum(p[..., 3:] / 255, 1e-3); Image.fromarray(np.dstack([p[..., :3] / q, p[..., 3]]).round().clip(0, 255).astype(np.uint8), "RGBA").save(os.path.join(ICI, nom + ".webp"), quality=92, alpha_quality=96, method=6)
+    for p in range(4): poser(f"vaisseau{p}", (base * (1 - pierre[..., None]) + rampe(norme(pierre) * .92 + .04, JOUEURS[p]) * pierre[..., None]) * (1 - dore[..., None]) + rampe(norme(dore) * .72 + .1, JOUEURS[p]) * dore[..., None], a)
+    yy, xx = np.nonzero(rose > .5); x0, x1, y0, y1 = xx.min() - 4, xx.max() + 5, yy.min() - 4, yy.max() + 5; poser("barre3", c[y0:y1, x0:x1], (a * rose)[y0:y1, x0:x1], False)
+    e = int(56 * U); z = a[int(2 * CY) - e:int(2 * CY) + e, :e]; poser("ombre3", np.full(z.shape + (3,), 255.), flou(np.pad(z, ((0, 0), (e, 0)), mode="symmetric"), 15)[:, e:], True, KV / 2)
+    w2 = np.nonzero(plein)[1].max(); print("vaisseau : demi-largeur", w / U, "demi-hauteur", 2 * CY / U, h / U, "bout", w2 / U, "barre", x0 / U, x1 / U, (y0 - 2 * CY) / U, (y1 - 2 * CY) / U, "ombre", e / U)
+if len(sys.argv) > 4: vaisseau(sys.argv[4])
