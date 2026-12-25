@@ -317,11 +317,13 @@ span.bvb-mode-test { display: inline-block; padding: 8px 14px; border-radius: 99
 .bvb-labo .bvb-niveaux[aria-label^="Niveau"] { padding-left: 14px; }
 .bvb-labo .bvb-niveaux button { min-width: 40px; height: 38px; padding: 0 12px; }
 
-/* Simulateur : choisir les cartes des deux billes */
+/* Simulateur : choisir les cartes de chaque bille */
 .bvb-bouton-simu { margin-top: 10px; }
 .bvb-camps { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; width: min(100%, 640px); margin: 0 auto; }
 .bvb-camp { display: grid; gap: 8px; align-content: start; min-width: 0; padding: 12px; border-radius: 18px; background: #f1eff9; color: #2a2540; box-shadow: inset 0 4px 0 var(--c); text-align: left; }
+.bvb-camp-haut { display: flex; justify-content: space-between; align-items: center; min-height: 32px; }
 .bvb-camp-titre { padding-top: 4px; font-size: 15px; font-weight: 900; }
+.bvb-camp-retirer { min-height: 36px; padding: 4px 12px; border: 0; border-radius: 999px; background: #fff; color: #2a2540; font: inherit; font-size: 14px; font-weight: 800; box-shadow: inset 0 0 0 2px #dcd8ee; cursor: pointer; }
 .bvb-camp-ligne { display: flex; gap: 8px; min-width: 0; }
 .bvb-camp select { flex: 1; min-width: 0; height: 44px; padding: 0 10px; border: 0; border-radius: 12px; background: #fff; color: #2a2540; font: inherit; font-size: 16px; font-weight: 700; box-shadow: inset 0 0 0 2px #dcd8ee; cursor: pointer; }
 .bvb-camp-niv { display: flex; gap: 4px; }
@@ -334,7 +336,8 @@ span.bvb-mode-test { display: inline-block; padding: 8px 14px; border-radius: 99
 .bvb-bilan { width: 100%; padding: 14px 16px; border-radius: 18px; background: #f1eff9; color: #2a2540; }
 .bvb-bilan-cotes { display: flex; justify-content: space-between; gap: 16px; }
 .bvb-bilan-cote { display: grid; gap: 2px; min-width: 0; font-weight: 800; }
-.bvb-bilan-cote:last-child { text-align: right; }
+.bvb-bilan-cotes:not([data-n="2"]) { display: grid; grid-template-columns: 1fr 1fr; }
+.bvb-bilan-cotes[data-n="2"] .bvb-bilan-cote:last-child { text-align: right; }
 .bvb-bilan-cote b { font-size: 34px; line-height: 1.1; font-weight: 900; font-variant-numeric: tabular-nums; }
 .bvb-bilan-cote small { font-size: 13px; font-weight: 600; }
 .bvb-bilan-barre { display: flex; gap: 3px; height: 14px; margin: 12px 0 0; border-radius: 999px; overflow: hidden; }
