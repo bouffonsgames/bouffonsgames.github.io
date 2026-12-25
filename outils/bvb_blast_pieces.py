@@ -21,7 +21,7 @@ plein = grand(a > .5); a = a * cv2.dilate(plein, np.ones((5, 5), np.uint8)); c =
 # --- l'accroche : ni le rouge de la bille, ni le blanc du fond (la coque s'en sépare par ses bords gris)
 g = np.array(Image.open(sys.argv[2]).convert("RGB")).astype(np.float32)[:, :W]; y, x = np.mgrid[0:H, 0:W].astype(np.float32); rouge = (g[..., 0] - g[..., 1] > 42).astype(np.uint8)
 m = cv2.morphologyEx(((g.min(2) < 248) | (rouge > 0)).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)); t = np.pad(1 - m, ((1, 1), (0, 1)), constant_values=1); _, l = cv2.connectedComponents(t.astype(np.uint8), connectivity=4); fond = (l == l[0, -1])[1:-1, :-1]
-objet = grand((~fond) & (rouge == 0) & (x < 330)); objet = cv2.morphologyEx(cv2.morphologyEx(objet, cv2.MORPH_CLOSE, el(9)), cv2.MORPH_OPEN, el(9)); objet = (flou(objet, 1.8) > .5).astype(np.uint8)
+objet = grand((~fond) & (rouge == 0) & (x < 330)); objet = cv2.morphologyEx(cv2.morphologyEx(objet, cv2.MORPH_CLOSE, el(9)), cv2.MORPH_OPEN, el(9)); objet = (flou(cv2.dilate(objet, el(3)), 5.5) > .5).astype(np.uint8)
 base = etendre(g, cv2.erode(objet, el(9)), 9); teinte = np.clip((base[..., 0] - base[..., 1] - 4) / 20, 0, 1)[..., None] * (x < 292)[..., None]; gris = base @ np.array([.3, .5, .2], np.float32); base = base + (np.dstack([gris * .97, gris, gris * 1.04]) - base) * teinte   # sans le reflet rouge de la bille
 aile = flou(cv2.erode(objet, np.ones((3, 3), np.uint8)), 1.)
 # --- assemblage : l'accroche à gauche, le blaster net à droite

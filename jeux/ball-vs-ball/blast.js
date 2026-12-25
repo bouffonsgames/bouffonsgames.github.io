@@ -5,7 +5,7 @@
 // BVB.blast.blaster(ctx, o)   l'arme et l'éclair de bouche. o : { x, y, r, angle, place, charge (0 à 1), tir (0 à 1), reste (0 à 1), temps, theme, couleur (de la bille, pour l'ombre) }
 // BVB.blast.THEMES, BVB.blast.reglages : couleurs, largeurs, intensités
 (() => {
-  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, VERSION = 4, IM = [], borne = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), doux = (x) => x * x * (3 - 2 * x);
+  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, VERSION = 5, IM = [], borne = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), doux = (x) => x * x * (3 - 2 * x);
   const THEMES = {   // du bord vers le cœur
     blast: { aura: [168, 22, 128], bord: [112, 10, 92], gaine: [240, 26, 128], chaud: [255, 118, 186], coeur: [255, 246, 250] },
     renvoi: { aura: [40, 110, 190], bord: [16, 58, 120], gaine: [70, 176, 240], chaud: [176, 230, 255], coeur: [250, 254, 255] },   // renvoyé par un miroir
