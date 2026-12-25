@@ -106,6 +106,7 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 # Ballon : nouveau nœud (25 décembre, 18 h 24, proposition 2 de la planche de Gemini, choisie par l'utilisateur)
 
 - Un gros nœud dodu à l'arrière de la bille, à la couleur du joueur, sans contour et mat. La ficelle est une petite corde simulée qui traîne et se balance ; le nœud tremble quand le ballon se vide.
+- Taille selon le niveau (demandé, 18 h 33) : niveau 1 petit et fin, niveau 2 gros, niveau 3 énorme ; la ficelle suit (`LARGE`, `LONG`, `CORDE` dans `ballon.js`).
 - Craquelures du ballon gonflé : enlevées (demandé). Affichage seulement : les règles et l'équilibre n'ont pas changé.
 - Dessin : `ballon.js` ; images : `sprites/ballon/` ; découpe : outils/bvb_ballon_pieces.py.
 - Non retenus : le classique (1), l'étiré (3), la boucle (4).

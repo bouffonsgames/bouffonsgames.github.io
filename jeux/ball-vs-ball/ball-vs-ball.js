@@ -1692,7 +1692,7 @@
       if (st && BVB.ange.pret()) { BVB.ange.maj(st, b, temps); dessinerJauge(b, temps); BVB.ange.arriere(ctx, b, st, nv(b, "ange"), temps, ecrasement(s, b, i)); }
       else { dessinerAiles(b, i, s, temps); if (nv(b, "ange") === 3) dessinerAnneauxAnge(b, temps, false); }
     }
-    if (b.pouvoir === "ballon") BVB.ballon?.dessiner(ctx, b, s.noeuds[i], temps, b.vidangeFin > b.t);
+    if (b.pouvoir === "ballon") BVB.ballon?.dessiner(ctx, b, s.noeuds[i], temps, nv(b, "ballon"), b.vidangeFin > b.t);
     if (b.pouvoir === "onde") dessinerOndeRepos(b, temps);
     if (b.pouvoir === "samourai") dessinerKatana(b, temps);
     if (b.chargeFin > b.t) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.55; const t2 = b.r * 1.9; ctx.drawImage(BVB.halo("#ff4a2e"), b.x - t2, b.y - t2, t2 * 2, t2 * 2); ctx.restore(); }
