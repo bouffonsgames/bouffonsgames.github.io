@@ -130,7 +130,8 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 
 # Blast : blaster double rail et nouveau rayon (25 décembre, 21 h 06, image de Gemini et cahier des charges de l'utilisateur)
 
-- Blaster en acier (choisi parmi six esquisses : 1, le double rail), pièce à la couleur du joueur. La barre rose se remplit pendant la recharge et se vide pendant le tir ; il tremble avant de tirer et recule pendant. Il touche le bord de la bille sans la recouvrir : les PV restent lisibles.
+- Blaster à coque blanche et deux rails, pierre à la couleur du joueur (image de Gemini envoyée à 21 h 51 ; il remplace le blaster en acier de 21 h 06, trop chargé). La barre rose se remplit pendant la recharge et se vide pendant le tir ; il tremble avant de tirer et recule pendant. Ses griffes épousent le bord de la bille sans la recouvrir : les PV restent lisibles.
+- Goût de l'utilisateur (21 h 23) : son design préféré est le Samouraï, parce qu'il est simple. Peu de pièces, grosses et lisses, couleurs franches, silhouette reconnaissable.
 - Rayon en couches : aura prune, gaine magenta, ondes qui défilent, cœur blanc effilé, éclair de bouche, décharge à l'impact (murs, entrée et sortie de chaque ennemi traversé) orientée selon la surface. Il passe sous les billes. Renvoyé par un Miroir, il devient bleu glace.
 - Affichage seulement : trajectoire, zone touchée, dégâts et rotation n'ont pas changé. Au niveau 3, les deux rayons sont dessinés 16 % plus fins pour garder l'arène lisible.
 - Dessin : `blast.js` (`rayon`, `impact`, `blaster`, `THEMES`, `reglages`), textures peintes une seule fois ; images : `sprites/blast/` ; découpe : outils/bvb_blast_pieces.py.

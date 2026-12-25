@@ -1,16 +1,16 @@
-// Ball vs Ball : le Blast. Le blaster à double rail (image de Gemini, découpée par outils/bvb_blast_pieces.py) et son rayon d'énergie. Affichage seulement : la trajectoire et les dégâts viennent de simulation.js.
+// Ball vs Ball : le Blast. Le blaster à coque blanche et double rail (image de Gemini, découpée par outils/bvb_blast_pieces.py) et son rayon d'énergie. Affichage seulement : la trajectoire et les dégâts viennent de simulation.js.
 // Tout est peint une fois (bandes et éclats, par thème de couleur), puis seulement posé : rien n'est créé pendant le rendu.
 // BVB.blast.rayon(ctx, o)     un segment, sous les billes. o : { x1, y1, x2, y2, temps, k (allumage, 0 à 1), echelle, theme, bouche (part du blaster), fin (dernier segment) }
 // BVB.blast.impact(ctx, o)    la décharge. o : { x, y, nx, ny (normale de la surface touchée), temps, k, echelle, theme, taille, graine }
 // BVB.blast.blaster(ctx, o)   l'arme et l'éclair de bouche. o : { x, y, r, angle, place, charge (0 à 1), tir (0 à 1), reste (0 à 1), temps, theme }
 // BVB.blast.THEMES, BVB.blast.reglages : couleurs, largeurs, intensités
 (() => {
-  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, VERSION = 1, IM = [], borne = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), doux = (x) => x * x * (3 - 2 * x);
+  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, VERSION = 2, IM = [], borne = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), doux = (x) => x * x * (3 - 2 * x);
   const THEMES = {   // du bord vers le cœur
     blast: { aura: [168, 22, 128], bord: [112, 10, 92], gaine: [240, 26, 128], chaud: [255, 118, 186], coeur: [255, 246, 250] },
     renvoi: { aura: [40, 110, 190], bord: [16, 58, 120], gaine: [70, 176, 240], chaud: [176, 230, 255], coeur: [250, 254, 255] },   // renvoyé par un miroir
   };
-  const reglages = { aura: 25, gaine: 11.5, coeur: 2.1, opaciteAura: 0.7, opaciteOnde: 0.42, vitesse: 520, bouche: 95.2 };   // demi-largeurs en unités de l'arène (la zone qui blesse fait 12) ; vitesse de défilement ; distance du bout des rails (bille de rayon 48)
+  const reglages = { aura: 25, gaine: 11.5, coeur: 2.1, opaciteAura: 0.7, opaciteOnde: 0.42, vitesse: 520, bouche: 97 };   // demi-largeurs en unités de l'arène (la zone qui blesse fait 12) ; vitesse de défilement ; distance du bout des rails (bille de rayon 48)
   let reste = 5, lance = false;
   function pret() {
     if (!lance) { lance = true; for (let i = 0; i < 5; i++) { const m = IM[i] = new Image(); m.onload = () => { reste--; }; m.src = `sprites/blast/${i < 4 ? "blaster" + i : "barre"}.webp?v=${VERSION}`; } }
@@ -78,8 +78,8 @@
     for (let i = 0; i < 5; i++) { const v = (o.temps * (2.6 + alea(i + g) * 1.8) + alea(i * 5 + g)) % 1, h = Math.floor(o.temps * (2.6 + alea(i + g) * 1.8) + alea(i * 5 + g)), a = (alea(h * 3.1 + i) - 0.5) * 2.7, r = (6 + 30 * v) * e, l = 7 * (1 - v) * e; ctx.globalAlpha = base * k * (1 - v); ctx.strokeStyle = i % 2 ? t.trait : t.halo; ctx.lineWidth = 1.7 * e; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a) * (r + l), Math.sin(a) * (r + l)); ctx.stroke(); }   // micro-étincelles
     ctx.restore();
   }
-  // Blaster : 20,1 pixels de l'image de départ par unité ; l'arc de la plaque se pose contre le bord de la bille (47,6), jamais dessus : les PV restent lisibles.
-  const GX = 47.6 - 193 / 20.1, GY = -390 / 20.1, GW = 1280 / 20.1, GH = 782 / 20.1, B0 = 580 / 1280, B1 = 1088 / 1280;
+  // Blaster : 15,6 pixels de l'image de départ par unité. Il est dessiné sous la bille : ses deux griffes épousent son bord, les PV restent lisibles.
+  const GX = 47.7 - 166 / 15.6, GY = -512 / 15.6, GW = 1024 / 15.6, GH = 1024 / 15.6, B0 = 532 / 1024, B1 = 911 / 1024;
   function blaster(ctx, o) {
     if (!pret()) return false; const t = textures(o.theme || "blast"), z = o.r / 48, c = borne(o.charge), tir = borne(o.tir || 0), temps = o.temps;
     ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.angle); ctx.scale(z, z); ctx.imageSmoothingQuality = "high";
