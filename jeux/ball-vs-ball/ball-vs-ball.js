@@ -117,7 +117,7 @@
     flash: bs.map(() => 0), mort: bs.map(() => 0), traces: bs.map(() => []), ecrase: bs.map(() => ({ f: 0, a: 0 })), rot: bs.map(() => 0),
     elec: bs.map(() => 0), bouclier: bs.map(() => 0), canonAng: bs.map(() => 0), recul: bs.map(() => 0), aile: bs.map(() => 0), filFlash: bs.map(() => 0),
     tRecul: {}, bombeClics: {}, tAng: {}, esquive: bs.map(() => 0), souffle: bs.map(() => 0), sangFroid: bs.map(() => 0), apparait: bs.map(() => 1), oeilA: bs.map(() => 0),
-    gluFils: [], fantomes: [], cle: BVB.chrono ? bs.map(BVB.chrono.etat) : [], masses: BVB.chaos ? bs.map((b) => BVB.chaos.etat(b)) : [], champs: BVB.champ ? bs.map(BVB.champ.etat) : [], pot: bs.map((b) => ({ a: Math.atan2(-b.vy, -b.vx), t: 0 })), tic: 0, gonfle: bs.map(() => 0), murs: arene ? arene.tampon() : null,
+    gluFils: [], fantomes: [], cle: BVB.chrono ? bs.map(BVB.chrono.etat) : [], masses: BVB.chaos ? bs.map((b) => BVB.chaos.etat(b)) : [], noeuds: BVB.ballon ? bs.map(BVB.ballon.etat) : [], champs: BVB.champ ? bs.map(BVB.champ.etat) : [], pot: bs.map((b) => ({ a: Math.atan2(-b.vy, -b.vx), t: 0 })), tic: 0, gonfle: bs.map(() => 0), murs: arene ? arene.tampon() : null,
     ange: bs.map((b) => (b.pouvoir === "ange" && BVB.ange ? BVB.ange.etat() : null)), ...extra });
   function preparerSim(p) {
     const cle = `${p.id}:${p.numero}:${duo.relance}`;
@@ -960,10 +960,6 @@
     ctx.save(); ctx.beginPath(); ctx.arc(0, 0, RAYON, 0, Math.PI * 2); ctx.clip();
     if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash * 0.45})`; ctx.fillRect(-RAYON, -RAYON, RAYON * 2, RAYON * 2); }
     if (o.rouge > 0) { ctx.fillStyle = `rgba(255,40,40,${o.rouge * 0.45})`; ctx.fillRect(-RAYON, -RAYON, RAYON * 2, RAYON * 2); }
-    if (o.veines > 0) {   // Ballon gonflé à bloc : veines et fissures
-      ctx.strokeStyle = `rgba(255,60,80,${o.veines * 0.8})`; ctx.lineWidth = 2; ctx.lineCap = "round";
-      for (let k = 0; k < 5; k++) { const an = k * 1.257 + 0.3; ctx.beginPath(); ctx.moveTo(Math.cos(an) * RAYON * 0.95, Math.sin(an) * RAYON * 0.95); ctx.lineTo(Math.cos(an + 0.15) * RAYON * 0.6, Math.sin(an + 0.15) * RAYON * 0.6); ctx.lineTo(Math.cos(an - 0.1) * RAYON * 0.4, Math.sin(an - 0.1) * RAYON * 0.4); ctx.stroke(); }
-    }
     ctx.restore();
     if (pv != null) {   // PV en bas de la bille, sur sa partie sombre
       ctx.font = "900 17px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
@@ -1005,7 +1001,6 @@
     if (b.pouvoir === "teleporteur" && b.telePrepa > b.t) o.ech = (o.ech ?? 1) * (1 - 0.25 * borne01(1 - (b.telePrepa - b.t) / S(0.5)));
     if (s.esquive[i] > 0) o.alpha = 1 - 0.55 * s.esquive[i];
     if (a(b, "explosion") && b.pv < b.pvmax * 0.3) o.rouge = 0.5 + 0.5 * Math.sin(temps * 14);
-    if (b.pouvoir === "ballon" && b.gonfle > 0.8 && !(b.vidangeFin > b.t)) o.veines = (b.gonfle - 0.8) / 0.2;
     return o;
   }
   // Écrase la bille juste avant l'Onde de choc (elle se tasse).
@@ -1523,16 +1518,6 @@
   }
   // Champ de force : une bulle élastique (champ.js) ; allumée 3 s toutes les 6 s, visible mais éteinte entre deux.
   const dessinerChamp = (s, b, i, temps, murs) => BVB.champ?.dessiner(ctx, s.champs[i], b, b.r * V(b, "champ", "taille") * SIM.T(b), b.champFin > b.t, s.bs, temps, murs);
-  // Ballon : petit nœud de baudruche à l'arrière, qui traîne et se balance
-  function dessinerNoeud(b, temps) {
-    const v = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / v, uy = b.vy / v, an = Math.atan2(-uy, -ux) + Math.sin(temps * 5) * 0.25, c = COULEURS[b.place];
-    ctx.save(); ctx.translate(b.x + Math.cos(an) * (b.r - 2), b.y + Math.sin(an) * (b.r - 2)); ctx.rotate(an);
-    ctx.fillStyle = c.bord; ctx.strokeStyle = "#1a1c2c"; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(-2, -5); ctx.lineTo(9, -7); ctx.quadraticCurveTo(12, 0, 9, 7); ctx.lineTo(-2, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(11, 0);
-    for (let k = 1; k <= 6; k++) ctx.lineTo(11 + k * 4, Math.sin(temps * 9 + k) * 3 * k / 3); ctx.stroke();
-    ctx.restore();
-  }
   // Miroir : un quart de miroir qui tourne (tout le tour pendant l'actif)
   function dessinerMiroir(b, temps) {
     const R = b.r + REGLES.miroir.ecart * SIM.T(b), arc = SIM.arcMiroir(b) * Math.PI, plein = b.miroirFin > b.t;
@@ -1707,7 +1692,7 @@
       if (st && BVB.ange.pret()) { BVB.ange.maj(st, b, temps); dessinerJauge(b, temps); BVB.ange.arriere(ctx, b, st, nv(b, "ange"), temps, ecrasement(s, b, i)); }
       else { dessinerAiles(b, i, s, temps); if (nv(b, "ange") === 3) dessinerAnneauxAnge(b, temps, false); }
     }
-    if (b.pouvoir === "ballon") dessinerNoeud(b, temps);
+    if (b.pouvoir === "ballon") BVB.ballon?.dessiner(ctx, b, s.noeuds[i], temps, b.vidangeFin > b.t);
     if (b.pouvoir === "onde") dessinerOndeRepos(b, temps);
     if (b.pouvoir === "samourai") dessinerKatana(b, temps);
     if (b.chargeFin > b.t) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.55; const t2 = b.r * 1.9; ctx.drawImage(BVB.halo("#ff4a2e"), b.x - t2, b.y - t2, t2 * 2, t2 * 2); ctx.restore(); }

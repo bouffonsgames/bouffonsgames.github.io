@@ -103,6 +103,13 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - Téléporteur : marqué `retiree` dans `cartes.js` (plus proposé, plus dans la bibliothèque ni la simulation), mais encore jouable pour les parties en cours.
 - Pas d'équilibrage : niveau 1 environ 57 % contre le Canon et 33 % contre le Samouraï ; niveau 3 trop fort (93 à 100 %).
 
+# Ballon : nouveau nœud (25 décembre, 18 h 24, proposition 2 de la planche de Gemini, choisie par l'utilisateur)
+
+- Un gros nœud dodu à l'arrière de la bille, à la couleur du joueur, sans contour et mat. La ficelle est une petite corde simulée qui traîne et se balance ; le nœud tremble quand le ballon se vide.
+- Craquelures du ballon gonflé : enlevées (demandé). Affichage seulement : les règles et l'équilibre n'ont pas changé.
+- Dessin : `ballon.js` ; images : `sprites/ballon/` ; découpe : outils/bvb_ballon_pieces.py.
+- Non retenus : le classique (1), l'étiré (3), la boucle (4).
+
 # Simulateur 1 contre 1 (demandé le 23 décembre, 19 h 47)
 
 - On choisit le pouvoir, les 2 passifs et les niveaux des DEUX billes, puis elles s'affrontent comme dans une vraie partie (vrais PV, dégâts, un gagnant). Changer une carte remet les billes au départ et attend : le combat ne part qu'avec « Prêt, lancer le combat » ou Espace (demandé, 19 h 57).
