@@ -92,10 +92,10 @@
       quart: { tenir: 0.08, elan: 0.26, coup: 0.3, recul: 0.34, angle: 1.49, depart: [0.7, 1.4], distance: 214 } },
     // Poséidon niveau 2, le canon à eau du bras gauche : repousse un ennemi proche jusqu'au mur et l'y colle. Portée comptée depuis le bord de la bille (la moitié du harpon) ; murDegats seulement contre un mur
     jetEau: { portee: 165, longueur: 340, largeur: 14, repos: -2.62, vise: 0.2, tourne: 7, suit: 1.5, duree: 1.3, pousse: 380, murDegats: 2.35, murTous: 0.3, attente: 4, premier: 1, combo: 1.6 },
-    // Poséidon : le niveau 3 garde l'ancien pouvoir (tridents, ouragan) en attendant sa refonte.
-    poseidon: { periode: [3.6, 3.6, 9], tridents: [1, 2, 2], tridentVitesse: 520, tridentPortee: 290, tridentDegats: 3, tridentRayon: 12, tridentAttente: [0.35, 0.35, 0.2], tridentEcart: 0.6,
-      annonce: 0.5, traverse: 1.1, bande: [70, 110, 110], pousse: [700, 900, 900], degats: [5, 8, 8], inonde: 5, soin: 2, soinTous: 0.5,
-      inondeRalenti: 0.75, inondeVitesse: 1.3, ouragan: 4, ouraganForce: 520, ouraganDegats: 2, ouraganRalenti: 0.6, force: 0.852, forceNiv: [1, 1, 0.225] },
+    // Poséidon niveau 3, la pieuvre : harpon et canon du niveau 2, plus deux bras. L'amphore lance une flaque qui ralentit et empoisonne ; le coquillage se tourne vers les tirs et les arrête d'un seul côté (arc : demi-angle), puis se baisse après quelques coups
+    encre: { premier: 1.6, attente: 6, portee: 440, elan: 0.45, vol: 0.45, rayon: 74, duree: 5, max: 2, ralenti: 0.5, dps: 2.35, poison: 2 },
+    coquille: { rayon: 58, arc: 0.5, repos: 0.6, tourne: 8, voit: 330, coups: 3, attente: 4, tenue: 0.45 },
+    poseidon: { periode: [3.6, 3.6, 3.6], force: 0.852, forceNiv: [1, 1, 1] },
     // Passifs
     epines: { bonus: [1, 1.2, 1.2], saigne: 2, dps: 0.15},
     turbo: { vitesse: [1.45, 1.6, 1.7], bonus: 0.75},
@@ -170,7 +170,6 @@
     let r = RAYON;
     if (a(b, "geante")) r = Math.round(RAYON * V(b, "geante", "taille"));
     else if (a(b, "mini")) r = Math.round(RAYON * V(b, "mini", "taille"));
-    if (nv(b, "poseidon") === 3) r = Math.round(r * 1.08);   // Dieu des Océans : il grandit un peu
     return r;
   }
   function nouvelleBille(place, cartes, niveaux, x, y, dx, dy) {
@@ -203,7 +202,7 @@
     // Cible du mode test (j.sac) : elle ne fait aucun dégât et ne meurt jamais (ses PV se rechargent d'un coup).
     p.joueurs.forEach((j) => { if (j.sac && bs[j.place]) { const b = bs[j.place]; b.sac = true; b.pv = b.pvmax = PV_SAC; } });
     bs.n = 0; bs.ev = []; bs.cd = {}; bs.retards = []; bs.idObj = 0; bs.clones = [];
-    bs.pics = []; bs.feux = []; bs.fils = []; bs.bombes = []; bs.tourelles = []; bs.projs = []; bs.nuages = []; bs.explosions = [];
+    bs.pics = []; bs.feux = []; bs.fils = []; bs.bombes = []; bs.tourelles = []; bs.projs = []; bs.nuages = []; bs.flaques = []; bs.explosions = [];
     bs.alea = alea(bs);
     bs.stats = bs.map(() => ({ inflige: 0, subi: 0, chocs: 0, soin: 0, par: {} }));
     for (const b of bs) initPouvoir(bs, b);
@@ -221,11 +220,14 @@
     if (id === "oeil") b.yeux = Array.from({ length: V(b, "oeil", "yeux") }, () => ({ cible: null, debut: 0, prochain: 0, coupe: -1 }));
     if (id === "roi") initGardes(bs, b);
     if (id === "samourai") { b.katana = 0; b.katanaA = 0; }
-    if (id === "poseidon" && nv(b, "poseidon") < 3) {
-      b.harpon = { etat: "pret", x: b.x, y: b.y, ang: 0, cible: null, fin: 0, fait: 0 }; b.harpons = 0;
-      if (nv(b, "poseidon") === 2) b.jetEau = { etat: "attend", ang: REGLES.jetEau.repos, cible: null, debut: 0, fin: S(REGLES.jetEau.premier), long: 0, touche: false, mur: false, tick: 0, combo: null, comboFin: -1 };
+    if (id === "poseidon") {
+      const niv = nv(b, "poseidon"); b.harpon = { etat: "pret", x: b.x, y: b.y, ang: 0, cible: null, fin: 0, fait: 0 }; b.harpons = 0;
+      if (niv >= 2) b.jetEau = { etat: "attend", ang: REGLES.jetEau.repos, cible: null, debut: 0, fin: S(REGLES.jetEau.premier), long: 0, touche: false, mur: false, tick: 0, combo: null, comboFin: -1 };
+      if (niv === 3) {
+        b.encre = { etat: "attend", debut: 0, fin: S(REGLES.encre.premier), cible: null, x: 0, y: 0 };
+        b.coquille = { leve: false, ang: REGLES.coquille.repos, coups: REGLES.coquille.coups, jusqua: -1, fin: -1 };
+      }
     }
-    else if (id === "poseidon") b.tridents = Array.from({ length: V(b, "poseidon", "tridents") }, (_, k) => ({ etat: "pret", x: b.x, y: b.y, vx: 0, vy: 0, parcouru: 0, attente: S(0.3 + k * REGLES.poseidon.tridentEcart), touches: {} }));
     if (id === "ballon") { b.gonfle = 0; b.charge = 0; b.vidangeFin = -1; }
     if (id === "chrono") { b.chronoFin = -1; b.chronoDebut = -1; }
   }
@@ -235,7 +237,7 @@
     const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1, neuve = nouvelleBille(b.place, b.cartes, niveaux, b.x, b.y, b.vx / v, b.vy / v);
     for (const k of Object.keys(b)) delete b[k];
     Object.assign(b, neuve);
-    for (const k of ["pics", "feux", "fils", "bombes", "tourelles", "projs", "nuages", "explosions", "retards", "clones"]) bs[k] = [];
+    for (const k of ["pics", "feux", "fils", "bombes", "tourelles", "projs", "nuages", "flaques", "explosions", "retards", "clones"]) bs[k] = [];
     bs.cd = {};
     for (const w of bs) if (w !== b) Object.assign(w, { poison: null, brulure: null, parasites: [], saigne: null, puantes: {}, ralentis: [], gelFin: -1, paraFin: -1, colleFin: -1, ecrase: null, touches: {}, jete: null, tenuPar: null, arrose: null, lieFin: -1 });
     initPouvoir(bs, b);
@@ -367,10 +369,10 @@
       blesser(bs, w, degats, { de: b, type: "explosion", carte });
     }
   }
-  // Recul (Lourde, Onde de choc, explosions…) : Stabilisateur n'est jamais poussé (la vague le pousse deux fois moins).
-  function pousser(b, fx, fy, vague = false) {
+  // Recul (Lourde, Onde de choc, explosions…) : Stabilisateur n'est jamais poussé.
+  function pousser(b, fx, fy) {
     if (b.clone) return;
-    if (a(b, "stabilisateur")) { if (!vague) return; fx *= 0.5; fy *= 0.5; }
+    if (a(b, "stabilisateur")) return;
     b.kx += fx; b.ky += fy;
   }
   // Durée d'un effet négatif subi (Sang-froid, Stabilisateur pour le gel et la paralysie).
@@ -422,7 +424,6 @@
     if (b.vidangeFin > t) v *= REGLES.ballon.vitesse;
     if (nv(b, "rage") === 3 && b.pv < b.pvmax * 0.25) v *= REGLES.rage.vitesse;
     if (b.esquiveFin > t) v *= REGLES.insaisissable.vitesse;
-    if (b.pouvoir === "poseidon" && b.inondeFin > t) v *= REGLES.poseidon.inondeVitesse;
     if (!a(b, "stabilisateur")) {   // ralentissements (Stabilisateur y est immunisé)
       let r = 1;
       if (b.poison && b.poison.fin > t && b.poison.carte === "pics") r *= REGLES.pics.ralenti;
@@ -587,7 +588,6 @@
     bs.projs.push(q);
     return q;
   }
-  const NON_RENVOYABLE = new Set(["trident"]);
   function projectiles(bs) {
     for (const q of bs.projs) {
       const dt = facteurTemps(bs, q.place, q.x, q.y, null), proprio = bs[q.place];
@@ -629,7 +629,7 @@
     for (const m of bs) {
       if (!vivant(m) || !ennemis(bs[q.place], m)) continue;
       const dx = q.x - m.x, dy = q.y - m.y, dd = dx * dx + dy * dy;
-      if (m.pouvoir === "miroir" && !NON_RENVOYABLE.has(q.k)) {
+      if (m.pouvoir === "miroir") {
         const R = m.r + REGLES.miroir.ecart * T(m);
         if (dd < (R + q.r) * (R + q.r) && dd > (m.r * 0.5) * (m.r * 0.5) && dansMiroir(m, atan2(dy, dx))) {
           const d = Math.sqrt(dd) || 1, nx = dx / d, ny = dy / d, vn = q.vx * nx + q.vy * ny;
@@ -645,12 +645,16 @@
           }
         }
       }
+      if (m.coquille) {   // le coquillage de Poséidon arrête le tir
+        const R = m.r + REGLES.coquille.rayon * T(m) + q.r;
+        if (dd < R * R && dd > m.r * m.r * 0.5 && dx * q.vx + dy * q.vy < 0 && couvre(m, atan2(dy, dx))) { q.reste = 0; encaisser(bs, m, q.x, q.y); return true; }
+      }
       if (m.pouvoir === "roi") {
         for (const g of m.gardes) if (leve(m, g)) {
           const R = g.r + REGLES.roi.large * T(m) + q.r;
           if (d2(g.x, g.y, q.x, q.y) < R * R) {
             blesserGarde(bs, m, g, Math.min(q.degats, DEGATS));
-            const c = nv(m, "roi") === 3 && !NON_RENVOYABLE.has(q.k) && !q.renvoyeRoi ? proche(bs, m, q.x, q.y) : null;
+            const c = nv(m, "roi") === 3 && !q.renvoyeRoi ? proche(bs, m, q.x, q.y) : null;
             if (c) {   // niveau 3 : le bouclier d'énergie renvoie le tir sur l'ennemi le plus proche
               const v = Math.sqrt(q.vx * q.vx + q.vy * q.vy) * REGLES.roi.renvoiVitesse, [ux, uy] = unite(c.x - q.x, c.y - q.y);
               q.vx = ux * v; q.vy = uy * v; q.place = m.place; q.rebonds = 0; q.reste = Math.max(q.reste, S(1.5)); q.renvoyeRoi = true;
@@ -660,7 +664,7 @@
           }
         }
       }
-      if (m.pouvoir === "samourai" && !q.coupes[m.place] && q.k !== "trident") {
+      if (m.pouvoir === "samourai" && !q.coupes[m.place]) {
         const R = m.r + 26 + q.r;
         if (dd < R * R) {
           q.coupes[m.place] = true;
@@ -695,6 +699,10 @@
           const R = m.r + REGLES.miroir.ecart * T(m), t2 = intersectionCercle(x, y, dx, dy, m.x, m.y, R);
           if (t2 != null && t2 < tmin && dansMiroir(m, atan2(y + dy * t2 - m.y, x + dx * t2 - m.x))) { tmin = t2; quoi = "miroir"; obj = m; }
         }
+        if (m.coquille) {
+          const t2 = intersectionCercle(x, y, dx, dy, m.x, m.y, m.r + REGLES.coquille.rayon * T(m));
+          if (t2 != null && t2 < tmin && couvre(m, atan2(y + dy * t2 - m.y, x + dx * t2 - m.x))) { tmin = t2; quoi = "coquille"; obj = m; }
+        }
         if (m.pouvoir === "roi") for (const g of m.gardes) if (leve(m, g)) {
           const t2 = intersectionCercle(x, y, dx, dy, g.x, g.y, g.r + REGLES.roi.large * T(m));
           if (t2 != null && t2 < tmin) { tmin = t2; quoi = "garde"; obj = [m, g]; }
@@ -702,6 +710,7 @@
       }
       const ex = x + dx * tmin, ey = y + dy * tmin;
       segs.push({ x1: x, y1: y, x2: ex, y2: ey, proprio: own });
+      if (quoi === "coquille") { segs[segs.length - 1].coquille = obj; break; }
       if (quoi === "garde") { segs[segs.length - 1].garde = obj; break; }
       if (quoi === "miroir") {
         const [nx, ny] = unite(ex - obj.x, ey - obj.y), vn = dx * nx + dy * ny;
@@ -731,7 +740,7 @@
       for (const w of bs) {
         if (!vivant(w) || !ennemis(own, w)) continue;
         const px = w.x - sg.x1, py = w.y - sg.y1, le = px * ux + py * uy;
-        if (le < -w.r || le > L + w.r) continue;
+        if (le < -w.r || le > L + w.r || sg.coquille === w) continue;
         const perp = px * -uy + py * ux;
         if (Math.abs(perp) >= w.r + largeur) continue;
         if (pousse && !a(w, "stabilisateur") && !ancre(w)) { const sgn = perp < 0 ? -1 : 1; w.vx += -uy * sgn * pousse * PAS; w.vy += ux * sgn * pousse * PAS; }
@@ -740,6 +749,7 @@
           blesser(bs, w, degats, { de: own, type: "laser", carte });
         }
       }
+      if (sg.coquille && pret(bs, `${carte}:${b.place}:coquille`, attente)) encaisser(bs, sg.coquille, sg.x2, sg.y2);
       if (sg.garde && pret(bs, `${carte}:${b.place}:garde`, attente)) blesserGarde(bs, sg.garde[0], sg.garde[1], Math.min(degats, REGLES.roi.usureRayon));
     }
   }
@@ -864,15 +874,7 @@
       if (niv === 2) { b.tornadeFin = b.t + S(REGLES.samourai.tornade); b.tornadeProchain = b.t; E(bs, { quoi: "tornade", place: b.place }); }
       else { b.superPret = true; E(bs, { quoi: "superPret", place: b.place }); }   // niveau 1 : coup surpuissant ; niveau 3 : enchaînement, dès qu'un ennemi est à portée
     },
-    poseidon(bs, b) {
-      if (b.harpon) { b.harpons = Math.min(REGLES.harpon.reserve, b.harpons + 1); return; }   // niveaux 1 et 2 : un harpon de plus, lancé dès que quelqu'un approche
-      // La vague part dans la direction qui éloigne le plus d'ennemis : 0 vers la droite, 1 vers la gauche, 2 vers le bas, 3 vers le haut.
-      const l = cibles(bs, b), dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-      let best = 0, score = -1;
-      dirs.forEach(([dx, dy], i) => { let s = 0; for (const w of l) if ((w.x - b.x) * dx + (w.y - b.y) * dy > 0) s++; if (s > score) { score = s; best = i; } });
-      if (nv(b, "poseidon") === 3) { b.ouraganFin = b.t + S(REGLES.poseidon.ouragan); b.inondeFin = b.ouraganFin; b.soinProchain = b.t; b.ouraganA = best * DEMI_PI; E(bs, { quoi: "ouragan", place: b.place }); return; }
-      b.vague = { dir: best, debut: b.t, front: -1, touches: {}, tsunami: nv(b, "poseidon") === 2 };
-      E(bs, { quoi: "vagueAnnonce", place: b.place, dir: best });
+    poseidon(bs, b) { b.harpons = Math.min(REGLES.harpon.reserve, b.harpons + 1);   // un harpon de plus, lancé dès que quelqu'un approche
     },
   };
   // Parasite et Glace se déclenchent au prochain choc ; leurs échos agissent sur la même cible.
@@ -1327,7 +1329,7 @@
     blesser(bs, w, P(de, R.mur), { de, type: "zone", carte: "poseidon" });
     if (vivant(w)) toucheMur(bs, w, mur);
   }
-  // --- Poséidon niveau 2 : le canon à eau. attend (recharge) → pret → vise → tire
+  // --- Poséidon niveaux 2 et 3 : le canon à eau. attend (recharge) → pret → vise → tire
   const prisAilleurs = (b, w) => w.lieFin > w.t && w.arrose !== b.place;   // au bout d'un harpon, dans un enchaînement, ou sous le jet d'un autre
   function proieJet(bs, b) {   // le plus proche à portée ; plus loin seulement pour celui que le harpon vient de jeter
     const R = REGLES.jetEau, j = b.jetEau, h = b.harpon, k = T(b); let c = null, min = Infinity;
@@ -1372,71 +1374,73 @@
     j.mur = mur;
     if (mur && t >= j.tick) { j.tick = t + S(R.murTous); blesser(bs, w, P(b, R.murDegats), { de: b, type: "zone", carte: "poseidon" }); }
   }
+  // --- Poséidon niveau 3 : l'amphore. attend → elan (le bras arme son geste) → vol (l'encre en l'air) → flaque
+  function majEncre(bs, b) {
+    const R = REGLES.encre, e = b.encre, t = b.t;
+    if (e.etat === "attend") {
+      if (t < e.fin || ancre(b)) return;
+      const c = proche(bs, b); if (!c || d2(c.x, c.y, b.x, b.y) > R.portee * R.portee * T(b) * T(b)) return;
+      e.etat = "elan"; e.debut = t; e.fin = t + S(R.elan); e.cible = c.place; e.x = c.x; e.y = c.y; E(bs, { quoi: "encreElan", place: b.place }); return;
+    }
+    if (e.etat === "elan") {
+      if (ancre(b)) { e.etat = "attend"; e.fin = t + S(1); return; }
+      const w = bs[e.cible], k = w.lieFin > w.t ? 0 : R.vol * 0.7, r = R.rayon * T(b) * 0.8;   // vise un peu devant lui
+      if (vivant(w)) { e.x = borne(w.x + w.vx * k, r, TAILLE - r); e.y = borne(w.y + w.vy * k, r, TAILLE - r); }
+      if (t >= e.fin) { e.etat = "vol"; e.debut = t; e.fin = t + S(R.vol); E(bs, { quoi: "encreLance", place: b.place, x: e.x, y: e.y }); }
+      return;
+    }
+    if (t < e.fin) return;
+    e.etat = "attend"; e.fin = t + S(R.attente) * (a(b, "recharge") ? V(b, "recharge", "facteur") : 1);
+    bs.flaques.push({ x: e.x, y: e.y, place: b.place, r: R.rayon * T(b), reste: S(R.duree), vie: S(R.duree), id: ++bs.idObj });
+    const miennes = bs.flaques.filter((q) => q.place === b.place); if (miennes.length > R.max) bs.flaques.splice(bs.flaques.indexOf(miennes[0]), 1);
+    E(bs, { quoi: "encreFlaque", place: b.place, x: e.x, y: e.y });
+  }
+  function flaques(bs) {
+    if (!bs.flaques.length) return;
+    for (const q of bs.flaques) q.reste -= facteurTemps(bs, q.place, q.x, q.y, null);
+    bs.flaques = bs.flaques.filter((q) => q.reste > 0);
+    const R = REGLES.encre;
+    for (const q of bs.flaques) { const b = bs[q.place]; for (const w of bs) {
+      if (!vivant(w) || !ennemis(b, w) || d2(w.x, w.y, q.x, q.y) > (q.r + w.r * 0.45) * (q.r + w.r * 0.45)) continue;
+      w.ralentiPas = Math.min(w.ralentiPas ?? 1, R.ralenti); empoisonner(bs, w, b, P(b, R.dps), S(R.poison), "poseidon");
+    } }
+  }
+  // --- Poséidon niveau 3 : le coquillage. Il se lève face au tir qui arrive (ou au laser qui vise), arrête ce qui vient de ce côté, et se baisse après quelques coups
+  function menace(bs, b) {
+    const R = REGLES.coquille; let min = Infinity, an = null;
+    for (const q of bs.projs) {
+      if (q.reste <= 0 || !ennemis(bs[q.place], b)) continue;
+      const dx = b.x - q.x, dy = b.y - q.y, d = Math.sqrt(dx * dx + dy * dy) || 1, v = Math.sqrt(q.vx * q.vx + q.vy * q.vy) || 1; if (d > R.voit) continue;
+      const vers = (dx * q.vx + dy * q.vy) / (d * v); if (vers <= 0 || Math.abs(dx * q.vy - dy * q.vx) / v > b.r + q.r + 14) continue;   // il doit passer sur la bille
+      if (d / v < min) { min = d / v; an = atan2(-dy, -dx); }
+    }
+    if (an !== null) return an;
+    for (const w of cibles(bs, b)) if ((w.faisceaux && w.faisceaux.some((f) => f.cible === b.place && f.fin > w.t)) || w.blastFin > w.t) { const d = d2(w.x, w.y, b.x, b.y); if (d < min) { min = d; an = atan2(w.y - b.y, w.x - b.x); } }
+    return an;
+  }
+  function majCoquille(bs, b) {
+    const R = REGLES.coquille, c = b.coquille, t = b.t;
+    if (c.fin > t || ancre(b)) { c.leve = false; return; }
+    if (c.coups <= 0) c.coups = R.coups;
+    const an = menace(bs, b), m = R.tourne * PAS * b.dt;
+    if (an !== null) { if (!c.leve) { c.leve = true; c.ang = angleNorm(an + borne(angleNorm(R.repos - an), -0.9, 0.9)); } c.jusqua = t + S(R.tenue); c.ang = angleNorm(c.ang + borne(angleNorm(an - c.ang), -m, m)); }
+    else if (t > c.jusqua) c.leve = false;
+  }
+  const couvre = (m, ang) => m.coquille && m.coquille.leve && Math.abs(angleNorm(ang - m.coquille.ang)) < REGLES.coquille.arc;
+  function encaisser(bs, m, x, y) {
+    const c = m.coquille; c.coups--; E(bs, { quoi: "coquille", place: m.place, x, y, ang: c.ang, reste: c.coups });
+    if (c.coups <= 0) { c.leve = false; c.fin = m.t + S(REGLES.coquille.attente) * (a(m, "recharge") ? V(m, "recharge", "facteur") : 1); }
+  }
   function majPoseidon(bs, b) {
+    if (b.coquille) majCoquille(bs, b);
     if (b.jetEau) majJet(bs, b);
-    if (b.harpon) return majHarpon(bs, b);
-    const R = REGLES.poseidon, t = b.t, inonde = b.inondeFin > t;
-    for (const tr of b.tridents) {   // le trident en boucle : aller, retour, relance
-      const vit = R.tridentVitesse * (inonde ? 1.5 : 1) * (nv(b, "poseidon") === 3 ? 1.25 : 1);
-      if (tr.etat === "pret") {
-        tr.x = b.x; tr.y = b.y;
-        if (t >= tr.attente && !ancre(b)) {
-          const c = proche(bs, b);
-          if (c) { const [ux, uy] = unite(c.x - b.x, c.y - b.y); tr.etat = "aller"; tr.vx = ux * vit; tr.vy = uy * vit; tr.parcouru = 0; tr.touches = {}; tr.x = b.x + ux * b.r; tr.y = b.y + uy * b.r; E(bs, { quoi: "trident", place: b.place }); }
-        }
-        continue;
-      }
-      if (tr.etat === "aller") {
-        const pas2 = vit * PAS * b.dt; tr.x += tr.vx / vit * pas2; tr.y += tr.vy / vit * pas2; tr.parcouru += pas2;
-        if (tr.parcouru > R.tridentPortee * T(b) || tr.x < 6 || tr.x > TAILLE - 6 || tr.y < 6 || tr.y > TAILLE - 6) { tr.etat = "retour"; tr.touches = {}; }
-      } else {
-        const [ux, uy] = unite(b.x - tr.x, b.y - tr.y), pas2 = vit * 1.15 * PAS * b.dt;
-        tr.vx = ux * vit; tr.vy = uy * vit; tr.x += ux * pas2; tr.y += uy * pas2;
-        if (d2(tr.x, tr.y, b.x, b.y) < b.r * b.r) { tr.etat = "pret"; tr.attente = t + S(V(b, "poseidon", "tridentAttente")) * (inonde ? 0.5 : 1); }
-      }
-      for (const w of cibles(bs, b)) {   // dégâts à l'aller et au retour (une fois par trajet et par bille)
-        const lim = w.r + R.tridentRayon * T(b);
-        if (!tr.touches[w.place] && d2(w.x, w.y, tr.x, tr.y) < lim * lim) { tr.touches[w.place] = true; E(bs, { quoi: "tridentTouche", place: b.place, x: tr.x, y: tr.y }); blesser(bs, w, P(b, R.tridentDegats), { de: b, type: "proj", carte: "poseidon" }); }
-      }
-    }
-    if (b.vague) {   // l'eau monte 0,5 s, puis la vague traverse l'arène
-      const v = b.vague, ecoule = t - v.debut, annonce = S(R.annonce);
-      if (ecoule >= annonce) {
-        const k = (ecoule - annonce) / S(R.traverse), front = k * (TAILLE + 160) - 80, bande = V(b, "poseidon", "bande") * T(b) * (v.tsunami ? 1 : 1);
-        v.front = front;
-        const [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1]][v.dir];
-        for (const w of bs) {
-          if (!vivant(w) || !ennemis(b, w)) continue;
-          const pos = dx > 0 ? w.x : dx < 0 ? TAILLE - w.x : dy > 0 ? w.y : TAILLE - w.y;
-          if (pos > front - bande && pos < front + w.r) {
-            const po = V(b, "poseidon", "pousse");
-            w.kx = dx ? dx * Math.max(Math.abs(w.kx), po * (a(w, "stabilisateur") ? 0.5 : 1)) : w.kx * 0.9;
-            w.ky = dy ? dy * Math.max(Math.abs(w.ky), po * (a(w, "stabilisateur") ? 0.5 : 1)) : w.ky * 0.9;
-            if (!v.touches[w.place]) { v.touches[w.place] = true; blesser(bs, w, P(b, V(b, "poseidon", "degats")), { de: b, type: "zone", carte: "poseidon" }); }
-          }
-        }
-        if (k >= 1) {
-          if (v.tsunami) { b.inondeFin = t + S(R.inonde); b.soinProchain = t; E(bs, { quoi: "inonde", place: b.place }); }
-          b.vague = null;
-        }
-      }
-    }
-    if (b.ouraganFin > t) {   // ouragan : le vent tourne et pousse les ennemis, l'eau les blesse
-      b.ouraganA += 1.2 * PAS * b.dt;
-      const fx = cos(b.ouraganA), fy = sin(b.ouraganA);
-      for (const w of cibles(bs, b)) {
-        if (!a(w, "stabilisateur")) { w.kx += fx * R.ouraganForce * PAS * w.dt * 2; w.ky += fy * R.ouraganForce * PAS * w.dt * 2; }
-        if (pret(bs, `ouragan:${b.place}:${w.place}`, S(0.5))) blesser(bs, w, P(b, R.ouraganDegats), { de: b, type: "zone", carte: "poseidon" });
-      }
-    }
-    if (inonde) {   // inondation : il se soigne, les ennemis sont ralentis
-      for (const w of cibles(bs, b)) w.ralentiPas = Math.min(w.ralentiPas ?? 1, b.ouraganFin > t ? R.ouraganRalenti : R.inondeRalenti);
-      if (t >= b.soinProchain) { b.soinProchain = t + S(R.soinTous); soigner(bs, b, P(b, R.soin)); }
-    }
+    if (b.encre) majEncre(bs, b);
+    majHarpon(bs, b);
   }
 
   // ------------------------------------------------------------------ Objets posés : pics, nuages, bombes, tourelles, fils
   function objets(bs) {
+    flaques(bs);
     for (const q of bs.pics) for (const b of bs) {
       if (!vivant(b) || !ennemis(bs[q.place], b)) continue;
       if (d2(b.x, b.y, q.x, q.y) < (b.r + q.r) * (b.r + q.r)) empoisonner(bs, b, bs[q.place], P(bs[q.place], V(bs[q.place], "pics", "poison")), S(V(bs[q.place], "pics", "duree")), "pics");

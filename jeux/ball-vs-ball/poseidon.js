@@ -1,4 +1,4 @@
-// Ball vs Ball : Poséidon niveaux 1 (le Harponneur) et 2 (deux tentacules : harpon et canon à eau). Affichage seulement ; règles dans simulation.js, REGLES.harpon et REGLES.jetEau.
+// Ball vs Ball : Poséidon niveaux 1 (le Harponneur), 2 (deux tentacules : harpon et canon à eau) et 3 (quatre : l'amphore d'encre et le bouclier-coquillage en plus). Affichage seulement ; règles dans simulation.js, REGLES.harpon, jetEau, encre et coquille.
 // La couronne et le harpon viennent de sprites/poseidon/ ; les maillons de la chaîne, les gouttes et les ventouses sont peints une fois au chargement, puis seulement posés : rien n'est alloué pendant le rendu.
 // const po = BVB.harponneur.etat()   un état par combat
 // po.evenement(e, bs, son)           lancer, planter, jeter, impact au mur
@@ -62,6 +62,14 @@
       N2.prise[p] = tours(t, 5.2, [[4.4, 4, 1], [3.7, 3.2, 0.2], [2.9, 1.8, -0.6]], 6.6); N2.anse[p] = tours(t, 12, [[4.4, 4, 1.6], [3.6, 2.4, -0.6]], 6.4);
     }
   }
+  // ---- niveau 3 : amphore, vague d'encre et coquillage (outils/bvb_poseidon_niv3.py) ; chargés au premier Poséidon niveau 3
+  const N3 = { amphore: [], coquille: [], prise: [], vague: null }; let reste3 = 9, lance3 = false;
+  function pret3() {
+    if (!lance3) { lance3 = true; for (const n of ["amphore0", "amphore1", "amphore2", "amphore3", "coquille0", "coquille1", "coquille2", "coquille3", "vague"]) { const i = new Image(); i.onload = () => { if (n === "vague") N3.vague = i; else N3[n.slice(0, -1)][+n.slice(-1)] = i; reste3--; }; i.src = `${DOSSIER}${n}.webp?v=1`; } }
+    if (!pret2() || reste3) return false;
+    if (!N3.prise.length) for (let p = 0; p < 4; p++) N3.prise[p] = tours(BVB.marbre.tons(["#ee2638", "#1f86f2", "#14bd68", "#f7ae0c"][p]), 3.6, [[4.4, 4, 2.4], [3.6, 2.4, 1]], 6);
+    return true;
+  }
   // le bout du tentacule enroulé (autour du manche, autour du canon) : quelques tours lisses, peints une fois ; repère : la main en 0,0, l'objet vers la droite
   const tours = (t, l, W, pas) => toile(56, 48, 5, (g) => {
     g.translate(18, 24); const n = 14, K = 36;
@@ -96,15 +104,44 @@
   }
   const tourne = (d) => { d %= T; return d > Math.PI ? d - T : d < -Math.PI ? d + T : d; };
   const POSE = { canonMain: -2.42, canon: -2.62, harponMain: -0.72, harpon: -1.95 }, BOUCHE = 36;   // au repos, comme sur le modèle : le canon en haut à gauche, le harpon en haut à droite
-  function bras(ra, ha, hd, t, ph) {   // de la racine (angle ra, sous la bille) à la main (angle ha, distance hd) ; il ondule
+  function bras(ra, ha, hd, t, ph, creux = 0) {   // de la racine (angle ra, sous la bille) à la main (angle ha, distance hd) ; il ondule
     const d = ha - ra; KN = 0; point(ra, 30); point(ra, 50);
-    for (let i = 0; i < 4; i++) { const u = i === 0 ? 0.12 : i === 1 ? 0.42 : i === 2 ? 0.8 : 1, r = i === 0 ? 70 : i === 1 ? 88 : i === 2 ? hd * 0.94 : hd, o = i === 0 ? 1 : i === 1 ? 1.6 : i === 2 ? 1.2 : 0; point(ra + d * u + Math.sin(t * 2.4 - u * 3 + ph) * 0.045 * o, mix(r, hd, u * u * u * 0.6)); }
+    for (let i = 0; i < 4; i++) { const u = i === 0 ? 0.12 : i === 1 ? 0.42 : i === 2 ? 0.8 : 1, r = i === 0 ? 70 : i === 1 ? 88 : i === 2 ? hd * 0.94 : hd, o = i === 0 ? 1 : i === 1 ? 1.6 : i === 2 ? 1.2 : 0; point(ra + d * u + Math.sin(Math.PI * u) * creux + Math.sin(t * 2.4 - u * 3 + ph) * 0.045 * o, mix(r, hd, u * u * u * 0.6)); }
     courbe(NB);
   }
   const EAUX = ["#1668c4", "#2f9bf0", "#6fc6ff", "#c9efff", "#ffffff"], EAUXL = [1, 0.86, 0.64, 0.4, 0.2], ECUME = ["#2f9bf0", "#a6e0ff", "#ffffff"], ECUMEL = [1, 0.76, 0.5];
   function bordEau(x, sg, j, k, D, x0, x1, u, v, t, choc) {
     const f = x / D, w = 50 * k * (0.36 + 0.2 * f) * (1 + 0.13 * Math.sin(x * 0.085 - t * 46 + j * 1.3 + sg * 2) + 0.07 * Math.sin(x * 0.19 - t * 71 + sg * 4)) * Math.min(1, 0.62 + (x - x0) / 60);
     return w * (u < 1 || !choc ? Math.sqrt(Math.min(1, (x1 - x) / 26 + 0.05)) : 1) * (v > 0 ? Math.sqrt(Math.min(1, (x - x0) / 60 + 0.02)) : 1);
+  }
+  // ---- encre
+  const ENCRE = ["#341685", "#4a22a8", "#5630bb", "#6a3bd0", "#8f63ee", "#d3bcff"], JOUEUR = ["#ee2638", "#1f86f2", "#14bd68", "#f7ae0c"], UA = 0.129;   // UA : pixel du dessin → unité ; la tige que serre le tentacule est en 529, 836, le col en 535, 379
+  function amphore(ctx, x, y, a, p, plein, t) {   // plein : 0 vide, 1 prête à lancer
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a); const S = UA / 0.62, mx = 6 * UA, my = -457 * UA, im = N3.amphore[p], v = N3.vague; ctx.imageSmoothingQuality = "high";
+    ctx.fillStyle = "#c98420"; ctx.beginPath(); ctx.ellipse(mx, my - 0.4, 90 * UA, 12 * UA, 0, 0, T); ctx.fill(); ctx.fillStyle = "#f2b632"; ctx.beginPath(); ctx.ellipse(mx, my - 1, 90 * UA, 11 * UA, 0, Math.PI, T); ctx.fill(); ctx.fillStyle = "#2c1270"; ctx.beginPath(); ctx.ellipse(mx, my, 79 * UA, 9 * UA, 0, 0, T); ctx.fill();
+    ctx.drawImage(im, -189 * UA, -486 * UA, im.width * S, im.height * S);
+    if (plein > 0.02) { ctx.translate(mx, my + 1.3); ctx.transform(mix(0.72, 1, plein) * (1 + 0.015 * Math.sin(t * 3)), 0, 0.05 * Math.sin(t * 2.6), plein * (1 + 0.03 * Math.sin(t * 3.4)), 0, 0); ctx.drawImage(v, -235 * UA, -282 * UA, v.width * S, v.height * S); }
+    ctx.restore();
+  }
+  function tache(ctx, x, y, r, t, g) { ctx.beginPath(); for (let i = 0; i < 72; i++) { const w = i / 72 * T, q = r * (1 + 0.075 * Math.sin(w * 3 + 1 + g) + 0.06 * Math.sin(w * 5 + 2.4 + g * 2 + t * 0.7) + 0.03 * Math.sin(w * 8 - t * 1.1)); ctx.lineTo(x + Math.cos(w) * q * 1.08, y + Math.sin(w) * q * 0.96); } ctx.fill(); }
+  function flaque(ctx, q, t) {   // au sol : bord à la couleur du joueur, reflets doux, bulles lentes
+    const age = (q.vie - q.reste) / 240, fin = lis(q.reste / 240 / 0.6), f = (1 + 0.16 * Math.exp(-age * 7) * Math.cos(age * 20)) * sec(age / 0.22 + 0.02) * fin, r = q.r * f, x = q.x, y = q.y, g = q.id * 1.7 % 6, col = JOUEUR[q.place % 4]; if (r < 1) return;
+    ctx.globalAlpha = 1; ctx.fillStyle = col; tache(ctx, x, y, r * 1.055, t, g); ctx.fillStyle = ENCRE[0]; tache(ctx, x, y, r, t, g); ctx.fillStyle = ENCRE[1]; tache(ctx, x - 2, y - 3, r * 0.9, t, g); ctx.fillStyle = ENCRE[2]; tache(ctx, x - 6, y - 8, r * 0.66, t, g);
+    ctx.lineCap = "round"; ctx.strokeStyle = ENCRE[4]; ctx.lineWidth = 5 * f; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.ellipse(x, y, r * 0.84, r * 0.72, 0, 3.5, 4.35); ctx.stroke(); ctx.strokeStyle = ENCRE[5]; ctx.lineWidth = 2.6 * f; ctx.beginPath(); ctx.ellipse(x - 2, y - 2, r * 0.78, r * 0.66, 0, 3.65, 4.05); ctx.stroke();
+    for (let i = 0; i < 6; i++) { const u = (t * 0.55 + h01(i + 3)) % 1, w = h01(i) * T, d = r * 0.68 * Math.sqrt(h01(i + 9)), bx = x + Math.cos(w) * d, by = y + Math.sin(w) * d * 0.85, k = 7.5 * Math.sin(Math.PI * u) * (0.6 + 0.5 * h01(i + 5)); if (k < 0.6) continue; ctx.globalAlpha = 0.9; ctx.fillStyle = ENCRE[3]; ctx.beginPath(); ctx.arc(bx, by, k, 0, T); ctx.fill(); ctx.fillStyle = ENCRE[5]; ctx.beginPath(); ctx.arc(bx - k * 0.3, by - k * 0.35, k * 0.24, 0, T); ctx.fill(); }
+    for (let i = 0; i < 4; i++) { const w = 0.5 + i * 1.6 + g, d = r * 1.25, k = (7 - i * 0.8) * f; ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + Math.cos(w) * d, y + Math.sin(w) * d * 0.9, k + 1.6, 0, T); ctx.fill(); ctx.fillStyle = ENCRE[1]; ctx.beginPath(); ctx.arc(x + Math.cos(w) * d, y + Math.sin(w) * d * 0.9, k, 0, T); ctx.fill(); }
+    if (age < 0.4) for (let i = 0; i < 16; i++) { const w = i / 16 * T + h01(i), d = (50 + 150 * h01(i + 4)) * sec(age / 0.4); ctx.globalAlpha = 1 - lis((age - 0.2) / 0.2); ctx.fillStyle = i % 3 ? ENCRE[1] : ENCRE[4]; ctx.beginPath(); ctx.arc(x + Math.cos(w) * d, y + Math.sin(w) * d * 0.85 - 30 * Math.sin(Math.PI * age / 0.4), 6.5 * (1 - age) * (0.6 + h01(i + 8)), 0, T); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  }
+  function encreVol(ctx, x, y, a, e, t) {   // l'encre en l'air : une grosse goutte lisse qui s'étire
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(e, e);
+    for (let c = 0; c < 3; c++) { const k = c === 0 ? 19 : c === 1 ? 16.3 : 10.5, o = c === 0 ? 0 : c === 1 ? -1.5 : -4; ctx.fillStyle = ENCRE[c === 0 ? 0 : c === 1 ? 1 : 3]; ctx.beginPath(); for (let i = 0; i <= 40; i++) { const w = i / 40 * T, q = Math.cos(w), l = q < 0 ? 1 + 1.1 * q * q * (1 + 0.15 * Math.sin(t * 30)) : 1, r = k * (1 + 0.05 * Math.sin(w * 4 + t * 22)); ctx.lineTo(q * r * l, Math.sin(w) * r * (q < 0 ? 1 + q * 0.35 : 1) + o); } ctx.fill(); }
+    ctx.fillStyle = ENCRE[5]; ctx.beginPath(); ctx.ellipse(2, -9, 6, 2.6, -0.2, 0, T); ctx.fill(); ctx.fillStyle = ENCRE[1]; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(-36 - i * 11, Math.sin(t * 20 + i * 2) * 7, 4.6 - i * 0.8, 0, T); ctx.fill(); } ctx.restore();
+  }
+  function eclatOr(ctx, x, y, a, q) {   // un tir s'écrase sur le coquillage
+    const u = sec(q / 0.3); ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.globalAlpha = 1 - lis((q - 0.12) / 0.28);
+    for (let i = 0; i < 11; i++) { const l = 16 + 44 * u * (0.6 + 0.6 * h01(i + 7)), b = 5 * (1 - u * 0.7), d = 12 + 22 * u; ctx.save(); ctx.rotate((i / 10 - 0.5) * 2.6); ctx.fillStyle = i % 3 ? "#ffd966" : "#ffffff"; ctx.beginPath(); ctx.moveTo(d, -b / 2); ctx.lineTo(l + 14, 0); ctx.lineTo(d, b / 2); ctx.fill(); ctx.restore(); }
+    if (q < 0.08) { ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(2, 0, 6, 17, 0, 0, T); ctx.fill(); } ctx.restore();
   }
   // jet d'eau, de la bouche du canon (0,0, vers la droite) à D ; u : avancée de la tête, v : de la queue ; choc : il s'écrase sur quelqu'un
   function jet(ctx, x, y, an, D, u, v, t, choc) {
@@ -130,7 +167,8 @@
     constructor() {
       this.temps = 0; this.gerbes = Array.from({ length: 4 }, () => ({ q: 9, x: 0, y: 0, an: 0, g: 0 }));
       this.b = Array.from({ length: 4 }, () => ({ an: null, rec: 0, retour: 9, rx: 0, ry: 0, ra: 0, plante: 9, px: 0, py: 0, pa: 0, vol: 9, vx: 0, vy: 0, jet: false,
-        cu: 0, ca: POSE.canon, cq: POSE.canon, cd: 122, hu: 0, hq: 0, ha: 0, jt: 9, jq: 9, jl: 0, jc: 0, bx: 0, by: 0, pres: false, ox: 0, oy: 0 }));   // niveau 2 : bras du canon (cu : tendu, cq : angle), bras du harpon (hu, hq), jet (jt : depuis le départ, jq : depuis la fin)
+        cu: 0, ca: POSE.canon, cq: POSE.canon, cd: 122, hu: 0, hq: 0, ha: 0, jt: 9, jq: 9, jl: 0, jc: 0, bx: 0, by: 0, pres: false, ox: 0, oy: 0,
+        et: 9, es: 1, ex: 0, ey: 0, ax: 0, ay: 0, bu: 0, ba: 0.6, bs: 0, bt: 9, ix: 0, iy: 0, ia: 0, br: 0, cx: 0, cy: 0, cr: 0 }));   // niveau 2 : bras du canon (cu : tendu, cq : angle), bras du harpon (hu, hq), jet (jt : depuis le départ, jq : depuis la fin) ; niveau 3 : amphore (et : depuis l'élan, es : côté, ex/ey : bouche au lancer), coquillage (bu : levé, ba : angle, bt : depuis le dernier tir arrêté)
     }
     evenement(e, bs, son) {
       const v = this.b[(e.quoi === "harponMur" ? e.de : e.place) % 4];
@@ -141,6 +179,10 @@
         case "harponJet": { const w = this.b[e.cible % 4]; w.jet = true; w.vol = 0; w.vx = e.x; w.vy = e.y; son("vwoosh", 1.2); return true; }
         case "jetTire": v.jt = 0; v.jq = 9; son("vague", 0.75); son("vwoosh", 0.6); return true;
         case "jetFin": v.jq = 0; return true;
+        case "encreElan": v.et = 0; { const w = bs[e.place], c = bs[w.encre.cible]; v.es = c && c.x > w.x ? -1 : 1; } return true;
+        case "encreLance": v.ex = v.ax; v.ey = v.ay; son("vwoosh", 0.9); return true;
+        case "encreFlaque": son("bulle", 0.8); son("vague", 0.35); return true;
+        case "coquille": v.bt = 0; v.ix = e.x; v.iy = e.y; v.ia = e.ang; son("garde", 1.1); if (!e.reste) son("pose", 0.6); return true;
         case "jetMur": son("choc", 0.5, 60); son("vague", 0.4); return true;
         case "harponMur": { let g = this.gerbes[0]; for (const o of this.gerbes) if (o.q > g.q) g = o; g.q = 0; g.x = e.x; g.y = e.y; g.an = e.ang; g.g = (g.g + 17) % 900; this.b[e.place % 4].jet = false; son("boom", 0.8); son("choc", 1); return true; }
       }
@@ -165,6 +207,11 @@
       v.cu = arme ? Math.min(1, v.cu + dt / 0.28) : Math.max(0, v.cu - dt / 0.4); v.jt += dt; v.jq += dt;
       let loin = 122; if (arme && bs[j.cible]) { const w = bs[j.cible]; loin = Math.max(68, Math.min(112, (Math.hypot(w.x - b.x, w.y - b.y) - w.r) / k - BOUCHE - 8)); }   // tout près : le bras se replie
       v.cd += (loin - v.cd) * Math.min(1, dt * 14); if (tire) { v.jl = j.long; v.jc += ((j.touche ? 1 : 0) - v.jc) * Math.min(1, dt * 20); } else if (v.jq > 0.12) v.jc = 0;
+      if (b.encre) {
+        v.et += dt; v.bt += dt; const c = b.coquille;
+        if (c.leve) { if (v.bu <= 0) v.ba = 0.6 + tourne(c.ang - 0.6); else v.ba += tourne(c.ang - v.bs); v.bs = c.ang; }
+        v.bu = c.leve ? Math.min(1, v.bu + dt / 0.12) : Math.max(0, v.bu - dt / 0.35);
+      }
       const pris = h.etat === "arme" || h.etat === "lance" || h.etat === "tient";
       if (pris) { if (v.hu <= 0) v.hq = POSE.harponMain + tourne(h.ang - POSE.harponMain); else v.hq += tourne(h.ang - v.ha); v.ha = h.ang; }
       v.hu = pris ? Math.min(1, v.hu + dt / 0.13) : Math.max(0, v.hu - dt / 0.42);
@@ -172,7 +219,9 @@
     deuxBras(ctx, b, v, h) {   // niveau 2, tout est sous les billes : petites pattes, bras au canon, jet, bras au harpon
       const k = b.r / 48, t = this.temps + b.place * 1.7, p = b.place % 4, cu = lis(v.cu), hu = lis(v.hu), tire = b.jetEau.etat === "tire", rec = tire ? 5 + 2 * Math.sin(t * 60) : 0;
       ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k);
-      for (let s = -1; s < 2; s += 2) { KN = 4; KX[0] = s * 25; KY[0] = 25; KX[1] = s * 37; KY[1] = 39; KX[2] = s * 47; KY[2] = 48; KX[3] = s * 56 + s * Math.sin(t * 3) * 1.2; KY[3] = 57; courbe(12); ruban(ctx, N2.patte[p], 12, 23, s, 0.15); }
+      const trois = b.encre && pret3();
+      if (trois) this.brasDuBas(ctx, b, v, t, p, cu, k);
+      else for (let s = -1; s < 2; s += 2) { KN = 4; KX[0] = s * 25; KY[0] = 25; KX[1] = s * 37; KY[1] = 39; KX[2] = s * 47; KY[2] = 48; KX[3] = s * 56 + s * Math.sin(t * 3) * 1.2; KY[3] = 57; courbe(12); ruban(ctx, N2.patte[p], 12, 23, s, 0.15); }
       // --- bras gauche : le canon à eau
       const mc = mix(POSE.canonMain, v.cq, 0.86 * cu), ca = mix(POSE.canon + 0.05 * Math.sin(t * 2), v.cq, cu); bras(-2.36 + 0.3 * cu * (v.cq - POSE.canonMain), mc, v.cd - rec, t, 0);
       const cx = PX[NB], cy = PY[NB], cc = Math.cos(ca), cs = Math.sin(ca); ruban(ctx, N2.bras[p], NB, 25, 1, 0.5);
@@ -190,17 +239,33 @@
         if ((ax - hx) * c + (ay - hy) * s > 4) chaine(ctx, hx, hy, ax, ay, h.etat === "lance" ? 8 * Math.sin(this.temps * 60) : 0, this.temps * 30, 0.72);
         harpon(ctx, x, y, an, e, p); ruban(ctx, N2.bras[p], NB, 25, 1, 0.5); if (tenu) this.prise(ctx, hx, hy, an, p);
       } else { harpon(ctx, hx, hy, ha, TAILLE_H, p); ruban(ctx, N2.bras[p], NB, 25, 1, 0.5); this.prise(ctx, hx, hy, ha, p); }
+      if (trois) { const im = N3.coquille[p], e = mix(1, 1.22, lis(v.bu)) * (1 + 0.08 * v.br), w = 66 * e, hh = w * im.height / im.width; ctx.save(); ctx.translate(v.cx, v.cy); ctx.rotate(v.cr); ctx.imageSmoothingQuality = "high"; ctx.drawImage(im, -w / 2, -hh / 2, w, hh); ctx.restore(); }
       ctx.restore();
+    }
+    brasDuBas(ctx, b, v, t, p, cu, k) {   // niveau 3 : le bras du coquillage (posé plus tard, devant les autres) et celui de l'amphore
+      const bu = lis(v.bu), im = N2.bras[p]; v.br = v.bt < 0.22 ? Math.sin(v.bt / 0.22 * Math.PI) : 0;
+      const sa = mix(0.6, v.ba, bu) + 0.02 * Math.sin(t * 1.7) * (1 - bu), sd = mix(108, 104, bu) - v.br * 9; bras(0.785 + 0.35 * (sa - 0.6), sa + 0.12 * (1 - bu), sd - 10, t, 4, 0.16 * (1 - bu)); ruban(ctx, im, NB, 27, 1, 0.35);
+      v.cx = Math.cos(sa) * sd; v.cy = Math.sin(sa) * sd; v.cr = mix(0.02, sa + Math.PI / 2 - 0.2, bu);
+      const el = lis(v.et / 0.3), ret = 1 - lis((v.et - 0.8) / 0.6), eu = el * ret, j = lis((v.et - 0.31) / 0.16) * ret, e = b.encre, ecarte = 0.72 * cu * Math.max(0, Math.cos(v.cq - 2.6));   // il s'écarte quand le canon tire de son côté
+      const ea = 2.6 + 0.42 * eu - 0.62 * j - ecarte, ar = -0.1 + 0.03 * Math.sin(t * 2) + v.es * (0.5 * eu - 1.75 * j) + 0.12 * cu; bras(2.36, ea, mix(118, 112, eu), t, 1, -0.16 * (1 - eu)); const x = PX[NB], y = PY[NB]; ruban(ctx, im, NB, 27, -1, 0.35);
+      amphore(ctx, x, y, ar, p, e.etat === "elan" ? 1 : e.etat === "vol" ? Math.max(0, 1 - (b.t - e.debut) / 19) : lis(1 - (e.fin - b.t) / 900), t);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ar - Math.PI / 2); ctx.translate(-1.5, 0); ctx.drawImage(N3.prise[p], -18, -24, 56, 48); ctx.restore();
+      v.ax = b.x + (x + Math.sin(ar) * 63) * k; v.ay = b.y + (y - Math.cos(ar) * 63) * k;
     }
     prise(ctx, x, y, an, p) { ctx.save(); ctx.translate(x, y); ctx.rotate(an); if (Math.cos(an) < 0) ctx.scale(1, -1); ctx.translate(-3, 0); ctx.drawImage(N2.prise[p], -18, -24, 56, 48); ctx.restore(); }
     dessous(ctx, bs) {
       ctx.save();
+      if (bs.flaques) for (const q of bs.flaques) flaque(ctx, q, this.temps);
       for (const g of this.gerbes) if (g.q < 1.7) this.gerbe(ctx, g);
       for (const b of bs) {
         if (b.jete && b.pv > 0) this.volee(ctx, b, this.b[b.place % 4]);
         const h = b.harpon; if (!h || b.pv <= 0) continue; const v = this.b[b.place % 4], k = b.r / 48;
         if (h.etat === "tient" && !(b.jetEau && h.fait < 0.03)) this.tour(ctx, b, h, bs[h.cible], b.jetEau ? 1.35 * h.fait : mix(0.12, 1.25, h.fait * h.fait));
-        if (b.jetEau && pret2()) this.deuxBras(ctx, b, v, h);
+        if (b.jetEau && pret2()) {
+          this.deuxBras(ctx, b, v, h); const e = b.encre;
+          if (e && e.etat === "vol") { const u = Math.min(1, (b.t - e.debut) / Math.max(1, e.fin - e.debut)), d = 0.02, ht = 96, X = mix(v.ex, e.x, u), Y = mix(v.ey, e.y, u) - ht * Math.sin(Math.PI * u); encreVol(ctx, X, Y, Math.atan2(mix(v.ey, e.y, u + d) - ht * Math.sin(Math.PI * (u + d)) - Y, mix(v.ex, e.x, u + d) - X), 1 + 0.35 * Math.sin(Math.PI * u), this.temps); }
+          if (e && v.bt < 0.4) eclatOr(ctx, v.ix, v.iy, v.ia, v.bt);
+        }
         else if (h.etat === "lance" || h.etat === "tient") {   // la chaîne tendue, puis le harpon ; planté, sa pointe disparaît sous la bille
           const c = Math.cos(h.ang), s = Math.sin(h.ang), re = h.etat === "tient" ? 23 : 0, mx = h.x - c * (BOUT - re), my = h.y - s * (BOUT - re), ax = mx - c * ANNEAU, ay = my - s * ANNEAU;
           if ((ax - b.x) * c + (ay - b.y) * s > b.r - 6) chaine(ctx, b.x + c * (b.r - 4), b.y + s * (b.r - 4), ax, ay, h.etat === "lance" ? 12 * Math.sin(this.temps * 60) : 0, this.temps * 30, 0.72);
@@ -243,6 +308,6 @@
       ctx.restore();
     }
   }
-  BVB.harponneur = { etat: () => new Etat(), pret, pret2, couronne };
+  BVB.harponneur = { etat: () => new Etat(), pret, pret2, pret3, couronne };
   addEventListener("load", () => setTimeout(charger, 900));
 })();

@@ -175,7 +175,7 @@
       case "boom": if (!impact(s, "cannon", e)) { fx.explosion(e.x, e.y, 0.8); s.secousse = Math.max(s.secousse, 9); } son("boom", 0.8); break;
       case "pschit": if (e.k === "plume") { BVB.orbesAnge.mur(fx, e); break; } if (e.k === "boulet" || e.k === "balle" || e.k === "missile") { if (!impact(s, e.k === "missile" ? "missile" : "cannon", e, 0.75)) fx.pschit(e.x, e.y); } else fx.pschit(e.x, e.y); son("pschit", 1, 50); break;
       case "pic": fx.pic(e.x, e.y, C(e.place)); son("pic"); break;
-      case "empoisonne": fx.empoisonne(e.x, e.y); son("empoisonne", 1, 100); if (a(b, "sang_froid")) s.sangFroid[e.place] = 1; break;
+      case "empoisonne": if (b.poison?.carte === "poseidon") for (let k = 0; k < 9; k++) fx.bulle(e.x + (R() - 0.5) * b.r * 2.2, e.y + b.r * (0.5 + 0.5 * R()), "#a67bff"); else fx.empoisonne(e.x, e.y); son("empoisonne", 1, 100); if (a(b, "sang_froid")) s.sangFroid[e.place] = 1; break;
       case "champ": { const o = s.bs[e.place], w = s.bs[e.cible], an = Math.atan2(w.y - o.y, w.x - o.x); fx.eclair([o.x + Math.cos(an) * o.r, o.y + Math.sin(an) * o.r], e.cible, "#c77dff", 0.16); son("zap", 1, 60); break; }
       case "champAllume": fx.anneau(b.x, b.y, b.r, b.r * V(b, "champ", "taille") * SIM.T(b), 0.35, 4, "#d6a8ff"); son("zap", 1.2); break;
       case "trou": fx.ouvertureTrou(b.x, b.y); s.secousse = Math.max(s.secousse, 5); son("trou"); break;
@@ -261,15 +261,13 @@
       case "comboDebut": s.sam?.evenement(e, s.bs); (s.compteurs ??= {})[e.cible] = { de: e.place, total: 0, txt: "", pop: 0, actif: true, fin: false, vie: 1, x: e.x, y: e.y }; son("katana", 1.4); son("vwoosh", 0.8); break;
       case "comboCoup": s.sam?.evenement(e, s.bs); son("katana", 1.2 + e.k * 0.08); son("garde", 0.5); if (e.dernier) son("vwoosh", 0.9); break;
       case "comboFin": s.sam?.evenement(e, s.bs); if (s.compteurs?.[e.cible]) s.compteurs[e.cible].fin = true; s.flashEcran = Math.max(s.flashEcran, 0.14); son("katana", 1.8); son("boom", 0.9); break;
-      case "trident": son("vwoosh", 0.4, 90); break;
       case "harponArme": case "harponLance": case "harponJet": case "jetTire": case "jetFin": s.po?.evenement(e, s.bs, son); break;   // Poséidon niveaux 1 et 2 (poseidon.js)
       case "jetMur": s.po?.evenement(e, s.bs, son); s.secousse = Math.max(s.secousse, 4); break;
       case "harponTouche": s.po?.evenement(e, s.bs, son); s.secousse = Math.max(s.secousse, 5); break;
       case "harponMur": s.po?.evenement(e, s.bs, son); s.secousse = Math.max(s.secousse, 12); s.ecrase[e.place] = { f: 1, a: e.ang }; break;
-      case "tridentTouche": for (let k = 0; k < 8; k++) fx.point(e.x, e.y, (R() - 0.5) * 300, (R() - 0.5) * 300, 0.4, 2.5, "#8fd6ff"); son("choc", 0.6, 50); break;
-      case "vagueAnnonce": son("vague"); break;
-      case "inonde": son("vague", 0.6); break;
-      case "ouragan": son("vent", 1.4); son("vague", 0.8); break;
+      case "encreElan": case "encreLance": s.po?.evenement(e, s.bs, son); break;   // Poséidon niveau 3
+      case "encreFlaque": s.po?.evenement(e, s.bs, son); s.secousse = Math.max(s.secousse, 4); break;
+      case "coquille": s.po?.evenement(e, s.bs, son); s.secousse = Math.max(s.secousse, 3); break;
       // --- passifs
       case "esquive": s.esquive[e.place] = 1; fx.texte(e.x, e.y - b.r - 20, "esquive", "#bfe8ff", { taille: 20, vie: 0.7 }); son("esquive", 1, 60); break;
       case "bulle": for (let k = 0; k < 26; k++) { const an = R() * 6.28, v = 120 + R() * 320; fx.eclat(e.x + Math.cos(an) * b.r * 1.2, e.y + Math.sin(an) * b.r * 1.2, Math.cos(an) * v, Math.sin(an) * v, 0.7, 5, k % 3 ? "#ffe08a" : "#ffffff"); } son("bulle"); break;
@@ -322,7 +320,7 @@
       if (!vivant(b)) return;
       const v = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / v, uy = b.vy / v;
       s.rot[i] += dt * 0.6;   // rotation lente des épines (même vitesse que dans le menu)
-      if (b.poison?.fin > b.t && R() < 30 * dt) fx.bulle(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.3) * b.r, "#58ff9e");
+      if (b.poison?.fin > b.t && R() < 30 * dt) fx.bulle(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.3) * b.r, b.poison.carte === "poseidon" ? "#a67bff" : "#58ff9e");
       if (Object.keys(b.puantes || {}).length && R() < 22 * dt) fx.bulle(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.3) * b.r, "#9be66a");
       const rg = rageNiv(b);
       if (rg > 0 && R() < (4 + rg * 4) * dt) { const an = R() * 6.28; fx.feu(b.x + Math.cos(an) * b.r * 0.9, b.y + Math.sin(an) * b.r * 0.9, -ux * 55 + (R() - 0.5) * 35, -uy * 55 - 45, 0.4, 7 + rg * 1.8, ["#ffe066", "#ff7a2e", "#ff2e2e", "#6a0010"]); }
@@ -380,16 +378,6 @@
       if (b.pouvoir === "teleporteur" && b.telePrepa > b.t && R() < 70 * dt) fx.spirale(i, R() * 6.28, b.r + 30 + R() * 50, 1.2, R() < 0.5 ? VIOLET : "#e2c8ff");
       if (b.pouvoir === "onde" && progres(b) > 0.9 && R() < 30 * dt) { const an = R() * 6.28, d = b.r + 40; fx.point(b.x + Math.cos(an) * d, b.y + Math.sin(an) * d, -Math.cos(an) * 160, -Math.sin(an) * 160, 0.25, 2, "#9fdcff"); }
       if (b.pouvoir === "samourai" && b.tornadeFin > b.t && !BVB.samourai?.pret() && R() < 40 * dt) { const an = R() * 6.28, d = b.r + 30; fx.trait(b.x + Math.cos(an) * d, b.y + Math.sin(an) * d, -Math.sin(an) * 500, Math.cos(an) * 500, 0.15, 2, "#ffffff"); }
-      if (b.pouvoir === "poseidon" && b.inondeFin > b.t && R() < 30 * dt) fx.bulle(R() * TAILLE, R() * TAILLE, "#9fdcff");
-      if (b.pouvoir === "poseidon" && b.ouraganFin > b.t && R() < 120 * dt) { const x = R() * TAILLE, y = R() * TAILLE, an = (b.ouraganA || 0) + 0.4; fx.trait(x, y, Math.cos(an) * 700, Math.sin(an) * 700, 0.25, 1.6, R() < 0.5 ? "#cfeaff" : "#7fb8ff"); }
-      if (b.vague) {   // gouttes derrière la vague
-        const v2 = b.vague, k2 = v2.front;
-        if (k2 > 0 && R() < 90 * dt) {
-          const [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1]][v2.dir], t2 = R() * TAILLE, pos = k2 - 10 - R() * 40;
-          const x = dx > 0 ? pos : dx < 0 ? TAILLE - pos : t2, y = dy > 0 ? pos : dy < 0 ? TAILLE - pos : t2;
-          fx.point(x, y, dx * 200 + (R() - 0.5) * 60, dy * 200 + (R() - 0.5) * 60, 0.5, 2.5, "#dff4ff");
-        }
-      }
       if (b.invincibleFin > b.t && R() < 25 * dt) { const an = R() * 6.28; fx.point(b.x + Math.cos(an) * b.r, b.y + Math.sin(an) * b.r, 0, -30, 0.5, 2.4, "#ffffff"); }
       const niv = nivDefaut(b);
       if (niv === 3 && R() < 10 * dt) { const an = R() * 6.28; fx.point(b.x + Math.cos(an) * b.r * 1.1, b.y + Math.sin(an) * b.r * 1.1, 0, -45, 0.9, 2.4, couleurPouvoir(b), { coeur: "#ffffff" }); }
@@ -1062,7 +1050,6 @@
         dessinerBilleComplete(s, p, b, i, n, temps, avant);
       });
       for (const b of s.bs) if (vivant(b) && b !== chrono) dessinerDessus(s, b, n, temps);
-      dessinerVagues(s, temps);
       for (const f of s.fantomes) dessinerFantome(s, p, f);
       s.sam?.dessus(ctx, s.bs);   // lames, croissants, coupures, éclats
       for (const k in s.compteurs) dessinerCompteur(s, s.compteurs[k], +k);
@@ -1118,7 +1105,7 @@
     dessinerBoule(f.x, f.y, joueurPlace(p, f.place), f.place, null, 0, 0, f.r, null, { alpha: k * 0.8, ech: f.rapetisse ? 0.3 + 0.7 * k : 1, bord: VIOLET });
   }
 
-  // --- Zones au sol : Œil infernal, Chronomancien, aura de glace, champ, inondation, nuages de la Balle puante, départ du Téléporteur
+  // --- Zones au sol : Œil infernal, Chronomancien, aura de glace, champ, nuages de la Balle puante, départ du Téléporteur
   function dessinerZones(s, n, temps) {
     const bs = s.bs;
     for (const b of bs) {
@@ -1140,7 +1127,6 @@
         ctx.save(); ctx.strokeStyle = "rgba(178,107,255,.75)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(d.x, d.y, R, 0, 6.283); ctx.stroke();
         ctx.fillStyle = "rgba(178,107,255,.28)"; ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.arc(d.x, d.y, R, -Math.PI / 2, -Math.PI / 2 + f * 6.283); ctx.closePath(); ctx.fill(); ctx.restore();
       }
-      if (b.pouvoir === "poseidon" && b.inondeFin > b.t) dessinerInondation(b, temps);
     }
     if (bs.nuages?.length) {   // Balle puante : nuages verts
       ctx.save();
@@ -1163,49 +1149,6 @@
     for (const [L, w, vit] of [[R * 0.55, 3.5, 0.12], [R * 0.82, 2.2, 0.5]]) { const an = temps * vit * v - Math.PI / 2; ctx.strokeStyle = "rgba(235,240,255,.55)"; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(an) * L, Math.sin(an) * L); ctx.stroke(); }
     ctx.restore();
   }
-  function dessinerInondation(b, temps) {   // fine couche d'eau bleue qui ondule, reflets et bulles
-    const reste = (b.inondeFin - b.t) * PAS, k = Math.min(1, reste / 0.5, 1), monte = b.ouraganFin > b.t ? 1 : Math.min(1, (REGLES.poseidon.inonde - reste) / 0.6);
-    ctx.save(); ctx.globalAlpha = 0.28 * k * monte; ctx.fillStyle = b.ouraganFin > b.t ? "#2a6aa8" : "#2f8fe0"; ctx.fillRect(0, 0, TAILLE, TAILLE);
-    ctx.globalAlpha = 0.22 * k * monte; ctx.strokeStyle = "#cfeaff"; ctx.lineWidth = 2;
-    for (let y = 20; y < TAILLE; y += 46) { ctx.beginPath(); for (let x = 0; x <= TAILLE; x += 16) { const yy = y + Math.sin(x * 0.03 + temps * 2.2 + y) * 5; x ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy); } ctx.stroke(); }
-    ctx.restore();
-  }
-  // --- Vague et ouragan de Poséidon
-  function dessinerVagues(s, temps) {
-    for (const b of s.bs) {
-      if (!vivant(b) || b.pouvoir !== "poseidon") continue;
-      if (b.vague) {
-        const v = b.vague, [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1]][v.dir], bande = V(b, "poseidon", "bande") * SIM.T(b) * (v.tsunami ? 1.4 : 1);
-        ctx.save();
-        // repère : l'axe x local avance avec la vague
-        ctx.translate(dx < 0 ? TAILLE : dy < 0 ? 0 : 0, dy < 0 ? TAILLE : 0);
-        if (dx < 0) ctx.scale(-1, 1); else if (dy > 0) { ctx.rotate(Math.PI / 2); ctx.scale(1, -1); } else if (dy < 0) { ctx.rotate(-Math.PI / 2); }
-        if (v.front < 0) {   // l'eau monte le long du bord
-          const ecoule = (b.t - v.debut) * PAS, h = 10 + 50 * Math.min(1, ecoule / REGLES.poseidon.annonce);
-          const g = ctx.createLinearGradient(0, 0, h, 0); g.addColorStop(0, "rgba(40,140,230,.85)"); g.addColorStop(1, "rgba(120,200,255,0)");
-          ctx.fillStyle = g; ctx.fillRect(0, 0, h, TAILLE);
-        } else {
-          const f = v.front, L = bande + 60;
-          const g = ctx.createLinearGradient(f - L, 0, f, 0); g.addColorStop(0, "rgba(30,110,210,0)"); g.addColorStop(0.55, "rgba(30,120,220,.55)"); g.addColorStop(1, "rgba(80,180,255,.9)");
-          ctx.fillStyle = g; ctx.fillRect(f - L, 0, L, TAILLE);
-          ctx.fillStyle = "rgba(255,255,255,.92)";   // écume blanche sur le dessus
-          ctx.beginPath(); ctx.moveTo(f - 8, 0);
-          for (let y = 0; y <= TAILLE; y += 14) ctx.lineTo(f + 6 + Math.sin(y * 0.09 + temps * 9) * 6, y);
-          ctx.lineTo(f - 8, TAILLE); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = "rgba(255,255,255,.6)";
-          for (let y = 7; y < TAILLE; y += 22) { ctx.beginPath(); ctx.arc(f + 4 + Math.sin(y + temps * 7) * 5, y, 4 + (y % 3), 0, 6.283); ctx.fill(); }
-        }
-        ctx.restore();
-      }
-      if (b.ouraganFin > b.t) {   // ouragan : grandes volutes qui tournent sur toute l'arène
-        const reste = (b.ouraganFin - b.t) * PAS, k = Math.min(1, reste / 0.4, (REGLES.poseidon.ouragan - reste) / 0.4);
-        ctx.save(); ctx.globalAlpha = 0.35 * k; ctx.strokeStyle = "#d8efff"; ctx.lineCap = "round";
-        for (let i = 0; i < 7; i++) { const r = 60 + i * 50, deb = temps * (1.6 - i * 0.1) + i; ctx.lineWidth = 3 + (i % 3); ctx.beginPath(); ctx.arc(MILIEU, MILIEU, r, deb, deb + 1.6); ctx.stroke(); ctx.beginPath(); ctx.arc(MILIEU, MILIEU, r, deb + Math.PI, deb + Math.PI + 1.1); ctx.stroke(); }
-        ctx.restore();
-      }
-    }
-  }
-
   // --- Objets posés dans l'arène, projectiles, rayons
   function dessinerSol(s, n, temps) {
     const bs = s.bs;
@@ -1700,35 +1643,8 @@
       b.rageSam = (b.rageSam || 0) + (vise - (b.rageSam || 0)) * (vise > (b.rageSam || 0) ? 0.3 : 0.06);
     }
   }
-  // Poséidon : trident à côté de la bille (ou en vol), barbe ; au niveau 3, barbe d'écume et couronne de corail
-  function dessinerTrident(x, y, ang, e = 1) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(e, e);
-    ctx.strokeStyle = "#ffd23d"; ctx.lineWidth = 3; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(14, 0); ctx.stroke();
-    ctx.strokeStyle = "#ffe8a0"; ctx.lineWidth = 2.6;
-    ctx.beginPath(); ctx.moveTo(10, -9); ctx.quadraticCurveTo(14, 0, 10, 9); ctx.moveTo(10, -9); ctx.lineTo(22, -9); ctx.moveTo(10, 9); ctx.lineTo(22, 9); ctx.moveTo(14, 0); ctx.lineTo(26, 0); ctx.stroke();
-    ctx.fillStyle = "#fff6d0"; for (const yy of [-9, 0, 9]) { ctx.beginPath(); ctx.moveTo(yy ? 26 : 30, yy); ctx.lineTo(yy ? 20 : 24, yy - 3.5); ctx.lineTo(yy ? 20 : 24, yy + 3.5); ctx.closePath(); ctx.fill(); }
-    ctx.restore();
-  }
-  function dessinerPoseidon(s, b, temps) {
-    const e = b.r / 48, niv = nv(b, "poseidon");
-    if (b.harpon) { BVB.harponneur?.couronne(ctx, b, temps); if (s.po && !(b.jetEau && BVB.harponneur.pret2()) && (b.harpon.etat === "pret" || b.harpon.etat === "arme")) s.po.main(ctx, b, s.po.b[b.place % 4]); return; }   // niveau 1 : le Harponneur ; niveau 2 : ses bras sont sous les billes (po.dessous)
-    // barbe (grise, ou d'écume au niveau 3)
-    ctx.save(); ctx.translate(b.x, b.y + b.r * 0.62); ctx.scale(e, e);
-    ctx.fillStyle = niv === 3 ? "rgba(255,255,255,.95)" : "#b9bfcc"; ctx.strokeStyle = niv === 3 ? "#9fdcff" : "#6a7080"; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(-26, -8);
-    for (let k = 0; k <= 6; k++) { const x = -26 + k * 52 / 6, yy = 10 + (k % 2 ? 10 : 2) + Math.sin(temps * 4 + k) * (niv === 3 ? 2.5 : 1); ctx.quadraticCurveTo(x - 4, yy + 4, x, yy); }
-    ctx.lineTo(26, -8); ctx.quadraticCurveTo(0, 2, -26, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.restore();
-    if (niv === 3) {   // couronne de corail
-      ctx.save(); ctx.translate(b.x, b.y - b.r + 2 * e); ctx.scale(e, e); ctx.strokeStyle = "#ff7a6a"; ctx.lineCap = "round";
-      for (const [x, h, w] of [[-18, 18, 4], [-8, 26, 4.5], [4, 30, 5], [15, 22, 4]]) { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 2, -h); ctx.moveTo(x + 1, -h * 0.55); ctx.lineTo(x + 8, -h * 0.85); ctx.stroke(); }
-      ctx.restore();
-    }
-    for (const tr of b.tridents || []) {
-      if (tr.etat === "pret") dessinerTrident(b.x + b.r * 0.95, b.y + b.r * 0.15, -Math.PI / 2 + 0.15 + Math.sin(temps * 2) * 0.05, e * 1.15);
-      else dessinerTrident(tr.x, tr.y, Math.atan2(tr.vy, tr.vx), 1.15 * SIM.T(b));
-    }
+  function dessinerPoseidon(s, b, temps) {   // la couronne ; le harpon du niveau 1 est à côté de la bille, les bras des niveaux 2 et 3 sont sous les billes (po.dessous)
+    BVB.harponneur?.couronne(ctx, b, temps); if (s.po && !(b.jetEau && BVB.harponneur.pret2()) && (b.harpon.etat === "pret" || b.harpon.etat === "arme")) s.po.main(ctx, b, s.po.b[b.place % 4]);
   }
   // Passifs : Lourde (bord épais métal), Stabilisateur (anneau gris), Sang-froid (flocon), Recharge rapide et Crescendo (aiguilles), Bouclier bulle
   function dessinerPassifs(s, b, i, temps) {
@@ -1812,7 +1728,7 @@
     const pulse = 0.5 + 0.5 * Math.sin(temps * 3);
     if (rg > 0) { const t = b.r * (1.7 + rg * 0.08) * (1 + 0.05 * Math.sin(temps * 12)); ctx.globalAlpha = 0.22 + rg * 0.06; ctx.drawImage(BVB.halo("#ff3b2e"), b.x - t, b.y - t, t * 2, t * 2); }
     if (a(b, "carapace")) { const t = b.r * 1.7; ctx.globalAlpha = 0.14 + 0.12 * pulse; ctx.drawImage(BVB.halo("#6ef0dc"), b.x - t, b.y - t, t * 2, t * 2); }
-    if (b.poison?.fin > b.t || Object.keys(b.puantes || {}).length) { const t = b.r * 1.8; ctx.globalAlpha = 0.4 + 0.15 * Math.sin(temps * 8); ctx.drawImage(BVB.halo("#3ee08f"), b.x - t, b.y - t, t * 2, t * 2); }
+    if (b.poison?.fin > b.t || Object.keys(b.puantes || {}).length) { const t = b.r * 1.8; ctx.globalAlpha = 0.4 + 0.15 * Math.sin(temps * 8); ctx.drawImage(BVB.halo(b.poison?.carte === "poseidon" ? "#8f63ee" : "#3ee08f"), b.x - t, b.y - t, t * 2, t * 2); }
     if (s.elec[i] > 0 || b.paraFin > b.t) { const t = b.r * 2; ctx.globalAlpha = Math.min(1, Math.max(s.elec[i] * 2, b.paraFin > b.t ? 0.6 : 0)); ctx.drawImage(BVB.halo("#6fd0ff"), b.x - t, b.y - t, t * 2, t * 2); }
     if (b.pouvoir === "chrono" && b.chronoFin > b.t) { const t = b.r * 2.2; ctx.globalAlpha = 0.5 + 0.2 * Math.sin(temps * 8); ctx.drawImage(BVB.halo("#dfe6ff"), b.x - t, b.y - t, t * 2, t * 2); }
     ctx.restore();
@@ -1877,8 +1793,8 @@
     if (b.gelFin > b.t) dessinerGele(b);
     ctx.save();
     if (b.poison?.fin > b.t || Object.keys(b.puantes || {}).length) {
-      ctx.fillStyle = `rgba(62,224,143,${0.34 + 0.12 * Math.sin(temps * 8)})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 2, 0, 6.283); ctx.fill();
-      ctx.strokeStyle = "#58ff9e"; ctx.lineWidth = 3; ctx.setLineDash([8, 7]); ctx.lineDashOffset = -temps * 30; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 4, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+      const encre = b.poison?.carte === "poseidon"; ctx.fillStyle = `rgba(${encre ? "122,70,224" : "62,224,143"},${(encre ? 0.22 : 0.34) + (encre ? 0.08 : 0.12) * Math.sin(temps * 8)})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 2, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = encre ? "#a67bff" : "#58ff9e"; ctx.lineWidth = 3; ctx.setLineDash([8, 7]); ctx.lineDashOffset = -temps * 30; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 4, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
       ctx.font = "20px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("☠️", b.x + b.r * 0.72, b.y - b.r * 0.72);
     }
     if (a(b, "carapace")) {   // bouclier hexagonal, qui brille doucement et s'allume quand il encaisse
@@ -1947,7 +1863,12 @@
     if (id === "ballon") { const ph = (v.t % 6) / 6; if (ph < 0.75) { b.gonfle = ph / 0.75; b.vidangeFin = -1; } else { b.gonfle = 1 - (ph - 0.75) / 0.25; b.vidangeFin = b.t + 10; } b.charge = b.vidangeFin > b.t ? 1 : b.gonfle; b.r = R * (1 + REGLES.ballon.gonfle * b.gonfle * 0.6); }
     if (id === "samourai") { chaque("katana", 1.1, () => { b.katana = b.t; b.katanaA = -2.4 + R0() * 1.6; v.sam?.evenement({ quoi: "katana", place: pl, ang: b.katanaA }, v.bs); }); v.sam?.maj(dt, v.bs); if (nv(b, "samourai") === 2) b.tornadeFin = cycle(5, 1.5); }
     if (id === "roi") BVB.roi?.vitrine(dt, b, cx, cy, R, v.t);
-    if (id === "poseidon") { for (const tr of b.tridents || []) tr.etat = "pret"; if (b.harpon) { v.po ??= BVB.harponneur?.etat(); const h = b.harpon, ph = v.t % 2.6; h.etat = ph > 1.9 && ph < 2.25 ? "arme" : "pret"; h.ang = b.jetEau ? -0.9 : -1.2; if (b.jetEau) { const j = b.jetEau, q = v.t % 5.2, avant = j.etat; h.etat = "pret"; j.etat = q > 2.6 && q < 2.9 ? "vise" : q >= 2.9 && q < 4.1 ? "tire" : "attend"; j.ang = -2.62 - 0.62 * borne01((q - 2.6) / 0.3); j.long = VT; if (avant === "tire" && j.etat === "attend") v.po?.evenement({ quoi: "jetFin", place: pl }, v.bs, () => {}); if (j.etat === "tire" && avant !== "tire") v.po?.evenement({ quoi: "jetTire", place: pl }, v.bs, () => {}); } v.po?.maj(dt, v.bs); if (v.po && h.etat === "pret") v.po.b[pl % 4].an = -1.2; } }
+    if (id === "poseidon") { v.po ??= BVB.harponneur?.etat(); const h = b.harpon, ph = v.t % 2.6; h.etat = ph > 1.9 && ph < 2.25 ? "arme" : "pret"; h.ang = b.jetEau ? -0.9 : -1.2; if (b.jetEau) { const j = b.jetEau, q = v.t % 5.2, avant = j.etat; h.etat = "pret"; j.etat = q > 2.6 && q < 2.9 ? "vise" : q >= 2.9 && q < 4.1 ? "tire" : "attend"; j.ang = -2.62 - 0.62 * borne01((q - 2.6) / 0.3); j.long = VT; if (avant === "tire" && j.etat === "attend") v.po?.evenement({ quoi: "jetFin", place: pl }, v.bs, () => {}); if (j.etat === "tire" && avant !== "tire") v.po?.evenement({ quoi: "jetTire", place: pl }, v.bs, () => {}); } if (b.encre) {   // l'amphore et le coquillage, chacun leur tour
+        const e = b.encre, q = v.t % 5.2, avant = e.etat; e.cible = -1; e.x = -400; e.y = VC; e.etat = q > 0.6 && q < 1.05 ? "elan" : q >= 1.05 && q < 1.5 ? "vol" : "attend"; e.fin = e.etat === "attend" ? b.t + (q < 0.6 ? 0 : 900 - (q - 1.5) * 300) : b.t + 100;
+        if (e.etat !== avant) { e.debut = b.t; if (e.etat === "elan") v.po?.evenement({ quoi: "encreElan", place: pl }, v.bs, () => {}); if (e.etat === "vol") v.po?.evenement({ quoi: "encreLance", place: pl }, v.bs, () => {}); }
+        b.coquille.leve = q > 4.3 && q < 5; b.coquille.ang = 0.15;
+      }
+      v.po?.maj(dt, v.bs); if (v.po && h.etat === "pret") v.po.b[pl % 4].an = -1.2; }
     if (id === "ange" && nv(b, "ange") === 1) {   // le rayon doré en boucle (un seul objet, réutilisé à chaque image)
       const ph = b.t % S(3.5), f = (v.faisceau ||= { visee: 0, chargeFin: 0, fin: 0, parti: true, segs: null });
       f.visee = -2.2 + Math.sin(v.t * 0.5) * 0.9; f.chargeFin = b.t - ph + S(0.9); f.fin = b.t - ph + S(1.7);
@@ -2029,7 +1950,6 @@
       if (id === "oeil") { const Z = b.r * V(b, "oeil", "zone") * 0.5; ctx.save(); ctx.fillStyle = "rgba(255,40,40,.06)"; ctx.beginPath(); ctx.arc(cx, cy, Z, 0, 6.283); ctx.fill(); ctx.restore(); }
       if (id === "chrono") dessinerCadran(b, Math.min(VC - 6, b.r * REGLES.chrono.zone), temps, b.chronoFin > b.t);
       if (id === "glace" && nv(b, "glace") >= 2) { ctx.save(); ctx.fillStyle = "rgba(170,225,255,.14)"; ctx.beginPath(); ctx.arc(cx, cy, Math.min(VC - 4, b.r * REGLES.glace.aura), 0, 6.283); ctx.fill(); ctx.restore(); }
-      if (id === "poseidon" && nv(b, "poseidon") === 3) { ctx.save(); ctx.globalAlpha = 0.18; ctx.fillStyle = "#2f8fe0"; ctx.beginPath(); ctx.arc(cx, cy, VC - 4, 0, 6.283); ctx.fill(); ctx.restore(); }
       if (v.bs.nuages.length) dessinerZones({ bs: Object.assign([], { nuages: v.bs.nuages }) }, 0, temps);
       fx.dessinerFumee(ctx); v.vfx?.drawUnder(ctx);
       if (a1("trou_noir")) dessinerTrou(s, b, temps);
