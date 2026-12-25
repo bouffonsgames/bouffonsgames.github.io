@@ -128,6 +128,14 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - Affichage seulement : la bille ne touche pas de plus loin, les règles et l'équilibre n'ont pas changé.
 - Dessin : `parasite.js` ; calques : `sprites/parasite/ruche1` à `ruche3` et `tete` ; découpe : outils/bvb_parasite_ruche.py (niveau=image:centre x:centre y:rayon ; 512:512:342, 515:448.5:372.5, 512:512:351).
 
+# Blast : blaster double rail et nouveau rayon (25 décembre, 21 h 06, image de Gemini et cahier des charges de l'utilisateur)
+
+- Blaster en acier (choisi parmi six esquisses : 1, le double rail), pièce à la couleur du joueur. La barre rose se remplit pendant la recharge et se vide pendant le tir ; il tremble avant de tirer et recule pendant. Il touche le bord de la bille sans la recouvrir : les PV restent lisibles.
+- Rayon en couches : aura prune, gaine magenta, ondes qui défilent, cœur blanc effilé, éclair de bouche, décharge à l'impact (murs, entrée et sortie de chaque ennemi traversé) orientée selon la surface. Il passe sous les billes. Renvoyé par un Miroir, il devient bleu glace.
+- Affichage seulement : trajectoire, zone touchée, dégâts et rotation n'ont pas changé. Au niveau 3, les deux rayons sont dessinés 16 % plus fins pour garder l'arène lisible.
+- Dessin : `blast.js` (`rayon`, `impact`, `blaster`, `THEMES`, `reglages`), textures peintes une seule fois ; images : `sprites/blast/` ; découpe : outils/bvb_blast_pieces.py.
+- Reste à faire : un blaster différent aux niveaux 2 et 3.
+
 # Bouton « Pouvoirs Prismatiques » (25 décembre, 20 h 50, demandé par l'utilisateur)
 
 - Dans le salon (et sur l'écran de fin, avant de rejouer), l'hôte autorisé peut imposer le Prismatique au tour des pouvoirs, pour tous les joueurs. Les passifs restent au hasard. Le reroll du pouvoir reste en Prismatique (2 cartes, il n'y en a que 5).

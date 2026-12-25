@@ -1086,12 +1086,14 @@
       s.sam?.dessous(ctx, s.bs); s.po?.dessous(ctx, s.bs);
       const avant = new Date(p.debut).getTime() - t;
       for (const f of s.fantomes) if (f.rembobine) dessinerFantome(s, p, f);   // retour en arrière : les silhouettes passent sous les billes
+      for (const b of s.bs) if (vivant(b) && b.blastFin > b.t) dessinerRayonsBlast(b, temps);
       if (BVB.chaos) s.bs.forEach((b, i) => { if (b.pendules && vivant(b)) BVB.chaos.dessiner(ctx, b, s.masses[i], temps, SIM.T(b)); });   // sous toutes les billes : jamais devant une photo
       s.bs.forEach((b, i) => {
         if (chrono && b === chrono) return;   // dessiné en couleurs par-dessus le gris
         dessinerBilleComplete(s, p, b, i, n, temps, avant);
       });
       for (const b of s.bs) if (vivant(b) && b !== chrono) dessinerDessus(s, b, n, temps);
+      dessinerImpactsBlast(s, temps);
       for (const f of s.fantomes) if (!f.rembobine) dessinerFantome(s, p, f);
       s.sam?.dessus(ctx, s.bs);   // lames, croissants, coupures, éclats
       for (const k in s.compteurs) dessinerCompteur(s, s.compteurs[k], +k);
@@ -1198,10 +1200,6 @@
     for (const q of bs.tourelles || []) dessinerTourelle(q.x, q.y, s.tAng?.[q.id] ?? 0, s.tRecul?.[q.id] || 0, q.place, Math.min(1, (n - q.n) * PAS / 0.3), SIM.T(bs[q.place]));
     for (const q of bs.projs || []) if (q.k !== "plume" && !(spritesT && q.k === "balle")) dessinerProjectile(q, temps);
     BVB.orbesAnge.dessiner(ctx, bs, PAS);   // la salve de l'Ange niveau 3, en comètes
-    for (const b of bs) if (vivant(b) && b.blastFin > b.t) {   // rayons laser du Blast (avec leurs rebonds et renvois)
-      const reste = (b.blastFin - b.t) * PAS, ecoule = REGLES.blast.duree - reste, k = Math.min(1, ecoule / 0.12, reste / 0.2);
-      for (let i = 0; i < V(b, "blast", "rayons"); i++) for (const sg of b["segs" + i] || []) dessinerRayon(sg.x1, sg.y1, sg.x2, sg.y2, k * SIM.T(b), RAYON_ROSE, sg.proprio !== b.place);
-    }
     for (const b of bs) if (vivant(b) && b.pouvoir === "samourai") dessinerColere(s, b, temps);
     for (const g of s.gluFils) {   // Glu : filets de colle verte entre les deux billes
       const u = bs[g.a], w = bs[g.b]; if (!u || !w) continue;
@@ -1227,11 +1225,9 @@
     } else { ctx.globalCompositeOperation = "lighter"; const t2 = 14 * e; ctx.drawImage(BVB.halo(c.fond), q.x - t2, q.y - t2, t2 * 2, t2 * 2); ctx.globalCompositeOperation = "source-over"; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(q.x, q.y, 3.5 * e, 0, 6.283); ctx.fill(); }
     ctx.restore();
   }
-  const RAYON_ROSE = { couches: [[34, "rgba(255,45,111,.18)"], [18, "rgba(255,60,130,.55)"], [8, "rgba(255,170,200,.9)"], [3.5, "#ffffff"]], bout: "#ff2d6f", taille: 40 };
   const RAYON_OR = { couches: [[62, "rgba(255,190,40,.16)"], [36, "rgba(255,205,70,.45)"], [18, "rgba(255,230,140,.9)"], [7, "#ffffff"]], bout: "#ffd76a", taille: 70 };
   const RAYON_RENVOI = { couches: [[34, "rgba(150,230,255,.18)"], [18, "rgba(150,230,255,.5)"], [8, "rgba(220,245,255,.9)"], [3.5, "#ffffff"]], bout: "#bfeaff", taille: 40 };
-  function dessinerRayon(ox, oy, ex, ey, k, st = RAYON_ROSE, renvoye = false) {
-    if (renvoye) st = RAYON_RENVOI;
+  function dessinerRayon(ox, oy, ex, ey, k, st = RAYON_OR) {
     const fl = 0.85 + Math.random() * 0.3;
     ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
     for (const [w, c] of st.couches) { ctx.strokeStyle = c; ctx.lineWidth = w * k * fl; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke(); }
@@ -1391,16 +1387,32 @@
     for (const y of [-5.5, 5.5]) { ctx.fillStyle = "#05060c"; ctx.beginPath(); ctx.arc(x0 + 32, y, 4, 0, 6.283); ctx.fill(); ctx.fillStyle = "#ff3b4e"; ctx.beginPath(); ctx.arc(x0 + 30, y, 2, 0, 6.283); ctx.fill(); }
     ctx.restore();
   }
-  function dessinerEmetteur(b, place, k = 0) {
-    const c = COULEURS[place], an = angleBlast(b, k), pr = progres(b) ?? 0, actif = b.blastFin > b.t;
-    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(an);
-    ctx.fillStyle = c.bord; ctx.strokeStyle = "#07080f"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(b.r - 4, 0, 12, 0, 6.283); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = metalFut(-7, 7); ctx.beginPath(); ctx.roundRect(b.r - 6, -7, 28, 14, 4); ctx.fill(); ctx.stroke();
-    for (const x of [b.r + 4, b.r + 11]) { ctx.fillStyle = actif || pr > 0.85 ? "#ff6fa3" : "#5a2a45"; ctx.fillRect(x, -7, 3, 14); }
-    const charge = actif ? 1 : Math.max(0, (pr - 0.8) / 0.2);
-    if (charge > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = charge; const t2 = 14 + charge * 12; ctx.drawImage(BVB.halo("#ff2d6f"), b.r + 20 - t2, -t2, t2 * 2, t2 * 2); }
-    ctx.restore();
+  // Blast (blast.js) : le rayon passe sous les billes, pour que la photo et les PV restent nets ; ses impacts et le blaster, au-dessus.
+  const oRayon = { x1: 0, y1: 0, x2: 0, y2: 0, temps: 0, k: 1, echelle: 1, theme: "blast", bouche: 0, fin: false }, oImpact = { x: 0, y: 0, nx: 1, ny: 0, temps: 0, k: 1, echelle: 1, theme: "blast", taille: 1, graine: 0 }, oBlaster = { x: 0, y: 0, r: 48, angle: 0, place: 0, charge: 0, tir: 0, reste: 1, temps: 0, theme: "blast" };
+  const memeCamp = (u, w) => (u.proprio ?? u.place) === (w.proprio ?? w.place);
+  const forceBlast = (b) => { const reste = (b.blastFin - b.t) * PAS, e = REGLES.blast.duree - reste; return reste <= 0 ? 0 : Math.min(borne01(e / 0.08) * (1 + 0.45 * Math.max(0, 1 - e / 0.28)), borne01(reste / 0.2)); };   // il claque à l'allumage, puis se referme
+  function dessinerRayonsBlast(b, temps) {
+    const k = forceBlast(b); if (k <= 0 || !BVB.blast) return; oRayon.temps = temps; oRayon.k = k; oRayon.echelle = SIM.T(b) * (nv(b, "blast") === 3 ? 0.84 : 1);   // niveau 3 : deux rayons, un peu plus fins pour garder l'arène lisible
+    for (let i = 0; i < V(b, "blast", "rayons"); i++) { const l = b["segs" + i] || []; for (let j = 0; j < l.length; j++) { const g = l[j]; oRayon.x1 = g.x1; oRayon.y1 = g.y1; oRayon.x2 = g.x2; oRayon.y2 = g.y2; oRayon.theme = g.proprio !== b.place ? "renvoi" : "blast"; oRayon.bouche = j ? 0 : BVB.blast.reglages.bouche * b.r / 48 - b.r - 22; oRayon.fin = j === l.length - 1; BVB.blast.rayon(ctx, oRayon); } }
+  }
+  function impactBlast(x, y, nx, ny, taille, graine) { oImpact.x = x; oImpact.y = y; oImpact.nx = nx; oImpact.ny = ny; oImpact.taille = taille; oImpact.graine = graine; BVB.blast.impact(ctx, oImpact); }
+  function dessinerImpactsBlast(s, temps) {
+    if (BVB.blast) for (const b of s.bs) {
+      if (!vivant(b) || !(b.blastFin > b.t)) continue; oImpact.temps = temps; oImpact.k = Math.min(1, forceBlast(b)); oImpact.echelle = SIM.T(b);
+      for (let i = 0; i < V(b, "blast", "rayons"); i++) { const l = b["segs" + i] || []; for (let j = 0; j < l.length; j++) {
+        const g = l[j], dx = g.x2 - g.x1, dy = g.y2 - g.y1, L = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / L, uy = dy / L; oImpact.theme = g.proprio !== b.place ? "renvoi" : "blast";
+        const mur = g.renvoi == null && !g.garde, nx = mur ? (g.x2 < 1 ? 1 : g.x2 > TAILLE - 1 ? -1 : 0) : -ux, ny = mur ? (g.y2 < 1 ? 1 : g.y2 > TAILLE - 1 ? -1 : 0) : -uy;
+        impactBlast(g.x2, g.y2, nx || (ny ? 0 : -ux), ny, j === l.length - 1 ? 1.15 : 0.85, i * 7 + j);
+        for (const w of s.bs) {   // chaque ennemi traversé : un éclat là où le rayon entre, un plus petit là où il ressort
+          if (!vivant(w) || memeCamp(s.bs[g.proprio], w)) continue; const px = w.x - g.x1, py = w.y - g.y1, le = px * ux + py * uy, perp = px * -uy + py * ux; if (Math.abs(perp) >= w.r + REGLES.blast.largeur * SIM.T(b)) continue;
+          const p = Math.max(-w.r * 0.96, Math.min(w.r * 0.96, perp)), h = Math.sqrt(w.r * w.r - p * p);
+          for (let q = -1; q < 2; q += 2) { const u = le + q * h; if (u < 0 || u > L) continue; const ax = (q * h * ux + p * uy) / w.r, ay = (q * h * uy - p * ux) / w.r; impactBlast(w.x + ax * w.r, w.y + ay * w.r, ax, ay, q < 0 ? 0.95 : 0.6, w.place * 11 + q); }
+        }
+      } }
+    }
+  }
+  function dessinerEmetteur(b, place, k = 0, temps = 0) {
+    const f = forceBlast(b); oBlaster.x = b.x; oBlaster.y = b.y; oBlaster.r = b.r; oBlaster.angle = angleBlast(b, k); oBlaster.place = place; oBlaster.charge = progres(b) ?? 0; oBlaster.tir = Math.min(1, f); oBlaster.reste = (b.blastFin - b.t) * PAS / REGLES.blast.duree; oBlaster.temps = temps; BVB.blast?.blaster(ctx, oBlaster);
   }
   function dessinerGele(b) {   // boule prise dans la glace
     const reste = (b.gelFin - b.t) * PAS, k = Math.min(1, reste / 0.2);
@@ -1696,6 +1708,7 @@
       else { dessinerAiles(b, i, s, temps); if (nv(b, "ange") === 3) dessinerAnneauxAnge(b, temps, false); }
     }
     if (b.pouvoir === "parasite") { BVB.parasite?.pret(); BVB.parasite?.pretRuche(); }   // charge les images avant le premier choc
+    if (a(b, "blast")) for (let k = 0; k < V(b, "blast", "rayons"); k++) dessinerEmetteur(b, i, k, temps);
     if (b.pouvoir === "ballon") BVB.ballon?.ficelle(ctx, b, s.noeuds[i], temps, nv(b, "ballon"), b.vidangeFin > b.t);
     if (b.pouvoir === "onde") dessinerOndeRepos(b, temps);
     if (b.pouvoir === "samourai") dessinerKatana(b, temps);
@@ -1748,7 +1761,6 @@
       else for (let k = 0; k < (niv === 3 ? 8 : 4); k++) dessinerCanon(b, k * (niv === 3 ? Math.PI / 4 : Math.PI / 2), s.recul[i], i, niv === 3 && k % 2 ? 0.6 : 0.75);
     }
     if (a(b, "missile")) { const nb = V(b, "missile", "nombre"); for (let k = 0; k < nb; k++) dessinerLanceur(b, s.canonAng[i] + (nb > 1 ? (k - (nb - 1) / 2) * 0.45 : 0), s.recul[i], i); }
-    if (a(b, "blast")) for (let k = 0; k < V(b, "blast", "rayons"); k++) dessinerEmetteur(b, i, k);
     if (a(b, "taureau")) dessinerCornes(b, temps);
     if (b.pouvoir === "glace") dessinerGivre(b, temps);
     if (b.pouvoir === "miroir") dessinerMiroir(b, temps);
@@ -1954,7 +1966,7 @@
       if (a1("tourelle")) dessinerTourelle(tx, ty, v.tAng2 ?? -0.5, v.tRecul2 || 0, pl, 1, SIM.T(b));
       for (const q of v.missiles) dessinerMissile(q.x, q.y, q.an, pl, temps);
       for (const q of v.balles) if (BVB.tourelle?.pret()) BVB.tourelle.balle(ctx, q.x, q.y, Math.atan2(q.vy, q.vx), pl, SIM.T(b)); else { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.drawImage(BVB.halo(COULEURS[pl].fond), q.x - 14, q.y - 14, 28, 28); ctx.restore(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(q.x, q.y, 3.5, 0, 6.283); ctx.fill(); }
-      if (a1("blast") && b.blastFin > b.t) for (let k2 = 0; k2 < V(b, "blast", "rayons"); k2++) for (const sg of b["segs" + k2]) dessinerRayon(sg.x1, sg.y1, sg.x2, sg.y2, Math.min(1, (b.blastFin - b.t) * PAS / 0.2, (S(2) - (b.blastFin - b.t)) * PAS / 0.12) * SIM.T(b));
+      if (a1("blast") && b.blastFin > b.t) dessinerRayonsBlast(b, temps);
       v.po?.dessous(ctx, v.bs);
       if (b.pendules) BVB.chaos?.dessiner(ctx, b, s.masses[pl], temps, SIM.T(b));
       derriere(s, b, pl, 0, temps);
