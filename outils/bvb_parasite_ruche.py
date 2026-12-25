@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # Ball vs Ball : la ruche de la balle Parasite, découpée dans les images de Gemini (une bille rouge par niveau, vue de face).
 # Rien ne garde sa couleur rouge : le jeu peint les parois avec la peinture de la bille, et les creux dans un ton foncé de la même couleur.
-# Calques empilés dans ruche1 à ruche3 : forme, ombres, lumières, creux, lumière des creux. tete.webp : la tête de la larve.
-# Usage : python3 outils/bvb_parasite_ruche.py niveau=image.png:cx:cy:rayon ...   (après bvb_parasite_pieces.py ; numpy, opencv-python, pillow)
+# Calques empilés dans ruche1 à ruche3 : forme, ombres, lumières, creux, lumière des creux. tete.webp : la larve installée dans son alvéole.
+# Usage : python3 outils/bvb_parasite_ruche.py niveau=image.png:cx:cy:rayon ... tetes=image.png   (numpy, opencv-python, pillow)
 import os, sys
 import numpy as np, cv2
-from PIL import Image, ImageDraw
+from PIL import Image
 ICI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "jeux", "ball-vs-ball", "sprites", "parasite")
 K, SS, LW, LH = 7, 2, 156, 136; n = K * SS; Y, X = np.mgrid[0:LH * n, 0:LW * n].astype(np.float32); X, Y = (X + .5) / n - LW / 2, (Y + .5) / n - LH / 2; rho, th = np.hypot(X, Y), np.arctan2(Y, X)
 doux = lambda x: (lambda t: t * t * (3 - 2 * t))(np.clip(x, 0, 1)); flou = lambda a, s: cv2.GaussianBlur(a.astype(np.float32), (0, 0), s * n); el = lambda u: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(u * n) | 1,) * 2)
@@ -27,8 +27,17 @@ def niveau(n0, chemin, cx, cy, R, ecart=.6):   # ecart : la ruche est poussée v
     L = []
     for a in (forme, ombre, lumi, trou, trou * fond): a = cv2.resize(a.astype(np.float32), (LW * K, LH * K), interpolation=cv2.INTER_AREA); L.append(np.dstack([np.full(a.shape + (3,), 255, np.float32), a * 255]))
     Image.fromarray(np.vstack(L).round().clip(0, 255).astype(np.uint8), "RGBA").save(os.path.join(ICI, f"ruche{n0}.webp"), quality=92, alpha_quality=95, method=6)
-def tete():
-    A = Image.open(os.path.join(ICI, "larve.webp")).convert("RGBA").crop((720, 0, 1080, 240)); al = np.array(A)[..., 3]; bx = np.where(al.max(0) > 40)[0].max(); q = 59; hy = np.where(al[:, bx - q] > 40)[0].min() + 57
-    T = A.crop((bx - 2 * q, hy - q, bx + 2, hy + q + 2)); m = Image.new("L", (480, 480), 0); ImageDraw.Draw(m).ellipse((6, 6, 474, 470), fill=255); T.putalpha(Image.fromarray(np.minimum(np.array(m.resize(T.size, Image.LANCZOS)), np.array(T)[..., 3]))); T.save(os.path.join(ICI, "tete.webp"), quality=92, alpha_quality=95, method=6)
-for a in sys.argv[1:]: k, v = a.split("=", 1); f, cx, cy, R = v.rsplit(":", 3); niveau(int(k), f, float(cx), float(cy), float(R))
-tete()
+def tetes(chemin, T=176):   # larve installée dans l'alvéole : prête puis cachée ; pour chaque pose, le corps (qui épouse l'hexagone) et le visage seul (toujours droit)
+    im = np.array(Image.open(chemin).convert("RGB")).astype(np.float32); L = []
+    cx, cy, demi, vx, vy, vr = 988, 380, 210, 988, 378, 141
+    for ombre in ((1, 1, 1), (.47, .33, .28)):   # la pose cachée est la même larve, dans l'ombre du trou (celle de la planche se confond avec le fond)
+        y, x = np.mgrid[0:T * 4, 0:T * 4].astype(np.float32); u, v = cx + ((x + .5) / (2 * T) - 1) * demi, cy + ((y + .5) / (2 * T) - 1) * demi; c = cv2.remap(im, u - .5, v - .5, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).clip(0, 255)
+        g = ((c[..., 1] > c[..., 0] * .56) & (c[..., 0] > c[..., 2] + 8) & (c[..., 0] > 62)).astype(np.uint8); g = cv2.morphologyEx(g, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8)); k, _ = cv2.findContours(g, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); f = np.zeros_like(g); cv2.drawContours(f, [cv2.convexHull(max(k, key=cv2.contourArea))], -1, 1, -1)
+        f = cv2.erode(f, np.ones((7, 7), np.uint8)); a = cv2.GaussianBlur(f.astype(np.float32), (0, 0), 3); d = np.hypot(u - vx, v - vy); b = np.clip((vr - d) / (demi * .035), 0, 1)
+        c = c * np.array(ombre)
+        for w in (a, b): q = cv2.resize(np.dstack([c * w[..., None], w * 255]), (T, T), interpolation=cv2.INTER_AREA); w = q[..., 3:] / 255; L.append(np.dstack([q[..., :3] / np.maximum(w, 1e-3), q[..., 3]]))
+    Image.fromarray(np.hstack(L).round().clip(0, 255).astype(np.uint8), "RGBA").save(os.path.join(ICI, "tete.webp"), quality=93, alpha_quality=95, method=6)
+for a in sys.argv[1:]:
+    k, v = a.split("=", 1)
+    if k == "tetes": tetes(v)
+    else: f, cx, cy, R = v.rsplit(":", 3); niveau(int(k), f, float(cx), float(cy), float(R))

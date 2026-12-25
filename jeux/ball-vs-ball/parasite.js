@@ -4,7 +4,7 @@
 // BVB.parasite.larves(ctx, b, temps)   les larves accrochées à la bille b
 // BVB.parasite.ruche(ctx, etat, niv, place, couleur, charge, temps)   sur la bille, dans son repère (centre, rayon 48), avant les PV ; etat = BVB.parasite.etat()
 (() => {
-  const BVB = (window.BVB = window.BVB || {}), VERSION = 1, TAILLE = 0.68, IM = new Image(); let pretes = false, lance = false;
+  const BVB = (window.BVB = window.BVB || {}), VERSION = 2, TAILLE = 0.68, IM = new Image(); let pretes = false, lance = false;
   function pret() { if (!lance) { lance = true; IM.onload = () => { pretes = true; }; IM.src = `sprites/parasite/larve.webp?v=${VERSION}`; } return pretes; }
   function larves(ctx, b, temps) {
     if (!pret()) return; const l = b.parasites; let n = 0; ctx.save(); ctx.translate(b.x, b.y); ctx.scale(b.r / 48, b.r / 48); ctx.imageSmoothingQuality = "high";
@@ -17,7 +17,7 @@
     ctx.restore();
   }
   // Parois et creux peints avec la peinture de la bille, préparées une seule fois par couleur (l'accessoire ne tourne pas : jamais sur les PV ni la photo).
-  const IMR = [], TETE = new Image(), LU = 156, HU = 136, KI = 7, K = 5, RUCHES = [], TETES = [null, [[0, 47, 1]], [[-25.5, 47, 1], [25.5, 47, 1]], [[0, 47, 1], [-51.4, 47, 0.95], [51.4, 47.6, 0.92]]];   // têtes : angle, distance, taille ; un trou sur deux reste vide, pour qu'on voie l'intérieur
+  const IMR = [], TETE = new Image(), LU = 156, HU = 136, KI = 7, K = 5, RUCHES = [], TETES = [null, [[0, 47, 1]], [[-25.5, 47, 1], [25.5, 47, 1]], [[0, 47, 1], [-51.4, 47, 0.97], [51.4, 47.8, 0.94]]];   // têtes : angle, distance, taille ; un trou sur deux reste vide, pour qu'on voie l'intérieur
   let reste = -1;
   function pretRuche() { if (reste < 0) { reste = 4; TETE.onload = () => { reste--; }; for (let n = 1; n < 4; n++) { const i = IMR[n] = new Image(); i.onload = () => { reste--; }; i.src = `sprites/parasite/ruche${n}.webp?v=${VERSION}`; } TETE.src = `sprites/parasite/tete.webp?v=${VERSION}`; } return !reste; }
   function preparer(niv, place, coul) {
@@ -31,9 +31,11 @@
   function ruche(ctx, E, niv, place, coul, charge, temps) {   // dans le repère de la bille (centre, rayon 48)
     if (!pretRuche()) return; ctx.save(); ctx.imageSmoothingQuality = "high"; ctx.drawImage(RUCHES[niv * 4 + place % 4] || preparer(niv, place % 4, coul), -LU / 2, -HU / 2, LU, HU);
     E.sortie += (Math.max(0, Math.min(1, (charge - 0.3) / 0.7)) - E.sortie) * 0.15; const s = E.sortie;   // la larve pointe la tête quand elle est prête
-    if (s > 0.02) for (let c = -1; c < 2; c += 2) for (const [d, rho, t] of TETES[niv]) {
-      const a = d * Math.PI / 180, z = (9 + 5.2 * s) * t * (1 + 0.03 * Math.sin(temps * 5 + c + d)), r = rho - 1 + 2.6 * s, x = Math.cos(a) * r, y = Math.sin(a) * r + 0.5 * Math.sin(temps * 2.3 + c + d);
-      ctx.save(); ctx.globalAlpha *= Math.min(1, s * 3); ctx.scale(c, 1); ctx.drawImage(TETE, x - z / 2, y - z / 2, z, z); ctx.restore();
+    for (let c = -1; c < 2; c += 2) for (const [d, rho, t] of TETES[niv]) {   // cachée au fond de l'alvéole, elle avance jusqu'au bord ; le corps suit l'hexagone, le visage reste droit
+      const a = d * Math.PI / 180, av = s * s * (3 - 2 * s), z = 17.6 * t * (0.6 + 0.4 * av) * (1 + (0.012 + 0.02 * av) * Math.sin(temps * 5 + c + d)), r = rho + 0.2 - 2.2 * (1 - av), clair = Math.max(0, Math.min(1, (av - 0.1) / 0.7));
+      ctx.save(); ctx.translate(c * Math.cos(a) * r, Math.sin(a) * r); const tour = c * (a - Math.round(a / (Math.PI / 3)) * Math.PI / 3), base = ctx.globalAlpha;
+      for (let k = clair < 1 ? 1 : 0; k >= 0; k--) { if (!k && clair <= 0) break; ctx.globalAlpha = k ? base : base * clair; ctx.save(); ctx.rotate(tour); ctx.drawImage(TETE, k * 352, 0, 176, 176, -z / 2, -z / 2, z, z); ctx.restore(); ctx.drawImage(TETE, k * 352 + 176, 0, 176, 176, -z / 2, -z / 2, z, z); }
+      ctx.restore();
     }
     ctx.restore();
   }
