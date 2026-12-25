@@ -131,7 +131,7 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 # Blast : blaster double rail et nouveau rayon (25 décembre, 21 h 06, image de Gemini et cahier des charges de l'utilisateur)
 
 - Blaster à coque blanche et deux rails, pierre à la couleur du joueur (image de Gemini envoyée à 21 h 51 ; il remplace le blaster en acier de 21 h 06, trop chargé). La barre rose se remplit pendant la recharge et se vide pendant le tir ; il tremble avant de tirer et recule pendant.
-- Accroche (image de Gemini choisie à 21 h 57, contours enlevés) : la base et deux griffes mordent sur le bord de la bille, avec une ombre d'appui, sans jamais toucher la photo. Quand elle passe devant les PV, une petite plaque de la couleur de la bille garde le chiffre lisible (`gene` dans `dessinerBoule`).
+- Accroche (image de Gemini envoyée à 22 h, sans contours ; elle remplace celle de 21 h 57) : la base et deux griffes mordent sur le bord de la bille, avec une ombre d'appui, sans jamais toucher la photo. Quand elle passe devant les PV, une petite plaque de la couleur de la bille garde le chiffre lisible (`gene` dans `dessinerBoule`).
 - Goût de l'utilisateur (21 h 23) : son design préféré est le Samouraï, parce qu'il est simple. Peu de pièces, grosses et lisses, couleurs franches, silhouette reconnaissable.
 - Rayon en couches : aura prune, gaine magenta, ondes qui défilent, cœur blanc effilé, éclair de bouche, décharge à l'impact (murs, entrée et sortie de chaque ennemi traversé) orientée selon la surface. Il passe sous les billes. Renvoyé par un Miroir, il devient bleu glace.
 - Affichage seulement : trajectoire, zone touchée, dégâts et rotation n'ont pas changé. Au niveau 3, les deux rayons sont dessinés 16 % plus fins pour garder l'arène lisible.
