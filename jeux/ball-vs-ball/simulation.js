@@ -57,7 +57,7 @@
     taureau: { periode: [4.5, 4, 4], duree: [1, 1.2, 3], vitesse: 2, bonus: [6, 8, 8], virage: 3, force: 0.999, forceNiv: [1, 0.627, 0.539] },
     feu: { periode: [2, 1.5, 1.5], duree: [3, 4, 4], longueur: 70, degats: 2, brulure: 3, tick: 0.5, vitesse: 1.25, max: 6, boule: 3, bouleVitesse: 460, bouleRayon: 9, force: 2.814, forceNiv: [1, 0.748, 0.314] },
     bombe: { periode: 2.5, meche: 2, jet: [100, 165], rayon: [130, 162, 162], degats: [12, 15, 15], nombre: [1, 1, 2], force: 1.174, forceNiv: [1, 0.66, 0.47] },
-    puante: { periode: 5, emission: [3, 4, 4], vie: 2.6, nuage: 40, cumul: [3, 4.5, 4.5], max: 6, dps: 1, baisse: 0.8, max_points: 48, force: 0.608, forceNiv: [1, 0.627, 0.458] },
+    puante: { periode: 5, emission: [3, 4, 4], vie: 2.6, nuage: 40, cumul: [3, 4.5, 4.5], max: 6, dps: 1, baisse: 0.8, max_points: 48, sortie: 2.07, force: 0.608, forceNiv: [1, 0.627, 0.458] },
     ballon: { seuil: [34, 24, 24], gonfle: 0.6, vidange: 2, vitesse: 2.3, bonus: 6, reduction: 0.5, virage: 7, pop: 120, popDegats: 10, force: 2.75, forceNiv: [1, 0.729, 0.925] },
     onde: { periode: [4, 3.5, 3.5], rayon: 190, pousse: [650, 850, 850], degats: [4, 5, 5], ecrase: 5, force: 3.38, forceNiv: [1, 0.776, 0.729] },
     // Pouvoirs Or
@@ -948,7 +948,8 @@
     const R = REGLES.puante;
     if (b.puanteFin > b.t && b.t >= (b.puanteProchain || 0)) {   // la traînée sort par bouffées
       b.puanteProchain = b.t + S(0.1);
-      bs.nuages.push({ x: b.x, y: b.y, place: b.place, reste: S(R.vie), vie: S(R.vie), r: R.nuage * T(b), id: ++bs.idObj });
+      const [ux, uy] = unite(b.vx, b.vy), L = b.r * R.sortie;   // la fumée sort du bout de la cheminée, à l'opposé du mouvement
+      bs.nuages.push({ x: borne(b.x - ux * L, 8, TAILLE - 8), y: borne(b.y - uy * L, 8, TAILLE - 8), place: b.place, reste: S(R.vie), vie: S(R.vie), r: R.nuage * T(b), id: ++bs.idObj });
       const miens = bs.nuages.filter((q) => q.place === b.place && !q.petit);
       if (miens.length > R.max_points) bs.nuages.splice(bs.nuages.indexOf(miens[0]), 1);
     }

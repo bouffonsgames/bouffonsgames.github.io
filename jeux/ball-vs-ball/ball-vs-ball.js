@@ -115,7 +115,7 @@
     flash: bs.map(() => 0), mort: bs.map(() => 0), traces: bs.map(() => []), ecrase: bs.map(() => ({ f: 0, a: 0 })), rot: bs.map(() => 0),
     elec: bs.map(() => 0), bouclier: bs.map(() => 0), canonAng: bs.map(() => 0), recul: bs.map(() => 0), aile: bs.map(() => 0), filFlash: bs.map(() => 0),
     tRecul: {}, bombeClics: {}, tAng: {}, esquive: bs.map(() => 0), souffle: bs.map(() => 0), sangFroid: bs.map(() => 0), apparait: bs.map(() => 1), oeilA: bs.map(() => 0),
-    gluFils: [], fantomes: [], cle: BVB.chrono ? bs.map(BVB.chrono.etat) : [], tic: 0, gonfle: bs.map(() => 0), murs: arene ? arene.tampon() : null,
+    gluFils: [], fantomes: [], cle: BVB.chrono ? bs.map(BVB.chrono.etat) : [], pot: bs.map((b) => ({ a: Math.atan2(-b.vy, -b.vx), t: 0 })), tic: 0, gonfle: bs.map(() => 0), murs: arene ? arene.tampon() : null,
     ange: bs.map((b) => (b.pouvoir === "ange" && BVB.ange ? BVB.ange.etat() : null)), ...extra });
   function preparerSim(p) {
     const cle = `${p.id}:${p.numero}:${duo.relance}`;
@@ -367,7 +367,6 @@
         const segs = b["segs" + k], dern = segs?.[segs.length - 1];
         if (dern && R() < 50 * dt) fx.trait(dern.x2, dern.y2, (R() - 0.5) * 500, (R() - 0.5) * 500, 0.2, 2, R() < 0.5 ? "#ff2d6f" : "#ffd0e0");
       }
-      if (b.pouvoir === "puante" && R() < (b.puanteFin > b.t ? 26 : 4) * dt) fx.fumee(b.x + (R() - 0.5) * b.r, b.y - b.r * 0.6, (R() - 0.5) * 30, -40, 0.8, 8, 95);
       if (b.pouvoir === "ballon") {
         if (b.vidangeFin > b.t && R() < 70 * dt) { const kx = b.x - ux * (b.r + 6), ky = b.y - uy * (b.r + 6); fx.fumee(kx, ky, -ux * 260 + (R() - 0.5) * 120, -uy * 260 + (R() - 0.5) * 120, 0.35, 7, 225); }
         const pal = Math.floor(b.gonfle * 4);
@@ -1140,15 +1139,7 @@
         ctx.fillStyle = "rgba(178,107,255,.28)"; ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.arc(d.x, d.y, R, -Math.PI / 2, -Math.PI / 2 + f * 6.283); ctx.closePath(); ctx.fill(); ctx.restore();
       }
     }
-    if (bs.nuages?.length) {   // Balle puante : nuages verts
-      ctx.save();
-      for (const q of bs.nuages) {
-        const k = borne01(q.reste / q.vie), apparition = borne01((q.vie - q.reste) / S(0.25)), r = q.r * (1.25 + 0.35 * (1 - k)) * (0.6 + 0.4 * apparition);
-        ctx.globalAlpha = 0.5 * k * apparition; ctx.drawImage(BVB.halo(q.petit ? "#a6ff5a" : "#6fd94a"), q.x - r * 1.6, q.y - r * 1.6, r * 3.2, r * 3.2);
-        ctx.globalAlpha = 0.18 * k; ctx.fillStyle = "#5db83a"; ctx.beginPath(); ctx.arc(q.x + Math.sin(temps * 2 + q.id) * 4, q.y + Math.cos(temps * 1.7 + q.id) * 4, r * 0.7, 0, 6.283); ctx.fill();
-      }
-      ctx.restore();
-    }
+    if (bs.nuages?.length) BVB.puante?.nuages(ctx, bs.nuages, temps);   // Balle puante : la fumée (puante.js)
   }
   const dessinerCadran = (q, b) => BVB.chrono?.cadran(ctx, q, b, S(REGLES.chrono.tour), S(REGLES.chrono.remonte), S(REGLES.chrono.disparait));
   const remonteTemps = (bs, b) => { if (b.minuit) return !b.minuit.sonne; for (const q of bs.cadrans || []) if (q.place === b.place && q.etat === "remonte") return true; return false; };
@@ -1710,7 +1701,13 @@
       ctx.restore();
     }
   }
+  function dessinerCheminee(s, b, i, temps) {   // Balle puante : la cheminée suit l'arrière de la bille
+    const et = s.pot[i], actif = b.puanteFin > b.t; et.a = tourner(et.a, Math.atan2(-b.vy, -b.vx), Math.min(1, Math.max(0, temps - et.t) * 13)); et.t = temps;
+    const repos = V(b, "puante", "emission") / V(b, "puante", "periode");   // la recharge continue pendant le jet : le hublot remonte ensuite
+    BVB.puante?.cheminee(ctx, b, et.a, borne01(actif ? (b.puanteFin - b.t) / S(V(b, "puante", "emission")) : b.nbDecl ? (b.charge - repos) / (1 - repos) : b.charge), temps, actif);
+  }
   function derriere(s, b, i, n, temps) {
+    if (b.pouvoir === "puante") dessinerCheminee(s, b, i, temps);
     if (b.pouvoir === "chrono") BVB.chrono?.derriere(ctx, b, s.cle[i], nv(b, "chrono"), temps, remonteTemps(s.bs, b));
     dessinerNiveau(b, temps);
     if (b.pouvoir === "ange" && vivant(b)) {
@@ -1883,7 +1880,10 @@
     }
     if (id === "onde") chaque("onde", 2.2, () => effet(v, { quoi: "onde", place: pl, x: cx, y: cy, rayon: 170 }));
     if (b.bulle) b.bulle.la = (v.t % 5) < 3.8;
-    if (id === "puante" && R0() < 30 * dt) { const an = Math.PI / 2 + (R0() - 0.5) * 0.8; v.bs.nuages.push({ x: cx + Math.cos(an) * (R + 10), y: cy + Math.sin(an) * (R + 10), reste: S(1.6), vie: S(1.6), r: 30, id: R0() * 99, place: pl, vy: 40 }); }
+    if (id === "puante") {
+      const e = V(b, "puante", "emission"); b.puanteFin = cycle(V(b, "puante", "periode"), e); b.nbDecl = 1;
+      if (b.puanteFin > b.t) chaque("puante", 0.1, () => v.bs.nuages.push({ x: cx + (R0() - 0.5) * 8, y: cy + R * REGLES.puante.sortie, reste: S(1.3), vie: S(1.3), r: 34, id: (v.idN = (v.idN || 0) + 1), place: pl }));
+    }
     for (const q of v.bs.nuages) { q.reste -= dt / PAS; q.y += 50 * dt; } v.bs.nuages = v.bs.nuages.filter((q) => q.reste > 0);
     v.rot[pl] += dt * 0.6;
     // --- effets qui tournent en boucle
@@ -1927,7 +1927,6 @@
     if (a1("glace") && R0() < 9 * dt) { const an = R0() * 6.28; fx.point(cx + Math.cos(an) * R * 1.05, cy + Math.sin(an) * R * 1.05, (R0() - 0.5) * 25, 18, 1.2, 2.6, "#bfeaff", { coeur: "#ffffff" }); }
     if (a1("taureau") && b.chargeFin > b.t && R0() < 40 * dt) fx.fumee(cx + (R0() - 0.5) * R, cy + R, (R0() - 0.5) * 60, 60, 0.5, 9, 165);
     if (id === "teleporteur" && b.telePrepa > b.t && R0() < 70 * dt) fx.spirale(pl, R0() * 6.28, R + 30 + R0() * 50, 1.2, R0() < 0.5 ? VIOLET : "#e2c8ff");
-    if (id === "puante" && R0() < 6 * dt) fx.fumee(cx + (R0() - 0.5) * R, cy - R * 0.6, (R0() - 0.5) * 30, -40, 0.8, 8, 95);
     if (id === "ballon" && b.vidangeFin > b.t && R0() < 60 * dt) fx.fumee(cx, cy + b.r + 6, (R0() - 0.5) * 120, 260, 0.35, 7, 225);
     if (a1("carapace")) chaque("carapace", 2.2, () => { v.bouclier[pl] = 1; });
     v.bouclier[pl] = Math.max(0, v.bouclier[pl] - dt * 2.5);

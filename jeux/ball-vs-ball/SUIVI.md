@@ -82,6 +82,12 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - En combat, seul contre une cible : vitesse ×0,25 / ×0,5 / ×1, pause (Espace), image par image (flèche droite), et niveau 1 / 2 / 3 de chaque carte en direct (la bille repart à neuf sur place, l'arène est vidée). Tout est local à l'écran, le serveur ne le sait pas.
 - Serveur : `supabase/82_ball_vs_ball_mode_test.sql` (actions `pret`, `retour`, `salon`). Décision : en Classique, le mode test garde les billes test normales, sinon une manche ne finirait jamais.
 
+# Balle puante : la cheminée d'usine (25 décembre, 3 h 02, validée par l'utilisateur, agrandie de 15 % à sa demande)
+
+- Petite cheminée boulonnée à l'arrière de la bille (image de Gemini, dans l'esprit des tourelles et des bombes, qu'il aime) : elle tourne pour rester à l'opposé du mouvement, tremble en crachant. Le poison du hublot sert de jauge. Anneau à la couleur du joueur. Même dessin aux trois niveaux pour l'instant (il a demandé le niveau 1).
+- Dessin : `puante.js` ; pièces : outils/bvb_puante_pieces.py (image source hors du dépôt). La fumée sort du bout de la cheminée (`REGLES.puante.sortie`, en rayons) et plus du centre de la bille. Conséquence : environ 15 points de victoires de plus au niveau 1 (Canon 30 → 45 %, Lance-missiles 49 → 67 %, Pyromane 55 → 65 %). Rien n'a été rééquilibré.
+- Refusés : bocal en verre rond, grande cheminée à trois fentes, idées non industrielles (fiole, champignon, mouffette, chaudron, plante, aérosol, fromage, baril, volcan). **Goût de l'utilisateur pour les machines : métal sombre taillé net, biseaux, gros boulons, style usine.**
+
 # Simulateur 1 contre 1 (demandé le 23 décembre, 19 h 47)
 
 - On choisit le pouvoir, les 2 passifs et les niveaux des DEUX billes, puis elles s'affrontent comme dans une vraie partie (vrais PV, dégâts, un gagnant). Changer une carte remet les billes au départ et attend : le combat ne part qu'avec « Prêt, lancer le combat » ou Espace (demandé, 19 h 57).
