@@ -118,7 +118,14 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - Réduite d'un tiers à 19 h 35 (demandé) : `TAILLE` dans `parasite.js`.
 - Affichage seulement : les règles et l'équilibre n'ont pas changé.
 - Dessin : `parasite.js` ; image : `sprites/parasite/larve.webp` ; découpe et animation : outils/bvb_parasite_pieces.py.
-- **Reste à faire** : le design de la balle Parasite. Idée d'une ruche ; les alvéoles creusées dans la bille (essai de 19 h) n'ont pas plu, à reprendre plus tard.
+
+# Parasite : la balle ruche (25 décembre, 20 h 14, trois images de Gemini envoyées par l'utilisateur)
+
+- Des alvéoles poussent dans le bord de la bille : 3 de chaque côté au niveau 1, 5 au niveau 2, tout le tour (14) au niveau 3. Jamais devant la photo ni les PV ; elles ne tournent pas avec la bille.
+- Peintes avec la peinture de la bille, creux dans un ton foncé de la même couleur. L'intérieur des trous garde ses marches (demandé).
+- Des têtes de larves sortent quand un parasite est prêt : 1, 2 puis 3 de chaque côté. Décision prise seul : un trou sur deux reste vide au niveau 3, pour qu'on voie l'intérieur.
+- Affichage seulement : la bille ne touche pas de plus loin, les règles et l'équilibre n'ont pas changé.
+- Dessin : `parasite.js` ; calques : `sprites/parasite/ruche1` à `ruche3` et `tete` ; découpe : outils/bvb_parasite_ruche.py (niveau=image:centre x:centre y:rayon ; 512:512:342, 515:448.5:372.5, 512:512:351).
 
 # Simulateur 1 contre 1 (demandé le 23 décembre, 19 h 47)
 

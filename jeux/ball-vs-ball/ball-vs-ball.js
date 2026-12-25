@@ -117,7 +117,7 @@
     flash: bs.map(() => 0), mort: bs.map(() => 0), traces: bs.map(() => []), ecrase: bs.map(() => ({ f: 0, a: 0 })), rot: bs.map(() => 0),
     elec: bs.map(() => 0), bouclier: bs.map(() => 0), canonAng: bs.map(() => 0), recul: bs.map(() => 0), aile: bs.map(() => 0), filFlash: bs.map(() => 0),
     tRecul: {}, bombeClics: {}, tAng: {}, esquive: bs.map(() => 0), souffle: bs.map(() => 0), sangFroid: bs.map(() => 0), apparait: bs.map(() => 1), oeilA: bs.map(() => 0),
-    gluFils: [], fantomes: [], cle: BVB.chrono ? bs.map(BVB.chrono.etat) : [], masses: BVB.chaos ? bs.map((b) => BVB.chaos.etat(b)) : [], noeuds: BVB.ballon ? bs.map(BVB.ballon.etat) : [], champs: BVB.champ ? bs.map(BVB.champ.etat) : [], pot: bs.map((b) => ({ a: Math.atan2(-b.vy, -b.vx), t: 0 })), tic: 0, gonfle: bs.map(() => 0), murs: arene ? arene.tampon() : null,
+    gluFils: [], fantomes: [], cle: BVB.chrono ? bs.map(BVB.chrono.etat) : [], masses: BVB.chaos ? bs.map((b) => BVB.chaos.etat(b)) : [], nids: BVB.parasite ? bs.map(BVB.parasite.etat) : [], noeuds: BVB.ballon ? bs.map(BVB.ballon.etat) : [], champs: BVB.champ ? bs.map(BVB.champ.etat) : [], pot: bs.map((b) => ({ a: Math.atan2(-b.vy, -b.vx), t: 0 })), tic: 0, gonfle: bs.map(() => 0), murs: arene ? arene.tampon() : null,
     ange: bs.map((b) => (b.pouvoir === "ange" && BVB.ange ? BVB.ange.etat() : null)), ...extra });
   function preparerSim(p) {
     const cle = `${p.id}:${p.numero}:${duo.relance}`;
@@ -957,6 +957,7 @@
     if (!im) { ctx.font = "900 34px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; BVB.marbre.texte(ctx, jeton(j), 0, 2, c.bille); }
     BVB.marbre.reflet(ctx, RAYON, optBille.baseColor, !!im);
     if (o.b) { ctx.save(); ctx.scale(1 / ech, 1 / ech); ctx.translate(-x, -y); ombresAccessoires(o.s, o.b, o.temps, c.bille); ctx.restore(); }
+    if (o.b?.pouvoir === "parasite") BVB.parasite?.ruche(ctx, o.s.nids[o.i], nv(o.b, "parasite"), place, c.bille, progres(o.b) ?? 1, o.temps);
     if (o.b?.pouvoir === "ballon") BVB.ballon?.noeud(ctx, o.s.noeuds[o.i], nv(o.b, "ballon"), place, c.bille, flash, o.rouge || 0);   // la peinture de la bille se prolonge jusqu'au nœud
     ctx.save(); ctx.beginPath(); ctx.arc(0, 0, RAYON, 0, Math.PI * 2); ctx.clip();
     if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash * 0.45})`; ctx.fillRect(-RAYON, -RAYON, RAYON * 2, RAYON * 2); }
@@ -1679,7 +1680,7 @@
       if (st && BVB.ange.pret()) { BVB.ange.maj(st, b, temps); dessinerJauge(b, temps); BVB.ange.arriere(ctx, b, st, nv(b, "ange"), temps, ecrasement(s, b, i)); }
       else { dessinerAiles(b, i, s, temps); if (nv(b, "ange") === 3) dessinerAnneauxAnge(b, temps, false); }
     }
-    if (b.pouvoir === "parasite") BVB.parasite?.pret();   // charge les larves avant le premier choc
+    if (b.pouvoir === "parasite") { BVB.parasite?.pret(); BVB.parasite?.pretRuche(); }   // charge les images avant le premier choc
     if (b.pouvoir === "ballon") BVB.ballon?.ficelle(ctx, b, s.noeuds[i], temps, nv(b, "ballon"), b.vidangeFin > b.t);
     if (b.pouvoir === "onde") dessinerOndeRepos(b, temps);
     if (b.pouvoir === "samourai") dessinerKatana(b, temps);
@@ -1939,7 +1940,6 @@
       for (const q of v.missiles) dessinerMissile(q.x, q.y, q.an, pl, temps);
       for (const q of v.balles) if (BVB.tourelle?.pret()) BVB.tourelle.balle(ctx, q.x, q.y, Math.atan2(q.vy, q.vx), pl, SIM.T(b)); else { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.drawImage(BVB.halo(COULEURS[pl].fond), q.x - 14, q.y - 14, 28, 28); ctx.restore(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(q.x, q.y, 3.5, 0, 6.283); ctx.fill(); }
       if (a1("blast") && b.blastFin > b.t) for (let k2 = 0; k2 < V(b, "blast", "rayons"); k2++) for (const sg of b["segs" + k2]) dessinerRayon(sg.x1, sg.y1, sg.x2, sg.y2, Math.min(1, (b.blastFin - b.t) * PAS / 0.2, (S(2) - (b.blastFin - b.t)) * PAS / 0.12) * SIM.T(b));
-      if (a1("parasite")) BVB.parasite?.larves(ctx, { x: cx, y: cy, r: b.r, t: 0, parasites: [0, 2.1, 4.2].map((an) => ({ ang: an + temps * 0.5, n0: -999, fin: Infinity })) }, temps);
       v.po?.dessous(ctx, v.bs);
       if (b.pendules) BVB.chaos?.dessiner(ctx, b, s.masses[pl], temps, SIM.T(b));
       derriere(s, b, pl, 0, temps);
