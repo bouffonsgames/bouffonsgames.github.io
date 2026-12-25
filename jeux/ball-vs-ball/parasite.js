@@ -2,7 +2,7 @@
 // Larve dessinée par Gemini, découpée et animée par outils/bvb_parasite_pieces.py (8 images).
 // La balle Parasite : une ruche qui pousse dans son bord (3 alvéoles de chaque côté, puis 5, puis tout le tour), images de Gemini découpées par outils/bvb_parasite_ruche.py.
 // BVB.parasite.larves(ctx, b, temps)   les larves accrochées à la bille b
-// BVB.parasite.ruche(ctx, etat, niv, place, couleur, charge, temps)   sur la bille, dans son repère (centre, rayon 48), avant les PV ; etat = BVB.parasite.etat()
+// BVB.parasite.ruche(ctx, etat, niv, b, billes, couleur, charge, temps)   sur la bille, dans son repère (centre, rayon 48), avant les PV ; etat = BVB.parasite.etat()
 (() => {
   const BVB = (window.BVB = window.BVB || {}), VERSION = 2, TAILLE = 0.68, IM = new Image(); let pretes = false, lance = false;
   function pret() { if (!lance) { lance = true; IM.onload = () => { pretes = true; }; IM.src = `sprites/parasite/larve.webp?v=${VERSION}`; } return pretes; }
@@ -31,20 +31,26 @@
     for (const [i, teinte] of [[2, t(1.25)], [1, t(0.34)], [3, t(0.2)], [4, t(0.62)]]) { g.globalCompositeOperation = i > 2 ? "source-over" : "source-atop"; const d = neuf(), e = d.getContext("2d"); calque(e, i); e.globalCompositeOperation = "source-in"; e.fillStyle = teinte; e.fillRect(0, 0, LU * K, HU * K); g.drawImage(d, 0, 0); }
     return c;
   }
-  const etat = () => ({ sortie: 0, avant: 0, change: true, vue: 0, tour: 0, t: -1, choix: [] });
-  function tirer(E, niv, place) {   // au hasard, mais le même tirage sur tous les écrans : il dépend de la bille et du nombre de tirages (affichage seulement)
-    const n = TROUS[niv].length, l = E.choix; l.length = n; for (let i = 0; i < n; i++) l[i] = i;
-    let g = (E.tour++ * 7919 + place * 104729 + 12345) >>> 0; for (let i = 0; i < NOMBRE[niv]; i++) { g = (Math.imul(g ^ (g >>> 15), 2246822519) + 3266489917) >>> 0; const k = i + (g >>> 8) % (n - i), x = l[i]; l[i] = l[k]; l[k] = x; }
+  const etat = () => ({ niv: 0, tour: 0, avant: 0, t: -1, plein: false, revient: -1, l: Array.from({ length: 6 }, () => ({ trou: 0, s: 0, vue: 0, part: false })) });   // l : les larves de la ruche ; trou : son alvéole, s : 0 au fond, 1 au bord
+  function hasard(E, place, n) { let g = (E.tour++ * 7919 + place * 104729 + 12345) >>> 0; g = Math.imul(g ^ (g >>> 15), 2246822519) >>> 0; g = Math.imul(g ^ (g >>> 13), 3266489917) >>> 0; return ((g ^ (g >>> 16)) >>> 0) % n; }   // le même sur tous les écrans, affichage seulement
+  function loger(E, i, niv, place) {   // une alvéole libre, au hasard
+    const n = TROUS[niv].length; let k = hasard(E, place, n); for (let u = 0; u < n; u++, k = (k + 1) % n) { let pris = false; for (let j = 0; j < NOMBRE[niv]; j++) if (E.l[j].trou === k) pris = true; if (!pris) break; }
+    const q = E.l[i]; q.trou = k; q.s = q.vue = 0; q.part = false;
   }
-  function ruche(ctx, E, niv, place, coul, charge, temps) {   // dans le repère de la bille (centre, rayon 48)
-    if (!pretRuche()) return; ctx.save(); ctx.imageSmoothingQuality = "high"; ctx.drawImage(RUCHES[niv * 4 + place % 4] || preparer(niv, place % 4, coul), -LU / 2, -HU / 2, LU, HU);
-    const dt = E.t < 0 || temps < E.t ? 0 : Math.min(0.05, temps - E.t); E.t = temps; if (charge < E.avant - 0.25) E.change = true; E.avant = charge;
-    if (E.change && E.vue <= 0) { tirer(E, niv, place); E.change = false; E.sortie = 0; }   // toutes rentrées : elles ressortent ailleurs
-    E.sortie += ((E.change ? 0 : Math.max(0, Math.min(1, (charge - 0.3) / 0.7))) - E.sortie) * Math.min(1, dt * (E.change ? 16 : 9)); const s = E.sortie;
-    E.vue = Math.max(0, Math.min(1, E.vue + dt * (E.change ? (s < 0.35 ? -9 : 0) : 6)));
-    for (let i = 0; i < NOMBRE[niv]; i++) {   // cachée au fond de l'alvéole, elle avance jusqu'au bord ; le corps suit l'hexagone, le visage reste droit
-      const [a, rho, t] = TROUS[niv][E.choix[i]], av = s * s * (3 - 2 * s), z = 17.6 * t * (0.6 + 0.4 * av) * (1 + (0.012 + 0.02 * av) * Math.sin(temps * 5 + i * 1.7)), r = rho - 0.4 - 2.2 * (1 - av), clair = Math.max(0, Math.min(1, (av - 0.1) / 0.7));
-      ctx.save(); ctx.translate(Math.cos(a) * r, Math.sin(a) * r); const tour = a - Math.round(a / (Math.PI / 3)) * Math.PI / 3, base = ctx.globalAlpha * E.vue;
+  function partir(E, niv, b, bs) {   // le parasite s'accroche : la larve la plus proche de l'ennemi quitte son alvéole
+    const w = b.dernierParasite != null ? bs[b.dernierParasite] : null; let mieux = -1, note = -9;
+    for (let i = 0; i < NOMBRE[niv]; i++) { const q = E.l[i]; if (q.part) continue; const a = TROUS[niv][q.trou][0], m = q.s * 2 + (w ? ((w.x - b.x) * Math.cos(a) + (w.y - b.y) * Math.sin(a)) / 100 : i === E.tour % NOMBRE[niv] ? 1 : 0); if (m > note) { note = m; mieux = i; } }
+    if (mieux >= 0) { E.l[mieux].part = true; E.revient = mieux; E.plein = true; }
+  }
+  function ruche(ctx, E, niv, b, bs, coul, charge, temps) {   // dans le repère de la bille (centre, rayon 48)
+    if (!pretRuche()) return; const place = b.place % 4; ctx.save(); ctx.imageSmoothingQuality = "high"; ctx.drawImage(RUCHES[niv * 4 + place] || preparer(niv, place, coul), -LU / 2, -HU / 2, LU, HU);
+    if (E.niv !== niv) { E.niv = niv; E.plein = false; E.revient = -1; for (let i = 0; i < 6; i++) E.l[i].trou = -1; for (let i = 0; i < NOMBRE[niv]; i++) loger(E, i, niv, place); }
+    const dt = E.t < 0 || temps < E.t ? 0 : Math.min(0.05, temps - E.t); E.t = temps; if (charge < E.avant - 0.25) partir(E, niv, b, bs); E.avant = charge; if (charge >= 1) E.plein = true;
+    const but = Math.max(0, Math.min(1, (charge - 0.3) / 0.7));
+    for (let i = 0; i < NOMBRE[niv]; i++) {   // au fond de l'alvéole, puis au bord ; le corps suit l'hexagone, le visage reste droit
+      const q = E.l[i]; if (q.part) { q.vue -= dt * 8; if (q.vue <= 0) loger(E, i, niv, place); } else { q.vue = Math.min(1, q.vue + dt * 5); q.s += ((E.plein && i !== E.revient ? 1 : but) - q.s) * Math.min(1, dt * 9); }   // celle qui est partie est remplacée, dans une autre alvéole, pendant la recharge
+      const vue = Math.max(0, q.vue), s = q.s, trou = TROUS[niv][q.trou], a = trou[0], av = s * s * (3 - 2 * s), z = 17.6 * trou[2] * (0.6 + 0.4 * av) * (1 + (0.012 + 0.02 * av) * Math.sin(temps * 5 + i * 1.7)) * (q.part ? 0.7 + 0.3 * vue : 1), r = trou[1] - 0.4 - 2.2 * (1 - av) + (q.part ? 9 * (1 - vue) : 0), clair = Math.max(0, Math.min(1, (av - 0.1) / 0.7));
+      ctx.save(); ctx.translate(Math.cos(a) * r, Math.sin(a) * r); const tour = a - Math.round(a / (Math.PI / 3)) * Math.PI / 3, base = ctx.globalAlpha * vue;
       for (let k = clair < 1 ? 1 : 0; k >= 0; k--) { if (!k && clair <= 0) break; ctx.globalAlpha = k ? base : base * clair; ctx.save(); ctx.rotate(tour); ctx.drawImage(TETE, k * 352, 0, 176, 176, -z / 2, -z / 2, z, z); ctx.restore(); ctx.drawImage(TETE, k * 352 + 176, 0, 176, 176, -z / 2, -z / 2, z, z); }
       ctx.restore();
     }

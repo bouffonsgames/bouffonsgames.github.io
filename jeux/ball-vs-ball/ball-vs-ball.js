@@ -957,7 +957,7 @@
     if (!im) { ctx.font = "900 34px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; BVB.marbre.texte(ctx, jeton(j), 0, 2, c.bille); }
     BVB.marbre.reflet(ctx, RAYON, optBille.baseColor, !!im);
     if (o.b) { ctx.save(); ctx.scale(1 / ech, 1 / ech); ctx.translate(-x, -y); ombresAccessoires(o.s, o.b, o.temps, c.bille); ctx.restore(); }
-    if (o.b?.pouvoir === "parasite") BVB.parasite?.ruche(ctx, o.s.nids[o.i], nv(o.b, "parasite"), place, c.bille, progres(o.b) ?? 1, o.temps);
+    if (o.b?.pouvoir === "parasite") BVB.parasite?.ruche(ctx, o.s.nids[o.i], nv(o.b, "parasite"), o.b, o.s.bs, c.bille, progres(o.b) ?? 1, o.temps);
     if (o.b?.pouvoir === "ballon") BVB.ballon?.noeud(ctx, o.s.noeuds[o.i], nv(o.b, "ballon"), place, c.bille, flash, o.rouge || 0);   // la peinture de la bille se prolonge jusqu'au nœud
     ctx.save(); ctx.beginPath(); ctx.arc(0, 0, RAYON, 0, Math.PI * 2); ctx.clip();
     if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash * 0.45})`; ctx.fillRect(-RAYON, -RAYON, RAYON * 2, RAYON * 2); }
