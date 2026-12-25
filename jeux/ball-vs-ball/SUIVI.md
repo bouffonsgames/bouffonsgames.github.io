@@ -112,6 +112,13 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - Dessin : `ballon.js` ; calques : `sprites/ballon/` ; découpe : outils/bvb_ballon_pieces.py.
 - Remplacé : le nœud dodu unique de 18 h 24, agrandi ou réduit selon le niveau (refusé : « le même design »).
 
+# Parasite : la larve (25 décembre, 19 h 23, image de Gemini envoyée par l'utilisateur)
+
+- Petite larve dodue couleur os, deux dents, mate et sans contour, à la place des chenilles vertes à bord noir. Elle saute sur l'ennemi, rampe sur son bord, puis rapetisse à la fin. Jamais devant la photo ni les PV.
+- Affichage seulement : les règles et l'équilibre n'ont pas changé.
+- Dessin : `parasite.js` ; image : `sprites/parasite/larve.webp` ; découpe et animation : outils/bvb_parasite_pieces.py.
+- **Reste à faire** : le design de la balle Parasite. Idée d'une ruche ; les alvéoles creusées dans la bille (essai de 19 h) n'ont pas plu, à reprendre plus tard.
+
 # Simulateur 1 contre 1 (demandé le 23 décembre, 19 h 47)
 
 - On choisit le pouvoir, les 2 passifs et les niveaux des DEUX billes, puis elles s'affrontent comme dans une vraie partie (vrais PV, dégâts, un gagnant). Changer une carte remet les billes au départ et attend : le combat ne part qu'avec « Prêt, lancer le combat » ou Espace (demandé, 19 h 57).

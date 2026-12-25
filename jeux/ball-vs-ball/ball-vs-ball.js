@@ -1386,20 +1386,6 @@
     if (charge > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = charge; const t2 = 14 + charge * 12; ctx.drawImage(BVB.halo("#ff2d6f"), b.r + 20 - t2, -t2, t2 * 2, t2 * 2); }
     ctx.restore();
   }
-  function dessinerParasites(b, temps) {
-    const liste = (b.parasites || []).filter((q) => q.fin > b.t).slice(-14);
-    liste.forEach((q, k) => {
-      const an = q.ang + Math.sin(temps * 2 + k) * 0.15, x = b.x + Math.cos(an) * b.r * 0.92, y = b.y + Math.sin(an) * b.r * 0.92;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(an + Math.PI / 2); ctx.scale(1.4, 1.4);
-      for (let s2 = 3; s2 >= 0; s2--) {
-        const ox = s2 * 4.2, oy = Math.sin(temps * 8 + s2 + k) * 2;
-        ctx.fillStyle = s2 === 0 ? "#b5e655" : "#8cbf2f"; ctx.strokeStyle = "#3d5a10"; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.arc(ox, oy, 3.6 - s2 * 0.4, 0, 6.283); ctx.fill(); ctx.stroke();
-      }
-      ctx.fillStyle = "#1a1a1a"; ctx.beginPath(); ctx.arc(-1.2, -1.2, 1, 0, 6.283); ctx.fill();
-      ctx.restore();
-    });
-  }
   function dessinerGele(b) {   // boule prise dans la glace
     const reste = (b.gelFin - b.t) * PAS, k = Math.min(1, reste / 0.2);
     ctx.save(); ctx.globalAlpha = k;
@@ -1693,6 +1679,7 @@
       if (st && BVB.ange.pret()) { BVB.ange.maj(st, b, temps); dessinerJauge(b, temps); BVB.ange.arriere(ctx, b, st, nv(b, "ange"), temps, ecrasement(s, b, i)); }
       else { dessinerAiles(b, i, s, temps); if (nv(b, "ange") === 3) dessinerAnneauxAnge(b, temps, false); }
     }
+    if (b.pouvoir === "parasite") BVB.parasite?.pret();   // charge les larves avant le premier choc
     if (b.pouvoir === "ballon") BVB.ballon?.ficelle(ctx, b, s.noeuds[i], temps, nv(b, "ballon"), b.vidangeFin > b.t);
     if (b.pouvoir === "onde") dessinerOndeRepos(b, temps);
     if (b.pouvoir === "samourai") dessinerKatana(b, temps);
@@ -1767,7 +1754,7 @@
       }
     }
     if (b.pouvoir === "oeil") dessinerOeil(s, b, temps);
-    if (b.parasites?.length) dessinerParasites(b, temps);
+    if (b.parasites?.length) BVB.parasite?.larves(ctx, b, temps);
     if (b.brulure?.fin > b.t) { ctx.save(); ctx.fillStyle = `rgba(255,120,40,${0.22 + 0.1 * Math.sin(temps * 14)})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 2, 0, 6.283); ctx.fill(); ctx.restore(); }
     if (b.gelFin > b.t) dessinerGele(b);
     ctx.save();
@@ -1952,7 +1939,7 @@
       for (const q of v.missiles) dessinerMissile(q.x, q.y, q.an, pl, temps);
       for (const q of v.balles) if (BVB.tourelle?.pret()) BVB.tourelle.balle(ctx, q.x, q.y, Math.atan2(q.vy, q.vx), pl, SIM.T(b)); else { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.drawImage(BVB.halo(COULEURS[pl].fond), q.x - 14, q.y - 14, 28, 28); ctx.restore(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(q.x, q.y, 3.5, 0, 6.283); ctx.fill(); }
       if (a1("blast") && b.blastFin > b.t) for (let k2 = 0; k2 < V(b, "blast", "rayons"); k2++) for (const sg of b["segs" + k2]) dessinerRayon(sg.x1, sg.y1, sg.x2, sg.y2, Math.min(1, (b.blastFin - b.t) * PAS / 0.2, (S(2) - (b.blastFin - b.t)) * PAS / 0.12) * SIM.T(b));
-      if (a1("parasite")) dessinerParasites({ x: cx, y: cy, r: R + 22, t: 0, parasites: [0, 2.1, 4.2].map((an) => ({ ang: an + temps * 0.5, fin: Infinity })) }, temps);
+      if (a1("parasite")) BVB.parasite?.larves(ctx, { x: cx, y: cy, r: b.r, t: 0, parasites: [0, 2.1, 4.2].map((an) => ({ ang: an + temps * 0.5, n0: -999, fin: Infinity })) }, temps);
       v.po?.dessous(ctx, v.bs);
       if (b.pendules) BVB.chaos?.dessiner(ctx, b, s.masses[pl], temps, SIM.T(b));
       derriere(s, b, pl, 0, temps);
