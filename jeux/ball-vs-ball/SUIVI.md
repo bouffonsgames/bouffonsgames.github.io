@@ -128,6 +128,12 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - Affichage seulement : la bille ne touche pas de plus loin, les règles et l'équilibre n'ont pas changé.
 - Dessin : `parasite.js` ; calques : `sprites/parasite/ruche1` à `ruche3` et `tete` ; découpe : outils/bvb_parasite_ruche.py (niveau=image:centre x:centre y:rayon ; 512:512:342, 515:448.5:372.5, 512:512:351).
 
+# Bouton « Pouvoirs Prismatiques » (25 décembre, 20 h 50, demandé par l'utilisateur)
+
+- Dans le salon (et sur l'écran de fin, avant de rejouer), l'hôte autorisé peut imposer le Prismatique au tour des pouvoirs, pour tous les joueurs. Les passifs restent au hasard. Le reroll du pouvoir reste en Prismatique (2 cartes, il n'y en a que 5).
+- Visible seulement sur son compte : colonne `tirage` de `bvb_acces_maintenance`, vérifiée par le serveur (action `tirage`, colonne `bvb_parties.rang_force`). Le réglage dure tant qu'on reste dans la partie, et s'annule si l'hôte la quitte.
+- Masqué en mode test, qui propose déjà toutes les cartes. Migration : `supabase/86_ball_vs_ball_pouvoirs_prismatiques.sql`.
+
 # Simulateur 1 contre 1 (demandé le 23 décembre, 19 h 47)
 
 - On choisit le pouvoir, les 2 passifs et les niveaux des DEUX billes, puis elles s'affrontent comme dans une vraie partie (vrais PV, dégâts, un gagnant). Changer une carte remet les billes au départ et attend : le combat ne part qu'avec « Prêt, lancer le combat » ou Espace (demandé, 19 h 57).

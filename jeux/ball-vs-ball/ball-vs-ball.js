@@ -58,7 +58,22 @@
   const jeton = (j) => j?.adverse && !j.sac ? BVB.CARTES[(j.cartes || [])[0]]?.emoji || "🤖" : j?.test ? "🎯" : esc((j?.pseudo || "?")[0].toUpperCase());
 
   // ------------------------------------------------------------ Salon
+  // Pouvoirs Prismatiques pour tous : réglage de l'hôte, réservé à un compte. Le serveur vérifie aussi (supabase/86).
+  let tiragePermis = null;   // null : pas encore demandé
+  function demanderTirage() {
+    if (tiragePermis != null || !BG.sb) return; tiragePermis = false;
+    BG.sb.rpc("bvb_tirage_permis").then(({ data, error }) => { if (error) tiragePermis = null; else if (data === true) { tiragePermis = true; if (jeu.partie) jeu.rendu(); } }, () => { tiragePermis = null; });
+  }
+  const boutonTirage = (p, classe) => !tiragePermis || p.mode_test || p.hote !== jeu.moi.id ? "" :
+    `<button type="button" class="${classe} bvb-prisma${p.rang_force === 2 ? " actif" : ""}" data-tirage="${p.rang_force === 2 ? "" : 2}" aria-pressed="${p.rang_force === 2}" title="Au tour des pouvoirs, tous les joueurs reçoivent des Prismatiques. Les passifs restent au hasard.">💎 Pouvoirs Prismatiques : ${p.rang_force === 2 ? "activé" : "désactivé"}</button>`;
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest?.("[data-tirage]"); if (!b) return;
+    const err = $(jeu.partie?.statut === "finie" ? "#erreur-fin" : "#erreur-salon"); b.disabled = true; if (err) err.textContent = "";
+    try { jeu.recevoir(await jeu.appel("tirage", { rang: b.dataset.tirage ? +b.dataset.tirage : null })); BVB.son("choix"); } catch (x) { if (err) err.textContent = x.message; }
+    b.disabled = false;
+  });
   function renduSalon(p) {
+    demanderTirage();
     const hote = p.hote === jeu.moi.id;
     const liste = [p.joueurs.find((j) => j.id === p.hote), ...p.joueurs.filter((j) => j.id !== p.hote)];
     const siege = (j, place) => j
@@ -71,7 +86,7 @@
     const boutonMode = `<button type="button" class="bouton bvb-mode-test${p.mode_test ? " actif" : ""}" data-test="mode_test" aria-pressed="${!!p.mode_test}" title="Toutes les cartes au choix, avec leur niveau. En partie rapide, les billes test sont des cibles sans pouvoir.">🧪 Mode test : ${p.mode_test ? "activé" : "désactivé"}</button>`;
     jeu.poser("#bvb-test", !hote ? (p.mode_test ? `<span class="bvb-mode-test actif">🧪 Mode test activé : toutes les cartes au choix</span>` : "")
       : (p.joueurs.length < 4 ? `<button type="button" class="bouton bvb-bouton-test" data-test="ajouter_test">🎯 Ajouter une bille test</button>` : "") +
-        (test ? `<button type="button" class="bouton lien" data-test="retirer_test">Retirer les billes test</button>` : "") + boutonMode);
+        (test ? `<button type="button" class="bouton lien" data-test="retirer_test">Retirer les billes test</button>` : "") + boutonMode + boutonTirage(p, "bouton"));
     const n = p.joueurs.length, modes = [
       ["rapide", "⚡ Partie rapide", "Une seule manche"],
       ["classique", "🏆 Classique", n > 2 ? "5 manches, aux points" : "BO5 : premier à 3 manches"]];
@@ -2075,7 +2090,8 @@
 
   // ------------------------------------------------------------ Fin
   function renduFin(p) {
-    jeu.poser("#bvb-outils-fin", p.mode_test && p.hote === jeu.moi.id ? `<button type="button" class="bvb-outil" data-outil="salon">← Menu</button>${essai(p) ? `<button type="button" class="bvb-outil" data-outil="retour">🃏 Changer de cartes</button>` : ""}` : "");
+    demanderTirage();
+    jeu.poser("#bvb-outils-fin", p.mode_test && p.hote === jeu.moi.id ? `<button type="button" class="bvb-outil" data-outil="salon">← Menu</button>${essai(p) ? `<button type="button" class="bvb-outil" data-outil="retour">🃏 Changer de cartes</button>` : ""}` : boutonTirage(p, "bvb-outil"));
     const etiquette = $("#fin-etiquette");
     if (etiquette) etiquette.lastChild.textContent = classique(p) ? "Partie terminée" : "Combat terminé";
     if (classique(p)) return renduFinClassique(p);
