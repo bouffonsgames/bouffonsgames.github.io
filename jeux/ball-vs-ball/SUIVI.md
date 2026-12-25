@@ -94,6 +94,15 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - Dessin : `champ.js` (120 points reliés par des ressorts). Affichage seulement : les règles, la zone de dégâts et l'équilibre n'ont pas changé. Même style aux trois niveaux (plus grande aux niveaux 2 et 3).
 - Styles essayés et non retenus : nid d'abeilles, lignes de champ, paroi liquide.
 
+# Pendule du chaos (25 décembre, 17 h 51, idée de l'utilisateur, remplace le Téléporteur parmi les pouvoirs Or)
+
+- Son croquis : une plaque qui tourne autour de la bille, un bras, un coude, un deuxième bras, une masse à pointes. Un vrai double pendule, avec un moteur par bras qui change de sens et de vitesse au hasard (`bs.alea`, donc le même combat sur tous les écrans). Dégâts 4 à 9 selon la vitesse de la masse, qui repousse l'ennemi et rebondit.
+- Niveau 2 : un troisième bras. Niveau 3 : en plus, un deuxième pendule à deux bras de l'autre côté.
+- Règles : `REGLES.chaos`, `nouveauPendule`, `majPendule` ; dessin : `chaos.js`, toujours sous toutes les billes ; pièces : outils/bvb_chaos_pieces.py. Serveur : `supabase/85_ball_vs_ball_pendule_du_chaos.sql`.
+- Décisions prises seul (à valider) : permanent, donc pas de jauge ; Recharge rapide et Crescendo font tourner les moteurs plus vite ; Écho redonne 40 % du coup au même ennemi ; Démesure agrandit la masse, et un peu les bras. Crescendo ne change presque rien dessus (49 % de victoires).
+- Téléporteur : marqué `retiree` dans `cartes.js` (plus proposé, plus dans la bibliothèque ni la simulation), mais encore jouable pour les parties en cours.
+- Pas d'équilibrage : niveau 1 environ 57 % contre le Canon et 33 % contre le Samouraï ; niveau 3 trop fort (93 à 100 %).
+
 # Simulateur 1 contre 1 (demandé le 23 décembre, 19 h 47)
 
 - On choisit le pouvoir, les 2 passifs et les niveaux des DEUX billes, puis elles s'affrontent comme dans une vraie partie (vrais PV, dégâts, un gagnant). Changer une carte remet les billes au départ et attend : le combat ne part qu'avec « Prêt, lancer le combat » ou Espace (demandé, 19 h 57).

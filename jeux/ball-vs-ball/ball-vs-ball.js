@@ -117,7 +117,7 @@
     flash: bs.map(() => 0), mort: bs.map(() => 0), traces: bs.map(() => []), ecrase: bs.map(() => ({ f: 0, a: 0 })), rot: bs.map(() => 0),
     elec: bs.map(() => 0), bouclier: bs.map(() => 0), canonAng: bs.map(() => 0), recul: bs.map(() => 0), aile: bs.map(() => 0), filFlash: bs.map(() => 0),
     tRecul: {}, bombeClics: {}, tAng: {}, esquive: bs.map(() => 0), souffle: bs.map(() => 0), sangFroid: bs.map(() => 0), apparait: bs.map(() => 1), oeilA: bs.map(() => 0),
-    gluFils: [], fantomes: [], cle: BVB.chrono ? bs.map(BVB.chrono.etat) : [], champs: BVB.champ ? bs.map(BVB.champ.etat) : [], pot: bs.map((b) => ({ a: Math.atan2(-b.vy, -b.vx), t: 0 })), tic: 0, gonfle: bs.map(() => 0), murs: arene ? arene.tampon() : null,
+    gluFils: [], fantomes: [], cle: BVB.chrono ? bs.map(BVB.chrono.etat) : [], masses: BVB.chaos ? bs.map((b) => BVB.chaos.etat(b)) : [], champs: BVB.champ ? bs.map(BVB.champ.etat) : [], pot: bs.map((b) => ({ a: Math.atan2(-b.vy, -b.vx), t: 0 })), tic: 0, gonfle: bs.map(() => 0), murs: arene ? arene.tampon() : null,
     ange: bs.map((b) => (b.pouvoir === "ange" && BVB.ange ? BVB.ange.etat() : null)), ...extra });
   function preparerSim(p) {
     const cle = `${p.id}:${p.numero}:${duo.relance}`;
@@ -179,6 +179,9 @@
       case "pic": fx.pic(e.x, e.y, C(e.place)); son("pic"); break;
       case "empoisonne": if (b.poison?.carte === "poseidon") for (let k = 0; k < 9; k++) fx.bulle(e.x + (R() - 0.5) * b.r * 2.2, e.y + b.r * (0.5 + 0.5 * R()), "#a67bff"); else fx.empoisonne(e.x, e.y); son("empoisonne", 1, 100); if (a(b, "sang_froid")) s.sangFroid[e.place] = 1; break;
       case "champ": { const o = s.bs[e.place], w = s.bs[e.cible], an = Math.atan2(w.y - o.y, w.x - o.x); fx.eclair([o.x + Math.cos(an) * o.r, o.y + Math.sin(an) * o.r], e.cible, "#c77dff", 0.16); son("zap", 1, 60); break; }
+      case "chaosCoup":   // Pendule du chaos (chaos.js) : la masse touche
+        fx.anneau(e.x, e.y, 4, 24 + 26 * e.force, 0.22, 4, "#fff3cf"); for (let k = 0; k < 7; k++) { const an = R() * 6.28, v = 120 + R() * 260; fx.point(e.x, e.y, Math.cos(an) * v, Math.sin(an) * v, 0.35, 3, k % 2 ? "#ffe0a0" : C(e.place)); }
+        s.secousse = Math.max(s.secousse, 3 + 7 * e.force); son("garde", 0.6 + 0.4 * e.force); break;
       case "champAllume": son("zap", 1.2); break;
       case "trou": fx.ouvertureTrou(b.x, b.y); s.secousse = Math.max(s.secousse, 5); son("trou"); break;
       case "supernova": fx.explosion(e.x, e.y, 1.6); fx.anneau(e.x, e.y, 30, e.rayon, 0.6, 9, "#ff6ad5"); fx.anneau(e.x, e.y, 20, e.rayon * 0.8, 0.5, 5, "#ffffff"); fx.lueur(e.x, e.y, 320, 0.4, "#b07bff"); s.secousse = 24; s.flashEcran = 0.45; son("boom", 1.6); break;
@@ -629,7 +632,7 @@
   function campHTML(p, qui) {
     const toi = qui === "moi", c = toi ? reglageMoi(p) : reglagesAdv(p)[qui], j = toi ? moi() : p.joueurs.filter((x) => x.test)[qui], place = j?.place ?? 1, seul = !toi && !c.cartes[0], plusieurs = !toi && reglagesAdv(p).length > 1;
     const liste = (i) => {
-      const ids = Object.keys(BVB.CARTES).filter((id) => BVB.CARTES[id].type === (i ? 1 : 0) && !BVB.EN_COURS?.has(id)), autre = i ? c.cartes[3 - i] : null;
+      const ids = Object.keys(BVB.CARTES).filter((id) => BVB.CARTES[id].type === (i ? 1 : 0) && !BVB.CARTES[id].retiree && !BVB.EN_COURS?.has(id)), autre = i ? c.cartes[3 - i] : null;
       const interdit = (id) => id === autre || (id === "geante" && autre === "mini") || (id === "mini" && autre === "geante");
       return (i ? `<option value="">Aucun passif</option>` : !toi && !plusieurs ? `<option value="">🎯 Cible : PV infinis, aucun dégât</option>` : "") +
         [2, 1, 0].map((r) => `<optgroup label="${BVB.RANGS[r].nom}">${ids.filter((id) => BVB.CARTES[id].rang === r).map((id) => `<option value="${id}"${id === c.cartes[i] ? " selected" : ""}${i && interdit(id) ? " disabled" : ""}>${BVB.CARTES[id].emoji} ${esc(BVB.CARTES[id].nom)}</option>`).join("")}</optgroup>`).join("");
@@ -847,7 +850,7 @@
       el.innerHTML = `<h2>Les cartes</h2><p class="bvb-biblio-aide">Avant chaque combat, chacun choisit 1 pouvoir, puis 2 passifs (1 carte parmi 3 à chaque fois). À chaque tour, tout le monde tombe sur le même rang : Argent (40 %), Or (40 %) ou Prismatique (20 %). Chaque carte peut monter jusqu'au niveau 3 : clique sur une carte pour la voir en combat et lire ses niveaux.</p>` +
         `<p class="bvb-biblio-aide">En mode Classique, on garde son pouvoir toute la partie, et on gagne une carte entre les manches : un nouveau passif aux manches 2 et 4, un niveau de plus sur une carte aux manches 3 et 5. Le vainqueur d'une manche améliore en plus un de ses passifs. En 1 contre 1, le premier à 3 manches gagne ; à plusieurs, on joue 5 manches aux points.</p>` +
         BVB.TYPES.map((ty, i) => {
-          const ids = Object.keys(BVB.CARTES).filter((id) => BVB.CARTES[id].type === i), grille = (l) => `<div class="bvb-biblio-grille">${l.map((id) => carteHTML(id, `data-apercu="${id}" title="Voir en combat"`)).join("")}</div>`;
+          const ids = Object.keys(BVB.CARTES).filter((id) => BVB.CARTES[id].type === i && !BVB.CARTES[id].retiree), grille = (l) => `<div class="bvb-biblio-grille">${l.map((id) => carteHTML(id, `data-apercu="${id}" title="Voir en combat"`)).join("")}</div>`;
           const rangs = [...new Set(ids.map((id) => BVB.CARTES[id].rang).filter((r) => r != null))].sort();
           return `<h3 style="color:${ty.couleur}">${ty.nom}s</h3>` + (rangs.length
             ? rangs.map((r) => `<h4 class="bvb-biblio-rang rang-${r}" style="--rg:${BVB.RANGS[r].couleur}">${BVB.RANGS[r].emoji} ${BVB.RANGS[r].nom}</h4>` + grille(ids.filter((id) => BVB.CARTES[id].rang === r))).join("")
@@ -925,7 +928,7 @@
   const rayonDe = (cartes = [], niveaux = []) => SIM.rayonDe(cartes, niveaux);
   // Couleur de chaque pouvoir (jauge de recharge, lueur des niveaux)
   const COULEUR_POUVOIR = { pics: "#3ee08f", trou_noir: "#b07bff", parasite: "#c48bff", missile: "#ff5a5a", taureau: "#ff7a45", feu: "#ff8a2e", bombe: "#ffcf6a",
-    puante: "#8fe05a", ballon: "#ff8ad8", onde: "#4fb3ff", eclair: "#6fd0ff", canon: "#ffb347", champ: "#c77dff", toile: "#e8ecff", tourelle: "#9fb3c8",
+    puante: "#8fe05a", ballon: "#ff8ad8", onde: "#4fb3ff", eclair: "#6fd0ff", canon: "#ffb347", champ: "#c77dff", chaos: "#ffb347", toile: "#e8ecff", tourelle: "#9fb3c8",
     blast: "#ff2d6f", glace: "#9fdcff", miroir: "#dff6ff", teleporteur: "#b26bff", oeil: "#ff3b3b", ange: "#ffd76a", chrono: "#dfe6ff", roi: "#ffd23d",
     samourai: "#ff4a5e", poseidon: "#3fa9ff" };
   const couleurPouvoir = (b) => COULEUR_POUVOIR[b.pouvoir] || "#ffffff";
@@ -1071,6 +1074,7 @@
       s.sam?.dessous(ctx, s.bs); s.po?.dessous(ctx, s.bs);
       const avant = new Date(p.debut).getTime() - t;
       for (const f of s.fantomes) if (f.rembobine) dessinerFantome(s, p, f);   // retour en arrière : les silhouettes passent sous les billes
+      if (BVB.chaos) s.bs.forEach((b, i) => { if (b.pendules && vivant(b)) BVB.chaos.dessiner(ctx, b, s.masses[i], temps, SIM.T(b)); });   // sous toutes les billes : jamais devant une photo
       s.bs.forEach((b, i) => {
         if (chrono && b === chrono) return;   // dessiné en couleurs par-dessus le gris
         dessinerBilleComplete(s, p, b, i, n, temps, avant);
@@ -1816,10 +1820,10 @@
   let vitrine = null;
   const billeSeule = (cartes, niveaux, x = 100, y = 100) => SIM.creer({ joueurs: [{ place: 0, cartes, niveaux, depart: { x, y, dx: 0, dy: -1 } }] })[0];
   function creerVitrine(m, cartes, niveaux, cle) {
-    const b = billeSeule(cartes, niveaux, VC, VC), pl = m.place, R = Math.round(SIM.rayonDe(cartes, niveaux) * (b.jetEau ? 1.12 : 1.45));   // Poséidon niveau 2 : plus petit, pour laisser la place aux bras
+    const b = billeSeule(cartes, niveaux, VC, VC), pl = m.place, R = Math.round(SIM.rayonDe(cartes, niveaux) * (b.jetEau || b.pendules ? 1.12 : 1.45));   // Poséidon niveau 2 et Pendule du chaos : plus petit, pour laisser la place aux bras
     b.place = pl; b.proprio = pl; b.r = b.r0 = R; b.pv = 45; b.pvmax = 100; b.x = VC; b.y = VC; b.vx = 0; b.vy = -1; b.t = 0;
     const etat = etatAffiche([b, b, b, b].map((x, i) => (i === pl ? b : { place: i, cartes: [], niv: {}, pv: 0, r: 1, x: -999, y: -999, vx: 0, vy: 0, t: 0 })), { cle, t: 0, minuteurs: {}, bombes: [], missiles: [], balles: [], bombesP: [], vise: -0.6, tAng: -0.5, tRecul: 0, b, pl, R });
-    etat.bs.n = 0; etat.bs.tourelles = []; etat.bs.projs = []; etat.bs.nuages = [];
+    etat.bs.n = 0; etat.bs.cote = VC * 2; etat.bs.alea = Math.random; etat.bs.cd = {}; etat.bs.ev = []; etat.bs.tourelles = []; etat.bs.projs = []; etat.bs.nuages = [];
     return etat;
   }
   function majVitrine(dt) {
@@ -1841,6 +1845,7 @@
     const cycle = (sec, actif) => { const T2 = S(sec), ph = b.t % T2; return ph < S(actif) ? b.t + S(actif) - ph : -1; };   // vrai pendant « actif » secondes toutes les « sec »
     // --- état de la bille pour les dessins du combat
     if (b.charge != null) b.charge = id === "ballon" ? b.charge : (v.t / (id ? V(b, id, "periode") || 4 : 4)) % 1;
+    if (b.pendules) for (let k = 0, m = Math.min(12, Math.round(dt / PAS)); k < m; k++) b.pendules.forEach((q, i) => SIM.majPendule(v.bs, b, q, i));
     b.attireFin = a1("trou_noir") ? cycle(4, 2.5) : -1;
     b.chargeFin = a1("taureau") ? cycle(3, 0.7) : -1;
     b.blastFin = a1("blast") ? cycle(4.5, 2) : -1;
@@ -1963,6 +1968,7 @@
       if (a1("blast") && b.blastFin > b.t) for (let k2 = 0; k2 < V(b, "blast", "rayons"); k2++) for (const sg of b["segs" + k2]) dessinerRayon(sg.x1, sg.y1, sg.x2, sg.y2, Math.min(1, (b.blastFin - b.t) * PAS / 0.2, (S(2) - (b.blastFin - b.t)) * PAS / 0.12) * SIM.T(b));
       if (a1("parasite")) dessinerParasites({ x: cx, y: cy, r: R + 22, t: 0, parasites: [0, 2.1, 4.2].map((an) => ({ ang: an + temps * 0.5, fin: Infinity })) }, temps);
       v.po?.dessous(ctx, v.bs);
+      if (b.pendules) BVB.chaos?.dessiner(ctx, b, s.masses[pl], temps, SIM.T(b));
       derriere(s, b, pl, 0, temps);
       if (a1("turbo") || a1("rebond")) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.35; const t2 = R * 1.6; ctx.drawImage(BVB.halo(a1("rebond") ? "#ffd23d" : "#3fa9ff"), cx - t2, cy - t2, t2 * 2, t2 * 2); ctx.restore(); }
       if (a1("echo")) { const dx = Math.sin(temps * 1.6) * 14, dy = 10 + Math.cos(temps * 1.6) * 6; dessinerBoule(cx + dx, cy + dy, m, pl, null, 0, 0, b.r, null, { alpha: 0.22 }); }

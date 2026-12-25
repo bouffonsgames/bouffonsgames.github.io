@@ -122,12 +122,16 @@
     insaisissable: { chance: [0.12, 0.17, 0.21], vitesse: 1.3 },
     echo: { echos: [1, 2, 3], retard: 0.5 },
     dernier_souffle: { pv: [1, 4, 1], duree: [3, 3.5, 1.4], fois: [1, 1, 2] },
+    // Pendule du chaos : des bras articulés, une masse au bout. bras : longueurs, du centre de la bille à la masse, pour chaque pendule et chaque niveau ;
+    // moteurs : vitesses (rad/s) tirées au hasard, une par bras, tenues un moment (tenue) puis changées ; vite : vitesses de la masse qui donnent les dégâts mini et maxi
+    chaos: { bras: [[[110, 86]], [[104, 76, 62]], [[104, 76, 62], [110, 86]]], masse: 23, moteurs: [[2.5, 7], [6, 15], [7, 17]], tenue: [0.3, 1.2],
+      degats: [4, 9], vite: [200, 950], tous: 0.45, pousse: 380, max: 1150, echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
     demesure: { taille: [1.8, 2.2, 2.6], degats: [0.48, 0.72, 0.96] },
     crescendo: { pas: [0.09, 0.09, 0.09], plancher: [0.5, 0.4, 0.4], bonus: 0.15 },
     bulle: { periode: [15, 13, 13], rayon: 120, degats: 1.5, pousse: 600 },
   };
   const POUVOIRS = ["pics", "trou_noir", "parasite", "missile", "taureau", "feu", "bombe", "puante", "ballon", "onde",
-    "eclair", "canon", "champ", "toile", "tourelle", "blast", "glace", "miroir", "teleporteur", "oeil",
+    "eclair", "canon", "champ", "toile", "tourelle", "blast", "glace", "miroir", "teleporteur", "oeil", "chaos",
     "ange", "chrono", "roi", "samourai", "poseidon"];
   // Pouvoirs sans rien à agrandir : Démesure leur donne des dégâts à la place.
   const SANS_TAILLE = new Set(["parasite", "taureau", "glace", "eclair", "ballon"]);
@@ -221,6 +225,7 @@
     }
     if (id === "miroir") { b.miroirA = bs.alea() * TOUR; b.miroirFin = -1; }
     if (id === "oeil") b.yeux = Array.from({ length: V(b, "oeil", "yeux") }, () => ({ cible: null, debut: 0, prochain: 0, coupe: -1 }));
+    if (id === "chaos") { b.charge = null; b.pendules = V(b, "chaos", "bras").map((bras, k) => nouveauPendule(bs, b, bras, k)); }   // permanent : pas de recharge
     if (id === "roi") initGardes(bs, b);
     if (id === "samourai") { b.katana = 0; b.katanaA = 0; }
     if (id === "poseidon") {
@@ -912,6 +917,7 @@
         }
         break;
       case "toile": break;
+      case "chaos": for (let k = 0; k < b.pendules.length; k++) majPendule(bs, b, b.pendules[k], k); break;
       case "blast":
         if (b.blastFin > t) for (let k = 0; k < V(b, "blast", "rayons"); k++) {
           const an = angleBlast(b, k), dx = cos(an), dy = sin(an), ox = b.x + dx * (b.r + 20), oy = b.y + dy * (b.r + 20);
@@ -1379,6 +1385,55 @@
     const miennes = bs.flaques.filter((q) => q.place === b.place); if (miennes.length > R.max) bs.flaques.splice(bs.flaques.indexOf(miennes[0]), 1);
     E(bs, { quoi: "encreFlaque", place: b.place, x: e.x, y: e.y });
   }
+  // --- Pendule du chaos. Chaque articulation a une position (depuis le centre de la bille) et une vitesse ; les longueurs des bras sont fixes ;
+  // un moteur par bras, qui change d'avis au hasard. Les bras s'entraînent l'un l'autre : un rien au départ donne un tout autre mouvement.
+  function nouveauPendule(bs, b, bras, k) {
+    let [ux, uy] = unite(bs.alea() - 0.5, bs.alea() - 0.5); if (k > 0) { ux = -b.pendules0[0]; uy = -b.pendules0[1]; } b.pendules0 = [ux, uy];   // le 2ᵉ part à l'opposé du 1ᵉʳ
+    const g = 1 + (T(b) - 1) * 0.35, L = bras.map((v) => v * g), p = { L, x: [], y: [], vx: [], vy: [], w: [], fin: [], ax: b.vx, ay: b.vy }; let d = 0;   // Démesure : la masse grandit, les bras un peu
+    for (const l of L) { d += l; p.x.push(ux * d); p.y.push(uy * d); p.vx.push(0); p.vy.push(0); p.w.push(0); p.fin.push(0); }
+    return p;
+  }
+  function majPendule(bs, b, p, numero) {
+    const R = REGLES.chaos, h = b.dt / S(1), n = p.L.length, der = n - 1, rm = R.masse * T(b), cote = bs.cote || TAILLE; if (!(h > 0)) return;
+    let vit = a(b, "recharge") ? 1 + (1 - V(b, "recharge", "facteur")) : 1;   // Recharge rapide et Crescendo : les moteurs tournent plus vite
+    if (a(b, "crescendo")) vit *= Math.sqrt(1 / Math.max(V(b, "crescendo", "plancher"), 1 - V(b, "crescendo", "pas") * b.nbDecl));
+    const dx0 = (b.vx - p.ax) * 0.35, dy0 = (b.vy - p.ay) * 0.35; p.ax = b.vx; p.ay = b.vy;   // la bille rebondit : les bras partent dans l'autre sens
+    for (let i = 0; i < n; i++) {
+      if (b.t >= p.fin[i]) { const m = R.moteurs[i]; p.w[i] = (m[0] + bs.alea() * (m[1] - m[0])) * (bs.alea() < 0.5 ? -1 : 1); p.fin[i] = b.t + S(R.tenue[0] + bs.alea() * (R.tenue[1] - R.tenue[0])); }
+      p.vx[i] -= dx0; p.vy[i] -= dy0;
+    }
+    for (let i = 0; i < n; i++) {   // chaque moteur pousse son bras vers sa vitesse, et repousse le bras d'avant
+      const px = i ? p.x[i - 1] : 0, py = i ? p.y[i - 1] : 0, pvx = i ? p.vx[i - 1] : 0, pvy = i ? p.vy[i - 1] : 0, ux = (p.x[i] - px) / p.L[i], uy = (p.y[i] - py) / p.L[i];
+      const f = (p.w[i] * vit * p.L[i] - ((p.vy[i] - pvy) * ux - (p.vx[i] - pvx) * uy)) * (i ? 4 : 5) * h;
+      p.vx[i] -= uy * f; p.vy[i] += ux * f; if (i) { p.vx[i - 1] += uy * f * 0.5; p.vy[i - 1] -= ux * f * 0.5; }
+    }
+    const X = [], Y = []; for (let i = 0; i < n; i++) { X.push(p.x[i] + p.vx[i] * h); Y.push(p.y[i] + p.vy[i] * h); }
+    for (let k = 0; k < 14; k++) {   // les longueurs, les murs, et la bille qu'on ne traverse pas
+      for (let i = der; i >= 0; i--) {
+        const q = i === der ? rm : 12; X[i] = borne(X[i], q - b.x, cote - q - b.x); Y[i] = borne(Y[i], q - b.y, cote - q - b.y);
+        if (i) { const min = b.r + (i === der ? rm + 3 : 16), d = Math.sqrt(X[i] * X[i] + Y[i] * Y[i]) || 1; if (d < min) { X[i] *= min / d; Y[i] *= min / d; } }
+      }
+      for (let i = der; i > 0; i--) { const dx = X[i] - X[i - 1], dy = Y[i] - Y[i - 1], d = Math.sqrt(dx * dx + dy * dy) || 1, e = (d - p.L[i]) / d, m = i === der ? 0.65 : 0.5; X[i - 1] += dx * e * m; Y[i - 1] += dy * e * m; X[i] -= dx * e * (1 - m); Y[i] -= dy * e * (1 - m); }
+      const d = Math.sqrt(X[0] * X[0] + Y[0] * Y[0]) || 1; X[0] *= p.L[0] / d; Y[0] *= p.L[0] / d;
+    }
+    for (let i = 0; i < n; i++) {
+      p.vx[i] = (X[i] - p.x[i]) / h; p.vy[i] = (Y[i] - p.y[i]) / h; p.x[i] = X[i]; p.y[i] = Y[i];
+      const v = Math.sqrt(p.vx[i] * p.vx[i] + p.vy[i] * p.vy[i]), max = R.max * vit; if (v > max) { p.vx[i] *= max / v; p.vy[i] *= max / v; }
+    }
+    const mx = b.x + X[der], my = b.y + Y[der];
+    for (const w of bs) {
+      if (!vivant(w) || !ennemis(b, w)) continue;
+      const lim = w.r + rm; if (d2(mx, my, w.x, w.y) >= lim * lim || !pret(bs, `chaos:${b.place}:${numero}:${w.place}`, S(R.tous))) continue;
+      const [ux, uy] = unite(w.x - mx, w.y - my), rvx = p.vx[der] + b.vx - w.vx, rvy = p.vy[der] + b.vy - w.vy, v = Math.sqrt(rvx * rvx + rvy * rvy), q = borne((v - R.vite[0]) / (R.vite[1] - R.vite[0]), 0, 1), choc = Math.max(0, rvx * ux + rvy * uy);
+      const degats = P(b, R.degats[0] + (R.degats[1] - R.degats[0]) * q);
+      E(bs, { quoi: "chaosCoup", place: b.place, cible: w.place, x: mx + ux * rm, y: my + uy * rm, force: q }); b.nbDecl++;
+      pousser(w, ux * R.pousse * (0.4 + 0.6 * q), uy * R.pousse * (0.4 + 0.6 * q)); blesser(bs, w, degats, { de: b, type: "choc", carte: "chaos" });
+      p.vx[der] -= ux * choc * 1.6; p.vy[der] -= uy * choc * 1.6;   // la masse rebondit
+      if (a(b, "echo")) for (let k = 1; k <= V(b, "echo", "echos"); k++) retard(bs, b, S(REGLES.echo.retard) * k, () => {   // Écho : le même ennemi reprend une partie du coup
+        if (!vivant(b) || !vivant(w)) return; E(bs, { quoi: "chaosCoup", place: b.place, cible: w.place, x: w.x, y: w.y, force: 0.3 }); blesser(bs, w, degats * R.echo, { de: b, type: "choc", carte: "chaos" });
+      });
+    }
+  }
   // --- Chronomancien. Un cadran : tourne (un tour d'aiguille, les ennemis dedans sont ralentis) → remonte (niveaux 2 et 3 : les échappés sont ramenés dedans)
   // → DONG → fini (il s'efface) ou reste (niveau 3 : il attend les autres). Au troisième, c'est Minuit : le temps s'arrête et tous sonnent ensemble.
   function suivreCadran(bs, q, b) {   // le chemin de chaque ennemi passé dans le cadran, depuis le point où il était le plus au centre
@@ -1743,7 +1798,7 @@
   }
 
   const SIM = { PAS, TAILLE, MILIEU, RAYON, VITESSE, DEGATS, PV_DEPART, S, M, REGLES, POUVOIRS, SANS_TAILLE,
-    creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, segmentFil, arcMiroir, dansMiroir, simuler, facteurTemps, unite, changerNiveaux };
+    creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, segmentFil, arcMiroir, dansMiroir, simuler, facteurTemps, unite, changerNiveaux, majPendule };
   if (typeof window !== "undefined") (window.BVB = window.BVB || {}).sim = SIM;
   if (typeof module !== "undefined" && module.exports) module.exports = SIM;
 })();
