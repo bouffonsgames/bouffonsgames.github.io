@@ -974,7 +974,7 @@
     if (o.b) { ctx.save(); ctx.scale(1 / ech, 1 / ech); ctx.translate(-x, -y); ombresAccessoires(o.s, o.b, o.temps, c.bille); ctx.restore(); }
     let gene = 0;   // Blast : quand une griffe passe derrière les PV, une petite plaque de la couleur de la bille garde le chiffre lisible
     if (o.b?.pouvoir === "blast") {   // niveau 3 : un seul vaisseau, le même des deux côtés ; ses attaches occupent plus de place
-      const trois = nv(o.b, "blast") === 3, tour = trois ? Math.PI : 2 * Math.PI, d = angleBlast(o.b, 0) - Math.PI / 2; dessinerEmetteur(o.b, place, 0, o.temps); gene = borne01(((trois ? 1.24 : 1) - Math.abs(d - Math.round(d / tour) * tour)) / 0.18);
+      const trois = nv(o.b, "blast") === 3, tour = trois ? Math.PI : 2 * Math.PI, d = angleBlast(o.b, 0) - Math.PI / 2; dessinerEmetteur(o.b, place, 0, o.temps); gene = borne01(((trois ? 1.24 : nv(o.b, "blast") === 2 ? 1.18 : 1.1) - Math.abs(d - Math.round(d / tour) * tour)) / 0.18);
     }
     if (o.b?.pouvoir === "parasite") BVB.parasite?.ruche(ctx, o.s.nids[o.i], nv(o.b, "parasite"), o.b, o.s.bs, c.bille, progres(o.b) ?? 1, o.temps);
     if (o.b?.pouvoir === "ballon") BVB.ballon?.noeud(ctx, o.s.noeuds[o.i], nv(o.b, "ballon"), place, c.bille, flash, o.rouge || 0);   // la peinture de la bille se prolonge jusqu'au nœud
@@ -1398,7 +1398,7 @@
   const forceBlast = (b) => { const reste = (b.blastFin - b.t) * PAS, e = REGLES.blast.duree - reste; return reste <= 0 ? 0 : Math.min(borne01(e / 0.08) * (1 + 0.45 * Math.max(0, 1 - e / 0.28)), borne01(reste / 0.2)); };   // il claque à l'allumage, puis se referme
   function dessinerRayonsBlast(b, temps) {
     const k = forceBlast(b); if (k <= 0 || !BVB.blast) return; oRayon.temps = temps; oRayon.k = k; oRayon.echelle = SIM.T(b) * (nv(b, "blast") === 3 ? 0.84 : 1);   // niveau 3 : deux rayons, un peu plus fins pour garder l'arène lisible
-    for (let i = 0; i < V(b, "blast", "rayons"); i++) { const l = b["segs" + i] || []; for (let j = 0; j < l.length; j++) { const g = l[j]; oRayon.x1 = g.x1; oRayon.y1 = g.y1; oRayon.x2 = g.x2; oRayon.y2 = g.y2; oRayon.theme = g.proprio !== b.place ? "renvoi" : "blast"; oRayon.bouche = j ? 0 : BVB.blast.reglages[nv(b, "blast") === 3 ? "bouche3" : "bouche"] * b.r / 48 - b.r - 22; oRayon.fin = j === l.length - 1; BVB.blast.rayon(ctx, oRayon); } }
+    for (let i = 0; i < V(b, "blast", "rayons"); i++) { const l = b["segs" + i] || []; for (let j = 0; j < l.length; j++) { const g = l[j]; oRayon.x1 = g.x1; oRayon.y1 = g.y1; oRayon.x2 = g.x2; oRayon.y2 = g.y2; oRayon.theme = g.proprio !== b.place ? "renvoi" : "blast"; oRayon.bouche = j ? 0 : BVB.blast.reglages.bouche[nv(b, "blast")] * b.r / 48 - b.r - 22; oRayon.fin = j === l.length - 1; BVB.blast.rayon(ctx, oRayon); } }
   }
   function impactBlast(x, y, nx, ny, taille, graine) { oImpact.x = x; oImpact.y = y; oImpact.nx = nx; oImpact.ny = ny; oImpact.taille = taille; oImpact.graine = graine; BVB.blast.impact(ctx, oImpact); }
   function dessinerImpactsBlast(s, temps) {

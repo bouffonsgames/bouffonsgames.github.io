@@ -137,6 +137,7 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - Affichage seulement : trajectoire, zone touchée, dégâts et rotation n'ont pas changé. Au niveau 3, les deux rayons sont dessinés 16 % plus fins pour garder l'arène lisible.
 - Dessin : `blast.js` (`rayon`, `impact`, `blaster`, `THEMES`, `reglages`), textures peintes une seule fois ; images : `sprites/blast/` ; découpe : outils/bvb_blast_pieces.py.
 - Niveau 2 (image de Gemini envoyée à 22 h 07) : plus costaud, avec deux ailerons ; ses touches dorées prennent la couleur du joueur (demandé). Décision prise seul : le niveau 3 utilise aussi ce blaster, en double, pour ne pas revenir en arrière.
+- Tailles (demandé à 23 h 02) : blaster agrandi de 15 % au niveau 1 et de 25 % au niveau 2 (`tailles` dans les réglages de `blast.js`) ; le vaisseau du niveau 3 ne change pas.
 - Niveau 3 (idée de l'utilisateur, image de Gemini envoyée à 22 h 18) : la bille devient un vaisseau, deux canons reliés par une armature qui en fait le tour, sans cacher la photo. Contours enlevés, or et pierres à la couleur du joueur. Décisions prises seul : canons raccourcis d'environ un quart, et côté gauche identique au côté droit. Remplace les deux blasters du niveau 2. Affichage seulement : ni la zone de contact ni les dégâts ne changent.
 
 # Bouton « Pouvoirs Prismatiques » (25 décembre, 20 h 50, demandé par l'utilisateur)

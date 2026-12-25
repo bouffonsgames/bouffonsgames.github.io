@@ -11,7 +11,7 @@
     blast: { aura: [168, 22, 128], bord: [112, 10, 92], gaine: [240, 26, 128], chaud: [255, 118, 186], coeur: [255, 246, 250] },
     renvoi: { aura: [40, 110, 190], bord: [16, 58, 120], gaine: [70, 176, 240], chaud: [176, 230, 255], coeur: [250, 254, 255] },   // renvoyé par un miroir
   };
-  const reglages = { aura: 25, gaine: 11.5, coeur: 2.1, opaciteAura: 0.7, opaciteOnde: 0.42, vitesse: 520, bouche: 93.6, bouche3: 110.4 };   // demi-largeurs en unités de l'arène (la zone qui blesse fait 12) ; vitesse de défilement ; distance du bout des rails (bille de rayon 48)
+  const reglages = { aura: 25, gaine: 11.5, coeur: 2.1, opaciteAura: 0.7, opaciteOnde: 0.42, vitesse: 520, tailles: [1, 1.15, 1.25], bouche: [0, 101.1, 106.1, 110.4] };   // demi-largeurs en unités de l'arène (la zone qui blesse fait 12) ; vitesse de défilement ; taille du blaster et distance du bout des rails, par niveau (bille de rayon 48)
   let reste = 16, lance = false;
   function pret() {
     if (!lance) { lance = true; for (let i = 0; i < 16; i++) { const m = IM[i] = new Image(); m.onload = () => { reste--; }; m.src = `sprites/blast/${i === 4 ? "barre" : i === 5 ? "ombre" : i < 4 ? "blaster1" + i : i < 10 ? "blaster2" + (i - 6) : i < 14 ? "vaisseau" + (i - 10) : i === 14 ? "barre3" : "ombre3"}.webp?v=${VERSION}`; } }   // 0 à 3 : niveau 1 ; 6 à 9 : niveau 2 ; 10 à 15 : le vaisseau du niveau 3
@@ -85,16 +85,16 @@
     const im = IM[n < 4 ? 5 : 15], c = OMBRES[n] = toile(im.width, im.height), g = c.getContext("2d"); g.drawImage(im, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = BVB.marbre.tons(coul).k(0.2); g.fillRect(0, 0, c.width, c.height); return c;
   }
   function blaster(ctx, o) {
-    if (!pret()) return false; const t = textures(o.theme || "blast"), z = o.r / 48, c = borne(o.charge), tir = borne(o.tir || 0), temps = o.temps;
+    if (!pret()) return false; const t = textures(o.theme || "blast"), z = o.r / 48, c = borne(o.charge), tir = borne(o.tir || 0), temps = o.temps, g = reglages.tailles[o.niv] || 1, gx = 43.6 * (1 - g);   // agrandi depuis sa base, qui reste sur le bord de la bille
     ctx.save(); ctx.translate(o.x, o.y); ctx.scale(z, z); ctx.imageSmoothingQuality = "high";
-    if (o.couleur) { ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 48, 0, T); ctx.clip(); ctx.translate(1.3, 2); ctx.rotate(o.angle); ctx.globalAlpha *= 0.62; ctx.drawImage(OMBRES[o.place % 4] || ombre(o.place % 4, o.couleur), GX, GY, GW, GH); ctx.restore(); }
+    if (o.couleur) { ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 48, 0, T); ctx.clip(); ctx.translate(1.3, 2); ctx.rotate(o.angle); ctx.globalAlpha *= 0.62; ctx.translate(gx, 0); ctx.scale(g, g); ctx.drawImage(OMBRES[o.place % 4] || ombre(o.place % 4, o.couleur), GX, GY, GW, GH); ctx.restore(); }
     ctx.rotate(o.angle);
     const tremble = tir ? 0.55 : c > 0.82 ? (c - 0.82) / 0.18 * 0.5 : 0; ctx.translate(tremble * Math.sin(temps * 83) - 0.7 * tir, tremble * Math.sin(temps * 97 + 1));   // il tremble avant et pendant le tir, sans lâcher la bille
-    ctx.drawImage(IM[(o.niv > 1 ? 6 : 0) + o.place % 4], GX, GY, GW, GH);
+    ctx.translate(gx, 0); ctx.scale(g, g); ctx.drawImage(IM[(o.niv > 1 ? 6 : 0) + o.place % 4], GX, GY, GW, GH);
     const plein = tir ? Math.max(0.12, o.reste ?? 1) : c; if (plein > 0.01) { const im = IM[4], w = (B1 - B0) * plein; ctx.drawImage(im, B0 * im.width, 0, w * im.width, im.height, GX + B0 * GW, GY, w * GW, GH); }   // la barre se remplit avec la recharge et se vide pendant le tir
     const lueur = tir ? 0.75 : c > 0.82 ? (c - 0.82) / 0.18 * 0.5 : 0; if (lueur > 0.02) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = lueur * (0.85 + 0.15 * Math.sin(temps * 37)); ctx.drawImage(t.aura, 1, 0, 2, 128, GX + B0 * GW, -6.5, (B1 - B0) * GW * (tir ? 1 : plein), 13); }
     if (tir > 0.02) {   // 5. éclair de bouche, dans l'axe
-      const f = 0.86 + 0.14 * alea(Math.floor(temps * 30)), w = 46 * f * (0.6 + 0.4 * tir), h = 28 * (0.9 + 0.1 * Math.sin(temps * 61)) * (0.5 + 0.5 * tir); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.95 * tir; ctx.drawImage(t.bouche, reglages.bouche - 2 - w * 0.21, -h / 2, w, h);
+      const f = 0.86 + 0.14 * alea(Math.floor(temps * 30)), w = 46 * f * (0.6 + 0.4 * tir), h = 28 * (0.9 + 0.1 * Math.sin(temps * 61)) * (0.5 + 0.5 * tir); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.95 * tir; ctx.drawImage(t.bouche, 93.6 - 2 - w * 0.21, -h / 2, w, h);
     }
     ctx.restore(); return true;
   }
@@ -110,7 +110,7 @@
     for (let q = 0; q < 2; q++) {   // les deux canons se chargent et tirent ensemble
       if (q) ctx.rotate(Math.PI); if (plein > 0.01) ctx.drawImage(im, 0, 0, im.width * plein, im.height, V0, VB, (V1 - V0) * plein, VC - VB);
       ctx.globalCompositeOperation = "lighter"; if (lueur > 0.02) { ctx.globalAlpha = base * lueur * (0.85 + 0.15 * Math.sin(temps * 37)); ctx.drawImage(t.aura, 1, 0, 2, 128, V0, -6.5, (V1 - V0) * (tir ? 1 : plein), 13); }
-      if (tir > 0.02) { const f = 0.86 + 0.14 * alea(Math.floor(temps * 30) + q * 7), w = 42 * f * (0.6 + 0.4 * tir), h = 26 * (0.9 + 0.1 * Math.sin(temps * 61 + q)) * (0.5 + 0.5 * tir); ctx.globalAlpha = base * 0.95 * tir; ctx.drawImage(t.bouche, reglages.bouche3 - 2 - w * 0.21, -h / 2, w, h); }
+      if (tir > 0.02) { const f = 0.86 + 0.14 * alea(Math.floor(temps * 30) + q * 7), w = 42 * f * (0.6 + 0.4 * tir), h = 26 * (0.9 + 0.1 * Math.sin(temps * 61 + q)) * (0.5 + 0.5 * tir); ctx.globalAlpha = base * 0.95 * tir; ctx.drawImage(t.bouche, reglages.bouche[3] - 2 - w * 0.21, -h / 2, w, h); }
       ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = base;
     }
     ctx.restore(); return true;
