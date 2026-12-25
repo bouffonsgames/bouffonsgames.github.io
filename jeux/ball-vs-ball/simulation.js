@@ -92,9 +92,10 @@
       quart: { tenir: 0.08, elan: 0.26, coup: 0.3, recul: 0.34, angle: 1.49, depart: [0.7, 1.4], distance: 214 } },
     // Poséidon niveau 2, le canon à eau du bras gauche : repousse un ennemi proche jusqu'au mur et l'y colle. Portée comptée depuis le bord de la bille (la moitié du harpon) ; murDegats seulement contre un mur
     jetEau: { portee: 165, longueur: 340, largeur: 14, repos: -2.62, vise: 0.2, tourne: 7, suit: 1.5, duree: 1.3, pousse: 380, murDegats: 2.35, murTous: 0.3, attente: 4, premier: 1, combo: 1.6 },
-    // Poséidon niveau 3, la pieuvre : harpon et canon du niveau 2, plus deux bras. L'amphore lance une flaque qui ralentit et empoisonne ; le coquillage se tourne vers les tirs et les arrête d'un seul côté (arc : demi-angle), puis se baisse après quelques coups
-    encre: { premier: 1.6, attente: 6, portee: 440, elan: 0.45, vol: 0.45, rayon: 74, duree: 5, max: 2, ralenti: 0.5, dps: 2.35, poison: 2 },
-    coquille: { rayon: 58, arc: 0.5, repos: 0.6, tourne: 8, voit: 330, coups: 3, attente: 4, tenue: 0.45 },
+    // Poséidon niveau 3, la pieuvre : quatre tentacules. Le harpon reste en main (court : il pique ce qui passe tout près) ; prise : une tentacule nue attrape plus loin, ramène, et plante sur le harpon ; encre : l'autre crache une flaque de poison par ses ventouses ; plus le canon du niveau 2
+    encre: { premier: 1.6, attente: 6, portee: 440, elan: 0.6, vol: 0.42, rayon: 74, duree: 5, max: 2, ralenti: 0.5, dps: 2.35, poison: 2 },
+    court: { arme: 0.24, portee: 172, allonge: 192, distance: 188 },
+    prise: { premier: 1.2, attente: 4.5, portee: 340, lance: 0.26, enroule: 0.3, ramene: 0.75, vers: -0.3, detour: 0.7 },
     poseidon: { periode: [3.6, 3.6, 3.6], force: 0.852, forceNiv: [1, 1, 1] },
     // Passifs
     epines: { bonus: [1, 1.2, 1.2], saigne: 2, dps: 0.15},
@@ -225,7 +226,7 @@
       if (niv >= 2) b.jetEau = { etat: "attend", ang: REGLES.jetEau.repos, cible: null, debut: 0, fin: S(REGLES.jetEau.premier), long: 0, touche: false, mur: false, tick: 0, combo: null, comboFin: -1 };
       if (niv === 3) {
         b.encre = { etat: "attend", debut: 0, fin: S(REGLES.encre.premier), cible: null, x: 0, y: 0 };
-        b.coquille = { leve: false, ang: REGLES.coquille.repos, coups: REGLES.coquille.coups, jusqua: -1, fin: -1 };
+        b.prise = { etat: "attend", debut: 0, fin: S(REGLES.prise.premier), cible: null, a0: 0, a1: 0, d0: 0 };
       }
     }
     if (id === "ballon") { b.gonfle = 0; b.charge = 0; b.vidangeFin = -1; }
@@ -645,10 +646,6 @@
           }
         }
       }
-      if (m.coquille) {   // le coquillage de Poséidon arrête le tir
-        const R = m.r + REGLES.coquille.rayon * T(m) + q.r;
-        if (dd < R * R && dd > m.r * m.r * 0.5 && dx * q.vx + dy * q.vy < 0 && couvre(m, atan2(dy, dx))) { q.reste = 0; encaisser(bs, m, q.x, q.y); return true; }
-      }
       if (m.pouvoir === "roi") {
         for (const g of m.gardes) if (leve(m, g)) {
           const R = g.r + REGLES.roi.large * T(m) + q.r;
@@ -699,10 +696,6 @@
           const R = m.r + REGLES.miroir.ecart * T(m), t2 = intersectionCercle(x, y, dx, dy, m.x, m.y, R);
           if (t2 != null && t2 < tmin && dansMiroir(m, atan2(y + dy * t2 - m.y, x + dx * t2 - m.x))) { tmin = t2; quoi = "miroir"; obj = m; }
         }
-        if (m.coquille) {
-          const t2 = intersectionCercle(x, y, dx, dy, m.x, m.y, m.r + REGLES.coquille.rayon * T(m));
-          if (t2 != null && t2 < tmin && couvre(m, atan2(y + dy * t2 - m.y, x + dx * t2 - m.x))) { tmin = t2; quoi = "coquille"; obj = m; }
-        }
         if (m.pouvoir === "roi") for (const g of m.gardes) if (leve(m, g)) {
           const t2 = intersectionCercle(x, y, dx, dy, g.x, g.y, g.r + REGLES.roi.large * T(m));
           if (t2 != null && t2 < tmin) { tmin = t2; quoi = "garde"; obj = [m, g]; }
@@ -710,7 +703,6 @@
       }
       const ex = x + dx * tmin, ey = y + dy * tmin;
       segs.push({ x1: x, y1: y, x2: ex, y2: ey, proprio: own });
-      if (quoi === "coquille") { segs[segs.length - 1].coquille = obj; break; }
       if (quoi === "garde") { segs[segs.length - 1].garde = obj; break; }
       if (quoi === "miroir") {
         const [nx, ny] = unite(ex - obj.x, ey - obj.y), vn = dx * nx + dy * ny;
@@ -740,7 +732,7 @@
       for (const w of bs) {
         if (!vivant(w) || !ennemis(own, w)) continue;
         const px = w.x - sg.x1, py = w.y - sg.y1, le = px * ux + py * uy;
-        if (le < -w.r || le > L + w.r || sg.coquille === w) continue;
+        if (le < -w.r || le > L + w.r) continue;
         const perp = px * -uy + py * ux;
         if (Math.abs(perp) >= w.r + largeur) continue;
         if (pousse && !a(w, "stabilisateur") && !ancre(w)) { const sgn = perp < 0 ? -1 : 1; w.vx += -uy * sgn * pousse * PAS; w.vy += ux * sgn * pousse * PAS; }
@@ -749,7 +741,6 @@
           blesser(bs, w, degats, { de: own, type: "laser", carte });
         }
       }
-      if (sg.coquille && pret(bs, `${carte}:${b.place}:coquille`, attente)) encaisser(bs, sg.coquille, sg.x2, sg.y2);
       if (sg.garde && pret(bs, `${carte}:${b.place}:garde`, attente)) blesserGarde(bs, sg.garde[0], sg.garde[1], Math.min(degats, REGLES.roi.usureRayon));
     }
   }
@@ -1229,7 +1220,7 @@
     let c = null, min = Infinity; const R = REGLES.harpon;
     for (const w of cibles(bs, b)) {
       const dx = w.x - b.x, dy = w.y - b.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-      if (d > R.portee * T(b) || w.lieFin > w.t || w.jete) continue;
+      if (d > (b.prise ? b.r + REGLES.court.portee : R.portee) * T(b) || w.lieFin > w.t || w.jete) continue;
       const vers = -((w.vx + w.kx - b.vx) * dx + (w.vy + w.ky - b.vy) * dy) / d, note = d - 0.6 * vers;
       if (note < min) { min = note; c = w; }
     }
@@ -1260,7 +1251,7 @@
   }
   // Niveau 2 : un seul geste, d'un côté ou de l'autre au hasard (l'autre côté si celui-là racle nettement un mur) ; le mur touché en dépend.
   function prendreElan(bs, b, w, dx, dy) {
-    const Q = REGLES.harpon.quart, h = b.harpon, a0 = atan2(dy, dx), D = Math.max(Q.distance * T(b), b.r + w.r + 60), fin = Q.angle - Q.recul;
+    const Q = REGLES.harpon.quart, h = b.harpon, a0 = atan2(dy, dx), D = Math.max((b.prise ? REGLES.court.distance : Q.distance) * T(b), b.r + w.r + (b.prise ? 50 : 60)), fin = Q.angle - Q.recul;
     const cout = (sens) => { let c = 0; for (let i = 0; i <= 6; i++) { const an = a0 + sens * (Q.angle * i / 6 - Q.recul), x = b.x + cos(an) * D, y = b.y + sin(an) * D; c += Math.max(0, w.r - x, x - TAILLE + w.r) + Math.max(0, w.r - y, y - TAILLE + w.r); } return c; };
     let sens = bs.alea() < 0.5 ? 1 : -1; const lache = Q.depart[0] + (Q.depart[1] - Q.depart[0]) * bs.alea();
     if (cout(sens) > cout(-sens) + 120) sens = -sens;
@@ -1272,14 +1263,22 @@
     const R = REGLES.harpon, h = b.harpon, t = b.t, bloque = ancre(b);
     if (h.etat === "pret") {
       const c = proieHarpon(bs, b); h.x = b.x; h.y = b.y;
-      if (c && b.harpons > 0 && !bloque) { b.harpons--; h.etat = "arme"; h.cible = c.place; h.fin = t + S(R.arme); E(bs, { quoi: "harponArme", place: b.place }); }
+      if (c && b.harpons > 0 && !bloque) { b.harpons--; h.etat = "arme"; h.cible = c.place; h.fin = t + S(b.prise ? REGLES.court.arme : R.arme); E(bs, { quoi: "harponArme", place: b.place }); }
     }
     if (h.etat === "arme") {
       const c = vivant(bs[h.cible]) ? bs[h.cible] : null; if (!c || bloque) return lacherHarpon(bs, b, false);
       const d = Math.sqrt(d2(c.x, c.y, b.x, b.y)) / (R.vitesse); h.ang = atan2(c.y + c.vy * d - b.y, c.x + c.vx * d - b.x); h.x = b.x; h.y = b.y;
+      if (b.prise) {   // niveau 3 : le harpon reste en main, il pique à bout de bras
+        if (t < h.fin) return;
+        h.ang = atan2(c.y - b.y, c.x - b.x); const dc = Math.sqrt(d2(c.x, c.y, b.x, b.y)); h.x = c.x - cos(h.ang) * c.r; h.y = c.y - sin(h.ang) * c.r;
+        if (dc - b.r > REGLES.court.allonge * T(b)) return lacherHarpon(bs, b, false);
+        for (const g of c.gardes || []) if (leve(c, g) && distSegment(g.x, g.y, b.x, b.y, h.x, h.y) < (g.r + REGLES.roi.large) * (g.r + REGLES.roi.large)) { blesserGarde(bs, c, g, DEGATS); E(bs, { quoi: "bloque", place: c.place, i: g.i, x: g.x, y: g.y }); return lacherHarpon(bs, b, false); }
+        return planterHarpon(bs, b, c);
+      }
       if (t >= h.fin) { h.etat = "lance"; h.parcouru = b.r; h.x = b.x + cos(h.ang) * b.r; h.y = b.y + sin(h.ang) * b.r; E(bs, { quoi: "harponLance", place: b.place, ang: h.ang }); }
       return;
     }
+    if (h.etat === "sert") return;   // niveau 3 : il attend l'ennemi que la tentacule ramène
     if (h.etat === "lance") {
       const pasH = R.vitesse * PAS * b.dt; h.x += cos(h.ang) * pasH; h.y += sin(h.ang) * pasH; h.parcouru += pasH;
       for (const w of cibles(bs, b)) {
@@ -1374,7 +1373,7 @@
     j.mur = mur;
     if (mur && t >= j.tick) { j.tick = t + S(R.murTous); blesser(bs, w, P(b, R.murDegats), { de: b, type: "zone", carte: "poseidon" }); }
   }
-  // --- Poséidon niveau 3 : l'amphore. attend → elan (le bras arme son geste) → vol (l'encre en l'air) → flaque
+  // --- Poséidon niveau 3 : la tentacule qui crache le poison. attend → elan (elle arme son geste) → vol (les gouttes en l'air) → flaque
   function majEncre(bs, b) {
     const R = REGLES.encre, e = b.encre, t = b.t;
     if (e.etat === "attend") {
@@ -1405,36 +1404,47 @@
       w.ralentiPas = Math.min(w.ralentiPas ?? 1, R.ralenti); empoisonner(bs, w, b, P(b, R.dps), S(R.poison), "poseidon");
     } }
   }
-  // --- Poséidon niveau 3 : le coquillage. Il se lève face au tir qui arrive (ou au laser qui vise), arrête ce qui vient de ce côté, et se baisse après quelques coups
-  function menace(bs, b) {
-    const R = REGLES.coquille; let min = Infinity, an = null;
-    for (const q of bs.projs) {
-      if (q.reste <= 0 || !ennemis(bs[q.place], b)) continue;
-      const dx = b.x - q.x, dy = b.y - q.y, d = Math.sqrt(dx * dx + dy * dy) || 1, v = Math.sqrt(q.vx * q.vx + q.vy * q.vy) || 1; if (d > R.voit) continue;
-      const vers = (dx * q.vx + dy * q.vy) / (d * v); if (vers <= 0 || Math.abs(dx * q.vy - dy * q.vx) / v > b.r + q.r + 14) continue;   // il doit passer sur la bille
-      if (d / v < min) { min = d / v; an = atan2(-dy, -dx); }
+  // --- Poséidon niveau 3 : la tentacule qui attrape. attend → lance (elle s'allonge) → enroule → ramene, puis plante l'ennemi sur le harpon
+  function lacherPrise(bs, b, rate) {
+    const p = b.prise, w = p.cible != null ? bs[p.cible] : null, h = b.harpon;
+    if (w && w.tenuPar === b.place && !w.jete && h.etat !== "tient") { w.tenuPar = null; w.lieFin = w.t; }
+    if (rate) { E(bs, { quoi: "priseRate", place: b.place }); if (h.etat === "sert") lacherHarpon(bs, b, false); }
+    p.etat = "attend"; p.cible = null; p.fin = b.t + S(REGLES.prise.attente) * (a(b, "recharge") ? V(b, "recharge", "facteur") : 1);
+  }
+  function majPrise(bs, b) {
+    const R = REGLES.prise, p = b.prise, h = b.harpon, t = b.t, k = T(b);
+    if (p.etat === "attend") {
+      if (t < p.fin || ancre(b) || h.etat !== "pret") return;
+      let c = null, min = Infinity;
+      for (const w of cibles(bs, b)) {   // trop loin pour le harpon, à portée de la tentacule, et libre
+        const d = Math.sqrt(d2(w.x, w.y, b.x, b.y)) - b.r;
+        if (d <= REGLES.court.portee * k || d > R.portee * k || d >= min || w.lieFin > w.t || w.jete || a(w, "stabilisateur") || (b.jetEau.cible === w.place)) continue;
+        min = d; c = w;
+      }
+      if (!c) return;
+      p.etat = "lance"; p.cible = c.place; p.debut = t; p.fin = t + S(R.lance); h.etat = "sert"; h.cible = c.place; h.ang = atan2(c.y - b.y, c.x - b.x); E(bs, { quoi: "prise", place: b.place, cible: c.place }); return;
     }
-    if (an !== null) return an;
-    for (const w of cibles(bs, b)) if ((w.faisceaux && w.faisceaux.some((f) => f.cible === b.place && f.fin > w.t)) || w.blastFin > w.t) { const d = d2(w.x, w.y, b.x, b.y); if (d < min) { min = d; an = atan2(w.y - b.y, w.x - b.x); } }
-    return an;
-  }
-  function majCoquille(bs, b) {
-    const R = REGLES.coquille, c = b.coquille, t = b.t;
-    if (c.fin > t || ancre(b)) { c.leve = false; return; }
-    if (c.coups <= 0) c.coups = R.coups;
-    const an = menace(bs, b), m = R.tourne * PAS * b.dt;
-    if (an !== null) { if (!c.leve) { c.leve = true; c.ang = angleNorm(an + borne(angleNorm(R.repos - an), -0.9, 0.9)); } c.jusqua = t + S(R.tenue); c.ang = angleNorm(c.ang + borne(angleNorm(an - c.ang), -m, m)); }
-    else if (t > c.jusqua) c.leve = false;
-  }
-  const couvre = (m, ang) => m.coquille && m.coquille.leve && Math.abs(angleNorm(ang - m.coquille.ang)) < REGLES.coquille.arc;
-  function encaisser(bs, m, x, y) {
-    const c = m.coquille; c.coups--; E(bs, { quoi: "coquille", place: m.place, x, y, ang: c.ang, reste: c.coups });
-    if (c.coups <= 0) { c.leve = false; c.fin = m.t + S(REGLES.coquille.attente) * (a(m, "recharge") ? V(m, "recharge", "facteur") : 1); }
+    const w = bs[p.cible], dx = w.x - b.x, dy = w.y - b.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+    if (!vivant(w) || ancre(b) || h.etat !== "sert") return lacherPrise(bs, b, true);
+    h.ang = atan2(dy, dx); h.x = b.x; h.y = b.y;
+    if (p.etat === "lance") {
+      if (t < p.fin) return;
+      if (d - b.r > (R.portee + 50) * k || w.lieFin > w.t || w.jete) return lacherPrise(bs, b, true);
+      p.etat = "enroule"; p.debut = t; p.fin = t + S(R.enroule); w.tenuPar = b.place; E(bs, { quoi: "priseTient", place: b.place, cible: w.place, x: w.x, y: w.y });
+    }
+    w.lieFin = w.t + 3; w.kx = w.ky = 0;
+    if (p.etat === "enroule") {
+      if (t < p.fin) return;
+      p.etat = "ramene"; p.debut = t; p.fin = t + S(R.ramene); p.a0 = h.ang; p.a1 = p.a0 + borne(angleNorm(R.vers - p.a0), -R.detour, R.detour); p.d0 = d;
+    }
+    const u = doux((t - p.debut) / S(R.ramene)), D = Math.max(REGLES.court.distance * k, b.r + w.r + 50), an = p.a0 + (p.a1 - p.a0) * u, r = p.d0 + (D - p.d0) * u;
+    w.x = borne(b.x + cos(an) * r, w.r, TAILLE - w.r); w.y = borne(b.y + sin(an) * r, w.r, TAILLE - w.r); h.ang = atan2(w.y - b.y, w.x - b.x);
+    if (t < p.fin) return;
+    w.lieFin = w.t; w.tenuPar = null; h.x = w.x - cos(h.ang) * w.r; h.y = w.y - sin(h.ang) * w.r; planterHarpon(bs, b, w); lacherPrise(bs, b, false);
   }
   function majPoseidon(bs, b) {
-    if (b.coquille) majCoquille(bs, b);
     if (b.jetEau) majJet(bs, b);
-    if (b.encre) majEncre(bs, b);
+    if (b.encre) { majEncre(bs, b); majPrise(bs, b); }
     majHarpon(bs, b);
   }
 

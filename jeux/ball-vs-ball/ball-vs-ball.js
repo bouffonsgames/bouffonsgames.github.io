@@ -265,9 +265,9 @@
       case "jetMur": s.po?.evenement(e, s.bs, son); s.secousse = Math.max(s.secousse, 4); break;
       case "harponTouche": s.po?.evenement(e, s.bs, son); s.secousse = Math.max(s.secousse, 5); break;
       case "harponMur": s.po?.evenement(e, s.bs, son); s.secousse = Math.max(s.secousse, 12); s.ecrase[e.place] = { f: 1, a: e.ang }; break;
-      case "encreElan": case "encreLance": s.po?.evenement(e, s.bs, son); break;   // Poséidon niveau 3
+      case "encreElan": case "encreLance": case "prise": case "priseRate": s.po?.evenement(e, s.bs, son); break;   // Poséidon niveau 3
       case "encreFlaque": s.po?.evenement(e, s.bs, son); s.secousse = Math.max(s.secousse, 4); break;
-      case "coquille": s.po?.evenement(e, s.bs, son); s.secousse = Math.max(s.secousse, 3); break;
+      case "priseTient": s.po?.evenement(e, s.bs, son); s.secousse = Math.max(s.secousse, 4); break;
       // --- passifs
       case "esquive": s.esquive[e.place] = 1; fx.texte(e.x, e.y - b.r - 20, "esquive", "#bfe8ff", { taille: 20, vie: 0.7 }); son("esquive", 1, 60); break;
       case "bulle": for (let k = 0; k < 26; k++) { const an = R() * 6.28, v = 120 + R() * 320; fx.eclat(e.x + Math.cos(an) * b.r * 1.2, e.y + Math.sin(an) * b.r * 1.2, Math.cos(an) * v, Math.sin(an) * v, 0.7, 5, k % 3 ? "#ffe08a" : "#ffffff"); } son("bulle"); break;
@@ -1863,10 +1863,9 @@
     if (id === "ballon") { const ph = (v.t % 6) / 6; if (ph < 0.75) { b.gonfle = ph / 0.75; b.vidangeFin = -1; } else { b.gonfle = 1 - (ph - 0.75) / 0.25; b.vidangeFin = b.t + 10; } b.charge = b.vidangeFin > b.t ? 1 : b.gonfle; b.r = R * (1 + REGLES.ballon.gonfle * b.gonfle * 0.6); }
     if (id === "samourai") { chaque("katana", 1.1, () => { b.katana = b.t; b.katanaA = -2.4 + R0() * 1.6; v.sam?.evenement({ quoi: "katana", place: pl, ang: b.katanaA }, v.bs); }); v.sam?.maj(dt, v.bs); if (nv(b, "samourai") === 2) b.tornadeFin = cycle(5, 1.5); }
     if (id === "roi") BVB.roi?.vitrine(dt, b, cx, cy, R, v.t);
-    if (id === "poseidon") { v.po ??= BVB.harponneur?.etat(); const h = b.harpon, ph = v.t % 2.6; h.etat = ph > 1.9 && ph < 2.25 ? "arme" : "pret"; h.ang = b.jetEau ? -0.9 : -1.2; if (b.jetEau) { const j = b.jetEau, q = v.t % 5.2, avant = j.etat; h.etat = "pret"; j.etat = q > 2.6 && q < 2.9 ? "vise" : q >= 2.9 && q < 4.1 ? "tire" : "attend"; j.ang = -2.62 - 0.62 * borne01((q - 2.6) / 0.3); j.long = VT; if (avant === "tire" && j.etat === "attend") v.po?.evenement({ quoi: "jetFin", place: pl }, v.bs, () => {}); if (j.etat === "tire" && avant !== "tire") v.po?.evenement({ quoi: "jetTire", place: pl }, v.bs, () => {}); } if (b.encre) {   // l'amphore et le coquillage, chacun leur tour
-        const e = b.encre, q = v.t % 5.2, avant = e.etat; e.cible = -1; e.x = -400; e.y = VC; e.etat = q > 0.6 && q < 1.05 ? "elan" : q >= 1.05 && q < 1.5 ? "vol" : "attend"; e.fin = e.etat === "attend" ? b.t + (q < 0.6 ? 0 : 900 - (q - 1.5) * 300) : b.t + 100;
+    if (id === "poseidon") { v.po ??= BVB.harponneur?.etat(); const h = b.harpon, ph = v.t % 2.6; h.etat = ph > 1.9 && ph < 2.25 ? "arme" : "pret"; h.ang = b.jetEau ? -0.9 : -1.2; if (b.jetEau) { const j = b.jetEau, q = v.t % 5.2, avant = j.etat; h.etat = "pret"; j.etat = q > 2.6 && q < 2.9 ? "vise" : q >= 2.9 && q < 4.1 ? "tire" : "attend"; j.ang = -2.62 - 0.62 * borne01((q - 2.6) / 0.3); j.long = VT; if (avant === "tire" && j.etat === "attend") v.po?.evenement({ quoi: "jetFin", place: pl }, v.bs, () => {}); if (j.etat === "tire" && avant !== "tire") v.po?.evenement({ quoi: "jetTire", place: pl }, v.bs, () => {}); } if (b.encre) {   // la tentacule qui crache son poison
+        const e = b.encre, q = v.t % 5.2, avant = e.etat; e.x = -260; e.y = VC + 150; e.etat = q > 0.6 && q < 1.2 ? "elan" : q >= 1.2 && q < 1.62 ? "vol" : "attend";
         if (e.etat !== avant) { e.debut = b.t; if (e.etat === "elan") v.po?.evenement({ quoi: "encreElan", place: pl }, v.bs, () => {}); if (e.etat === "vol") v.po?.evenement({ quoi: "encreLance", place: pl }, v.bs, () => {}); }
-        b.coquille.leve = q > 4.3 && q < 5; b.coquille.ang = 0.15;
       }
       v.po?.maj(dt, v.bs); if (v.po && h.etat === "pret") v.po.b[pl % 4].an = -1.2; }
     if (id === "ange" && nv(b, "ange") === 1) {   // le rayon doré en boucle (un seul objet, réutilisé à chaque image)
