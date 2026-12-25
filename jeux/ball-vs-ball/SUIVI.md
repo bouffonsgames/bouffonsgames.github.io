@@ -3,6 +3,15 @@
 Liste « fait / reste à faire », pour reprendre sans rien oublier si le travail est coupé.
 
 
+# État des lieux des designs (25 décembre, 23 h 15, rempli par l'utilisateur)
+
+Même réponse pour les 3 niveaux de chaque pouvoir.
+
+- Finis (7) : Ange, Ballon, Blast, Champ de force, Parasite, Roi, Samouraï.
+- À améliorer (8) : Balle puante, Bombe, Canon, Chronomancien, Pendule du chaos, Poséidon, Tête chercheuse, Tourelle. Ce qu'il faut changer n'est pas encore précisé.
+- Pas faits (10) : Électricité, Glace, Miroir, Œil infernal, Onde de choc, Pics de poison, Pyromane, Spiderman, Taureau, Trou noir.
+- En cours : la Tourelle (planche de 9 styles demandée à Gemini). Les 25 passifs ne sont pas dans cet état des lieux.
+
 # Nouveaux dessins des cartes (Gemini + découpe)
 
 - Méthode : je dessine une ébauche aux bonnes proportions, l'utilisateur la fait embellir par Gemini (PNG à fond transparent), je découpe, j'anime et je fais la lumière en code.
