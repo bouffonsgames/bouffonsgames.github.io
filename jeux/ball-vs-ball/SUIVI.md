@@ -174,6 +174,12 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 7. **Mode test en Classique** : aux manches 2 et 4, tous les passifs sont proposés, avec le choix du niveau.
 8. **Si plus rien ne peut être amélioré** (tout au niveau 3, possible en mode test), le choix est passé.
 
+## Bonus du vainqueur (demandé, 25 décembre, 16 h 35)
+- En Classique, le vainqueur d'une manche fait son choix normal comme tout le monde, puis améliore un passif en plus (pas son pouvoir). Écran « 🏆 Bonus du vainqueur ».
+- Serveur : `supabase/84_ball_vs_ball_bonus_vainqueur.sql`. Colonne `bonus_vainqueur`, écrite au lancement si la page envoie `bonus: true` (`optionsLancer`) : les parties déjà lancées gardent l'ancienne règle. Par joueur : `gagnant_manche`, `etape` (« bonus »), `premier_choix`.
+- Décisions prises seul (à valider) : le bonus vient après le choix normal, donc le nouveau passif peut être amélioré tout de suite ; aux manches 3 et 5, on peut améliorer deux fois le même passif ; au moins 15 s pour le bonus ; temps écoulé = passif au hasard ; rien si tous ses passifs sont au niveau 3 ; à 3 ou 4, seul le 1ᵉʳ l'a ; la bille test qui gagne l'a aussi.
+- Testé sur une copie locale de la base (60 parties de 2 à 4 joueurs, égalités, temps écoulé, Revanche, ancienne règle), puis en ligne dans un bloc annulé.
+
 ## Questions pour toi
 1. **Explosion finale et les égalités** : en mourant, l'Explosion tue souvent le dernier adversaire au même instant, donc égalité. En 1 contre 1, cela arrive dans 24 à 42 % des duels avec Explosion finale, contre 2 % sans. Avec « égalité = manche rejouée », un joueur qui a cette carte transforme environ 4 défaites sur 10 en manche rejouée. Dans le test à 4 joueurs, la manche 5 a été rejouée 3 fois de suite. Pistes :
    - (a) garder comme ça ;

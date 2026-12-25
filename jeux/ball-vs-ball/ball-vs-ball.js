@@ -25,7 +25,7 @@
   const places = (p) => Array.from({ length: nbJoueurs(p) }, (_, i) => i);
 
   const jeu = BG.partieCommune({
-    rpc: "ball_vs_ball", table: "bvb_parties", minJoueurs: 2, salonJoueursPerso: true,
+    rpc: "ball_vs_ball", table: "bvb_parties", minJoueurs: 2, salonJoueursPerso: true, optionsLancer: { bonus: true },   // bonus : en Classique, le vainqueur d'une manche améliore un passif de plus
     rendu: { salon: renduSalon, jeu: renduJeu, fin: renduFin },
     tic,
     avantRendu: (p) => adapterDuel(p),
@@ -37,6 +37,8 @@
   const classique = (p) => p?.mode === "classique";
   const duel = (p) => nbJoueurs(p) + (p.partis?.length || 0) === 2;   // 1 contre 1 : premier à 3 ; sinon 5 manches aux points
   const roleManche = (m) => (m <= 1 ? "build" : m === 2 || m === 4 ? "passif" : "amelioration");
+  const etapeBonus = (p) => p?.statut === "choix" && moi().etape === "bonus";   // le vainqueur de la manche, après son choix normal
+  const ameliore = (p) => p?.statut === "choix" && (roleManche(p.manche) === "amelioration" || etapeBonus(p));
   const NOMS_ROLES = { build: "Le build", passif: "Nouveau passif", amelioration: "Amélioration" };
   const scoreDe = (j) => +j?.score || 0;
 
@@ -75,7 +77,7 @@
       ["classique", "🏆 Classique", n > 2 ? "5 manches, aux points" : "BO5 : premier à 3 manches"]];
     jeu.poser("#bvb-mode", hote
       ? `<div class="bvb-modes" role="group" aria-label="Mode de jeu">${modes.map(([m, t, d]) => `<button type="button" class="bvb-mode${(p.mode || "rapide") === m ? " actif" : ""}" data-mode="${m}" aria-pressed="${(p.mode || "rapide") === m}"><b>${t}</b><small>${d}</small></button>`).join("")}</div>` +
-        (classique(p) ? `<p class="bvb-mode-aide">On garde son pouvoir toute la partie. Manche 1 : 1 pouvoir et 2 passifs · manches 2 et 4 : un nouveau passif · manches 3 et 5 : on améliore une carte.</p>` : "")
+        (classique(p) ? `<p class="bvb-mode-aide">On garde son pouvoir toute la partie. Manche 1 : 1 pouvoir et 2 passifs · manches 2 et 4 : un nouveau passif · manches 3 et 5 : on améliore une carte · le vainqueur d'une manche améliore un passif en plus.</p>` : "")
       : `<p class="bvb-mode-info">${classique(p) ? `🏆 Mode Classique · ${n > 2 ? "5 manches, aux points" : "premier à 3 manches"}` : "⚡ Partie rapide · une seule manche"}</p>`);
     $("#lancer").textContent = classique(p) ? "Lancer la partie" : "Lancer le combat";
     $("#salon-info").textContent = p.joueurs.length < 2 ? "Invite des amis (jusqu'à 4 joueurs), ou entraîne-toi contre des billes test."
@@ -753,11 +755,13 @@
       corps = `<ol class="bvb-resultat-classement">${lignes.map((pl) => { const j = joueurPlace(p, pl), pos = cl[pl];
         return `<li class="${j.id === jeu.moi.id ? "moi" : ""}"><span class="pos">${ORDINAUX[pos]}</span>${pastille(j, pl)}<span class="nom">${esc(j.pseudo || "?")}</span><b>+${Math.max(0, 3 - pos)}</b></li>`; }).join("")}</ol>`;
     }
-    return `<div class="bvb-resultat${toi ? " victoire" : ""}"><h2>${titre}</h2>${corps}</div>`;
+    const bonus = toi && moi().gagnant_manche && !etapeBonus(p) ? `<p class="bvb-bonus vainqueur">🏆 Bonus du vainqueur : après ce choix, tu amélioreras un passif en plus.</p>` : "";
+    return `<div class="bvb-resultat${toi ? " victoire" : ""}"><h2>${titre}</h2>${corps}${bonus}</div>`;
   }
   let dernierChoix = null;
   function renduChoix(p) {
-    const m = moi(), role = roleManche(p.manche), fait = !!m.choix_fait, cle = `${p.id}:${p.numero}:${p.manche}`;
+    const m = moi(), role = roleManche(p.manche), fait = !!m.choix_fait, cle = `${p.id}:${p.numero}:${p.manche}:${m.etape || ""}`;
+    const resume = (d) => { const c = d && BVB.CARTES[d.carte]; return c ? (d.type === "amelioration" ? `${c.emoji} ${esc(c.nom)} passe au niveau ${d.niveau}` : `${c.emoji} ${esc(c.nom)} rejoint ta bille`) : ""; };
     if (cle !== dernierChoix) { dernierChoix = cle; selection = survol = null; BVB.son("carte"); }
     structureCartes();
     jeu.poser("#bvb-resultat", resultatHTML(p));
@@ -765,8 +769,14 @@
     let haut;
     if (m.place == null) haut = `${titre}<p class="bvb-attente">Les joueurs préparent la manche ${p.manche}…</p>`;
     else if (fait) {
-      const d = m.dernier_choix, c = d && BVB.CARTES[d.carte];
-      haut = `${titre}<h2>✅ ${c ? (d.type === "amelioration" ? `${c.emoji} ${esc(c.nom)} passe au niveau ${d.niveau}` : `${c.emoji} ${esc(c.nom)} rejoint ta bille`) : "C'est noté"}</h2><p class="bvb-attente">En attente des autres joueurs…</p>`;
+      haut = `${titre}<h2>✅ ${[resume(m.premier_choix), resume(m.dernier_choix)].filter(Boolean).join("<br>✅ ") || "C'est noté"}</h2><p class="bvb-attente">En attente des autres joueurs…</p>`;
+    } else if (etapeBonus(p)) {   // le vainqueur : un passif de plus à améliorer (la carte 0 est le pouvoir)
+      const nvx = (m.cartes || []).map((c, i) => Math.max(1, Math.min(3, +(m.niveaux || [])[i] || 1)));
+      haut = `<p class="bvb-manche-titre">🏆 Bonus du vainqueur</p><h2>Améliore un passif en plus</h2><p class="bvb-draft-aide sous">✅ ${resume(m.premier_choix)}. Tu as gagné la manche : un de tes passifs gagne un niveau de plus.</p>` +
+        `<div class="bvb-offre amelio">${(m.cartes || []).map((id, i) => (i === 0 ? "" : nvx[i] >= 3
+          ? carteHTML(id, `disabled aria-disabled="true"`, 3, `<span class="bvb-montee max">Niveau max</span>`)
+          : carteHTML(id, `data-choisir="${id}"`, nvx[i] + 1, `<span class="bvb-montee">Niv ${nvx[i]} → ${nvx[i] + 1}</span>`))).join("")}</div>` +
+        `<button type="button" class="bouton plein" id="bvb-valider" hidden>Valider</button>`;
     } else if (role === "passif") {
       const choixNiveau = p.mode_test ? `<div class="bvb-niveaux" role="group" aria-label="Niveau de la carte">Niveau :${[1, 2, 3].map((v) =>
         `<button type="button" data-niveau="${v}" class="${v === niveauTest ? "actif" : ""}" aria-pressed="${v === niveauTest}">${v}</button>`).join("")}</div>` : "";
@@ -785,14 +795,14 @@
         `<button type="button" class="bouton plein" id="bvb-valider" hidden>Valider</button>`;
     }
     jeu.poser("#bvb-draft-haut", haut);
-    jeu.poser("#bvb-draft-autres", p.joueurs.filter((j) => j.id !== m.id).map((j) => `<span>${pastille(j, j.place)} ${esc(j.pseudo)} · ${j.choix_fait ? "✅" : "⏳"}</span>`).join(""));
+    jeu.poser("#bvb-draft-autres", p.joueurs.filter((j) => j.id !== m.id).map((j) => `<span>${pastille(j, j.place)} ${esc(j.pseudo)} · ${j.choix_fait ? "✅" : j.etape === "bonus" ? "🏆 bonus…" : "⏳"}</span>`).join(""));
     majSelection();
   }
   // Carte sélectionnée : surlignée, bouton « Valider », et la bille de l'aperçu la porte.
   function majSelection() {
     document.querySelectorAll(".bvb-offre [data-choisir]").forEach((b) => b.classList.toggle("choisie", b.dataset.choisir === selection));
     const v = $("#bvb-valider"), c = selection && BVB.CARTES[selection];
-    const p = jeu.partie, amel = p?.statut === "choix" && roleManche(p.manche) === "amelioration";
+    const p = jeu.partie, amel = ameliore(p);
     if (v) {
       v.hidden = !c;
       if (c && amel) { const m = moi(), i = (m.cartes || []).indexOf(selection); v.textContent = `Améliorer ${c.emoji} ${c.nom} au niveau ${Math.min(3, (+(m.niveaux || [])[i] || 1) + 1)}`; }
@@ -806,8 +816,8 @@
   async function valider(id) {
     if (!id || envoiChoix) return;
     envoiChoix = true; BVB.son("choix");
-    const p = jeu.partie, amel = p?.statut === "choix" && roleManche(p.manche) === "amelioration";
-    try { jeu.recevoir(await jeu.appel(amel ? "ameliorer" : "choisir", amel || !p?.mode_test ? { carte: id } : { carte: id, niveau: niveauTest })); if (p?.mode_test) window.scrollTo({ top: 0, behavior: "smooth" }); } catch (err) { $("#erreur-jeu").textContent = err.message; }
+    const p = jeu.partie, amel = ameliore(p);
+    try { jeu.recevoir(await jeu.appel(amel ? "ameliorer" : "choisir", amel || !p?.mode_test ? { carte: id } : { carte: id, niveau: niveauTest })); if (etapeBonus(jeu.partie) && p?.statut === "choix") $("#bvb-draft-haut")?.scrollIntoView({ block: "center", behavior: "smooth" }); else if (p?.mode_test) window.scrollTo({ top: 0, behavior: "smooth" }); } catch (err) { $("#erreur-jeu").textContent = err.message; }
     envoiChoix = false;
   }
   async function reroll() {
@@ -835,7 +845,7 @@
   function renduBiblio() {
     document.querySelectorAll("[data-bvb-biblio]").forEach((el) => {
       el.innerHTML = `<h2>Les cartes</h2><p class="bvb-biblio-aide">Avant chaque combat, chacun choisit 1 pouvoir, puis 2 passifs (1 carte parmi 3 à chaque fois). À chaque tour, tout le monde tombe sur le même rang : Argent (40 %), Or (40 %) ou Prismatique (20 %). Chaque carte peut monter jusqu'au niveau 3 : clique sur une carte pour la voir en combat et lire ses niveaux.</p>` +
-        `<p class="bvb-biblio-aide">En mode Classique, on garde son pouvoir toute la partie, et on gagne une carte entre les manches : un nouveau passif aux manches 2 et 4, un niveau de plus sur une carte aux manches 3 et 5. En 1 contre 1, le premier à 3 manches gagne ; à plusieurs, on joue 5 manches aux points.</p>` +
+        `<p class="bvb-biblio-aide">En mode Classique, on garde son pouvoir toute la partie, et on gagne une carte entre les manches : un nouveau passif aux manches 2 et 4, un niveau de plus sur une carte aux manches 3 et 5. Le vainqueur d'une manche améliore en plus un de ses passifs. En 1 contre 1, le premier à 3 manches gagne ; à plusieurs, on joue 5 manches aux points.</p>` +
         BVB.TYPES.map((ty, i) => {
           const ids = Object.keys(BVB.CARTES).filter((id) => BVB.CARTES[id].type === i), grille = (l) => `<div class="bvb-biblio-grille">${l.map((id) => carteHTML(id, `data-apercu="${id}" title="Voir en combat"`)).join("")}</div>`;
           const rangs = [...new Set(ids.map((id) => BVB.CARTES[id].rang).filter((r) => r != null))].sort();
@@ -880,7 +890,7 @@
     if (p.statut === "choix") {
       const reste = Math.max(0, Math.ceil((new Date(p.fin_phase).getTime() - t) / 1000));
       if (reste > 30) return `Résultat de la manche ${Math.max(1, p.manche - 1)}`;
-      return `Manche ${p.manche} · ${NOMS_ROLES[roleManche(p.manche)]} <span class="bvb-secondes${reste <= 5 ? " urgent" : ""}">${reste} s</span>`;
+      return `${etapeBonus(p) ? "🏆 Bonus du vainqueur" : `Manche ${p.manche} · ${NOMS_ROLES[roleManche(p.manche)]}`} <span class="bvb-secondes${reste <= 5 ? " urgent" : ""}">${reste} s</span>`;
     }
     if (p.statut === "draft") {
       const reste = Math.max(0, Math.ceil((new Date(p.fin_phase).getTime() - t) / 1000));
@@ -1838,7 +1848,7 @@
     const cv = $("#bvb-apercu"), m = moi(), p = jeu.partie;
     if (!cv || m.place == null || !cv.offsetParent) return;
     // Draft : les cartes prises + celle regardée. Entre les manches : toutes ses cartes, + le passif regardé, ou + 1 niveau sur la carte regardée.
-    const choix = p?.statut === "choix", amel = choix && roleManche(p.manche) === "amelioration", vu = m.choix_fait ? null : survol || selection;
+    const choix = p?.statut === "choix", amel = ameliore(p), vu = m.choix_fait ? null : survol || selection;
     const mes = choix ? m.cartes || [] : (m.cartes || []).slice(0, 3);
     let cartes = mes, niveaux = mes.map((c, i) => Math.max(1, Math.min(3, +(m.niveaux || [])[i] || 1)));
     if (vu && amel) { const i = mes.indexOf(vu); if (i >= 0) niveaux = niveaux.map((n, k) => (k === i ? Math.min(3, n + 1) : n)); }

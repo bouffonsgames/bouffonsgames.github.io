@@ -175,9 +175,9 @@
     }
     jeu.bouton = bouton;
     bouton("#creer", "#erreur-accueil", async () => suivre(await appel("creer", {}, null)));
-    bouton("#lancer", "#erreur-salon", async () => recevoir(await appel("lancer")));
+    bouton("#lancer", "#erreur-salon", async () => recevoir(await appel("lancer", cfg.optionsLancer)));
     bouton("#quitter", "#erreur-salon", async () => { await appel("quitter"); quitterVue(); });
-    bouton("#rejouer", "#erreur-fin", async () => recevoir(await appel("rejouer")));
+    bouton("#rejouer", "#erreur-fin", async () => recevoir(await appel("rejouer", cfg.optionsLancer)));
 
     $("#form-rejoindre")?.addEventListener("submit", async (e) => {
       e.preventDefault(); $("#erreur-accueil").textContent = "";
