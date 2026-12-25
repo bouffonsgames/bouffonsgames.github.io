@@ -136,7 +136,8 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - Rayon en couches : aura prune, gaine magenta, ondes qui défilent, cœur blanc effilé, éclair de bouche, décharge à l'impact (murs, entrée et sortie de chaque ennemi traversé) orientée selon la surface. Il passe sous les billes. Renvoyé par un Miroir, il devient bleu glace.
 - Affichage seulement : trajectoire, zone touchée, dégâts et rotation n'ont pas changé. Au niveau 3, les deux rayons sont dessinés 16 % plus fins pour garder l'arène lisible.
 - Dessin : `blast.js` (`rayon`, `impact`, `blaster`, `THEMES`, `reglages`), textures peintes une seule fois ; images : `sprites/blast/` ; découpe : outils/bvb_blast_pieces.py.
-- Reste à faire : un blaster différent aux niveaux 2 et 3.
+- Niveau 2 (image de Gemini envoyée à 22 h 07) : plus costaud, avec deux ailerons ; ses touches dorées prennent la couleur du joueur (demandé). Décision prise seul : le niveau 3 utilise aussi ce blaster, en double, pour ne pas revenir en arrière.
+- Reste à faire, s'il le veut : un blaster propre au niveau 3.
 
 # Bouton « Pouvoirs Prismatiques » (25 décembre, 20 h 50, demandé par l'utilisateur)
 
