@@ -34,7 +34,8 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 # Refonte des Prismatiques (en discussion, 23 décembre)
 
 - Idée de l'utilisateur : chaque Prismatique a une mécanique principale. Lasers : Ange (parfait, ne pas toucher). Zones : Chronomancien. Invocations : Roi. Corps à corps : Samouraï. Contrôle des déplacements : Poséidon. Places vides : projectiles, pièges, effets.
-- À refaire : Chronomancien.
+- Chronomancien « les horloges au sol » (idée validée par l'utilisateur, mis dans le jeu directement, 25 décembre, 2 h 14). Niveau 1 l'Horloger : un cadran posé près de l'ennemi le plus proche, ennemis dedans ralentis, DONG à la fin du tour. Niveau 2 le Rembobineur : les échappés sont ramenés par leur propre chemin. Niveau 3 Minuit : les cadrans restent (et sonnent une première fois), au troisième le temps s'arrête, noir et blanc, les trois sonnent ensemble. Retirés : zone collée à lui, invincibilité, clones, course vers l'ennemi, soin. Règles : `REGLES.chrono`, `majCadrans`, `majMinuit` ; dessin : `chrono.js`, pièces peintes par outils/bvb_chrono_pieces.py (chapeau à montre ; clé au niveau 2 ; roue dentée au niveau 3).
+- Chronomancien, petites décisions prises seul : deux cadrans d'un même joueur ne se posent jamais l'un sur l'autre ; à Minuit chacun revient dans le dernier cadran traversé ; le Stabilisateur n'est jamais ramené ; Écho pose un cadran de plus ; il ne recharge pas pendant Minuit. L'onde du DONG et les silhouettes passent sous les billes. Aucun équilibrage : niveau 1 touche environ 4 fois sur 10, niveaux 2 et 3 gagnent presque toujours (tous ceux qui passent dans un cadran sont touchés).
 - Poséidon : idée validée le 23 décembre, 21 h 13, un personnage à distance que personne n'approche (fort contre le corps à corps, faible contre les tireurs). Niveau 1 « le Harponneur » fait et mis en ligne à la demande de l'utilisateur (21 h 33) : règles `REGLES.harpon`, `majHarpon`, `volerJete` dans `simulation.js` ; dessin dans `poseidon.js`. Harpon réduit de moitié à la demande de l'utilisateur (21 h 49), puis remonté de 25 % (22 h 10) et de 10 % (22 h 15, `TAILLE_H`). Demandé (21 h 38) : aucun équilibrage pour l'instant, il gagne donc presque toujours. Valeurs déjà testées pour plus tard : `harpon.mur` 7, `harpon.degats` 2.5, recharge 4,3 s donnent environ 70 % contre le Samouraï, 30 % contre l'Ange.
 - Poséidon, visuel des trois niveaux (25 décembre, demandé : « tout en mat ») : couronne, harpon, canon et tentacule de la planche mate de Gemini (sans points de lumière), découpés par outils/bvb_poseidon_pieces.py. Niveau 1 : aussi trois petites ventouses au bord de la bille. Refusés : nageoires, chaîne enroulée, corail, reflets brillants.
 - Poséidon niveau 2 « deux tentacules » (vidéo validée par l'utilisateur, en ligne le 25 décembre) : bras droit = harpon (plante, léger élan, un seul geste d'environ 90 degrés, contre un mur au hasard tiré par la graine) ; bras gauche = canon à eau en coquillage (idée de l'utilisateur) ; couronne gardée ; deux petites pattes en bas, le début du niveau 3. Refusé : tout ce qui fait tourner le corps ou plusieurs tours complets avant de lancer. Règles : `REGLES.harpon.quart`, `REGLES.jetEau`, `prendreElan`, `majJet` ; dessin : `lesBras` et `jet` dans poseidon.js, sous toutes les billes (photo et PV toujours devant l'eau).
@@ -261,10 +262,7 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
     - seul le garde bouclier bloque les coups (projectiles, rayons, billes) ;
     - les gardes ne sont pas des cibles pour les pouvoirs ennemis et ne prennent pas les explosions ;
     - au niveau 3, j'ai pris la composition proposée : 1 bouclier, 2 cavaliers et 2 archers.
-15. **Chronomancien** :
-    - au niveau 3, il garde aussi le rembobinage du niveau 2 ;
-    - les clones ne sont pas visés par les pouvoirs ennemis ;
-    - il y a 3 clones au maximum dès maintenant.
+15. **Chronomancien** : idem, voir la refonte des Prismatiques.
 16. **Super Ange (niveau 2)** : pas de jauge, puisque ses rayons sont permanents.
 17. **Samouraï** : il se soigne de 60 % des dégâts de saignement qu'il inflige.
 18. **Ange au niveau 1** : une seule paire d'ailes vue de face, comme sur l'esquisse ; les ailes ne tournent plus dans le sens du mouvement.
@@ -273,10 +271,7 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 21. **Visuels du chapitre 6** : je n'ai pas refait les visuels existants (Parasite, Pyromane, Bombe, Vampire, Turbo), seulement ceux des nouvelles cartes.
 22. **Spiderman** : 5 fils au maximum (6 aux niveaux 2 et 3), et un fil ne blesse pas tout près du centre de l'araignée. Sans ça, comme tous les fils partent de sa bille, l'adversaire collé à elle les traversait tous à la fois.
 23. **Miroir** : une bille qui touche le miroir prend 4 dégâts de plus ; un projectile ou un laser renvoyé fait 30 % de dégâts en plus.
-24. **Chronomancien** :
-    - pendant son ralenti, il fonce sur l'adversaire le plus proche, et ses chocs font +3 dégâts ; sans ça, le pouvoir ne servait presque à rien ;
-    - le rembobinage soigne 3 PV ;
-    - les chocs des clones font environ 1 dégât au lieu de 5.
+24. **Chronomancien** : règles remplacées le 25 décembre (horloges au sol, voir la refonte des Prismatiques).
 25. **Œil infernal** : le premier coup part dès que le laser s'accroche, et il se recharge 1 s après s'être coupé.
 26. **Balle puante** : le poison monte tant qu'on reste dans le nuage, puis retombe quand on en sort.
 27. **Trou noir** : la force d'aspiration ne change pas avec l'équilibrage, seuls les dégâts changent.

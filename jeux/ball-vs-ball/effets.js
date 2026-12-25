@@ -253,6 +253,7 @@
     vwoosh(f = 1) { const t = ac.currentTime; bruit(t, 0.06, 0.3, 0.45 * f, "bandpass", 300, 3500, 3, true); osc("sine", 600, 1800, t, 0.05, 0.25, 0.08 * f); },
     bourdon(f = 1) { const t = ac.currentTime; osc("sawtooth", 180 * f, 220 * f, t, 0.01, 0.16, 0.05); osc("sine", 360 * f, 440 * f, t, 0.01, 0.16, 0.05); },
     chrono() { const t = ac.currentTime; osc("sine", 1600, 200, t, 0.01, 0.9, 0.12, true); bruit(t, 0.05, 0.8, 0.2, "bandpass", 3000, 400, 2, true); },
+    dong() { const t = ac.currentTime; for (const [f, d, v] of [[196, 1.6, 0.2], [392, 1.1, 0.12], [466, 0.9, 0.08], [588, 0.7, 0.07], [784, 0.5, 0.05]]) osc("sine", f, f * 0.995, t, 0.004, d, v); bruit(t, 0.002, 0.05, 0.25, "bandpass", 900, 500, 1.5); },
     tictac() { const t = ac.currentTime, aigu = Math.random() < 0.5; osc("square", aigu ? 2200 : 1700, aigu ? 2200 : 1700, t, 0.001, 0.025, 0.07); bruit(t, 0.001, 0.02, 0.2, "highpass", 4000, 4000, 1); },
     rembobine() { const t = ac.currentTime; osc("sawtooth", 300, 1400, t, 0.01, 0.4, 0.08); bruit(t, 0.01, 0.4, 0.2, "bandpass", 800, 4000, 3); },
     garde(f = 1) { const t = ac.currentTime; osc("triangle", 900, 700, t, 0.001, 0.12, 0.15 * f, true); bruit(t, 0.001, 0.05, 0.3 * f, "bandpass", 3500, 2000, 3); },

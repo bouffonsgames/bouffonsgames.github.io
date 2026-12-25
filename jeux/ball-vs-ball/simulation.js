@@ -76,7 +76,9 @@
       evite: [6, 8, 9], regardMur: 2.5, margeMur: 2, mur: [3, 4, 5], portee: 5.5, taille: 0.55, ecart: 1.45, recul: 0.65,
       rayons: [0, 4.2, 5], rayonsTous: 0.5, rayonsDegats: 2, soin: 0.35, anneauPv: 25, anneauRayon: 1.5,
       pluie: 6, pluieCanal: 0.5, pluieNombre: 20, pluieDegats: 1.5, pluieVitesse: 300, pluieVie: 2.6, force: 0.822, forceNiv: [1, 1.252, 0.22] },
-    chrono: { zone: 1.8, ralenti: 0.6, periode: 9, duree: [2, 2, 1.5], monde: 0.3, soin: 5.25, clones: 3, cloneDegats: 0.23, bonus: 5, virage: 2.5, force: 0.672, forceNiv: [1, 0.8, 0.8] },
+    // Chronomancien : des cadrans posés au sol. tour : durée d'un tour d'aiguille ; devant : le cadran se pose un peu devant la cible ; ecart : distance entre deux cadrans, en rayons
+    chrono: { periode: [5.5, 5.5, 4.5], rayon: 122, ralenti: 0.25, tour: 2.6, degats: 13, pousse: 260, devant: 45, ecart: 1.45, remonte: 0.55, max: 3, disparait: 0.4,
+      minuit: { remonte: 0.45, dong: 1.15, fin: 1.6, degats: 13 }, force: 1, forceNiv: [1, 1, 1] },
     // Roi : une petite armée d'un seul type de soldat, qui change d'arme toute seule. Une époque par niveau. periode : un soldat tombé revient à chaque recharge
     roi: { periode: [3.4, 3, 2.6], nombre: [4, 5, 6], orbite: 34, garde: 17, large: 9, pv: [11, 11, 12], chocBouclier: 4, chocSoldat: 4, usureRayon: 2.5,
       defense: [2, 2, 3], melee: [2, 3, 3], leve: 0.1, tenue: 0.3, alerte: 190, prevoit: 0.7, pres: 125,
@@ -203,7 +205,7 @@
     // Cible du mode test (j.sac) : elle ne fait aucun dégât et ne meurt jamais (ses PV se rechargent d'un coup).
     p.joueurs.forEach((j) => { if (j.sac && bs[j.place]) { const b = bs[j.place]; b.sac = true; b.pv = b.pvmax = PV_SAC; } });
     bs.n = 0; bs.ev = []; bs.cd = {}; bs.retards = []; bs.idObj = 0; bs.clones = [];
-    bs.pics = []; bs.feux = []; bs.fils = []; bs.bombes = []; bs.tourelles = []; bs.projs = []; bs.nuages = []; bs.flaques = []; bs.explosions = [];
+    bs.pics = []; bs.feux = []; bs.fils = []; bs.bombes = []; bs.tourelles = []; bs.projs = []; bs.nuages = []; bs.flaques = []; bs.cadrans = []; bs.explosions = [];
     bs.alea = alea(bs);
     bs.stats = bs.map(() => ({ inflige: 0, subi: 0, chocs: 0, soin: 0, par: {} }));
     for (const b of bs) initPouvoir(bs, b);
@@ -230,7 +232,7 @@
       }
     }
     if (id === "ballon") { b.gonfle = 0; b.charge = 0; b.vidangeFin = -1; }
-    if (id === "chrono") { b.chronoFin = -1; b.chronoDebut = -1; }
+    if (id === "chrono") { b.chronoFin = -1; b.minuit = null; }   // chronoFin : fin de l'arrêt du temps (niveau 3)
   }
 
   // Entraînement seulement : la bille change de niveaux en plein combat. Elle repart à neuf, sur place, et ce qui traîne dans l'arène est retiré.
@@ -238,25 +240,19 @@
     const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1, neuve = nouvelleBille(b.place, b.cartes, niveaux, b.x, b.y, b.vx / v, b.vy / v);
     for (const k of Object.keys(b)) delete b[k];
     Object.assign(b, neuve);
-    for (const k of ["pics", "feux", "fils", "bombes", "tourelles", "projs", "nuages", "flaques", "explosions", "retards", "clones"]) bs[k] = [];
+    for (const k of ["pics", "feux", "fils", "bombes", "tourelles", "projs", "nuages", "flaques", "cadrans", "explosions", "retards", "clones"]) bs[k] = [];
     bs.cd = {};
     for (const w of bs) if (w !== b) Object.assign(w, { poison: null, brulure: null, parasites: [], saigne: null, puantes: {}, ralentis: [], gelFin: -1, paraFin: -1, colleFin: -1, ecrase: null, touches: {}, jete: null, tenuPar: null, arrose: null, lieFin: -1 });
     initPouvoir(bs, b);
     if (typeof b.charge === "number" && b.pouvoir !== "ballon") b.charge = 0.85;   // le pouvoir part vite, pour le voir tout de suite
   }
 
-  // ------------------------------------------------------------------ Temps : Chronomancien (zone et ralenti de l'arène)
+  // ------------------------------------------------------------------ Temps : Chronomancien (cadrans au sol, et arrêt complet à Minuit)
   function facteurTemps(bs, proprio, x, y, b) {
     let f = 1;
     if (b && b.pouvoir === "chrono" && b.chronoFin > b.t) return 1;   // deux Chronomanciens actifs restent normaux l'un pour l'autre
-    for (const c of bs) {
-      if (c.pouvoir !== "chrono" || !vivant(c) || c.proprio === proprio) continue;
-      if (c.chronoFin > c.t) f = Math.min(f, nv(c, "chrono") === 3 ? 0 : REGLES.chrono.monde);
-      else {
-        const R = c.r * REGLES.chrono.zone * T(c);
-        if (d2(x, y, c.x, c.y) < R * R) f = Math.min(f, REGLES.chrono.ralenti);
-      }
-    }
+    for (const c of bs) if (c.pouvoir === "chrono" && vivant(c) && c.proprio !== proprio && c.chronoFin > c.t) f = 0;
+    if (f > 0) for (const q of bs.cadrans) if (q.place !== proprio && q.etat !== "fini" && d2(x, y, q.x, q.y) < q.r * q.r) f = Math.min(f, REGLES.chrono.ralenti);
     if (b && f < 1 && a(b, "stabilisateur")) f = 1 - (1 - f) * V(b, "stabilisateur", "chrono");
     return f;
   }
@@ -271,7 +267,7 @@
     const de = src.de && src.de.clone ? bs[src.de.proprio] : src.de;
     if (de && de !== cible && !ennemis(de, cible)) return 0;
     if (de && de.sac && de !== cible) return 0;
-    if (cible.invincibleFin > cible.t || (cible.pouvoir === "chrono" && cible.chronoFin > cible.t)) { E(bs, { quoi: "immunise", place: cible.place, x: cible.x, y: cible.y }); return 0; }
+    if (cible.invincibleFin > cible.t) { E(bs, { quoi: "immunise", place: cible.place, x: cible.x, y: cible.y }); return 0; }
     let m = montant, crit = false;
     const dot = src.type === "dot";
     if (de && src.type !== "riposte") {
@@ -345,7 +341,7 @@
     }
     b.pv = 0; b.mortN = bs.n;   // l'instant de l'élimination : le classement des manches à 3 joueurs ou plus
     E(bs, { quoi: "mort", place: b.place, x: b.x, y: b.y, de: de ? de.place : -1, carte: src.carte || src.type });
-    bs.clones = bs.clones.filter((c) => c.proprio !== b.place);
+    bs.clones = bs.clones.filter((c) => c.proprio !== b.place); bs.cadrans = bs.cadrans.filter((q) => q.place !== b.place);
     if (de && de !== b && vivant(de) && nv(de, "gros_coeur") === 3) { de.pvmax += REGLES.gros_coeur.parElimination; de.pv += REGLES.gros_coeur.parElimination; }
     if (a(b, "explosion")) {
       const R = V(b, "explosion", "rayon");
@@ -458,7 +454,6 @@
       tourner(b, b.vidangeRot * PAS * b.dt);
     }
     if (b.tornadeFin > t) { const c = proche(bs, b); if (c) virerVers(b, c.x, c.y, 3); }
-    if (b.pouvoir === "chrono" && b.chronoFin > t) { const c = proche(bs, b); if (c) virerVers(b, c.x, c.y, REGLES.chrono.virage); }   // pendant le ralenti, il fonce sur sa proie
     normaliser(bs, b);
     b.x += (b.vx + b.kx) * PAS * b.dt; b.y += (b.vy + b.ky) * PAS * b.dt;
     const f = 1 - 0.02 * b.dt; b.kx *= f; b.ky *= f;
@@ -573,7 +568,7 @@
     const id = b.pouvoir;
     if (!id || b.charge == null || b.gelFin > b.t) return;
     if (id === "ballon") { b.charge = b.vidangeFin > b.t ? 1 : b.gonfle; return; }
-    if (id === "oeil") return;
+    if (id === "oeil" || b.minuit) return;
     if (b.pret) return;
     b.charge += b.dt / periode(b);
     if (b.charge < 1) return;
@@ -840,20 +835,18 @@
       b.faisceaux.push({ cible: c ? c.place : -1, visee: c ? atan2(c.y - b.y, c.x - b.x) : atan2(b.vy, b.vx), chargeFin: b.t + S(R.charge), fin: b.t + S(R.charge + R.tir), parti: false });
       E(bs, { quoi: "angeCharge", place: b.place });
     },
-    chrono(bs, b, k, echo) {
-      if (echo) { if (b.chronoFin > b.t) b.chronoFin += S(0.5); return; }
-      b.chronoDebut = b.t; b.chronoFin = b.t + S(V(b, "chrono", "duree"));
-      b.chronoDepart = { x: b.x, y: b.y, vx: b.vx, vy: b.vy };
-      E(bs, { quoi: "chrono", place: b.place, x: b.x, y: b.y });
-      if (nv(b, "chrono") === 3) {   // Paradoxe : un clone de plus à chaque actif
-        const miens = bs.clones.filter((c) => c.proprio === b.place);
-        if (miens.length >= REGLES.chrono.clones) bs.clones.splice(bs.clones.indexOf(miens[0]), 1);
-        const passifs = b.cartes.filter((c) => c !== "chrono"), niveaux = passifs.map((c) => b.niv[c]);
-        const c = nouvelleBille(b.place, passifs, niveaux, b.x, b.y, -b.vx / (b.vitesse || 1), -b.vy / (b.vitesse || 1));
-        c.id = 100 + (++bs.idObj); c.clone = true; c.pv = Infinity; c.pvmax = Infinity; c.souffles = 0; c.bulle = null; c.t = b.t;
-        bs.clones.push(c);
-        E(bs, { quoi: "clone", place: b.place, x: b.x, y: b.y });
+    chrono(bs, b, k) {   // Écho : un cadran de plus
+      const R = REGLES.chrono, c = cibles(bs, b)[k] || proche(bs, b); if (!c || b.minuit) return;
+      const r = R.rayon * T(b), v = Math.sqrt(c.vx * c.vx + c.vy * c.vy) || 1, m = Math.min(r, MILIEU), tenu = c.lieFin > c.t;
+      let x = c.x + (tenu ? 0 : c.vx / v * R.devant), y = c.y + (tenu ? 0 : c.vy / v * R.devant);
+      for (const q of bs.cadrans) if (q.place === b.place && q.etat !== "fini") {   // jamais l'un sur l'autre
+        const e = r * R.ecart, dx = x - q.x, dy = y - q.y, d = Math.sqrt(dx * dx + dy * dy); if (d >= e) continue;
+        const ux = d > 1 ? dx / d : c.vx / v, uy = d > 1 ? dy / d : c.vy / v, hors = (sg) => { const X = q.x + ux * e * sg, Y = q.y + uy * e * sg; return Math.max(0, m - X, X - TAILLE + m) + Math.max(0, m - Y, Y - TAILLE + m); };
+        const sg = hors(1) <= hors(-1) ? 1 : -1; x = q.x + ux * e * sg; y = q.y + uy * e * sg;
       }
+      x = borne(x, m, TAILLE - m); y = borne(y, m, TAILLE - m);
+      bs.cadrans.push({ id: ++bs.idObj, place: b.place, x, y, r, etat: "tourne", t: 0, vie: 0, suivi: {}, pris: [] });
+      E(bs, { quoi: "cadran", place: b.place, x, y, rayon: r });
     },
     roi(bs, b) {   // renfort : un soldat tombé revient
       const g = b.gardes.find((q) => q.pv <= 0); if (!g) return;
@@ -945,16 +938,7 @@
       case "teleporteur": majTeleporteur(bs, b); break;
       case "oeil": majOeil(bs, b); break;
       case "ange": majAnge(bs, b); break;
-      case "chrono":
-        if (b.chronoFin > 0 && b.chronoFin <= t) {   // fin du ralenti
-          b.chronoFin = -1;
-          if (nv(b, "chrono") >= 2 && b.chronoDepart) {   // on rembobine
-            E(bs, { quoi: "rembobine", place: b.place, x: b.x, y: b.y, vers: [b.chronoDepart.x, b.chronoDepart.y] });
-            b.x = b.chronoDepart.x; b.y = b.chronoDepart.y; b.vx = b.chronoDepart.vx; b.vy = b.chronoDepart.vy; b.kx = b.ky = 0;
-            soigner(bs, b, P(b, REGLES.chrono.soin));
-          }
-        }
-        break;
+      case "chrono": if (b.minuit) majMinuit(bs, b); break;
       case "roi": majGardes(bs, b); break;
       case "samourai": majSamourai(bs, b); break;
       case "poseidon": majPoseidon(bs, b); break;
@@ -1394,6 +1378,83 @@
     const miennes = bs.flaques.filter((q) => q.place === b.place); if (miennes.length > R.max) bs.flaques.splice(bs.flaques.indexOf(miennes[0]), 1);
     E(bs, { quoi: "encreFlaque", place: b.place, x: e.x, y: e.y });
   }
+  // --- Chronomancien. Un cadran : tourne (un tour d'aiguille, les ennemis dedans sont ralentis) → remonte (niveaux 2 et 3 : les échappés sont ramenés dedans)
+  // → DONG → fini (il s'efface) ou reste (niveau 3 : il attend les autres). Au troisième, c'est Minuit : le temps s'arrête et tous sonnent ensemble.
+  function suivreCadran(bs, q, b) {   // le chemin de chaque ennemi passé dans le cadran, depuis le point où il était le plus au centre
+    for (const w of bs) {
+      if (!vivant(w) || !ennemis(b, w)) continue;
+      const d = Math.sqrt(d2(w.x, w.y, q.x, q.y)), dedans = d < q.r; let c = q.suivi[w.place];
+      if (dedans && (!c || !c.dedans || d < c.min)) c = q.suivi[w.place] = { min: d, dedans: true, n: bs.n, tr: [] };
+      if (!c) continue;
+      c.dedans = dedans; if (dedans) c.n = bs.n;
+      if (bs.n % 6 === 0 || !c.tr.length) { c.tr.push([w.x, w.y]); if (c.tr.length > 90) c.tr.splice(1, 1); }
+    }
+  }
+  const libre = (w) => vivant(w) && !(w.lieFin > w.t) && !w.jete && !a(w, "stabilisateur");   // le Stabilisateur ne remonte jamais le temps
+  function ramener(bs, w, tr) {   // tr : son chemin, ou null s'il est déjà dedans (il est seulement retenu)
+    if (tr) E(bs, { quoi: "rembobine", place: w.place, x: w.x, y: w.y, tr: tr.slice() });
+    return { place: w.place, tr: tr && [...tr, [w.x, w.y]] };
+  }
+  function tenirPris(bs, pris, u, dernier) {
+    for (const c of pris) {
+      const w = bs[c.place]; if (!vivant(w) || w.jete) continue;
+      w.lieFin = dernier ? w.t : w.t + 3; w.kx = w.ky = 0; if (!c.tr) continue;
+      const p = (1 - u * u * (3 - 2 * u)) * (c.tr.length - 1), i = Math.min(c.tr.length - 2, Math.floor(p)), f = p - i;
+      if (i < 0) continue;
+      w.x = borne(c.tr[i][0] + (c.tr[i + 1][0] - c.tr[i][0]) * f, w.r, TAILLE - w.r); w.y = borne(c.tr[i][1] + (c.tr[i + 1][1] - c.tr[i][1]) * f, w.r, TAILLE - w.r);
+    }
+  }
+  function sonner(bs, b, q, degats) {
+    let n = 0; const R = REGLES.chrono;
+    for (const w of bs) if (vivant(w) && ennemis(b, w) && d2(w.x, w.y, q.x, q.y) < q.r * q.r) {
+      n++; const [ux, uy] = unite(w.x - q.x, w.y - q.y); pousser(w, ux * R.pousse, uy * R.pousse); blesser(bs, w, P(b, degats), { de: b, type: "zone", carte: "chrono" });
+    }
+    E(bs, { quoi: "dong", place: b.place, x: q.x, y: q.y, rayon: q.r, touches: n, minuit: !!b.minuit });
+  }
+  function majCadrans(bs) {
+    if (!bs.cadrans.length) return;
+    const R = REGLES.chrono;
+    for (const q of bs.cadrans.slice()) {
+      const b = bs[q.place], dt = facteurTemps(bs, q.place, q.x, q.y, null), niv = nv(b, "chrono"); if (!vivant(b)) continue;
+      q.vie += dt; if (b.minuit || !(dt > 0)) continue;
+      if (q.etat === "fini") { q.t += dt; continue; }
+      if (q.etat !== "remonte") suivreCadran(bs, q, b);
+      if (q.etat === "reste") continue;
+      q.t += dt;
+      if (q.etat === "tourne") {
+        if (q.t < S(R.tour)) continue;
+        if (niv === 3 && bs.cadrans.filter((o) => o.place === b.place && o.etat === "reste").length >= R.max - 1) { minuit(bs, b, q); continue; }
+        q.t = 0;
+        if (niv >= 2) for (const w of bs) { const c = q.suivi[w.place]; if (c && libre(w)) q.pris.push(ramener(bs, w, c.dedans ? null : c.tr)); }
+        q.etat = "remonte"; if (q.pris.some((c) => c.tr)) continue;
+      } else if (q.t < S(R.remonte)) { tenirPris(bs, q.pris, q.t / S(R.remonte), false); continue; }
+      tenirPris(bs, q.pris, 1, true); q.pris = []; q.t = 0; q.etat = niv === 3 ? "reste" : "fini"; q.sonne = q.vie; sonner(bs, b, q, R.degats);
+    }
+    bs.cadrans = bs.cadrans.filter((q) => q.etat !== "fini" || q.t < S(R.disparait));
+  }
+  function minuit(bs, b, q) {
+    q.etat = "reste"; q.t = 0; b.chronoFin = b.t + S(REGLES.chrono.minuit.fin); b.minuit = { debut: b.t, pris: null, sonne: false };
+    E(bs, { quoi: "minuit", place: b.place, x: b.x, y: b.y });
+  }
+  function majMinuit(bs, b) {
+    const R = REGLES.chrono.minuit, m = b.minuit, t = b.t - m.debut, miens = bs.cadrans.filter((q) => q.place === b.place && q.etat === "reste");
+    if (!m.pris) {
+      if (t < S(R.remonte)) return;
+      m.pris = [];
+      for (const w of bs) {   // chacun revient dans le dernier cadran où il est passé
+        if (!ennemis(b, w) || !libre(w)) continue;
+        let c = null; for (const q of miens) { const o = q.suivi[w.place]; if (o && (!c || o.n > c.n)) c = o; }
+        if (c) m.pris.push(ramener(bs, w, miens.some((q) => d2(w.x, w.y, q.x, q.y) < q.r * q.r) ? null : c.tr));
+      }
+    }
+    if (!m.sonne) {
+      const u = Math.min(1, (t - S(R.remonte)) / S(R.dong - R.remonte - 0.1)); tenirPris(bs, m.pris, u, false);
+      if (t < S(R.dong)) return;
+      m.sonne = true; for (const q of miens) { q.etat = "fini"; q.t = 0; q.sonne = q.vie; if (vivant(b)) sonner(bs, b, q, R.degats); }
+      return;
+    }
+    if (t >= S(R.fin)) { tenirPris(bs, m.pris, 1, true); b.minuit = null; b.chronoFin = -1; }
+  }
   function flaques(bs) {
     if (!bs.flaques.length) return;
     for (const q of bs.flaques) q.reste -= facteurTemps(bs, q.place, q.x, q.y, null);
@@ -1450,7 +1511,7 @@
 
   // ------------------------------------------------------------------ Objets posés : pics, nuages, bombes, tourelles, fils
   function objets(bs) {
-    flaques(bs);
+    flaques(bs); majCadrans(bs);
     for (const q of bs.pics) for (const b of bs) {
       if (!vivant(b) || !ennemis(bs[q.place], b)) continue;
       if (d2(b.x, b.y, q.x, q.y) < (b.r + q.r) * (b.r + q.r)) empoisonner(bs, b, bs[q.place], P(bs[q.place], V(bs[q.place], "pics", "poison")), S(V(bs[q.place], "pics", "duree")), "pics");
@@ -1555,7 +1616,6 @@
     if (b.attireFin > b.t) d += P(b, V(b, "trou_noir", "bonus"));
     if (b.chargeFin > b.t) d += P(b, V(b, "taureau", "bonus"));
     if (b.vidangeFin > b.t) d += P(b, REGLES.ballon.bonus);
-    if (b.pouvoir === "chrono" && b.chronoFin > b.t) d += P(b, REGLES.chrono.bonus);
     if (nv(b, "mini") === 3) d += REGLES.mini.bonus;
     if (nv(b, "turbo") === 3 && Math.sqrt(b.vx * b.vx + b.vy * b.vy) >= b.vitesse * 0.95) d += REGLES.turbo.bonus;
     if (nv(b, "lourde") >= 2) d += REGLES.lourde.bonus;
@@ -1610,7 +1670,6 @@
       if (!brise && n - (bs.cd["choc" + cle] ?? -1e9) < ATTENTE_CHOC) continue;
       bs.cd["choc" + cle] = n;
       let versW = DEGATS + bonusChoc(bs, u, w), versU = DEGATS + bonusChoc(bs, w, u);
-      if (u.clone) versW *= REGLES.chrono.cloneDegats; if (w.clone) versU *= REGLES.chrono.cloneDegats;   // les clones du Paradoxe tapent moins fort
       if (u.pouvoir === "glace" && w.gelFin > w.t && w.gelPar === u.place) { versW += P(u, REGLES.glace.bonus); w.gelFin = w.t; E(bs, { quoi: "degel", place: w.place, x: w.x, y: w.y }); }
       if (w.pouvoir === "glace" && u.gelFin > u.t && u.gelPar === w.place) { versU += P(w, REGLES.glace.bonus); u.gelFin = u.t; E(bs, { quoi: "degel", place: u.place, x: u.x, y: u.y }); }
       if (u.chargeFin > u.t) { u.chargeFin = u.t; E(bs, { quoi: "chargeChoc", place: u.place }); }
