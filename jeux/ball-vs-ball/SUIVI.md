@@ -115,6 +115,7 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 # Parasite : la larve (25 décembre, 19 h 23, image de Gemini envoyée par l'utilisateur)
 
 - Petite larve dodue couleur os, deux dents, mate et sans contour, à la place des chenilles vertes à bord noir. Elle saute sur l'ennemi, rampe sur son bord, puis rapetisse à la fin. Jamais devant la photo ni les PV.
+- Réduite d'un tiers à 19 h 35 (demandé) : `TAILLE` dans `parasite.js`.
 - Affichage seulement : les règles et l'équilibre n'ont pas changé.
 - Dessin : `parasite.js` ; image : `sprites/parasite/larve.webp` ; découpe et animation : outils/bvb_parasite_pieces.py.
 - **Reste à faire** : le design de la balle Parasite. Idée d'une ruche ; les alvéoles creusées dans la bille (essai de 19 h) n'ont pas plu, à reprendre plus tard.
