@@ -162,7 +162,7 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - Une épée lévite et tourne à vitesse régulière autour de la bille (un tour en 1,75 s environ), la pointe vers l'extérieur. Elle coupe une fois à chaque passage et pousse l'ennemi. Niveau 2 : plus longue et plus large. Niveau 3 : deux grandes épées face à face, qui brillent.
 - Règles : `REGLES.epee`, `majEpee` ; dessin : `epee.js` (peint une fois par couleur et par niveau, toujours sous les billes). Serveur : `supabase/87_ball_vs_ball_epee_volante.sql`. Il y a donc 11 pouvoirs Or.
 - Décisions prises seul (à valider) : le nom ; 10, 10 et 6 dégâts par coup (chiffres de départ, pas un équilibrage) ; Démesure l'agrandit ; Recharge rapide et Crescendo la font tourner plus vite ; Écho redonne 40 % du coup.
-- Le dessin est celui du croquis. À voir plus tard : une planche de styles avec Gemini.
+- Dessin : trois épées de Gemini (image à fond transparent envoyée à 21 h 34), une par niveau, sans contour ; le rouge prend la couleur du joueur (`outils/bvb_epee_pieces.py`).
 
 # Bouton « Pouvoirs Prismatiques » (25 décembre, 20 h 50, demandé par l'utilisateur)
 
