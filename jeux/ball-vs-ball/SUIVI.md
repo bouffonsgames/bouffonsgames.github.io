@@ -9,7 +9,7 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 
 - Finis (7) : Ange, Ballon, Blast, Champ de force, Parasite, Roi, Samouraï.
 - À améliorer (8) : Balle puante, Bombe, Canon, Chronomancien, Pendule du chaos, Poséidon, Tête chercheuse, Tourelle. Ce qu'il faut changer n'est pas encore précisé.
-- Pas faits (10) : Électricité, Glace, Miroir, Œil infernal, Onde de choc, Pics de poison, Pyromane, Spiderman, Taureau, Trou noir.
+- Pas faits (9) : Électricité, Glace, Miroir, Œil infernal, Onde de choc, Pics de poison, Pyromane, Spiderman, Taureau. (Trou noir : refait le 26 décembre, à valider.)
 - En cours : la Tourelle (planche de 9 styles demandée à Gemini). Les 25 passifs ne sont pas dans cet état des lieux.
 
 # Nouveaux dessins des cartes (Gemini + découpe)
@@ -148,6 +148,14 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - Niveau 2 (image de Gemini envoyée à 22 h 07) : plus costaud, avec deux ailerons ; ses touches dorées prennent la couleur du joueur (demandé). Décision prise seul : le niveau 3 utilise aussi ce blaster, en double, pour ne pas revenir en arrière.
 - Tailles (demandé à 23 h 02) : blaster agrandi de 15 % au niveau 1 et de 25 % au niveau 2 (`tailles` dans les réglages de `blast.js`) ; le vaisseau du niveau 3 ne change pas.
 - Niveau 3 (idée de l'utilisateur, image de Gemini envoyée à 22 h 18) : la bille devient un vaisseau, deux canons reliés par une armature qui en fait le tour, sans cacher la photo. Contours enlevés, or et pierres à la couleur du joueur. Décisions prises seul : canons raccourcis d'environ un quart, et côté gauche identique au côté droit. Remplace les deux blasters du niveau 2. Affichage seulement : ni la zone de contact ni les dégâts ne changent.
+
+# Trou noir : la galaxie (26 décembre, 20 h 33, image de Gemini et cahier des charges de l'utilisateur)
+
+- Refait : une galaxie en spirale, calculée en direct par la carte graphique (`trou.js`, un seul canvas WebGL caché), posée sous les billes. Rien ne passe devant la photo ni les PV.
+- Anneau doré pour tout le monde ; les grands bras et l'intérieur de l'explosion prennent la couleur du joueur (demandé à 20 h 35).
+- Au repos : petite galaxie au ras de la bille, qui grossit quand l'aspiration approche. Aspiration : elle s'ouvre en grand, plus grande à chaque niveau. Niveau 3 : elle s'écrase dans la bille puis explose en onde dorée, à la vraie portée de l'explosion.
+- Secours : sans WebGL, ou sous 25 images par seconde, on passe tout seul à une image qui tourne (`sprites/trou/galaxie.webp`, préparée par `outils/bvb_trou_pieces.py`).
+- Affichage seulement : règles et dégâts inchangés. Reste à vérifier : la fluidité sur un vrai téléphone.
 
 # Bouton « Pouvoirs Prismatiques » (25 décembre, 20 h 50, demandé par l'utilisateur)
 

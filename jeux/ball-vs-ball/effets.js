@@ -351,7 +351,7 @@
       fumee(x, y, vx, vy, vie, taille, gris = 70) { ajout({ k: "fumee", x, y, vx, vy, vie, max: vie, taille, gris, frein: 0.93 }); },
       eclat(x, y, vx, vy, vie, taille, couleur) { ajout({ k: "eclat", x, y, vx, vy, vie, max: vie, taille, couleur, rot: Math.random() * 6, vr: hasard(-12, 12), frein: 0.94 }); },
       goutte(x, y, vx, vy, cible, couleur) { ajout({ k: "goutte", x, y, vx, vy, vie: 1.2, max: 1.2, cible, couleur, taille: hasard(2.4, 3.8), doux: true }); },
-      spirale(centre, ang, rayon, vie, couleur) { ajout({ k: "spirale", centre, ang, rayon, r0: rayon, vie, max: vie, couleur, taille: hasard(2, 4.5) }); },
+      spirale(centre, ang, rayon, vie, couleur, sens = 1) { ajout({ k: "spirale", sens, centre, ang, rayon, r0: rayon, vie, max: vie, couleur, taille: hasard(2, 4.5) }); },
       croix(x, y, couleur) { ajout({ k: "croix", x, y, vx: hasard(-6, 6), vy: hasard(-45, -30), vie: hasard(0.7, 1), max: 1, taille: hasard(3.5, 5), couleur, frein: 0.99 }); },
       bulle(x, y, couleur) { ajout({ k: "bulle", x, y, vx: hasard(-15, 15), vy: hasard(-60, -25), vie: hasard(0.5, 0.9), max: 0.9, taille: hasard(2.5, 6), couleur, frein: 0.98 }); },
       plume(x, y, e = 1) { ajout({ k: "plume", x, y, vx: hasard(-20, 20), vy: hasard(10, 30), vie: hasard(1.6, 2.4), max: 2.4, rot: Math.random() * 6, vr: hasard(-2, 2), taille: 9 * e, frein: 0.99, phase: Math.random() * 6 }); },
@@ -410,11 +410,6 @@
         fx.anneau(x, y, 20, 80, 0.4, 4, "#3ee08f");
         for (let k = 0; k < 14; k++) { const ang = Math.random() * 6.28, v = hasard(60, 200); fx.point(x, y, Math.cos(ang) * v, Math.sin(ang) * v, hasard(0.4, 0.8), hasard(3, 6), "#58ff9e", { gravite: 200 }); }
       },
-      ouvertureTrou(x, y) {
-        fx.anneau(x, y, 230, 30, 0.45, 6, "#b07bff");
-        fx.anneau(x, y, 170, 20, 0.35, 3, "#ffffff");
-        fx.lueur(x, y, 200, 0.4, "#7a3cff");
-      },
       tir(x, y, dx, dy, couleur) {
         fx.lueur(x, y, 70, 0.15, "#ffe7a0");
         for (let k = 0; k < 8; k++) { const ang = Math.atan2(dy, dx) + hasard(-0.5, 0.5), v = hasard(150, 380); fx.feu(x, y, Math.cos(ang) * v, Math.sin(ang) * v, hasard(0.15, 0.3), hasard(6, 12)); }
@@ -448,7 +443,7 @@
           p.vie -= dt;
           if (p.k === "spirale") {
             const c = pos(p.centre); if (!c) { p.vie = 0; continue; }
-            p.ang += dt * (2.4 + 240 / Math.max(20, p.rayon)); p.rayon -= dt * (70 + 9000 / Math.max(30, p.rayon));
+            p.ang += p.sens * dt * (2.4 + 240 / Math.max(20, p.rayon)); p.rayon -= dt * (70 + 9000 / Math.max(30, p.rayon));
             p.x = c[0] + Math.cos(p.ang) * p.rayon; p.y = c[1] + Math.sin(p.ang) * p.rayon;
             if (p.rayon < c[2] * 0.6) p.vie = 0;
             continue;

@@ -198,8 +198,8 @@
         fx.anneau(e.x, e.y, 4, 24 + 26 * e.force, 0.22, 4, "#fff3cf"); for (let k = 0; k < 7; k++) { const an = R() * 6.28, v = 120 + R() * 260; fx.point(e.x, e.y, Math.cos(an) * v, Math.sin(an) * v, 0.35, 3, k % 2 ? "#ffe0a0" : C(e.place)); }
         s.secousse = Math.max(s.secousse, 3 + 7 * e.force); son("garde", 0.6 + 0.4 * e.force); break;
       case "champAllume": son("zap", 1.2); break;
-      case "trou": fx.ouvertureTrou(b.x, b.y); s.secousse = Math.max(s.secousse, 5); son("trou"); break;
-      case "supernova": fx.explosion(e.x, e.y, 1.6); fx.anneau(e.x, e.y, 30, e.rayon, 0.6, 9, "#ff6ad5"); fx.anneau(e.x, e.y, 20, e.rayon * 0.8, 0.5, 5, "#ffffff"); fx.lueur(e.x, e.y, 320, 0.4, "#b07bff"); s.secousse = 24; s.flashEcran = 0.45; son("boom", 1.6); break;
+      case "trou": s.secousse = Math.max(s.secousse, 5); son("trou"); break;
+      case "supernova": if (!BVB.trou?.exploser(etatTrou(s, e.place), e.x, e.y, e.rayon)) { fx.anneau(e.x, e.y, 50, e.rayon, 0.6, 10, "#ffb95c"); fx.anneau(e.x, e.y, 50, e.rayon * 0.8, 0.5, 5, "#ffe9c4"); } s.secousse = 24; s.flashEcran = 0.25; son("boom", 1.6); break;
       case "mort": fx.mort(e.x, e.y, C(e.place), b.r); s.secousse = 22; s.flashEcran = 0.75; son("mort"); break;
       case "explosionFinale": fx.explosion(e.x, e.y, 1.5); fx.anneau(e.x, e.y, 20, e.rayon, 0.5, 8, "#ff4a2e"); son("boom", 1.4); break;
       case "explosion":
@@ -346,7 +346,7 @@
       emettrePassifs(fx, b, dt, s.muet ? performance.now() / 1000 % 600 : (tAffiche % 600000) / 1000);
       if (a(b, "turbo") && R() < 45 * dt) fx.feu(b.x - ux * b.r * 0.9, b.y - uy * b.r * 0.9, -ux * 140 + (R() - 0.5) * 60, -uy * 140 + (R() - 0.5) * 60, 0.3, 11, ["#ffffff", "#9fe8ff", "#3fa9ff", "#2a3cff"]);
       if (b.boostFin > b.t && R() < 60 * dt) fx.trait(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.5) * b.r * 1.4, -ux * 600, -uy * 600, 0.18, 2.5, "#ffe066");
-      if (b.attireFin > b.t && R() < 80 * dt) fx.spirale(i, R() * 6.28, 150 + R() * 140, 2.5, ["#b07bff", "#ff6ad5", "#7a5cff", "#ffffff"][Math.floor(R() * 4)]);
+      if (b.attireFin > b.t && R() < 16 * dt) fx.spirale(i, R() * 6.28, 170 + R() * 130, 2.5, R() < 0.5 ? "#ffcf8a" : COULEURS[i].fond, -1);
       if (s.elec[i] > 0 || b.paraFin > b.t) {   // paralysie : petites étincelles bleues
         s.elec[i] = Math.max(0, s.elec[i] - dt);
         if (R() < 30 * dt) { const a1 = R() * 6.28, a2 = a1 + 1 + R() * 2; fx.eclair([b.x + Math.cos(a1) * b.r, b.y + Math.sin(a1) * b.r], [b.x + Math.cos(a2) * b.r * 1.15, b.y + Math.sin(a2) * b.r * 1.15], "#6fd0ff", 0.1); }
@@ -1083,7 +1083,7 @@
       dessinerZones(s, n, temps);
       s.fx.dessinerFumee(ctx); s.vfx?.drawUnder(ctx);   // fumée et boule de feu sous les billes : la photo et les PV restent lisibles
       for (const q of s.bs.pics || []) dessinerPic(q, n, temps);
-      for (const b of s.bs) if (vivant(b) && b.attireFin > b.t) dessinerTrou(s, b, temps);
+      for (const b of s.bs) if (vivant(b) && b.pouvoir === "trou_noir") dessinerTrou(s, b, temps);
       s.bs.forEach((b, i) => !s.sam?.fige(i) && dessinerTrace(s.traces[i], b, COULEURS[i].fond, b.boostFin > b.t));
       dessinerSol(s, n, temps);
       const duel = s.bs.some((b) => vivant(b) && b.combo); s.sombre = (s.sombre || 0) + ((duel ? 1 : 0) - (s.sombre || 0)) * 0.2;   // enchaînement du Samouraï : l'arène s'assombrit, les billes restent éclairées
@@ -1456,24 +1456,11 @@
     ctx.fillStyle = COULEURS[q.place].bord; ctx.beginPath(); ctx.roundRect(-5, -24, 8, 48, 3); ctx.fill();
     ctx.restore();
   }
-  function dessinerTrou(s, b, temps) {
-    const duree = V(b, "trou_noir", "duree"), reste = (b.attireFin - b.t) * PAS, ecoule = duree - reste, k = Math.min(1, ecoule / 0.3, reste / 0.3), R = b.r, e = SIM.T(b);
-    ctx.save();
-    ctx.setLineDash([6, 10]); ctx.lineDashOffset = -temps * 90; ctx.lineWidth = 3;
-    for (const o of s.bs) if (o !== b && vivant(o)) { ctx.strokeStyle = `rgba(176,123,255,${0.35 * k})`; ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.quadraticCurveTo((o.x + b.x) / 2 + (o.y - b.y) * 0.25, (o.y + b.y) / 2 - (o.x - b.x) * 0.25, b.x, b.y); ctx.stroke(); }
-    ctx.setLineDash([]);
-    const ext = R + 95 * k * e, g = ctx.createRadialGradient(b.x, b.y, R * 0.8, b.x, b.y, ext);
-    g.addColorStop(0, "rgba(4,0,14,.95)"); g.addColorStop(0.55, "rgba(30,6,60,.55)"); g.addColorStop(1, "rgba(30,6,60,0)");
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, ext, 0, 6.283); ctx.fill();
-    ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
-    for (let i = 0; i < 6; i++) {
-      const r = R + (12 + i * 12) * k * e, deb = temps * (4.2 - i * 0.45) + i * 1.7;
-      ctx.strokeStyle = i % 2 ? `rgba(255,106,213,${0.55 * k})` : `rgba(160,110,255,${0.7 * k})`; ctx.lineWidth = 4 - i * 0.4;
-      ctx.beginPath(); ctx.arc(b.x, b.y, r, deb, deb + 1.4 + (i % 3) * 0.5); ctx.stroke();
-      ctx.beginPath(); ctx.arc(b.x, b.y, r, deb + Math.PI, deb + Math.PI + 0.9); ctx.stroke();
-    }
-    ctx.strokeStyle = `rgba(255,255,255,${0.8 * k})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y, R + 5, 0, 6.283); ctx.stroke();
-    ctx.restore();
+  const etatTrou = (s, place) => (s.trous ||= [])[place] ||= BVB.trou.etat();
+  function dessinerTrou(s, b, temps) {   // la galaxie, sous les billes : petite au repos, grande pendant l'aspiration (trou.js)
+    if (!BVB.trou) return; const actif = b.attireFin > b.t, reste = actif ? (b.attireFin - b.t) * PAS : 0;
+    const E = etatTrou(s, b.place), niv = nv(b, "trou_noir"), apercu = s === vitrine; E.clair = apercu;
+    BVB.trou.dessiner(ctx, E, b.x, b.y, b.r, niv, actif ? Math.max(0, V(b, "trou_noir", "duree") - reste) : -1, reste, b.charge || 0, temps, apercu ? Math.min(1, VC * 0.9 / (b.r * BVB.trou.reglages.disque[niv])) : SIM.T(b) > 1.01 ? 0.92 : 1, COULEURS[b.place].fond);
   }
   function dessinerOndeRepos(b, temps) {   // Onde de choc : anneaux bleus qui partent vers l'extérieur (le même style que le Trou noir)
     const pr = progres(b) ?? 0, R = b.r;
@@ -1885,7 +1872,7 @@
     for (const q of v.bs.nuages) { q.reste -= dt / PAS; q.y += 50 * dt; } v.bs.nuages = v.bs.nuages.filter((q) => q.reste > 0);
     v.rot[pl] += dt * 0.6;
     // --- effets qui tournent en boucle
-    if (a1("trou_noir") && R0() < 70 * dt) fx.spirale(pl, R0() * 6.28, R + 60 + R0() * 70, 2.5, ["#b07bff", "#ff6ad5", "#7a5cff", "#ffffff"][Math.floor(R0() * 4)]);
+    if (b.attireFin > b.t && R0() < 14 * dt) fx.spirale(pl, R0() * 6.28, R + 80 + R0() * 60, 2.5, R0() < 0.5 ? "#ffcf8a" : COULEURS[pl].fond, -1);
     if (a1("eclair")) {
       if (R0() < 14 * dt) { const an = R0() * 6.28; fx.eclair(bord(an, -4), bord(an + 0.7, 14), "#9fe0ff", 0.09); }
       chaque("eclair", 1.8, () => { const an = R0() * 6.28; fx.eclair(bord(an), [cx + Math.cos(an) * 180, cy + Math.sin(an) * 180], "#6fd0ff", 0.3); v.flashV = 0.5; });
