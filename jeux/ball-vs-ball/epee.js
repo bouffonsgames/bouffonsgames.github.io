@@ -11,7 +11,7 @@
 
   function planche(col, niv, place) {
     const cle = niv * 4 + place; if (PLANCHES[cle]) return PLANCHES[cle];
-    const R = BVB.sim.REGLES.epee, G = R.garde, L = R.lame[niv - 1], im = IM[cle - 4], h = im.height / 8, r0 = BVB.sim.RAYON + R.ecart, W = G + L + 2 * M, H = h + 2 * M, P = { W, H, r0 };
+    const R = BVB.sim.REGLES.epee, G = R.garde, L = R.lame[niv - 1], im = IM[cle - 4], h = im.height * (G + L) / im.width, r0 = BVB.sim.RAYON + R.ecart, W = G + L + 2 * M, H = h + 2 * M, P = { W, H, r0 };
     const seule = toile(W * U, H * U), s = seule.getContext("2d"); s.imageSmoothingQuality = "high"; s.drawImage(im, M * U, M * U, (G + L) * U, h * U);
     // une copie floue de la silhouette : on dessine l'épée hors du cadre, seule son ombre portée tombe dedans
     const floue = (coul, flou) => { const c = toile(W * U, H * U), g = c.getContext("2d"); g.shadowColor = coul; g.shadowBlur = flou * U; g.shadowOffsetX = c.width * 2; g.drawImage(seule, -c.width * 2, 0); return c; };
