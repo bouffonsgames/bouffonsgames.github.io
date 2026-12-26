@@ -126,12 +126,15 @@
     // moteurs : vitesses (rad/s) tirées au hasard, une par bras, tenues un moment (tenue) puis changées ; vite : vitesses de la masse qui donnent les dégâts mini et maxi
     chaos: { bras: [[[110, 86]], [[104, 76, 62]], [[104, 76, 62], [110, 86]]], masse: 23, moteurs: [[2.5, 7], [6, 15], [7, 17]], tenue: [0.3, 1.2],
       degats: [4, 9], vite: [200, 950], tous: 0.45, pousse: 380, max: 1150, echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
+    // Épée volante : pointe vers l'extérieur, elle tourne à vitesse régulière (tour : rad/s) et coupe une fois à chaque passage.
+    // ecart : du bord de la bille au pommeau ; garde : du pommeau à la garde ; lame et large : longueur et demi-largeur de la lame, par niveau
+    epee: { nombre: [1, 1, 2], tour: 3.6, ecart: 8, garde: 21, lame: [48, 63, 63], large: [8.5, 12, 12], degats: [10, 10, 6], tous: 0.35, pousse: 260, echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
     demesure: { taille: [1.8, 2.2, 2.6], degats: [0.48, 0.72, 0.96] },
     crescendo: { pas: [0.09, 0.09, 0.09], plancher: [0.5, 0.4, 0.4], bonus: 0.15 },
     bulle: { periode: [15, 13, 13], rayon: 120, degats: 1.5, pousse: 600 },
   };
   const POUVOIRS = ["pics", "trou_noir", "parasite", "missile", "taureau", "feu", "bombe", "puante", "ballon", "onde",
-    "eclair", "canon", "champ", "toile", "tourelle", "blast", "glace", "miroir", "teleporteur", "oeil", "chaos",
+    "eclair", "canon", "champ", "toile", "tourelle", "blast", "glace", "miroir", "teleporteur", "oeil", "chaos", "epee",
     "ange", "chrono", "roi", "samourai", "poseidon"];
   // Pouvoirs sans rien à agrandir : Démesure leur donne des dégâts à la place.
   const SANS_TAILLE = new Set(["parasite", "taureau", "glace", "eclair", "ballon"]);
@@ -226,6 +229,7 @@
     if (id === "miroir") { b.miroirA = bs.alea() * TOUR; b.miroirFin = -1; }
     if (id === "oeil") b.yeux = Array.from({ length: V(b, "oeil", "yeux") }, () => ({ cible: null, debut: 0, prochain: 0, coupe: -1 }));
     if (id === "chaos") { b.charge = null; b.pendules = V(b, "chaos", "bras").map((bras, k) => nouveauPendule(bs, b, bras, k)); }   // permanent : pas de recharge
+    if (id === "epee") { b.charge = null; b.epeeA = angleNorm(bs.alea() * TOUR); b.epeeDans = {}; }   // permanente : pas de recharge
     if (id === "roi") initGardes(bs, b);
     if (id === "samourai") { b.katana = 0; b.katanaA = 0; }
     if (id === "poseidon") {
@@ -917,6 +921,7 @@
         }
         break;
       case "toile": break;
+      case "epee": majEpee(bs, b); break;
       case "chaos": for (let k = 0; k < b.pendules.length; k++) majPendule(bs, b, b.pendules[k], k); break;
       case "blast":
         if (b.blastFin > t) for (let k = 0; k < V(b, "blast", "rayons"); k++) {
@@ -1434,6 +1439,31 @@
       });
     }
   }
+  // --- Épée volante. Elle ne coupe un ennemi qu'une fois par passage : il faut qu'elle le quitte pour le couper à nouveau.
+  const tailleEpee = (b) => 1 + (T(b) - 1) * 0.5;   // Démesure
+  function majEpee(bs, b) {
+    const R = REGLES.epee, k = nv(b, "epee") - 1, g = tailleEpee(b), h = b.dt / S(1); if (!(h > 0)) return;
+    let vit = a(b, "recharge") ? 1 + (1 - V(b, "recharge", "facteur")) : 1;   // Recharge rapide et Crescendo : elle tourne plus vite
+    if (a(b, "crescendo")) vit *= Math.sqrt(1 / Math.max(V(b, "crescendo", "plancher"), 1 - V(b, "crescendo", "pas") * b.nbDecl));
+    b.epeeA = angleNorm(b.epeeA + R.tour * vit * h);
+    const r0 = b.r + R.ecart, r1 = r0 + (R.garde + R.lame[k]) * g;
+    for (let i = 0; i < R.nombre[k]; i++) {
+      const s = i ? -1 : 1, ux = cos(b.epeeA) * s, uy = sin(b.epeeA) * s;
+      for (const w of bs) {
+        const cle = i * 100 + w.place; if (!vivant(w) || !ennemis(b, w)) { b.epeeDans[cle] = false; continue; }
+        const dx = w.x - b.x, dy = w.y - b.y, l = borne(dx * ux + dy * uy, r0, r1), px = dx - ux * l, py = dy - uy * l, lim = w.r + R.large[k] * g * 0.75;
+        if (px * px + py * py >= lim * lim) { b.epeeDans[cle] = false; continue; }
+        if (b.epeeDans[cle]) continue; b.epeeDans[cle] = true;
+        if (!pret(bs, `epee:${b.place}:${i}:${w.place}`, S(R.tous))) continue;
+        const [vx, vy] = unite(dx * 0.7 / (Math.sqrt(dx * dx + dy * dy) || 1) - uy, dy * 0.7 / (Math.sqrt(dx * dx + dy * dy) || 1) + ux), degats = P(b, R.degats[k]), x = b.x + ux * l, y = b.y + uy * l;   // poussé dans le sens de la lame, et un peu vers l'extérieur
+        E(bs, { quoi: "epeeCoup", place: b.place, cible: w.place, x, y, dx: -uy, dy: ux, force: 1 }); b.nbDecl++;
+        pousser(w, vx * R.pousse, vy * R.pousse); blesser(bs, w, degats, { de: b, type: "choc", carte: "epee" });
+        if (a(b, "echo")) for (let q = 1; q <= V(b, "echo", "echos"); q++) retard(bs, b, S(REGLES.echo.retard) * q, () => {   // Écho : le même ennemi reprend une partie du coup
+          if (!vivant(b) || !vivant(w)) return; E(bs, { quoi: "epeeCoup", place: b.place, cible: w.place, x: w.x, y: w.y, dx: -uy, dy: ux, force: 0.4 }); blesser(bs, w, degats * R.echo, { de: b, type: "choc", carte: "epee" });
+        });
+      }
+    }
+  }
   // --- Chronomancien. Un cadran : tourne (un tour d'aiguille, les ennemis dedans sont ralentis) → remonte (niveaux 2 et 3 : les échappés sont ramenés dedans)
   // → DONG → fini (il s'efface) ou reste (niveau 3 : il attend les autres). Au troisième, c'est Minuit : le temps s'arrête et tous sonnent ensemble.
   function suivreCadran(bs, q, b) {   // le chemin de chaque ennemi passé dans le cadran, depuis le point où il était le plus au centre
@@ -1798,7 +1828,7 @@
   }
 
   const SIM = { PAS, TAILLE, MILIEU, RAYON, VITESSE, DEGATS, PV_DEPART, S, M, REGLES, POUVOIRS, SANS_TAILLE,
-    creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, segmentFil, arcMiroir, dansMiroir, simuler, facteurTemps, unite, changerNiveaux, majPendule };
+    creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, segmentFil, arcMiroir, dansMiroir, simuler, facteurTemps, unite, changerNiveaux, majPendule, tailleEpee };
   if (typeof window !== "undefined") (window.BVB = window.BVB || {}).sim = SIM;
   if (typeof module !== "undefined" && module.exports) module.exports = SIM;
 })();

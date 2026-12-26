@@ -197,6 +197,11 @@
       case "chaosCoup":   // Pendule du chaos (chaos.js) : la masse touche
         fx.anneau(e.x, e.y, 4, 24 + 26 * e.force, 0.22, 4, "#fff3cf"); for (let k = 0; k < 7; k++) { const an = R() * 6.28, v = 120 + R() * 260; fx.point(e.x, e.y, Math.cos(an) * v, Math.sin(an) * v, 0.35, 3, k % 2 ? "#ffe0a0" : C(e.place)); }
         s.secousse = Math.max(s.secousse, 3 + 7 * e.force); son("garde", 0.6 + 0.4 * e.force); break;
+      case "epeeCoup": {   // Épée volante (epee.js) : une coupure franche, dans le sens de la lame
+        const f = e.force, v = 620 * f; for (const k of [-1, 1]) for (let q = 0; q < 2; q++) fx.trait(e.x, e.y, e.dx * v * k * (1 - q * 0.35), e.dy * v * k * (1 - q * 0.35), 0.24, 5 - 2 * q, q ? C(e.place) : "#ffffff");
+        for (let k = 0; k < 6; k++) { const an = Math.atan2(e.dy, e.dx) + (R() - 0.5) * 1.1, u = 160 + R() * 260; fx.point(e.x, e.y, Math.cos(an) * u, Math.sin(an) * u, 0.32, 3, k % 2 ? "#ffffff" : C(e.place)); }
+        s.secousse = Math.max(s.secousse, 5 * f); son("katana", 0.35 + 0.4 * f, 60); break;
+      }
       case "champAllume": son("zap", 1.2); break;
       case "trou": s.secousse = Math.max(s.secousse, 5); son("trou"); break;
       case "supernova": if (!BVB.trou?.exploser(etatTrou(s, e.place), e.x, e.y, e.rayon)) { fx.anneau(e.x, e.y, 50, e.rayon, 0.6, 10, "#ffb95c"); fx.anneau(e.x, e.y, 50, e.rayon * 0.8, 0.5, 5, "#ffe9c4"); } s.secousse = 24; s.flashEcran = 0.25; son("boom", 1.6); break;
@@ -943,7 +948,7 @@
   const rayonDe = (cartes = [], niveaux = []) => SIM.rayonDe(cartes, niveaux);
   // Couleur de chaque pouvoir (jauge de recharge, lueur des niveaux)
   const COULEUR_POUVOIR = { pics: "#3ee08f", trou_noir: "#b07bff", parasite: "#c48bff", missile: "#ff5a5a", taureau: "#ff7a45", feu: "#ff8a2e", bombe: "#ffcf6a",
-    puante: "#8fe05a", ballon: "#ff8ad8", onde: "#4fb3ff", eclair: "#6fd0ff", canon: "#ffb347", champ: "#c77dff", chaos: "#ffb347", toile: "#e8ecff", tourelle: "#9fb3c8",
+    puante: "#8fe05a", ballon: "#ff8ad8", onde: "#4fb3ff", eclair: "#6fd0ff", canon: "#ffb347", champ: "#c77dff", chaos: "#ffb347", epee: "#cfd9f2", toile: "#e8ecff", tourelle: "#9fb3c8",
     blast: "#ff2d6f", glace: "#9fdcff", miroir: "#dff6ff", teleporteur: "#b26bff", oeil: "#ff3b3b", ange: "#ffd76a", chrono: "#dfe6ff", roi: "#ffd23d",
     samourai: "#ff4a5e", poseidon: "#3fa9ff" };
   const couleurPouvoir = (b) => COULEUR_POUVOIR[b.pouvoir] || "#ffffff";
@@ -1092,6 +1097,7 @@
       const avant = new Date(p.debut).getTime() - t;
       for (const f of s.fantomes) if (f.rembobine) dessinerFantome(s, p, f);   // retour en arrière : les silhouettes passent sous les billes
       for (const b of s.bs) if (vivant(b) && b.blastFin > b.t) dessinerRayonsBlast(b, temps);
+      if (BVB.epee) for (const b of s.bs) if (b.pouvoir === "epee" && vivant(b)) BVB.epee.dessiner(ctx, b, nv(b, "epee"), COULEURS[b.place].fond, temps, SIM.tailleEpee(b));
       if (BVB.chaos) s.bs.forEach((b, i) => { if (b.pendules && vivant(b)) BVB.chaos.dessiner(ctx, b, s.masses[i], temps, SIM.T(b)); });   // sous toutes les billes : jamais devant une photo
       s.bs.forEach((b, i) => {
         if (chrono && b === chrono) return;   // dessiné en couleurs par-dessus le gris
@@ -1812,7 +1818,7 @@
   let vitrine = null;
   const billeSeule = (cartes, niveaux, x = 100, y = 100) => SIM.creer({ joueurs: [{ place: 0, cartes, niveaux, depart: { x, y, dx: 0, dy: -1 } }] })[0];
   function creerVitrine(m, cartes, niveaux, cle) {
-    const b = billeSeule(cartes, niveaux, VC, VC), pl = m.place, R = Math.round(SIM.rayonDe(cartes, niveaux) * (b.jetEau || b.pendules ? 1.12 : 1.45));   // Poséidon niveau 2 et Pendule du chaos : plus petit, pour laisser la place aux bras
+    const b = billeSeule(cartes, niveaux, VC, VC), pl = m.place, R = Math.round(SIM.rayonDe(cartes, niveaux) * (b.jetEau || b.pendules ? 1.12 : b.epeeDans ? 1.2 : 1.45));   // Poséidon niveau 2, Pendule du chaos et Épée : plus petit, pour laisser la place aux bras
     b.place = pl; b.proprio = pl; b.r = b.r0 = R; b.pv = 45; b.pvmax = 100; b.x = VC; b.y = VC; b.vx = 0; b.vy = -1; b.t = 0;
     const etat = etatAffiche([b, b, b, b].map((x, i) => (i === pl ? b : { place: i, cartes: [], niv: {}, pv: 0, r: 1, x: -999, y: -999, vx: 0, vy: 0, t: 0 })), { cle, t: 0, minuteurs: {}, bombes: [], missiles: [], balles: [], bombesP: [], vise: -0.6, tAng: -0.5, tRecul: 0, b, pl, R });
     etat.bs.n = 0; etat.bs.cote = VC * 2; etat.bs.alea = Math.random; etat.bs.cd = {}; etat.bs.ev = []; etat.bs.tourelles = []; etat.bs.projs = []; etat.bs.nuages = [];
@@ -1843,6 +1849,7 @@
     b.blastFin = a1("blast") ? cycle(4.5, 2) : -1;
     if (a1("blast")) for (let k = 0; k < V(b, "blast", "rayons"); k++) { const an = angleBlast(b, k), ox = cx + Math.cos(an) * (R + 20), oy = cy + Math.sin(an) * (R + 20); b["segs" + k] = [{ x1: ox, y1: oy, x2: cx + Math.cos(an) * VT, y2: cy + Math.sin(an) * VT, proprio: pl }]; }
     b.champFin = a1("champ") ? cycle(4, V(b, "champ", "allume") * 0.6) : -1;
+    if (id === "epee") b.epeeA += REGLES.epee.tour * dt;
     if (id === "miroir") { b.miroirA += REGLES.miroir.rotation * dt; b.miroirFin = cycle(4, 1.2); }
     if (id === "teleporteur") b.telePrepa = cycle(3, 0.6);
     if (id === "chrono") {   // un cadran sous la bille : un tour, le retour en arrière dès le niveau 2, puis il sonne
@@ -1959,6 +1966,7 @@
       for (const q of v.balles) if (BVB.tourelle?.pret()) BVB.tourelle.balle(ctx, q.x, q.y, Math.atan2(q.vy, q.vx), pl, SIM.T(b)); else { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.drawImage(BVB.halo(COULEURS[pl].fond), q.x - 14, q.y - 14, 28, 28); ctx.restore(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(q.x, q.y, 3.5, 0, 6.283); ctx.fill(); }
       if (a1("blast") && b.blastFin > b.t) dessinerRayonsBlast(b, temps);
       v.po?.dessous(ctx, v.bs);
+      if (id === "epee") BVB.epee?.dessiner(ctx, b, nv(b, "epee"), COULEURS[pl].fond, temps, SIM.tailleEpee(b));
       if (b.pendules) BVB.chaos?.dessiner(ctx, b, s.masses[pl], temps, SIM.T(b));
       derriere(s, b, pl, 0, temps);
       if (a1("turbo") || a1("rebond")) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.35; const t2 = R * 1.6; ctx.drawImage(BVB.halo(a1("rebond") ? "#ffd23d" : "#3fa9ff"), cx - t2, cy - t2, t2 * 2, t2 * 2); ctx.restore(); }

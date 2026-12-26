@@ -157,6 +157,13 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - Secours : sans WebGL, ou sous 25 images par seconde, on passe tout seul à une image qui tourne (`sprites/trou/galaxie.webp`, préparée par `outils/bvb_trou_pieces.py`).
 - Affichage seulement : règles et dégâts inchangés. Reste à vérifier : la fluidité sur un vrai téléphone.
 
+# Épée volante, nouveau pouvoir Or (26 décembre, 20 h 48, idée de l'utilisateur, façon A du croquis)
+
+- Une épée lévite et tourne à vitesse régulière autour de la bille (un tour en 1,75 s environ), la pointe vers l'extérieur. Elle coupe une fois à chaque passage et pousse l'ennemi. Niveau 2 : plus longue et plus large. Niveau 3 : deux grandes épées face à face, qui brillent.
+- Règles : `REGLES.epee`, `majEpee` ; dessin : `epee.js` (peint une fois par couleur et par niveau, toujours sous les billes). Serveur : `supabase/87_ball_vs_ball_epee_volante.sql`. Il y a donc 11 pouvoirs Or.
+- Décisions prises seul (à valider) : le nom ; 10, 10 et 6 dégâts par coup (chiffres de départ, pas un équilibrage) ; Démesure l'agrandit ; Recharge rapide et Crescendo la font tourner plus vite ; Écho redonne 40 % du coup.
+- Le dessin est celui du croquis. À voir plus tard : une planche de styles avec Gemini.
+
 # Bouton « Pouvoirs Prismatiques » (25 décembre, 20 h 50, demandé par l'utilisateur)
 
 - Dans le salon (et sur l'écran de fin, avant de rejouer), l'hôte autorisé peut imposer le Prismatique au tour des pouvoirs, pour tous les joueurs. Les passifs restent au hasard. Le reroll du pouvoir reste en Prismatique (2 cartes, il n'y en a que 5).
