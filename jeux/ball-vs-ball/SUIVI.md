@@ -172,7 +172,7 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - Règles : `REGLES.prisonnier`, `chaine` (la forme, lue aussi par le dessin) et `majPrisonnier` ; dessin : `prisonnier.js`, sous les billes. Serveur : `supabase/88_ball_vs_ball_prisonnier.sql`. Il y a donc 6 pouvoirs Prismatiques.
 - Décisions prises seul (à valider) : 5 dégâts par coup, au plus un coup toutes les 0,5 s par chaîne (chiffres de départ) ; mêmes effets des passifs que l'Épée volante.
 - Demandé à 14 h 44 : plus rien au bout, maillons plus petits et deux fois plus nombreux (14), même longueur ; la couleur du joueur est sur l'anneau d'attache, contre la bille.
-- Le dessin est fait en code : à refaire avec Gemini s'il le veut.
+- Dessin final de Gemini (27/12, 15 h) : `sprites/prisonnier/`, découpé par `outils/bvb_prisonnier_pieces.py`. L'or et le rouge prennent la couleur du joueur ; le dernier maillon est cassé ; la pince sort à moitié de sous la bille. Règles inchangées.
 
 # Épée volante, nouveau pouvoir Or (26 décembre, 20 h 48, idée de l'utilisateur, façon A du croquis)
 
