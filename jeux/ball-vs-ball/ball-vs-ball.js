@@ -1152,7 +1152,7 @@
     dessinerBoule(b.x + tx, b.y + ty, joueurPlace(p, i), i, vivant(b) ? Math.ceil(b.pv) : 0, s.flash[i], s.mort[i], b.r, ecrasement(s, b, i), optionsBoule(s, b, i, temps));
     if (vivant(b)) devant(s, b, i, n, temps);
     if (et) ctx.restore();
-    if (b.enchaine && vivant(b)) BVB.prisonnier?.enchaine(ctx, b.x, b.y, b.r, b.enchaine.par, COULEURS[b.enchaine.par].fond, (b.t - b.enchaine.debut) / S(1));
+    if (b.enchaine && vivant(b)) BVB.prisonnier?.enchaine(ctx, b.x, b.y, b.r, b.enchaine.par, (b.t - b.enchaine.debut) / S(1));
     if (avant > 0) fleche(b.x, b.y, Math.atan2(b.vy, b.vx), COULEURS[i].fond);
   }
   function dessinerFantome(s, p, f) {
