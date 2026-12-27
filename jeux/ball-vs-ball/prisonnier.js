@@ -3,6 +3,7 @@
 // Les pièces sont des images (sprites/prisonnier/, outils/bvb_prisonnier_pieces.py) ; le filé est peint une seule fois par couleur. Tout est dessiné sous les billes : photo et PV restent visibles.
 // Niveau 2, la cellule : un cercle de chaînes au sol, peint une seule fois par couleur, qui s'ouvre au hasard sur la carte, se referme sur l'ennemi qui entre, puis éclate maillon par maillon.
 // BVB.prisonnier.cellules(ctx, b, couleur) : sous toutes les billes. BVB.prisonnier.apercu(ctx, t, taille, place, couleur) : une petite cellule de démonstration sur la carte.
+// BVB.prisonnier.enchaine(ctx, x, y, r, place, couleur, âge) : les chaînes et le cadenas du niveau 3, sur la bille capturée (place et couleur du Prisonnier).
 // BVB.prisonnier.dessiner(ctx, b, couleur, temps)   b.place choisit la couleur des images
 (() => {
   const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, VERSION = 4, FILES = {}, IM = {}; let reste = 13;
@@ -66,12 +67,37 @@
       if (casse < 1) cercle(ctx, b.place % 4, col, c.x + (sec ? c.nx * sec : 0), c.y + (sec ? c.ny * sec : 0), S.rayonCellule(b, c), c.r, alpha, c.sens * (age * .5 + k * k * 1.4), casse, Math.max(0, 1 - choc / .28, pris >= 0 ? 1 - pris / .4 : 0));
     }
   }
+  // Niveau 3, la bille enchaînée : quatre chaînes en diagonale et un cadenas, posés sur la bille. Dessin provisoire, en attendant la planche de Gemini.
+  // Le bas entre les deux chaînes reste libre : les PV se lisent toujours. Unités : bille de rayon 48.
+  const LIENS = [];
+  function liens(place, col) {
+    if (LIENS[place]) return LIENS[place];
+    const V = 8, c = document.createElement("canvas"); c.width = c.height = 112 * V; const g = c.getContext("2d"), P = PIECES[place]; g.setTransform(V, 0, 0, V, 56 * V, 56 * V); g.imageSmoothingQuality = "high";
+    const clair = (h, t) => "#" + [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16); return Math.round(t > 0 ? v + (255 - v) * t : v * (1 + t)).toString(16).padStart(2, "0"); }).join("");
+    const lin = (y0, y1, ...l) => { const d = g.createLinearGradient(0, y0, 0, y1); l.forEach((x, i) => d.addColorStop(i / (l.length - 1), x)); return d; };
+    const acier = (y0, y1) => lin(y0, y1, "#e6edf6", "#aebccc", "#6d7b8c");
+    g.fillStyle = "rgba(6,9,28,.22)"; for (const s of [1, 3, 5, 7]) { g.save(); g.rotate(s * Math.PI / 4); g.beginPath(); g.roundRect(8, -3, 40, 9, 4); g.fill(); g.restore(); }
+    for (const s of [1, 3, 5, 7]) for (let q = 0; q < 3; q++) for (let j = q === 1 ? 1 : 0; j < 5; j += 2) { const a = s * Math.PI / 4, r = 13 + j * 7.4; poser(g, q === 1 ? P.face : P.cote, Math.cos(a) * r, Math.sin(a) * r, a, .85, q === 2); }
+    for (const s of [1, 3, 5, 7]) {   // les attaches : un étrier à la couleur du joueur, qui serre le bord
+      const a = s * Math.PI / 4; g.lineCap = "round"; g.lineWidth = 8; g.strokeStyle = clair(col, -.38); g.beginPath(); g.arc(0, 0, 47.4, a - .25, a + .25); g.stroke(); g.lineWidth = 5.4; g.strokeStyle = col; g.beginPath(); g.arc(0, 0, 47.8, a - .25, a + .25); g.stroke(); g.lineWidth = 1.6; g.strokeStyle = clair(col, .5); g.beginPath(); g.arc(0, 0, 49, a - .2, a + .2); g.stroke();
+    }
+    g.translate(0, -3); g.fillStyle = "rgba(6,9,28,.3)"; g.beginPath(); g.roundRect(-15, -9, 32, 29, 8); g.fill();   // le cadenas
+    g.lineWidth = 5.6; g.strokeStyle = acier(-22, -4); g.beginPath(); g.moveTo(-8, -4); g.lineTo(-8, -10); g.arc(0, -10, 8, Math.PI, 0); g.lineTo(8, -4); g.stroke();
+    g.fillStyle = acier(-9, 18); g.beginPath(); g.roundRect(-16, -9, 32, 26, 8); g.fill(); g.fillStyle = lin(-9, -2, "rgba(255,255,255,.55)", "rgba(255,255,255,0)"); g.beginPath(); g.roundRect(-13.5, -7.5, 27, 8, 5); g.fill();
+    g.fillStyle = lin(-4, 13, clair(col, .28), col, clair(col, -.3)); g.beginPath(); g.arc(0, 4.2, 8.6, 0, T); g.fill();
+    g.fillStyle = "#1b2030"; g.beginPath(); g.arc(0, 2.2, 3, 0, T); g.fill(); g.beginPath(); g.roundRect(-1.6, 2.6, 3.2, 7, 1.4); g.fill();
+    return (LIENS[place] = c);
+  }
+  function enchaine(ctx, x, y, r, place, col, age) {   // age : secondes depuis la capture ; les chaînes claquent sur la bille
+    if (reste) return; const k = Math.min(1, age / .16), z = r / 48 * (1 + .55 * (1 - k) ** 2), t = 56 * z, sec = age < .4 ? Math.sin(age * 70) * 1.6 * (1 - age / .4) : 0;
+    ctx.save(); ctx.globalAlpha *= k; ctx.imageSmoothingQuality = "high"; ctx.translate(x + sec, y); ctx.drawImage(liens(place % 4, col), -t, -t, 2 * t, 2 * t); ctx.restore();
+  }
   const tri = (v) => { const m = ((v % 2) + 2) % 2; return m > 1 ? 2 - m : m; };   // va-et-vient 0 → 1 → 0
-  function apercu(ctx, t, taille, place, col) {   // elle s'ouvre, une bille grise entre, elle se referme, la bille rebondit, elle éclate
+  function apercu(ctx, t, taille, place, col, lie) {   // elle s'ouvre, une bille grise entre, elle se referme, la bille rebondit, elle éclate
     if (reste) return; const r = 38, x = taille - r - 20, y = r + 20, u = t % 4.4, rb = 15, m = r - rb; if (u > 4) return;
     const k = Math.min(1, u / .4), v = Math.max(0, (u - .7) / .5), dedans = v >= 1, w = u - 1.2, casse = u > 3.6 ? (u - 3.6) / .4 : 0, bx = casse ? x : dedans ? x + (tri(w * 1.9 + .5) * 2 - 1) * m * .85 : x - 78 * (1 - v), by = casse ? y : dedans ? y + (tri(w * 1.27 + .5) * 2 - 1) * m * .5 : y - 14 * (1 - v);
     cercle(ctx, place % 4, col, x, y, r * (dedans ? 1 + .15 * Math.max(0, 1 - w / .15) : 1.15 + .4 * (1 - k) ** 2), r, k * (dedans ? 1 : .62), u * .5, casse, dedans ? Math.max(0, 1 - w / .4, (Math.abs(tri(w * 1.9 + .5) * 2 - 1) - .8) * 5) : 0);
-    const g = ctx.globalAlpha; ctx.globalAlpha = g * (1 - casse) * Math.min(1, v * 4); ctx.fillStyle = "#8b93ad"; ctx.beginPath(); ctx.arc(bx, by, rb, 0, T); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.beginPath(); ctx.arc(bx - 4, by - 5, 5, 0, T); ctx.fill(); ctx.globalAlpha = g;
+    const g = ctx.globalAlpha; ctx.globalAlpha = g * (1 - casse) * Math.min(1, v * 4); ctx.fillStyle = "#8b93ad"; ctx.beginPath(); ctx.arc(bx, by, rb, 0, T); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.beginPath(); ctx.arc(bx - 4, by - 5, 5, 0, T); ctx.fill(); if (lie && dedans) enchaine(ctx, bx, by, rb, place, col, w); ctx.globalAlpha = g;
   }
-  BVB.prisonnier = { dessiner, cellules, apercu };
+  BVB.prisonnier = { dessiner, cellules, apercu, enchaine };
 })();

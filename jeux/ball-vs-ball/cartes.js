@@ -109,7 +109,7 @@ Object.assign(window.BVB, {
     prisonnier: { type: 0, rang: 2, nom: "Prisonnier", emoji: "⛓️",
       desc: "Deux chaînes accrochées à ta bille tournent sans arrêt autour d'elle, comme des fouets. Elles frappent tout ce qu'elles touchent (5 dégâts) et le repoussent.",
       niv2: "Toutes les 8 s, une prison de chaînes s'ouvre au hasard sur la carte. Le premier ennemi qui entre est enfermé 2,5 s et prend 1 dégât chaque fois qu'il touche le bord. Pendant ce temps, c'est un mur pour toutes les autres billes.",
-      niv3: "Pas encore de nouveauté : comme au niveau 2." },
+      niv3: "L'ennemi enfermé est aussi enchaîné : tant qu'il est dans la prison, il n'a plus ni pouvoir ni passifs. Il ne lui reste que sa bille et ses PV." },
     poseidon: { type: 0, rang: 2, nom: "Poséidon", emoji: "🔱",
       desc: "Personne ne t'approche. Toutes les 3,6 s, ton harpon part sur l'ennemi qui vient vers toi (3 dégâts), le tient à distance au bout d'une chaîne d'eau, le fait tourner et l'écrase contre le mur le plus loin de toi (12 dégâts).",
       niv2: "Il lui pousse deux tentacules. Le droit tient le harpon : il plante l'ennemi (3 dégâts) et le lance d'un seul geste contre un mur au hasard (12 dégâts). Le gauche tient un canon à eau : toutes les 5 s environ, il repousse un ennemi trop proche jusqu'au mur et l'y colle (2 dégâts toutes les 0,3 s contre le mur).",

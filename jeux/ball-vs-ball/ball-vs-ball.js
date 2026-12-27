@@ -204,6 +204,8 @@
       }
       case "cellule": fx.anneau(e.x, e.y, e.rayon * 1.6, e.rayon * 1.15, 0.35, 4, C(e.place)); son("vwoosh", 0.5); break;   // Prisonnier niveau 2 : une cellule s'ouvre
       case "cellulePrise": fx.anneau(e.x, e.y, e.rayon * 1.35, e.rayon * 1.75, 0.3, 6, C(e.place)); s.secousse = Math.max(s.secousse, 5); son("pose", 1); son("garde", 0.9); break;   // quelqu'un est entré : elle se referme
+      case "enchaine": for (let k = 0; k < 12; k++) { const q = k / 12 * 6.28, b = s.bs[e.place], u = 90 + R() * 160; fx.trait(e.x + Math.cos(q) * b.r, e.y + Math.sin(q) * b.r, Math.cos(q) * u, Math.sin(q) * u, 0.28, 3, k % 2 ? "#ffffff" : C(e.par)); } son("pose", 1.2); son("garde", 1, 40); break;   // niveau 3 : la bille est enchaînée
+      case "dechaine": for (let k = 0; k < 14; k++) { const q = R() * 6.28, b = s.bs[e.place], u = 140 + R() * 260; fx.point(e.x + Math.cos(q) * b.r * 0.7, e.y + Math.sin(q) * b.r * 0.7, Math.cos(q) * u, Math.sin(q) * u, 0.45, 4, k % 3 ? "#c3cde2" : C(e.par)); } son("degel", 0.8); break;
       case "celluleMur": for (let k = 0; k < 5; k++) { const q = Math.atan2(e.dy, e.dx) + (R() - 0.5) * 2, u = 120 + R() * 180; fx.trait(e.x, e.y, Math.cos(q) * u, Math.sin(q) * u, 0.2, 2.5, "#dfe6f6"); } son("garde", 0.3, 80); break;   // une autre bille rebondit dehors
       case "celluleCoup": for (let k = 0; k < 7; k++) { const q = Math.atan2(-e.dy, -e.dx) + (R() - 0.5) * 2.4, u = 160 + R() * 260; fx.trait(e.x - e.dx * 8, e.y - e.dy * 8, Math.cos(q) * u, Math.sin(q) * u, 0.22, 3, k % 2 ? "#ffffff" : C(e.place)); } s.secousse = Math.max(s.secousse, 3); son("garde", 0.6, 60); break;
       case "celluleBrise": for (let k = 0; k < 14; k++) { const q = R() * 6.28, u = 120 + R() * 200; fx.point(e.x + Math.cos(q) * e.rayon, e.y + Math.sin(q) * e.rayon, Math.cos(q) * u, Math.sin(q) * u, 0.35, 3, k % 2 ? "#dfe6f6" : C(e.place)); } son("degel", 0.5); break;
@@ -1150,6 +1152,7 @@
     dessinerBoule(b.x + tx, b.y + ty, joueurPlace(p, i), i, vivant(b) ? Math.ceil(b.pv) : 0, s.flash[i], s.mort[i], b.r, ecrasement(s, b, i), optionsBoule(s, b, i, temps));
     if (vivant(b)) devant(s, b, i, n, temps);
     if (et) ctx.restore();
+    if (b.enchaine && vivant(b)) BVB.prisonnier?.enchaine(ctx, b.x, b.y, b.r, b.enchaine.par, COULEURS[b.enchaine.par].fond, (b.t - b.enchaine.debut) / S(1));
     if (avant > 0) fleche(b.x, b.y, Math.atan2(b.vy, b.vx), COULEURS[i].fond);
   }
   function dessinerFantome(s, p, f) {
@@ -1974,7 +1977,7 @@
       for (const q of v.balles) if (BVB.tourelle?.pret()) BVB.tourelle.balle(ctx, q.x, q.y, Math.atan2(q.vy, q.vx), pl, SIM.T(b)); else { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.drawImage(BVB.halo(COULEURS[pl].fond), q.x - 14, q.y - 14, 28, 28); ctx.restore(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(q.x, q.y, 3.5, 0, 6.283); ctx.fill(); }
       if (a1("blast") && b.blastFin > b.t) dessinerRayonsBlast(b, temps);
       v.po?.dessous(ctx, v.bs);
-      if (id === "prisonnier" && nv(b, id) > 1) BVB.prisonnier?.apercu(ctx, v.t, VC * 2, pl, COULEURS[pl].fond);
+      if (id === "prisonnier" && nv(b, id) > 1) BVB.prisonnier?.apercu(ctx, v.t, VC * 2, pl, COULEURS[pl].fond, nv(b, id) === 3);
       if (id === "prisonnier") BVB.prisonnier?.dessiner(ctx, b, COULEURS[pl].fond, temps);
       if (id === "epee") BVB.epee?.dessiner(ctx, b, nv(b, "epee"), COULEURS[pl].fond, temps, SIM.tailleEpee(b));
       if (b.pendules) BVB.chaos?.dessiner(ctx, b, s.masses[pl], temps, SIM.T(b));

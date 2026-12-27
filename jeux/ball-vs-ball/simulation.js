@@ -148,15 +148,16 @@
   // ------------------------------------------------------------------ Petites aides
   const nv = (b, id) => b.niv[id] || 0;                 // niveau de la carte (0 = pas la carte)
   const a = (b, id) => !!b.niv[id];
-  function V(b, id, cle) { const v = REGLES[id][cle]; return Array.isArray(v) ? v[Math.max(1, nv(b, id)) - 1] : v; }
+  const vrai = (b, id) => (b.enchaine ? b.enchaine.niv : b.niv)[id] || 0;   // le vrai niveau, même pour une bille enchaînée (Prisonnier niveau 3) : ce qu'elle a déjà posé dans l'arène garde sa force
+  function V(b, id, cle) { const v = REGLES[id][cle]; return Array.isArray(v) ? v[Math.max(1, vrai(b, id)) - 1] : v; }
   const vivant = (b) => b.pv > 0;
   const ennemis = (u, w) => u.proprio !== w.proprio;   // (les équipes viendront au chapitre 3)
-  const T = (b) => (a(b, "demesure") && !SANS_TAILLE.has(b.pouvoir) ? V(b, "demesure", "taille") : 1);   // taille des créations du pouvoir
+  const T = (b) => (vrai(b, "demesure") && !SANS_TAILLE.has(b.enchaine ? b.enchaine.pouvoir : b.pouvoir) ? V(b, "demesure", "taille") : 1);   // taille des créations du pouvoir
   function P(b, x) {   // dégâts du pouvoir : force réglée en simulation (par niveau), Démesure (pouvoirs sans taille), Crescendo niveau 3
-    const R = REGLES[b.pouvoir];
-    let m = R ? (R.force ?? 1) * (R.forceNiv ? R.forceNiv[Math.max(1, nv(b, b.pouvoir)) - 1] ?? 1 : 1) : 1;
-    if (a(b, "demesure") && SANS_TAILLE.has(b.pouvoir)) m += V(b, "demesure", "degats");
-    if (nv(b, "crescendo") === 3 && b.nbDecl * REGLES.crescendo.pas[2] >= 1 - REGLES.crescendo.plancher[2] - 1e-9) m += REGLES.crescendo.bonus;
+    const id = b.enchaine ? b.enchaine.pouvoir : b.pouvoir, R = REGLES[id];
+    let m = R ? (R.force ?? 1) * (R.forceNiv ? R.forceNiv[Math.max(1, vrai(b, id)) - 1] ?? 1 : 1) : 1;
+    if (vrai(b, "demesure") && SANS_TAILLE.has(id)) m += V(b, "demesure", "degats");
+    if (vrai(b, "crescendo") === 3 && b.nbDecl * REGLES.crescendo.pas[2] >= 1 - REGLES.crescendo.plancher[2] - 1e-9) m += REGLES.crescendo.bonus;
     return x * m;
   }
   const allieDe = (bs, b) => bs[b.proprio];
@@ -266,7 +267,7 @@
     let f = 1;
     if (b && b.pouvoir === "chrono" && b.chronoFin > b.t) return 1;   // deux Chronomanciens actifs restent normaux l'un pour l'autre
     for (const c of bs) if (c.pouvoir === "chrono" && vivant(c) && c.proprio !== proprio && c.chronoFin > c.t) f = 0;
-    if (f > 0) for (const q of bs.cadrans) if (q.place !== proprio && q.etat !== "fini" && d2(x, y, q.x, q.y) < q.r * q.r) f = Math.min(f, REGLES.chrono.ralenti);
+    if (f > 0) for (const q of bs.cadrans) if (q.place !== proprio && q.etat !== "fini" && !bs[q.place].enchaine && d2(x, y, q.x, q.y) < q.r * q.r) f = Math.min(f, REGLES.chrono.ralenti);
     if (b && f < 1 && a(b, "stabilisateur")) f = 1 - (1 - f) * V(b, "stabilisateur", "chrono");
     return f;
   }
@@ -1503,6 +1504,25 @@
     const R = REGLES.prisonnier.cellule, k = 1 - borne((b.t - c.debut) / (c.ferme - c.debut), 0, 1), o = c.pris < 0 ? 1 : 1 - borne((b.t - c.pris) / S(R.serre), 0, 1);
     return c.r * (1 + (R.ouvert - 1) * o * o + (R.depart - R.ouvert) * k * k);
   }
+  // Niveau 3 : la bille enfermée est enchaînée. Plus de pouvoir ni de passifs jusqu'à ce que la cellule éclate : il ne lui reste que sa bille et ses PV.
+  // On range son équipement et ce qu'elle était en train de faire ; tout ce qu'elle tenait est lâché.
+  const RANGE = ["harpon", "harpons", "jetEau", "encre", "prise", "pendules", "bulle", "souffles"];
+  function enchainer(bs, w, par) {
+    if (w.enchaine) return; const t = w.t;
+    if (w.combo) { w.combo.w.lieFin = w.combo.w.t; w.combo = null; w.lieFin = t; }
+    if (w.prise) lacherPrise(bs, w, true); if (w.jetEau) finirJet(bs, w, w.jetEau.etat === "tire"); if (w.harpon && w.harpon.etat !== "pret") lacherHarpon(bs, w, true);
+    if (w.vidangeFin > t) w.gonfle = 0;
+    w.attireFin = w.chargeFin = w.boostFin = w.invincibleFin = w.esquiveFin = w.vidangeFin = -1;
+    for (const k of ["blastFin", "champFin", "tornadeFin", "miroirFin", "telePrepa", "chronoFin"]) if (w[k] != null) w[k] = -1;
+    if (w.faisceaux) w.faisceaux = []; if (w.departs) w.departs = []; if (w.minuit) w.minuit = null;
+    if (w.yeux) for (const y of w.yeux) y.cible = null;
+    if (w.cellules) for (const c of w.cellules) c.fin = Math.min(c.fin, t);
+    for (const q of bs.cadrans) if (q.place === w.place) q.pris = [];
+    bs.retards = bs.retards.filter((r) => r.b !== w);
+    const e = { niv: w.niv, pouvoir: w.pouvoir, par: par.place, debut: t, etat: {} }; for (const k of RANGE) if (w[k] != null) { e.etat[k] = w[k]; w[k] = null; }
+    w.enchaine = e; w.niv = {}; w.pouvoir = null; E(bs, { quoi: "enchaine", place: w.place, par: par.place, x: w.x, y: w.y });
+  }
+  function dechainer(bs, w) { const e = w.enchaine; w.enchaine = null; w.niv = e.niv; w.pouvoir = e.pouvoir; Object.assign(w, e.etat); E(bs, { quoi: "dechaine", place: w.place, par: e.par, x: w.x, y: w.y }); }
   const enferme = (bs, w) => bs.some((b) => vivant(b) && b.cellules?.some((c) => c.cible === w.place && b.t < c.fin));
   function majCellules(bs, b) {
     const R = REGLES.prisonnier.cellule;
@@ -1512,7 +1532,7 @@
         let mieux = c.r * R.entre;
         for (const w of bs) if (vivant(w) && ennemis(b, w) && !w.jete) { const d = Math.sqrt(d2(w.x, w.y, c.x, c.y)); if (d < mieux && !enferme(bs, w)) { mieux = d; c.cible = w.place; } }
         if (c.cible == null) continue;
-        c.pris = b.t; c.fin = b.t + S(R.serre + R.duree); c.jeu = mieux; E(bs, { quoi: "cellulePrise", place: b.place, cible: c.cible, x: c.x, y: c.y, rayon: c.r });
+        c.pris = b.t; c.fin = b.t + S(R.serre + R.duree); c.jeu = mieux; E(bs, { quoi: "cellulePrise", place: b.place, cible: c.cible, x: c.x, y: c.y, rayon: c.r }); if (nv(b, "prisonnier") === 3) enchainer(bs, bs[c.cible], b);
       }
       const w = bs[c.cible], dx = w.x - c.x, dy = w.y - c.y, d = Math.sqrt(dx * dx + dy * dy), k = borne((b.t - c.pris) / S(R.serre), 0, 1), bord = Math.max(0, c.r - w.r), max = bord + Math.max(0, c.jeu - bord) * (1 - k);
       if (!vivant(w) || w.jete || d > c.r + w.r * 0.5) { c.fin = b.t; continue; }   // morte, emportée ou téléportée : la cellule casse
@@ -1579,7 +1599,7 @@
     if (!bs.cadrans.length) return;
     const R = REGLES.chrono;
     for (const q of bs.cadrans.slice()) {
-      const b = bs[q.place], dt = facteurTemps(bs, q.place, q.x, q.y, null), niv = nv(b, "chrono"); if (!vivant(b)) continue;
+      const b = bs[q.place], dt = facteurTemps(bs, q.place, q.x, q.y, null), niv = nv(b, "chrono"); if (!vivant(b) || b.enchaine) continue;   // enchaîné : ses cadrans s'arrêtent
       q.vie += dt; if (b.minuit || !(dt > 0)) continue;
       if (q.etat === "fini") { q.t += dt; continue; }
       if (q.etat !== "remonte") suivreCadran(bs, q, b);
@@ -1715,7 +1735,7 @@
     // Tourelles : tirent sur l'adversaire le plus proche
     bs.tourelles = bs.tourelles.filter((q) => vivant(bs[q.place]));
     for (const q of bs.tourelles) {
-      const b = bs[q.place], dt = facteurTemps(bs, q.place, q.x, q.y, null);
+      const b = bs[q.place], dt = facteurTemps(bs, q.place, q.x, q.y, null); if (b.enchaine) continue;   // enchaîné : ses tourelles se taisent
       q.horloge = (q.horloge ?? q.prochain - S(0.6)) + dt;
       if (q.horloge < q.prochain) continue;
       const rafale = V(b, "tourelle", "rafale");
@@ -1870,6 +1890,7 @@
     for (const b of bs) if (vivant(b) && b.dt > 0) majPouvoir(bs, b);
     for (const b of corps) deplacer(bs, b);
     for (const b of bs) if (b.cellules?.length && vivant(b)) majCellules(bs, b);
+    for (const b of bs) if (b.enchaine && !enferme(bs, b)) dechainer(bs, b);
     for (const b of bs) if (vivant(b) && b.dt > 0) rechargerPouvoir(bs, b);
     projectiles(bs);
     objets(bs);
