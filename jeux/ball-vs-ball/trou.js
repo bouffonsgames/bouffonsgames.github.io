@@ -6,8 +6,8 @@
 // BVB.trou.exploser(E, x, y, rayon)                                                 niveau 3 ; renvoie false s'il faut dessiner l'onde autrement
 (() => {
   const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, VERSION = 1;
-  // tailles en rayons de bille ; repos : part de la galaxie visible entre deux aspirations
-  const reglages = { disque: [0, 3, 3.5, 4], coeur: 1.32, repos: 0.2, vitesse: 1, spirale: 3.7, vagues: 1, lueur: 1, or: "#ffab45", onde: 1, mode: null };
+  // actif : vitesse de rotation pendant l'aspiration (0,5 au repos) ; tailles en rayons de bille ; repos : part de la galaxie visible entre deux aspirations
+  const reglages = { disque: [0, 3, 3.5, 4], coeur: 1.32, repos: 0.2, vitesse: 1, actif: 1.9, spirale: 3.7, vagues: 1, lueur: 1, or: "#ffab45", onde: 1, mode: null };
   const SOMMETS = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
   const SHADER = `
 precision highp float;
@@ -180,7 +180,7 @@ void main(){
     const q = reglages.repos, gl1 = carte(), disque = reglages.disque[niv] * (taille || 1); let o, vite = 0.5, flash = 0, onde = 0;
     if (E.nova === -2) E.nova = temps; if (E.nova >= 0) { onde = (temps - E.nova) / reglages.onde; if (onde < 0 || onde > 1.5) { onde = 0; E.nova = -1; } }
     if (ecoule >= 0) {   // aspiration : la galaxie s'ouvre, puis se referme ; au niveau 3 elle s'écrase dans la bille
-      o = 1.45 * q + (1 - 1.45 * q) * lis(ecoule / 0.45); vite = 1.35;
+      o = 1.45 * q + (1 - 1.45 * q) * lis(ecoule / 0.45); vite = 1.25 + (reglages.actif - 1.25) * lis(ecoule / 0.35);
       if (niv === 3) { const k = 1 - reste / 0.35; if (k > 0) { o *= 1 - k * k * 0.94; vite += 5 * k; flash = k * k * k * 0.8; } } else o = Math.min(o, q + (1 - q) * lis(reste / 0.45));
     } else {   // repos : une petite galaxie au ras de la bille, qui grossit quand l'aspiration approche
       const pres = lis((charge - 0.82) / 0.18); o = q * (1 + 0.45 * pres) * (E.nova >= 0 ? lis((onde - 0.8) / 0.7) : 1); vite += 0.75 * pres;

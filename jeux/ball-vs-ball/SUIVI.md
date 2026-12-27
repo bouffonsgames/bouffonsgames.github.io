@@ -154,6 +154,7 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - Refait : une galaxie en spirale, calculée en direct par la carte graphique (`trou.js`, un seul canvas WebGL caché), posée sous les billes. Rien ne passe devant la photo ni les PV.
 - Anneau doré pour tout le monde ; les grands bras et l'intérieur de l'explosion prennent la couleur du joueur (demandé à 20 h 35).
 - Au repos : petite galaxie au ras de la bille, qui grossit quand l'aspiration approche. Aspiration : elle s'ouvre en grand, plus grande à chaque niveau. Niveau 3 : elle s'écrase dans la bille puis explose en onde dorée, à la vraie portée de l'explosion.
+- Pendant l'aspiration, il tourne 40 % plus vite qu'au début (demandé le 27 décembre à 14 h 05 ; `actif` dans les réglages de `trou.js`).
 - Secours : sans WebGL, ou sous 25 images par seconde, on passe tout seul à une image qui tourne (`sprites/trou/galaxie.webp`, préparée par `outils/bvb_trou_pieces.py`).
 - Affichage seulement : règles et dégâts inchangés. Reste à vérifier : la fluidité sur un vrai téléphone.
 
