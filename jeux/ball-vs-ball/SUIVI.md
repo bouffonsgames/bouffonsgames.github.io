@@ -183,7 +183,7 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 
 # Passifs : Prolongation, Bulle en Or, plus d'Explosion finale (27 décembre, 22 h 38, demandé)
 - **Explosion finale** retirée (`retiree`, code gardé pour les anciennes parties). C'était la cause principale des égalités.
-- **Bouclier bulle** passe en Or, donc invisible comme les autres Or.
+- **Bouclier bulle** passe en Or (son dessin reste visible, voir plus haut).
 - **Prolongation** (id `prolonge`, Prismatique, nouveau) : la durée du pouvoir est multipliée par 1,4 / 1,6 / 1,8 (`DUREE_DE` et `long` dans simulation.js). Pouvoirs sans durée (`SANS_DUREE` : Bombe, Canon, Épée, Tourelle, Batte, Pendule, Spiderman, Tête chercheuse, Roi, et Prisonnier niveau 1) : dégâts multipliés à la place (choix fait seul, comme Démesure).
 - Dessin provisoire : un petit sablier qui tourne autour de la bille. Base : `supabase/92_ball_vs_ball_prolongation.sql`.
 
@@ -192,6 +192,11 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - **Carrure** : une bille plus grosse prend moins de dégâts de toute sorte (Géante −15, −18, −20 %), une plus petite en prend plus (Mini +10, +12, +14 %). Le Ballon gonflé ne compte pas.
 - À régler demain, mesuré contre le même pouvoir sans passif (niveau 1, avant → après) : Turbo 60 → 88 %, Rebond explosif 62 → 94 %, Géante 56 → 82 %, Mini 34 → 35 %.
 - Petits bonus de dégâts de niveau 3 de Turbo, Mini et Rebond explosif retirés (doublon). Réglages : `ELAN` et `CARRURE` dans simulation.js.
+
+# Plus jamais d'égalité (27 décembre, 23 h 12, règle de l'utilisateur)
+- Si les dernières billes meurent au même instant, on compare leurs PV finaux, même négatifs : la plus haute gagne (0 bat −5). À PV égaux : celle qui a fait le plus de dégâts, puis le hasard de la graine (choix fait seul). `departager` dans simulation.js ; à l'écran, « DE JUSTESSE ! » et les PV finaux.
+- À 3 joueurs et plus, les billes mortes au même instant sont aussi classées par PV finaux. Le serveur garde sa règle de manche rejouée, qui ne sert plus que si un combat dépasse 5 minutes.
+- **Bouclier bulle** reste visible bien qu'il soit en Or (seule exception aux passifs invisibles, demandée).
 
 # Mort subite (27 décembre, 22 h 01, chapitre 4)
 - À 40 s, tous les dégâts montent de 20 %, puis encore de 20 % toutes les 5 s (`SUBITE` dans simulation.js). Annonce « MORT SUBITE ! », bord rouge qui bat comme un cœur, battements de cœur, rappel « Dégâts +40 % ».

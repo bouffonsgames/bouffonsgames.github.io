@@ -114,7 +114,7 @@
   // ------------------------------------------------------------ Simulation (simulation.js : identique sur tous les écrans)
   const SIM = BVB.sim, { PAS, S, REGLES } = SIM;
   // Passifs Argent et Or : invisibles (demandé le 27 décembre). Leurs effets marchent, mais rien ne se dessine ; seuls les Prismatiques se voient. Ici, « a » répond « non » pour eux.
-  const cachee = (id) => { const c = BVB.CARTES[id]; return !!c && c.type === 1 && c.rang < 2; };
+  const cachee = (id) => { const c = BVB.CARTES[id]; return !!c && c.type === 1 && c.rang < 2 && id !== "bulle"; };   // exception demandée : la bulle se voit, sinon on ne comprend pas qu'un coup ne fasse rien
   const a = (b, id) => SIM.a(b, id) && !cachee(id), nv = SIM.nv, V = SIM.V, vivant = SIM.vivant, versUnite = SIM.unite, ailes = SIM.ailes, angleBlast = SIM.angleBlast;
   const CANON_LONG = 30;   // longueur du canon qui dépasse de la boule
   const termine = SIM.termine;
@@ -226,6 +226,9 @@
       case "champAllume": son("zap", 1.2); break;
       case "trou": s.secousse = Math.max(s.secousse, 5); son("trou"); break;
       case "supernova": if (!BVB.trou?.exploser(etatTrou(s, e.place), e.x, e.y, e.rayon)) { fx.anneau(e.x, e.y, 50, e.rayon, 0.6, 10, "#ffb95c"); fx.anneau(e.x, e.y, 50, e.rayon * 0.8, 0.5, 5, "#ffe9c4"); } s.secousse = 24; s.flashEcran = 0.25; son("boom", 1.6); break;
+      case "justesse":   // elles meurent au même instant : on montre les PV finaux, la plus haute gagne
+        for (const q of e.fins) { const v = Math.round(q.pv * 10) / 10, gagne = q.place === e.place; fx.texte(borne(q.x, 60, TAILLE - 60), Math.max(40, q.y - 74), `${v < 0 ? "−" : ""}${String(Math.abs(v)).replace(".", ",")} PV`, gagne ? "#5dff8f" : "#ff5a5a", { taille: gagne ? 34 : 26, vie: 2.2, vy: -8 }); }
+        fx.texte(MILIEU, 104, "DE JUSTESSE !", "#ffd23d", { taille: 54, vie: 2, vy: -10 }); s.secousse = Math.max(s.secousse, 12); break;
       case "mort": fx.mort(e.x, e.y, C(e.place), b.r); s.secousse = 22; s.flashEcran = 0.75; son("mort"); break;
       case "explosionFinale": fx.explosion(e.x, e.y, 1.5); fx.anneau(e.x, e.y, 20, e.rayon, 0.5, 8, "#ff4a2e"); son("boom", 1.4); break;
       case "explosion":
@@ -448,7 +451,7 @@
     if (s.envoye || moi().place == null || simulable(jeu.partie)) return;   // simulateur : rien à envoyer au serveur
     s.envoye = true;
     const pv = s.bs.map((b) => Math.ceil(Math.max(0, b.pv))), vivants = s.bs.filter(vivant);
-    const gagnant = vivants.length === 1 ? vivants[0].place : -1;   // 0 vivant = égalité (rejouée en Classique)
+    const gagnant = vivants.length === 1 ? vivants[0].place : -1;   // jamais 0 vivant : la simulation départage (departager)
     const classement = SIM.classement(s.bs);   // à 3 joueurs ou plus, les points dépendent de l'ordre des éliminations
     // Laisse le temps de voir le dernier choc avant l'écran suivant.
     setTimeout(async () => {
@@ -978,7 +981,7 @@
   const couleurPouvoir = (b) => COULEUR_POUVOIR[b.pouvoir] || "#ffffff";
   // Niveau des cartes qui gardent la lueur par défaut (les Prismatiques ont leur propre évolution).
   const PROPRES = new Set(["ange", "chrono", "roi", "samourai", "poseidon", "prisonnier"]);
-  const nivDefaut = (b) => { let m = 1; for (const c of b.cartes || []) if (!PROPRES.has(c) && !cachee(c)) m = Math.max(m, nv(b, c)); return m; };
+  const nivDefaut = (b) => { let m = 1; for (const c of b.cartes || []) if (!PROPRES.has(c) && !cachee(c) && c !== "bulle") m = Math.max(m, nv(b, c)); return m; };
   // Ombres courtes des accessoires posés sur la bille (couronne, chapeau, masque, casque, corde, harpon) : même dessin, rejoué en ombre par boule.js
   const optBille = { radius: RAYON, baseColor: "", hasPortrait: false, portrait: null };
   const harponTenu = (g, b, po) => po.main(g, b, po.b[b.place % 4]);

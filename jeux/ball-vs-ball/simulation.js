@@ -385,7 +385,7 @@
       b.souffles--; b.pv = V(b, "dernier_souffle", "pv"); b.invincibleFin = b.t + S(V(b, "dernier_souffle", "duree"));
       E(bs, { quoi: "dernierSouffle", place: b.place, x: b.x, y: b.y }); return;
     }
-    b.pv = 0; b.mortN = bs.n;   // l'instant de l'élimination : le classement des manches à 3 joueurs ou plus
+    b.pvFin = b.pv; b.pv = 0; b.mortN = bs.n;   // l'instant de l'élimination : le classement des manches à 3 joueurs ou plus
     E(bs, { quoi: "mort", place: b.place, x: b.x, y: b.y, de: de ? de.place : -1, carte: src.carte || src.type });
     bs.clones = bs.clones.filter((c) => c.proprio !== b.place); bs.cadrans = bs.cadrans.filter((q) => q.place !== b.place);
     if (de && de !== b && vivant(de) && nv(de, "gros_coeur") === 3) { de.pvmax += REGLES.gros_coeur.parElimination; de.pv += REGLES.gros_coeur.parElimination; }
@@ -2047,12 +2047,24 @@
     objets(bs);
     for (const b of bs) if (vivant(b) && b.dt > 0) durees(bs, b);
     chocs(bs);
+    departager(bs);
     return bs.ev;
   }
   const termine = (bs) => bs.filter(vivant).length <= 1;
   // Classement d'une manche : la position de chaque place (0 = 1ᵉʳ). Éliminées au même instant = même position.
   const finDe = (b) => (vivant(b) ? Infinity : b.mortN ?? -1);
-  const classement = (bs) => bs.map((b) => bs.filter((w) => w !== b && finDe(w) > finDe(b)).length);
+  const mieux = (w, b) => finDe(w) > finDe(b) || (finDe(w) === finDe(b) && !vivant(w) && w.pvFin > b.pvFin);
+  const classement = (bs) => bs.map((b) => bs.filter((w) => w !== b && mieux(w, b)).length);
+  // Jamais d'égalité : si les dernières billes meurent au même instant, celle qui finit le plus haut gagne, même en négatif (−2 bat −5).
+  // À PV finaux égaux : celle qui a fait le plus de dégâts dans le combat, puis le hasard de la graine.
+  function departager(bs) {
+    if (bs.some(vivant)) return;
+    const l = bs.filter((b) => b.mortN === bs.n); if (l.length < 2) return;
+    const tirage = l.map(() => bs.alea()), i = l.map((_, k) => k).sort((p, q) => l[q].pvFin - l[p].pvFin || bs.stats[l[q].place].inflige - bs.stats[l[p].place].inflige || tirage[q] - tirage[p])[0], g = l[i];
+    g.pv = 0.01; delete g.mortN;   // elle survit de justesse (affichée à 1 PV)
+    bs.ev = bs.ev.filter((e) => !(e.quoi === "mort" && e.place === g.place));
+    E(bs, { quoi: "justesse", place: g.place, x: g.x, y: g.y, fins: l.map((b) => ({ place: b.place, pv: b.pvFin, x: b.x, y: b.y })) });
+  }
 
   // Jauge de recharge du pouvoir, de 0 à 1 (null = rien à afficher).
   function progres(b) {
