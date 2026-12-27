@@ -69,8 +69,9 @@
     toile: { periode: [1.5, 1, 1], degats: 1, attente: 1.2, max: [5, 6, 6], epais: 3, centre: 36, force: 1.293, forceNiv: [1, 0.847, 0.693] },
     tourelle: { periode: 6, max: [2, 3, 3], tir: [1.7, 1.4, 1.4], degats: 3, vitesse: 520, rayon: 6, vie: 2, rafale: [1, 1, 2], force: 1.07, forceNiv: [1, 0.627, 0.36] },
     blast: { periode: 5, duree: 2.5, degats: 5, attente: 0.25, rotation: 0.8, pousse: 900, largeur: 12, rebonds: [0, 2, 2], rayons: [1, 1, 2], force: 0.718, forceNiv: [1, 0.403, 0.266] },
-    // Dragon de glace (id « glace ») : le prochain mur touché gèle. haut : épaisseur des pics de glace (niveau 2) ; gele : l'ennemi reste pris dans la glace (niveau 3)
-    glace: { periode: 1.5, duree: [6, 7, 7], longueur: [105, 100, 110], haut: [0, 24, 24], pousse: 0.25, degats: [8, 8, 8], ralenti: 0.45, froid: 2, attente: 0.8, gele: [0, 0, 0.9], max: 6, force: 1 },
+    // Dragon de glace (id « glace ») : le même souffle, mais il gèle (fige) puis ralentit. mur : la glace laissée là où il touche le bord ; haut : épaisseur des pics (niveau 2) ; gele : l'ennemi reste pris dans la glace du mur (niveau 3)
+    glace: { periode: [5, 4.5, 4.5], elan: 0.7, souffle: 0.45, portee: [250, 290, 290], ouvre: 0.3, vise: 9, tous: 0.5, degats: 8, fige: 1, ralenti: 0.45, froid: 2,
+      mur: { duree: [6, 8, 8], longueur: [105, 110, 110], haut: [0, 24, 24], degats: 7, gele: [0, 0, 0.9], attente: 0.8, pousse: 0.25, max: 6 }, force: 1, forceNiv: [1, 0.88, 0.94] },
     miroir: { periode: 6, arc: [0.25, 1 / 3, 1 / 3], complet: [1.5, 2, 2], rotation: 1.6, ecart: 8, bonus: 4, renvoi: 1.25, force: 1.036, forceNiv: [1, 0.837, 1.205] },
     teleporteur: { periode: [4.5, 3.5, 3.5], prepa: 0.5, degats: [6, 8, 8], rayon: 100, retard: 0.5, sauts: [1, 1, 2], entre: 0.4, ecarts: [14, 40, 80], force: 0.92, forceNiv: [1, 0.581, 0.31] },
     oeil: { zone: [3.4, 4, 4], tous: 0.4, paliers: [[1, 2.5], [0.7, 1.8], [0.7, 1.8]], maxi: 4, recharge: 1, yeux: [1, 1, 2], force: 1.789, forceNiv: [1, 0.748, 0.702] },
@@ -477,7 +478,7 @@
     if (b.jete) return volerJete(bs, b);
     if (b.pouvoir === "ange" && !ancre(b)) { if (pilotageAnge(bs, b)) return; }
     if (ancre(b)) { b.kx = b.ky = 0; return; }
-    if (b.pouvoir === "feu" && b.souffle) { b.kx = b.ky = 0; return; }   // Dragon de feu : il s'arrête pour viser et cracher, puis repart
+    if ((b.pouvoir === "feu" || b.pouvoir === "glace") && b.souffle) { b.kx = b.ky = 0; return; }   // les dragons : il s'arrête pour viser et cracher, puis repart
     if (b.chargeFin > t && nv(b, "taureau") === 3 && b.chargeCible != null) { const c = bs[b.chargeCible]; if (vivant(c)) virerVers(b, c.x, c.y, REGLES.taureau.virage); }
     if (b.vidangeFin > t) {   // Ballon qui se vide : trajectoire folle, en courbe
       if (t >= b.vidangeVirage) { b.vidangeRot = (bs.alea() - 0.5) * 2 * REGLES.ballon.virage; b.vidangeVirage = t + S(0.22); }
@@ -531,19 +532,13 @@
     if (a(b, "rebond")) b.boostFin = t + S(V(b, "rebond", "duree"));
     if (b.clone) return;
     const id = b.pouvoir;
-    if ((id === "pics" || id === "glace" || id === "toile") && (b.pret || b.pretBonus > 0)) {
+    if ((id === "pics" || id === "toile") && (b.pret || b.pretBonus > 0)) {
       if (b.pret) { b.pret = false; b.charge = 0; b.nbDecl++; echos(bs, b); } else b.pretBonus--;
       if (id === "pics") {
         bs.pics.push({ x: mur.x, y: mur.y, cote: mur.cote, place: b.place, n: bs.n, r: REGLES.pics.rayon * T(b) });
         const miens = bs.pics.filter((q) => q.place === b.place);
         if (miens.length > V(b, "pics", "max")) bs.pics.splice(bs.pics.indexOf(miens[0]), 1);
         E(bs, { quoi: "pic", x: mur.x, y: mur.y, place: b.place });
-      } else if (id === "glace") {   // Dragon de glace : ce morceau de mur gèle
-        const duree = S(V(b, "glace", "duree"));
-        bs.glaces.push({ x: mur.x, y: mur.y, cote: mur.cote, place: b.place, n: bs.n, reste: duree, duree, longueur: V(b, "glace", "longueur") * T(b), haut: V(b, "glace", "haut") * T(b) });
-        const miens = bs.glaces.filter((f) => f.place === b.place);
-        if (miens.length > REGLES.glace.max) bs.glaces.splice(bs.glaces.indexOf(miens[0]), 1);
-        E(bs, { quoi: "glaceMur", place: b.place, x: mur.x, y: mur.y });
       } else {
         const fil = { x: mur.x, y: mur.y, place: b.place, n: bs.n, id: ++bs.idObj };
         bs.fils.push(fil);
@@ -575,16 +570,17 @@
     for (const f of bs.glaces) if (surPiege(f, mur.cote, mur.x, mur.y) && ennemis(bs[f.place], b)) toucheGlace(bs, b, f, mur.x, mur.y);
   }
   function toucheGlace(bs, b, f, x, y) {
-    const R = REGLES.glace, de = bs[f.place]; if (!pret(bs, `glace:${f.place}:${b.id}`, S(R.attente))) return;
+    const R = REGLES.glace, de = bs[f.place]; if (!pret(bs, `glace:${f.place}:${b.id}`, S(R.mur.attente))) return;
     E(bs, { quoi: "glaceTouche", place: b.place, x, y, cote: f.cote });
-    blesser(bs, b, P(de, V(de, "glace", "degats")), { de, type: "zone", carte: "glace" }); if (!vivant(b)) return;
-    if (!a(b, "stabilisateur")) b.ralentis.push({ f: R.ralenti, fin: b.t + dureeSubie(b, S(R.froid), "ralenti") });
-    const g = V(de, "glace", "gele"); if (g > 0 && !(b.gelFin > b.t)) geler(bs, b, de, S(g));
+    blesser(bs, b, P(de, R.mur.degats), { de, type: "zone", carte: "glace" }); if (!vivant(b)) return;
+    refroidir(b, 0);
+    const g = V2(de, "glace", R.mur.gele); if (g > 0 && !(b.gelFin > b.t)) geler(bs, b, de, S(g));
   }
+  function refroidir(b, apres) { const R = REGLES.glace; if (!a(b, "stabilisateur")) b.ralentis.push({ f: R.ralenti, fin: b.t + apres + dureeSubie(b, S(R.froid), "ralenti") }); }
   function picsGlace(bs) {   // niveau 2 : la glace dépasse du bord, on rebondit dessus avant le mur
     for (const f of bs.glaces) if (f.haut > 0) for (const b of bs) {
       if (!vivant(b) || !ennemis(bs[f.place], b) || b.jete || b.tenuPar != null || ancre(b)) continue;
-      const [nx, ny] = NORMALES[f.cote], h = b.r + f.haut * Math.min(1, (f.duree - f.reste) / S(REGLES.glace.pousse), f.reste / S(0.3));
+      const [nx, ny] = NORMALES[f.cote], h = b.r + f.haut * Math.min(1, (f.duree - f.reste) / S(REGLES.glace.mur.pousse), f.reste / S(0.3));
       if (!surPiege(f, f.cote, b.x, b.y)) continue;
       const d = (b.x - f.x) * nx + (b.y - f.y) * ny; if (d >= h) continue;
       const vn = b.vx * nx + b.vy * ny; b.x += nx * (h - d); b.y += ny * (h - d); if (vn < 0) { b.vx -= 2 * vn * nx; b.vy -= 2 * vn * ny; }
@@ -592,7 +588,7 @@
       toucheGlace(bs, b, f, b.x - nx * b.r, b.y - ny * b.r);
     }
   }
-  // --- Dragon de feu : il inspire en visant l'ennemi le plus proche, puis crache un cône de feu. Là où le souffle atteint le bord, le mur brûle.
+  // --- Les deux dragons : il inspire en visant l'ennemi le plus proche, puis crache un cône de feu ou de glace. Là où le souffle atteint le bord, le mur brûle ou gèle.
   function allumer(bs, b, x, y, cote) {
     const R = REGLES.feu.mur, k = T(b), duree = S(V2(b, "feu", R.duree)), L = V2(b, "feu", R.longueur) * k, plus = V2(b, "feu", R.etale) * k;
     for (const f of bs.feux) if (f.place === b.place && f.cote === cote && f.reste > 0 && (cote < 2 ? Math.abs(y - f.y) : Math.abs(x - f.x)) < L) { f.reste = Math.max(f.reste, duree - S(0.2)); return; }
@@ -600,22 +596,29 @@
     const miens = bs.feux.filter((f) => f.place === b.place); if (miens.length > R.max) bs.feux.splice(bs.feux.indexOf(miens[0]), 1);
     E(bs, { quoi: "feuMur", place: b.place, x, y });
   }
-  function majSouffle(bs, b) {
-    const s = b.souffle, R = REGLES.feu, t = b.t; if (!s || !(b.dt > 0)) return;
+  function glacer(bs, b, x, y, cote) {
+    const R = REGLES.glace.mur, k = T(b), duree = S(V2(b, "glace", R.duree)), L = V2(b, "glace", R.longueur) * k;
+    for (const f of bs.glaces) if (f.place === b.place && f.cote === cote && f.reste > 0 && (cote < 2 ? Math.abs(y - f.y) : Math.abs(x - f.x)) < L * 0.6) { f.reste = Math.max(f.reste, Math.min(f.reste + S(0.1), duree - S(0.3))); return; }
+    bs.glaces.push({ x, y, cote, place: b.place, n: bs.n, reste: duree, duree, longueur: L, haut: V2(b, "glace", R.haut) * k });
+    const miens = bs.glaces.filter((f) => f.place === b.place); if (miens.length > R.max) bs.glaces.splice(bs.glaces.indexOf(miens[0]), 1);
+    E(bs, { quoi: "glaceMur", place: b.place, x, y });
+  }
+  function majSouffle(bs, b, id) {
+    const s = b.souffle, R = REGLES[id], t = b.t; if (!s || !(b.dt > 0)) return;
     if (t >= s.fin) { b.souffle = null; return; }
     if (t < s.debut) {   // il vise tant qu'il inspire ; ensuite la zone ne bouge plus : on peut en sortir
       const c = proche(bs, b); if (c) { const d = angleNorm(atan2(c.y - b.y, c.x - b.x) - s.a), m = R.vise * PAS * b.dt; s.a = angleNorm(s.a + borne(d, -m, m)); }
       return;
     }
-    if (!s.crie) { s.crie = true; E(bs, { quoi: "souffle", place: b.place, a: s.a }); }
+    if (!s.crie) { s.crie = true; E(bs, { quoi: "souffle", place: b.place, a: s.a, glace: id === "glace" }); }
     const dx = cos(s.a), dy = sin(s.a), tx = dx > 0 ? (TAILLE - b.x) / dx : dx < 0 ? -b.x / dx : Infinity, ty = dy > 0 ? (TAILLE - b.y) / dy : dy < 0 ? -b.y / dy : Infinity, mur = Math.min(tx, ty);
-    s.long = Math.min(b.r + V(b, "feu", "portee") * T(b), b.r + 1400 * (t - s.debut) * PAS);   // le souffle avance vite, sans être instantané
-    if (mur < s.long) allumer(bs, b, borne(b.x + dx * mur, 0, TAILLE), borne(b.y + dy * mur, 0, TAILLE), tx < ty ? (dx > 0 ? 1 : 0) : dy > 0 ? 3 : 2);
+    s.long = Math.min(b.r + V(b, id, "portee") * T(b), b.r + 1400 * (t - s.debut) * PAS);   // le souffle avance vite, sans être instantané
+    if (mur < s.long) (id === "feu" ? allumer : glacer)(bs, b, borne(b.x + dx * mur, 0, TAILLE), borne(b.y + dy * mur, 0, TAILLE), tx < ty ? (dx > 0 ? 1 : 0) : dy > 0 ? 3 : 2);
     for (const w of bs) {
       if (!vivant(w) || !ennemis(b, w)) continue;
       const ex = w.x - b.x, ey = w.y - b.y, d = Math.sqrt(ex * ex + ey * ey); if (d - w.r * 0.7 > s.long) continue;
       if (Math.abs(angleNorm(atan2(ey, ex) - s.a)) > R.ouvre + w.r * 0.7 / Math.max(d, 1)) continue;
-      if (pret(bs, `souffle:${b.place}:${w.id}`, S(R.tous))) { blesser(bs, w, P(b, R.degats), { de: b, type: "zone", carte: "feu" }); if (vivant(w)) bruler(bs, w, b); }
+      if (pret(bs, `souffle:${b.place}:${w.id}`, S(R.tous))) { blesser(bs, w, P(b, R.degats), { de: b, type: "zone", carte: id }); if (!vivant(w)) continue; if (id === "feu") bruler(bs, w, b); else { refroidir(w, S(R.fige)); if (!w.clone) geler(bs, w, b, S(R.fige)); } }
     }
   }
   // Position d'un fil de toile : du mur jusqu'à la bille (les ponts relient les milieux de deux fils).
@@ -641,7 +644,7 @@
     for (let k = 1; k <= nb; k++) retard(bs, b, S(REGLES.echo.retard) * k, () => {
       if (!vivant(b)) return;
       E(bs, { quoi: "echo", place: b.place, x: b.x, y: b.y });
-      if (id === "pics" || id === "glace" || id === "toile") b.pretBonus++;
+      if (id === "pics" || id === "toile") b.pretBonus++;
       else DECLENCHE[id]?.(bs, b, nv(b, "echo") === 3 ? k : 0, true);
     });
   }
@@ -653,7 +656,7 @@
     if (b.pret) return;
     b.charge += b.dt / periode(b);
     if (b.charge < 1) return;
-    if (id === "pics" || id === "toile" || id === "glace" || id === "parasite") { b.charge = 1; b.pret = true; return; }
+    if (id === "pics" || id === "toile" || id === "parasite") { b.charge = 1; b.pret = true; return; }
     b.charge -= 1; b.nbDecl++;
     DECLENCHE[id]?.(bs, b, 0, false);
     echos(bs, b);
@@ -966,9 +969,9 @@
   };
   // Le Parasite se déclenche au prochain choc ; son écho agit sur la même cible.
   DECLENCHE.parasite = (bs, b) => { const w = b.dernierParasite != null ? bs[b.dernierParasite] : null; if (w && vivant(w)) accrocherParasite(bs, b, w); };
-  DECLENCHE.feu = (bs, b) => {   // un écho pendant le souffle le prolonge
-    if (b.souffle && b.t < b.souffle.fin) { b.souffle.fin += S(REGLES.feu.souffle) * 0.6; return; }
-    const c = proche(bs, b), debut = b.t + S(REGLES.feu.elan); b.souffle = { a: c ? atan2(c.y - b.y, c.x - b.x) : atan2(b.vy, b.vx), n: b.t, debut, fin: debut + S(REGLES.feu.souffle), long: b.r, crie: false };
+  DECLENCHE.feu = DECLENCHE.glace = (bs, b) => {   // un écho pendant le souffle le prolonge
+    if (b.souffle && b.t < b.souffle.fin) { b.souffle.fin += S(REGLES[b.pouvoir].souffle) * 0.6; return; }
+    const c = proche(bs, b), R = REGLES[b.pouvoir], debut = b.t + S(R.elan); b.souffle = { a: c ? atan2(c.y - b.y, c.x - b.x) : atan2(b.vy, b.vx), n: b.t, debut, fin: debut + S(R.souffle), long: b.r, crie: false };
     E(bs, { quoi: "inspire", place: b.place });
   };
   function accrocherParasite(bs, b, w) {
@@ -1030,7 +1033,7 @@
           toucherRayon(bs, b, b["segs" + k], REGLES.blast.largeur * T(b), P(b, REGLES.blast.degats), S(REGLES.blast.attente), "blast", REGLES.blast.pousse);
         }
         break;
-      case "feu": majSouffle(bs, b); break;
+      case "feu": case "glace": majSouffle(bs, b, id); break;
       case "miroir": b.miroirA += REGLES.miroir.rotation * PAS * b.dt; break;
       case "teleporteur": majTeleporteur(bs, b); break;
       case "oeil": majOeil(bs, b); break;

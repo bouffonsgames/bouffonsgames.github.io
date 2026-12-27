@@ -246,7 +246,7 @@
       case "brule": fx.explosion(e.x, e.y, 0.35); son("feu", 1, 80); break;
       case "feuMur": fx.flammes(e.x, e.y); son("feu", 0.6, 120); break;
       case "inspire": break;
-      case "souffle": s.secousse = Math.max(s.secousse, 9); son("feu", 1.4); break;   // Dragon de feu : le cône est dessiné par dragon.js
+      case "souffle": s.secousse = Math.max(s.secousse, 9); son(e.glace ? "gel" : "feu", 1.4); break;   // les dragons : le cône est dessiné par dragon.js
       case "feuBoum": fx.explosion(e.x, e.y, 0.9); s.secousse = Math.max(s.secousse, 12); son("boom", 0.9, 80); break;
       case "glaceMur": for (let k = 0; k < 8; k++) fx.point(e.x + (R() - 0.5) * 60, e.y + (R() - 0.5) * 60, (R() - 0.5) * 60, (R() - 0.5) * 60, 0.6, 2.6, "#bfeaff", { coeur: "#ffffff" }); son("gel", 0.5, 120); break;
       case "glaceTouche": fx.verre(e.x, e.y, 22); s.secousse = Math.max(s.secousse, 5); son("degel", 0.7, 80); break;
@@ -1207,7 +1207,7 @@
   // --- Objets posés dans l'arène, projectiles, rayons
   function dessinerSol(s, n, temps) {
     const bs = s.bs;
-    if (BVB.dragon) { if (bs.feux?.length) BVB.dragon.mursFeu(ctx, bs.feux, COULEURS, n, temps); if (bs.glaces?.length) BVB.dragon.mursGlace(ctx, bs.glaces, COULEURS, n, temps); for (const b of bs) if (b.pouvoir === "feu" && b.souffle && vivant(b)) BVB.dragon.souffle(ctx, b, temps); }   // murs piégés et souffle des dragons
+    if (BVB.dragon) { if (bs.feux?.length) BVB.dragon.mursFeu(ctx, bs.feux, COULEURS, n, temps); if (bs.glaces?.length) BVB.dragon.mursGlace(ctx, bs.glaces, COULEURS, n, temps); for (const b of bs) if ((b.pouvoir === "feu" || b.pouvoir === "glace") && b.souffle && vivant(b)) BVB.dragon.souffle(ctx, b, temps); }   // murs piégés et souffle des dragons
     for (const b of bs) if (vivant(b) && b.pouvoir === "toile") {   // fils de toile : du mur jusqu'à la bille
       const fl = s.filFlash?.[b.place] || 0, ep = SIM.T(b);
       ctx.save(); ctx.lineCap = "round";
@@ -1953,9 +1953,9 @@
       if (id === "chrono" && v.cad) dessinerCadran(v.cad, b);
       if (id === "chrono") BVB.chrono?.aura(ctx, b, V(b, id, "aura") * b.r / SIM.RAYON, temps, nv(b, id));
       if (id === "feu" || id === "glace") {   // les dragons : le bas de la carte est le mur piégé
-        const lg = id === "glace", q = (v.piege ||= { x: cx, y: VT, cote: 3, place: pl, n: 7, reste: 1e6, duree: 2e6, longueur: 150, haut: 0 }), l = (v.pieges ||= [q]); q.haut = lg ? V(b, "glace", "haut") : 0; if (!lg) q.longueur = nv(b, "feu") > 1 ? 150 : 95;
+        const lg = id === "glace", q = (v.piege ||= { x: cx, y: VT, cote: 3, place: pl, n: 7, reste: 1e6, duree: 2e6, longueur: 150, haut: 0 }), l = (v.pieges ||= [q]); q.haut = lg ? [0, 24, 24][nv(b, "glace") - 1] : 0; if (!lg) q.longueur = nv(b, "feu") > 1 ? 150 : 95;
         BVB.dragon?.[lg ? "mursGlace" : "mursFeu"](ctx, l, COULEURS, 0, temps);
-        if (!lg) { const e = S(REGLES.feu.elan), T2 = S(3.4), ph = b.t % T2, z = (v.souffle ||= { a: 0, n: 0, debut: 0, fin: 0, long: 0, vue: 150 }); b.souffle = ph < e + S(REGLES.feu.souffle) ? z : null; z.n = b.t - ph; z.debut = z.n + e; z.fin = z.debut + S(REGLES.feu.souffle); z.a = Math.floor(b.t / T2) % 2 ? 2.5 : 0.64; z.long = R + Math.min(150, 1400 * (b.t - z.debut) * PAS); BVB.dragon?.souffle(ctx, b, temps); }
+        { const e = S(REGLES[id].elan), T2 = S(3.4), ph = b.t % T2, z = (v.souffle ||= { a: 0, n: 0, debut: 0, fin: 0, long: 0, vue: 150 }); b.souffle = ph < e + S(REGLES[id].souffle) ? z : null; z.n = b.t - ph; z.debut = z.n + e; z.fin = z.debut + S(REGLES[id].souffle); z.a = Math.floor(b.t / T2) % 2 ? 2.5 : 0.64; z.long = R + Math.min(150, 1400 * (b.t - z.debut) * PAS); BVB.dragon?.souffle(ctx, b, temps); }
       }
       if (v.bs.nuages.length) dessinerZones({ bs: Object.assign([], { nuages: v.bs.nuages }) }, 0, temps);
       fx.dessinerFumee(ctx); v.vfx?.drawUnder(ctx);

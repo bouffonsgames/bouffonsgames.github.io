@@ -1,6 +1,6 @@
 // Ball vs Ball : les deux dragons. La bille est le dragon : ailes et queue derrière, cornes sur le bord. Feu : ailes de cuir, cornes en os. Glace : ailes et cornes de cristal.
 // Affichage seulement ; règles dans simulation.js (REGLES.feu, REGLES.glace, majSouffle, touchePieges, picsGlace). Dessin provisoire : chaque pièce est peinte une seule fois par joueur, puis seulement tournée.
-// BVB.dragon.derriere(ctx, b, id, niveau, temps) et devant(...) : autour de la bille. souffle(ctx, b, temps) : le cône de feu. mursFeu / mursGlace(ctx, liste, couleurs, n, temps) : les bords piégés. Tout ce qui est grand passe sous les billes.
+// BVB.dragon.derriere(ctx, b, id, niveau, temps) et devant(...) : autour de la bille. souffle(ctx, b, temps) : le cône de feu ou de glace. mursFeu / mursGlace(ctx, liste, couleurs, n, temps) : les bords piégés. Tout ce qui est grand passe sous les billes.
 (() => {
   const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, U = 6, PIECES = {};   // U : pixels par unité
   const TEINTES = [["#7a1020", "#e22a3a", "#ff9298"], ["#0f4a9c", "#1f8cec", "#8ed0ff"], ["#07603a", "#17ad60", "#86ecb4"], ["#9c6400", "#f0ac16", "#ffe28c"]];
@@ -44,7 +44,7 @@
   function pieces(feu, place) { const cle = (feu ? 0 : 4) + place; if (PIECES[cle]) return PIECES[cle]; const t = TEINTES[place]; return (PIECES[cle] = { aile: feu ? aileCuir(t) : aileGlace(t), corne: feu ? corneOs(t) : corneGlace(t), queue: queue(t, feu) }); }
   const GRAND = [.78, .92, 1.06];
   function derriere(ctx, b, id, niv, temps) {
-    const feu = id === "feu", P = pieces(feu, b.place % 4), k = b.r / 48, s = b.souffle, crache = feu && s ? 1 : 0, bat = Math.sin(temps * (crache ? 9 : 4.2)), z = GRAND[niv - 1] * k; ctx.save(); ctx.translate(b.x, b.y); ctx.imageSmoothingQuality = "high";
+    const feu = id === "feu", P = pieces(feu, b.place % 4), k = b.r / 48, s = b.souffle, crache = s ? 1 : 0, bat = Math.sin(temps * (crache ? 9 : 4.2)), z = GRAND[niv - 1] * k; ctx.save(); ctx.translate(b.x, b.y); ctx.imageSmoothingQuality = "high";
     ctx.save(); ctx.translate(22 * k, 36 * k); ctx.rotate(.35 + .16 * Math.sin(temps * 2.6)); ctx.scale(z, z); poser(ctx, P.queue); ctx.restore();
     for (const c of COTES) { ctx.save(); ctx.scale(c, 1); ctx.translate(37 * k, -12 * k); ctx.rotate(.1 - .16 * bat - .12 * crache); ctx.scale(z * (.93 + .07 * bat), z); poser(ctx, P.aile); ctx.restore(); }
     ctx.restore();
@@ -57,29 +57,31 @@
   }
   // --- Le feu : des bouffées peintes d'avance, du blanc chaud au rouge
   let BOUFFEES = null, LANGUE = null, CRISTAUX = null;
-  const bouffees = () => (BOUFFEES ||= [["#fffbe0", "#ffe45c"], ["#ffe45c", "#ffb52e"], ["#ffbe3a", "#ff7d1f"], ["#ff8d2a", "#f0451a"], ["#ee5524", "#b3261c"]].map(([a, d]) => { const c = document.createElement("canvas"); c.width = c.height = 96; const g = c.getContext("2d"), r = g.createRadialGradient(42, 40, 4, 48, 48, 47); r.addColorStop(0, a); r.addColorStop(.55, d); r.addColorStop(.8, d + "99"); r.addColorStop(1, d + "00"); g.fillStyle = r; g.fillRect(0, 0, 96, 96); return c; }));
+  const FEU = [["#fffbe0", "#ffe45c"], ["#ffe45c", "#ffb52e"], ["#ffbe3a", "#ff7d1f"], ["#ff8d2a", "#f0451a"], ["#ee5524", "#b3261c"]], FROID = [["#ffffff", "#e6f8ff"], ["#f4fcff", "#bfe9ff"], ["#d8f3ff", "#93d3fb"], ["#b4e3ff", "#62b2ee"], ["#8ccbf6", "#3f86cf"]];
+  const bouffees = (froid) => ((BOUFFEES ||= [])[froid ? 1 : 0] ||= (froid ? FROID : FEU).map(([a, d]) => { const c = document.createElement("canvas"); c.width = c.height = 96; const g = c.getContext("2d"), r = g.createRadialGradient(42, 40, 4, 48, 48, 47); r.addColorStop(0, a); r.addColorStop(.55, d); r.addColorStop(.8, d + "99"); r.addColorStop(1, d + "00"); g.fillStyle = r; g.fillRect(0, 0, 96, 96); return c; }));
   const hasard = (i) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
   // Le souffle est une salve : le feu part d'un coup, puis il quitte la gueule et file jusqu'au bout.
   // La zone qui va brûler, avant le souffle : un cône en pointillés qui filent vers le bout, et qui se remplit pendant qu'il inspire (la même zone que dans simulation.js)
   const TIRETS = [11, 9], PLEIN = [];
   function zone(ctx, b, s, f, temps, fort) {
-    const S = BVB.sim, O = S.REGLES.feu.ouvre, r0 = b.r + 7, r1 = b.r + (s.vue ?? S.V(b, "feu", "portee") * S.T(b)), base = ctx.globalAlpha, plein = r0 + (r1 - r0) * f;
+    const S = BVB.sim, id = b.pouvoir, froid = id === "glace", O = S.REGLES[id].ouvre, r0 = b.r + 7, r1 = b.r + (s.vue ?? S.V(b, id, "portee") * S.T(b)), base = ctx.globalAlpha, plein = r0 + (r1 - r0) * f;
     ctx.save(); dansArene(ctx); ctx.translate(b.x, b.y); ctx.rotate(s.a); ctx.lineCap = "round"; ctx.lineJoin = "round";
-    ctx.fillStyle = "#ff7a24"; ctx.globalAlpha = base * .1 * fort; ctx.beginPath(); ctx.arc(0, 0, r1, -O, O); ctx.arc(0, 0, r0, O, -O, true); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = froid ? "#7fd0ff" : "#ff7a24"; ctx.globalAlpha = base * .1 * fort; ctx.beginPath(); ctx.arc(0, 0, r1, -O, O); ctx.arc(0, 0, r0, O, -O, true); ctx.closePath(); ctx.fill();
     ctx.globalAlpha = base * .2 * fort; ctx.beginPath(); ctx.arc(0, 0, plein, -O, O); ctx.arc(0, 0, r0, O, -O, true); ctx.closePath(); ctx.fill();
-    ctx.globalAlpha = base * (.55 + .45 * f) * fort; ctx.strokeStyle = "#ffb25a"; ctx.lineWidth = 3; ctx.setLineDash(TIRETS); ctx.lineDashOffset = -temps * 70;
+    ctx.globalAlpha = base * (.55 + .45 * f) * fort; ctx.strokeStyle = froid ? "#c4ecff" : "#ffb25a"; ctx.lineWidth = 3; ctx.setLineDash(TIRETS); ctx.lineDashOffset = -temps * 70;
     for (let c = -1; c < 2; c += 2) { ctx.beginPath(); ctx.moveTo(Math.cos(O) * r0, Math.sin(O) * r0 * c); ctx.lineTo(Math.cos(O) * r1, Math.sin(O) * r1 * c); ctx.arc(0, 0, r1, O * c, 0, c > 0); ctx.stroke(); }
     ctx.setLineDash(PLEIN); ctx.restore();
   }
   function souffle(ctx, b, temps) {
-    const s = b.souffle; if (!s) return; const F = bouffees(), k = b.r / 48, base = ctx.globalAlpha, dx = Math.cos(s.a), dy = Math.sin(s.a);
+    const s = b.souffle; if (!s) return; const froid = b.pouvoir === "glace", F = bouffees(froid), C = froid ? cristaux() : null, k = b.r / 48, base = ctx.globalAlpha, dx = Math.cos(s.a), dy = Math.sin(s.a);
     if (b.t < s.debut) {   // il inspire : une braise grossit au bord de la bille
       const f = 1 - (s.debut - b.t) / Math.max(1, s.debut - s.n); zone(ctx, b, s, f, temps, Math.min(1, f * 6)); const r = (6 + 14 * f) * k * (1 + .08 * Math.sin(temps * 40)); ctx.globalAlpha = base * f; ctx.drawImage(F[2], b.x + dx * (b.r + 4) - r * 1.5, b.y + dy * (b.r + 4) - r * 1.5, r * 3, r * 3); ctx.drawImage(F[0], b.x + dx * (b.r + 4) - r * .8, b.y + dy * (b.r + 4) - r * .8, r * 1.6, r * 1.6); ctx.globalAlpha = base; return;
     }
-    zone(ctx, b, s, 1, temps, Math.max(0, 1 - (b.t - s.debut) / 60)); ctx.save(); dansArene(ctx); const N = 96, L = s.long - b.r - 8, vite = temps * 11 * N / 8, queue = Math.max(0, 1 - (s.fin - b.t) * BVB.sim.PAS / .22), fin = Math.min(1, (s.fin - b.t) / 14), O = BVB.sim.REGLES.feu.ouvre;
+    zone(ctx, b, s, 1, temps, Math.max(0, 1 - (b.t - s.debut) / 60)); ctx.save(); dansArene(ctx); const N = 96, L = s.long - b.r - 8, vite = temps * 11 * N / 8, queue = Math.max(0, 1 - (s.fin - b.t) * BVB.sim.PAS / .22), fin = Math.min(1, (s.fin - b.t) / 14), O = BVB.sim.REGLES[b.pouvoir].ouvre;
     for (let q = N - 1; q >= 0; q--) {   // les plus loin d'abord : le cœur clair reste devant
       const p = (q + vite % 1) / N, i = (q - Math.floor(vite)) % 997; if (p < queue * .9) break; const h = hasard(i), e = (h * 2 - 1) * O * (.3 + .62 * p), d = b.r - 6 + L * p, r = (10 + (22 + L * .06) * p) * (.75 + .5 * hasard(i + 400)) * k, a = s.a + e + .05 * Math.sin(temps * 14 + p * 7);
       const f = F[Math.min(4, Math.floor(p * 4.2 + h * 1.3))]; ctx.globalAlpha = base * fin * (p > .72 ? (1 - p) / .28 : 1) * .92; ctx.drawImage(f, b.x + Math.cos(a) * d - r, b.y + Math.sin(a) * d - r, 2 * r, 2 * r);
+      if (froid && i % 4 === 0) { const z = (.55 + .8 * p) * k * (.8 + .5 * h); ctx.save(); ctx.translate(b.x + Math.cos(a) * d, b.y + Math.sin(a) * d); ctx.rotate(a + Math.PI / 2 + (h - .5) * .7); ctx.scale(z, z); poser(ctx, C[Math.floor(h * 2.99)]); ctx.restore(); }   // des éclats de glace, la pointe en avant
     }
     ctx.restore();
   }
@@ -88,7 +90,7 @@
   const dansArene = (ctx) => { ctx.beginPath(); ctx.rect(0, 0, BVB.sim.TAILLE, BVB.sim.TAILLE); ctx.clip(); };   // rien ne dépasse dans les coins ni derrière les murs
   function repere(ctx, f) { ctx.translate(f.x, f.y); ctx.rotate(ANGLES[f.cote]); }
   function mursFeu(ctx, liste, couls, n, temps) {
-    const P = langue(), S = BVB.sim, F = bouffees();
+    const P = langue(), S = BVB.sim, F = bouffees(false);
     for (const f of liste) { if (!(f.reste > 0)) continue; const m = Math.min(1, f.reste / S.S(.4)), L = f.longueur, nb = Math.max(2, Math.round(L / 5)); ctx.save(); dansArene(ctx); repere(ctx, f); ctx.imageSmoothingQuality = "high";
       ctx.globalAlpha = .5 * m; ctx.drawImage(F[3], -L * 1.1, -34, L * 2.2, 62); ctx.globalAlpha = m; ctx.fillStyle = couls[f.place].fond; ctx.fillRect(-L, -4, 2 * L, 5);
       for (let r = 0; r < 2; r++) for (let q = 0; q <= nb; q++) { const u = (q + (r ? .5 : 0)) / nb * 2 - 1; if (Math.abs(u) > 1) continue; const h = hasard(q + 31 * r + f.n % 89), z = (.55 + .4 * h) * (r ? .72 : 1) * (1 - .55 * u * u * u * u) * m * (1 + .2 * Math.sin(temps * (9 + 5 * h) + q * 2.1)); ctx.save(); ctx.translate(u * L, 1); ctx.transform(1, 0, .16 * Math.sin(temps * 6 + q * 1.3), 1, 0, 0); ctx.scale(z * (q % 2 ? 1 : -1), z); poser(ctx, P); ctx.restore(); }

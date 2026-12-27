@@ -175,9 +175,9 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - Demandé à 20 h 06 : pendant qu'il vise (0,7 s) et crache (1,1 s), le dragon de feu **est arrêté**, comme l'Ange, puis il repart dans la même direction. La zone de feu ne tourne plus une fois lancée (choix fait seul). Le gameplay d'abord, le dessin ensuite.
 - Demandé à 20 h 17 : avant le souffle, la zone qui va brûler s'affiche en pointillés, comme la visée de l'Ange, et se remplit jusqu'au départ du feu. Visée passée de 0,5 à 0,7 s pour qu'on ait le temps de la voir.
 - Demandé à 20 h 21 : le souffle devient une **salve** (0,45 s au lieu de 1,1 s) : un seul coup, plus fort, et le feu file vers le bout de la zone.
-- Glace : toutes les 1,5 s, le prochain mur touché gèle 6 s (8 dégâts et ralenti 2 s à l'ennemi qui le touche). Niveau 2 : des pics dépassent du mur (24 unités), solides pour les ennemis. Niveau 3 : l'ennemi reste gelé 0,9 s.
+- Glace, refait à 20 h 29 (« souffle de glace aussi ») : même souffle que le feu (il s'arrête, zone en pointillés, salve de 0,45 s, toutes les 5 s), mais l'ennemi touché est **gelé** 1 s puis ralenti 2 s, et le mur atteint gèle 6 s. Il ne gèle plus les murs en les touchant. Niveau 2 : portée plus longue, pics solides de 24 unités, 8 s. Niveau 3 : l'ennemi reste pris 0,9 s dans la glace du mur.
 - Choix faits seul : les murs et le souffle sont sous les billes ; une bille en feu garde ses +25 % de vitesse (ancienne règle) ; le miroir et les gardes n'arrêtent pas le souffle.
-- Force de départ : environ 50 à 65 % de victoires contre dix pouvoirs Argent et Or, à régler plus tard.
+- Force de départ : environ 45 à 65 % de victoires contre dix pouvoirs Argent et Or, à régler plus tard.
 - Dessin **provisoire** : `dragon.js` (peint en code). En attente : la planche de Gemini. Base : `supabase/90_ball_vs_ball_dragons.sql`.
 
 # Prisonnier, nouveau pouvoir Prismatique (27 décembre, 14 h 35, idée de l'utilisateur)
