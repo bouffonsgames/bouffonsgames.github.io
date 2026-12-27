@@ -22,7 +22,7 @@ const require = createRequire(import.meta.url);
 const SIM = require("../jeux/ball-vs-ball/simulation.js");
 const RANGS_POUVOIRS = [
   ["pics", "trou_noir", "parasite", "missile", "taureau", "feu", "bombe", "puante", "ballon", "onde"],
-  ["eclair", "canon", "champ", "toile", "tourelle", "blast", "glace", "miroir", "chaos", "epee", "oeil"],
+  ["eclair", "canon", "champ", "toile", "tourelle", "blast", "glace", "miroir", "chaos", "epee", "batte", "oeil"],
   ["ange", "chrono", "roi", "samourai", "poseidon", "prisonnier"],
 ];
 const RANGS_PASSIFS = [
