@@ -132,7 +132,9 @@
     epee: { nombre: [1, 1, 2], tour: 3.6, ecart: 8, garde: 25.2, lame: [57.6, 75.6, 75.6], large: [10.2, 14.4, 14.4], degats: [10, 10, 6], tous: 0.35, pousse: 260, echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
     // Prisonnier : des chaînes souples attachées à la bille, qui tournent (tour : rad/s) et traînent derrière comme des fouets.
     // maillons, long : nombre et longueur ; courbe : de combien le bout est en retard (rad) ; onde : le serpentement ; epais : demi-largeur de la chaîne
-    prisonnier: { nombre: [2, 2, 2], tour: 3.6, maillons: 14, long: 9.57, courbe: 1.15, onde: 0.16, epais: 6.05, degats: [5, 5, 5], tous: 0.5, pousse: 240, echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
+    prisonnier: { nombre: [2, 2, 2], tour: 3.6, maillons: 14, long: 9.57, courbe: 1.15, onde: 0.16, epais: 6.05, degats: [5, 5, 5], tous: 0.5, pousse: 240,
+      periode: [8, 8, 8], cellule: { rayon: 100, large: 2.1, depart: 1.9, ferme: 0.4, duree: 2.5, degats: 1, tous: 0.35, echo: 0.8, brise: 0.4, max: 200 },   // niveau 2 : la cellule (rayon intérieur ; au moins « large » fois la bille enfermée)
+      echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
     demesure: { taille: [1.8, 2.2, 2.6], degats: [0.48, 0.72, 0.96] },
     crescendo: { pas: [0.09, 0.09, 0.09], plancher: [0.5, 0.4, 0.4], bonus: 0.15 },
     bulle: { periode: [15, 13, 13], rayon: 120, degats: 1.5, pousse: 600 },
@@ -231,7 +233,7 @@
     if (id === "miroir") { b.miroirA = bs.alea() * TOUR; b.miroirFin = -1; }
     if (id === "oeil") b.yeux = Array.from({ length: V(b, "oeil", "yeux") }, () => ({ cible: null, debut: 0, prochain: 0, coupe: -1 }));
     if (id === "chaos") { b.charge = null; b.pendules = V(b, "chaos", "bras").map((bras, k) => nouveauPendule(bs, b, bras, k)); }   // permanent : pas de recharge
-    if (id === "prisonnier") { b.charge = null; b.chaineA = angleNorm(bs.alea() * TOUR); }   // permanent : pas de recharge
+    if (id === "prisonnier") { if (nv(b, "prisonnier") < 2) b.charge = null; b.cellules = []; b.chaineA = angleNorm(bs.alea() * TOUR); }   // les chaînes sont permanentes ; la recharge est celle de la cellule (niveau 2)
     if (id === "epee") { b.charge = null; b.epeeA = angleNorm(bs.alea() * TOUR); b.epeeDans = {}; }   // permanente : pas de recharge
     if (id === "roi") initGardes(bs, b);
     if (id === "samourai") { b.katana = 0; b.katanaA = 0; }
@@ -853,6 +855,13 @@
       const c = cibles(bs, b)[k] || proche(bs, b);
       b.faisceaux.push({ cible: c ? c.place : -1, visee: c ? atan2(c.y - b.y, c.x - b.x) : atan2(b.vy, b.vx), chargeFin: b.t + S(R.charge), fin: b.t + S(R.charge + R.tir), parti: false });
       E(bs, { quoi: "angeCharge", place: b.place });
+    },
+    prisonnier(bs, b, k) {   // niveau 2 : une cellule de chaînes se referme autour d'un ennemi (Écho : un autre ennemi, ou un peu plus longtemps)
+      const R = REGLES.prisonnier.cellule, l = cibles(bs, b), pris = (w) => b.cellules.find((c) => c.cible === w.place && c.fin > b.t);
+      const w = l.slice(k).find((x) => !pris(x)) || l.find((x) => !pris(x)); if (!w) { const c = l[0] && pris(l[0]); if (c) c.fin += S(R.echo); return; }
+      const r = borne(Math.max(R.rayon, w.r * R.large), 0, R.max);
+      b.cellules.push({ cible: w.place, x: borne(w.x, r, TAILLE - r), y: borne(w.y, r, TAILLE - r), r, debut: b.t, ferme: b.t + S(R.ferme), fin: b.t + S(R.ferme + R.duree), choc: -1e9, sens: b.cellules.length % 2 ? -1 : 1 });
+      const c = b.cellules[b.cellules.length - 1]; E(bs, { quoi: "cellule", place: b.place, cible: w.place, x: c.x, y: c.y, rayon: r });
     },
     chrono(bs, b, k) {   // Écho : un cadran de plus
       const R = REGLES.chrono, c = cibles(bs, b)[k] || proche(bs, b); if (!c || b.minuit) return;
@@ -1485,6 +1494,25 @@
       }
     }
   }
+  // La cellule (niveau 2) : l'ennemi enfermé rebondit sur les chaînes, et chaque rebond lui fait mal. Les autres billes passent à travers.
+  function rayonCellule(b, c) { const R = REGLES.prisonnier.cellule, k = borne((b.t - c.debut) / (c.ferme - c.debut), 0, 1); return c.r * (1 + (R.depart - 1) * (1 - k) * (1 - k)); }
+  function majCellules(bs, b) {
+    const R = REGLES.prisonnier.cellule;
+    for (const c of b.cellules) {
+      if (b.t >= c.fin) continue;
+      const w = bs[c.cible], r = rayonCellule(b, c), dx = w.x - c.x, dy = w.y - c.y, d = Math.sqrt(dx * dx + dy * dy), max = Math.max(0, r - w.r);
+      if (!vivant(w) || w.jete || (b.t > c.ferme && d > r + w.r * 0.5)) { c.fin = b.t; continue; }   // morte, emportée ou téléportée : la cellule casse
+      if (d <= max || d === 0) continue;
+      const nx = dx / d, ny = dy / d, v = w.vx * nx + w.vy * ny, k = w.kx * nx + w.ky * ny; w.x = c.x + nx * max; w.y = c.y + ny * max;
+      if (k > 0) { w.kx -= 1.3 * k * nx; w.ky -= 1.3 * k * ny; }
+      if (v > 0 && !ancre(w) && w.dt > 0) { w.vx -= 2 * v * nx; w.vy -= 2 * v * ny; }
+      if (v + k <= 0 || b.t < c.ferme || ancre(w) || !pret(bs, `cellule:${b.place}:${w.place}`, S(R.tous))) continue;
+      c.choc = b.t; c.nx = nx; c.ny = ny; E(bs, { quoi: "celluleCoup", place: b.place, cible: w.place, x: w.x + nx * w.r, y: w.y + ny * w.r, dx: -nx, dy: -ny });
+      blesser(bs, w, P(b, R.degats), { de: b, type: "zone", carte: "prisonnier" });
+    }
+    for (const c of b.cellules) if (b.t >= c.fin && !c.brisee) { c.brisee = true; c.fin = Math.min(c.fin, b.t); E(bs, { quoi: "celluleBrise", place: b.place, x: c.x, y: c.y, rayon: c.r }); }
+    if (b.cellules.length && b.t >= b.cellules[0].fin + S(R.brise)) b.cellules.shift();
+  }
   // --- Chronomancien. Un cadran : tourne (un tour d'aiguille, les ennemis dedans sont ralentis) → remonte (niveaux 2 et 3 : les échappés sont ramenés dedans)
   // → DONG → fini (il s'efface) ou reste (niveau 3 : il attend les autres). Au troisième, c'est Minuit : le temps s'arrête et tous sonnent ensemble.
   function suivreCadran(bs, q, b) {   // le chemin de chaque ennemi passé dans le cadran, depuis le point où il était le plus au centre
@@ -1812,6 +1840,7 @@
     }
     for (const b of bs) if (vivant(b) && b.dt > 0) majPouvoir(bs, b);
     for (const b of corps) deplacer(bs, b);
+    for (const b of bs) if (b.cellules?.length && vivant(b)) majCellules(bs, b);
     for (const b of bs) if (vivant(b) && b.dt > 0) rechargerPouvoir(bs, b);
     projectiles(bs);
     objets(bs);
@@ -1849,7 +1878,7 @@
   }
 
   const SIM = { PAS, TAILLE, MILIEU, RAYON, VITESSE, DEGATS, PV_DEPART, S, M, REGLES, POUVOIRS, SANS_TAILLE,
-    creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, segmentFil, arcMiroir, dansMiroir, simuler, facteurTemps, unite, changerNiveaux, majPendule, tailleEpee, chaine };
+    creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, segmentFil, arcMiroir, dansMiroir, simuler, facteurTemps, unite, changerNiveaux, majPendule, tailleEpee, chaine, rayonCellule };
   if (typeof window !== "undefined") (window.BVB = window.BVB || {}).sim = SIM;
   if (typeof module !== "undefined" && module.exports) module.exports = SIM;
 })();
