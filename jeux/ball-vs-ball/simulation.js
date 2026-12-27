@@ -151,6 +151,8 @@
     crescendo: { pas: [0.09, 0.09, 0.09], plancher: [0.5, 0.4, 0.4], bonus: 0.15 },
     bulle: { periode: [15, 13, 13], rayon: 120, degats: 1.5, pousse: 600 },
   };
+  // Mort subite : après « debut » secondes, tous les dégâts montent de « pas » toutes les « tous » secondes (dès le début : +20 %). Jamais en mode test, ni dans le simulateur, ni face à la cible.
+  const SUBITE = { debut: 40, tous: 5, pas: 0.2, attire: 0.35 };   // attire : dès le 2e cran, les billes tournent un peu vers l'ennemi le plus proche (radians par seconde et par cran), pour qu'elles finissent par se croiser
   const POUVOIRS = ["pics", "trou_noir", "parasite", "missile", "taureau", "feu", "bombe", "puante", "ballon", "onde",
     "eclair", "canon", "champ", "toile", "tourelle", "blast", "glace", "miroir", "teleporteur", "oeil", "chaos", "epee", "batte",
     "ange", "chrono", "roi", "samourai", "poseidon", "prisonnier"];
@@ -233,6 +235,7 @@
     p.joueurs.forEach((j) => { if (j.sac && bs[j.place]) { const b = bs[j.place]; b.sac = true; b.pv = b.pvmax = PV_SAC; } });
     bs.n = 0; bs.ev = []; bs.cd = {}; bs.retards = []; bs.idObj = 0; bs.clones = [];
     bs.pics = []; bs.feux = []; bs.glaces = []; bs.fils = []; bs.bombes = []; bs.tourelles = []; bs.projs = []; bs.nuages = []; bs.flaques = []; bs.cadrans = []; bs.explosions = [];
+    bs.subite = !p.mode_test && !bs.some((b) => b.sac); bs.crans = 0;   // crans : combien de fois la mort subite a fait monter les dégâts
     bs.alea = alea(bs);
     bs.stats = bs.map(() => ({ inflige: 0, subi: 0, chocs: 0, soin: 0, par: {} }));
     for (const b of bs) initPouvoir(bs, b);
@@ -299,6 +302,7 @@
     if (de && de.sac && de !== cible) return 0;
     if (cible.invincibleFin > cible.t) { E(bs, { quoi: "immunise", place: cible.place, x: cible.x, y: cible.y }); return 0; }
     let m = montant, crit = false;
+    if (bs.crans && src.type !== "riposte") m *= 1 + SUBITE.pas * bs.crans;   // mort subite (la Riposte part d'un coup déjà augmenté)
     const dot = src.type === "dot";
     if (de && src.type !== "riposte") {
       if (a(de, "rage")) m *= 1 + V(de, "rage", "bonus") * Math.min(1, (1 - de.pv / de.pvmax) / 0.6);
@@ -484,6 +488,7 @@
       if (t >= b.vidangeVirage) { b.vidangeRot = (bs.alea() - 0.5) * 2 * REGLES.ballon.virage; b.vidangeVirage = t + S(0.22); }
       tourner(b, b.vidangeRot * PAS * b.dt);
     }
+    if (bs.crans > 1 && !b.clone) { const c = proche(bs, b); if (c) virerVers(b, c.x, c.y, SUBITE.attire * (bs.crans - 1)); }   // mort subite
     if (b.tornadeFin > t) { const c = proche(bs, b); if (c) virerVers(b, c.x, c.y, 3); }
     normaliser(bs, b);
     b.x += (b.vx + b.kx) * PAS * b.dt; b.y += (b.vy + b.ky) * PAS * b.dt;
@@ -2016,6 +2021,7 @@
   // ------------------------------------------------------------------ Un pas de simulation
   function pas(bs) {
     bs.n++; bs.ev = [];
+    if (bs.subite && bs.n >= S(SUBITE.debut) && (bs.n - S(SUBITE.debut)) % S(SUBITE.tous) === 0) { bs.crans++; E(bs, { quoi: "subite", cran: bs.crans, place: -1 }); }
     const corps = bs.clones.length ? [...bs, ...bs.clones] : bs;
     for (const b of corps) { if (!vivant(b)) continue; b.dt = facteurTemps(bs, b.proprio, b.x, b.y, b); b.t += b.dt; }
     if (bs.retards.length) {
@@ -2064,7 +2070,7 @@
   }
 
   const SIM = { PAS, TAILLE, MILIEU, RAYON, VITESSE, DEGATS, PV_DEPART, S, M, REGLES, POUVOIRS, SANS_TAILLE,
-    creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, segmentFil, arcMiroir, dansMiroir, simuler, facteurTemps, unite, changerNiveaux, majPendule, tailleEpee, chaine, rayonCellule };
+    creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, SUBITE, segmentFil, arcMiroir, dansMiroir, simuler, facteurTemps, unite, changerNiveaux, majPendule, tailleEpee, chaine, rayonCellule };
   if (typeof window !== "undefined") (window.BVB = window.BVB || {}).sim = SIM;
   if (typeof module !== "undefined" && module.exports) module.exports = SIM;
 })();

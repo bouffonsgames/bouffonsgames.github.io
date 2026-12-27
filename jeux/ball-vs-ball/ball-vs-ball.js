@@ -243,6 +243,10 @@
       case "anneau": s.flash[e.place] = 0.5; if (s.ange?.[e.place]) BVB.ange.anneauTouche(s.ange[e.place], e.k, fx, b); son("pose", 0.5, 60); break;
       case "anneauBrise": if (s.ange?.[e.place] && BVB.ange.anneauBrise(s.ange[e.place], e.k, fx, b)) { s.secousse = Math.max(s.secousse, 12); son("degel"); break; }
         for (let k = 0; k < 18; k++) { const an = R() * 6.28, v = 150 + R() * 350; fx.eclat(e.x + Math.cos(an) * b.r * 1.4, e.y + Math.sin(an) * b.r * 1.4, Math.cos(an) * v, Math.sin(an) * v, 0.8, 7, "#ffd23d"); } s.secousse = Math.max(s.secousse, 12); son("degel"); break;
+      case "subite":   // mort subite : grande annonce, puis un rappel à chaque cran
+        if (e.cran === 1) { fx.texte(MILIEU, 104, "MORT SUBITE !", "#ff4a4a", { taille: 66, vie: 1.9, vy: -14 }); s.secousse = Math.max(s.secousse, 14); s.flashEcran = Math.max(s.flashEcran, 0.16); son("subite"); }
+        else s.secousse = Math.max(s.secousse, 6);
+        fx.texte(MILIEU, e.cran === 1 ? 156 : 60, `Dégâts +${Math.round(e.cran * SIM.SUBITE.pas * 100)} %`, "#ffd23d", { taille: 30, vie: 1.6, vy: -10 }); break;
       case "brule": fx.explosion(e.x, e.y, 0.35); son("feu", 1, 80); break;
       case "feuMur": son("feu", 0.6, 120); break;   // les flammes : feu.js
       case "inspire": break;
@@ -958,7 +962,7 @@
         return g ? `🏆 <b style="color:${COULEURS[g.place].fond}">${c ? `${c.emoji} ${esc(c.nom)}` : esc(g.pseudo)}${g.test ? "" : " (toi)"}</b> gagne en ${Math.round(sim.n * PAS)} s, il lui reste ${Math.ceil(v[0].pv)} PV` : "🤝 Égalité : les dernières billes tombent en même temps";
       }
       if (enAttente(p)) return "Choisis les cartes des billes, puis lance le combat";
-      return avant > 0 ? "Prêts…" : p.joueurs.some((j) => j.sac) ? "🎯 Entraînement : la cible ne fait aucun dégât et ne meurt jamais" : "Combat !";
+      return avant > 0 ? "Prêts…" : p.joueurs.some((j) => j.sac) ? "🎯 Entraînement : la cible ne fait aucun dégât et ne meurt jamais" : sim?.bs.crans ? `💀 Mort subite · dégâts +${Math.round(sim.bs.crans * SIM.SUBITE.pas * 100)} %` : "Combat !";
     }
     return "";
   }
@@ -1103,6 +1107,7 @@
     } else if (s) {
       const n = s.bs.n || 0, temps = (t % 600000) / 1000, pos = posDe(s);   // petit nombre : les angles énormes cassent le dessin des arcs
       const chrono = s.bs.find((b) => b.pouvoir === "chrono" && vivant(b) && b.chronoFin > b.t);
+      dessinerSubite(s);
       dessinerZones(s, n, temps);
       s.fx.dessinerFumee(ctx); s.vfx?.drawUnder(ctx);   // fumée et boule de feu sous les billes : la photo et les PV restent lisibles
       for (const q of s.bs.pics || []) dessinerPic(q, n, temps);
@@ -1181,6 +1186,15 @@
   }
 
   // --- Zones au sol : Œil infernal, Chronomancien, aura de glace, champ, nuages de la Balle puante, départ du Téléporteur
+  // Mort subite : le bord de l'arène bat en rouge comme un cœur, de plus en plus vite (dégradé peint une seule fois)
+  let bordRouge = null;
+  function dessinerSubite(s) {
+    const c = s.bs.crans; if (!c) return;
+    if (!bordRouge) { bordRouge = document.createElement("canvas"); bordRouge.width = bordRouge.height = 320; const g = bordRouge.getContext("2d"); for (let k = 0; k < 4; k++) { g.setTransform(1, 0, 0, 1, 160, 160); g.rotate(k * Math.PI / 2); g.translate(-160, -160); const d = g.createLinearGradient(0, 0, 0, 74); d.addColorStop(0, "rgba(255,34,34,.95)"); d.addColorStop(.25, "rgba(255,30,30,.42)"); d.addColorStop(1, "rgba(255,20,20,0)"); g.fillStyle = d; g.beginPath(); g.moveTo(0, 0); g.lineTo(320, 0); g.lineTo(246, 74); g.lineTo(74, 74); g.closePath(); g.fill(); } }
+    const duree = Math.max(0.42, 1.05 - 0.09 * c), t = s.bs.n * PAS / duree, u = t - Math.floor(t), coup = Math.max(Math.exp(-u * duree * 7), u * duree > 0.16 ? 0.7 * Math.exp(-(u * duree - 0.16) * 7) : 0);
+    if (Math.floor(t) !== s.battement) { s.battement = Math.floor(t); if (!s.muet) BVB.son("battement", Math.min(1, 0.55 + c * 0.08), 250); }
+    ctx.save(); ctx.globalAlpha = Math.min(1, (0.34 + 0.05 * c) + 0.55 * coup); ctx.drawImage(bordRouge, 0, 0, TAILLE, TAILLE); ctx.restore();
+  }
   function dessinerZones(s, n, temps) {
     const bs = s.bs;
     if (BVB.chrono) for (const q of bs.cadrans || []) dessinerCadran(q, bs[q.place]);

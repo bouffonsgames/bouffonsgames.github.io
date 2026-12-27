@@ -169,6 +169,12 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - Secours : sans WebGL, ou sous 25 images par seconde, on passe tout seul à une image qui tourne (`sprites/trou/galaxie.webp`, préparée par `outils/bvb_trou_pieces.py`).
 - Affichage seulement : règles et dégâts inchangés. Reste à vérifier : la fluidité sur un vrai téléphone.
 
+# Mort subite (27 décembre, 22 h 01, chapitre 4)
+- À 40 s, tous les dégâts montent de 20 %, puis encore de 20 % toutes les 5 s (`SUBITE` dans simulation.js). Annonce « MORT SUBITE ! », bord rouge qui bat comme un cœur, battements de cœur, rappel « Dégâts +40 % ».
+- À partir de 45 s, les billes tournent aussi un peu vers l'ennemi le plus proche, de plus en plus (choix fait seul) : les combats sans fin venaient de billes qui ne se croisaient jamais.
+- Pas en mode test, ni dans le simulateur, ni face à la cible (demandé). Les outils d'équilibrage, eux, l'ont : ils simulent de vraies parties.
+- Mesuré avant : 27 % des duels de manche 1 dépassent 40 s (médiane 33 s, le plus long 295 s), 2 à 4 % à 3 ou 4 joueurs.
+
 # Les deux dragons (27 décembre, 19 h 04 à 19 h 50, idée de l'utilisateur)
 - Le Pyromane devient le **Dragon de feu** (id `feu`, passe en Or) et Glace devient le **Dragon de glace** (id `glace`, Or). Les anciennes règles sont retirées. La bille est le dragon : ailes, cornes et queue autour d'elle.
 - Feu : toutes les 5 s, un souffle (cône) sur l'ennemi le plus proche, qui le met en feu ; le mur atteint par le souffle brûle 4 s. Niveau 2 : souffle plus long, le feu s'étale le long du mur, 6 s. Niveau 3 : le mur en feu explose et renvoie l'ennemi vers le milieu.

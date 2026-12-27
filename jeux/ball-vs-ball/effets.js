@@ -134,6 +134,16 @@
       bruit(t, 0.02, 0.35, 0.3, "lowpass", 500, 200, 1);
       for (let i = 0; i < 3; i++) osc("sine", 180, 90, t + 0.12 + i * 0.09, 0.001, 0.06, 0.18);
     },
+    subite() {   // mort subite : une sirène grave qui monte, puis un gros coup
+      const t = ac.currentTime;
+      osc("sawtooth", 110, 220, t, 0.05, 0.5, 0.22, true); osc("sawtooth", 111.5, 223, t, 0.05, 0.5, 0.18, true);
+      osc("sawtooth", 147, 294, t + 0.5, 0.04, 0.55, 0.22, true); osc("sawtooth", 149, 297, t + 0.5, 0.04, 0.55, 0.18, true);
+      osc("sine", 90, 30, t + 1.02, 0.003, 0.6, 0.8); bruit(t + 1.02, 0.002, 0.5, 0.5, "lowpass", 1600, 60, 0.8, true);
+    },
+    battement(f = 1) {   // le cœur de la mort subite : deux coups sourds
+      const t = ac.currentTime;
+      osc("sine", 74, 40, t, 0.004, 0.13, 0.55 * f); osc("sine", 62, 34, t + 0.15, 0.004, 0.16, 0.42 * f);
+    },
     gel() {   // ça gèle : cristal
       const t = ac.currentTime;
       [2100, 2650, 3150].forEach((f, i) => osc("sine", f, f * 0.98, t + i * 0.03, 0.002, 0.4, 0.07, true));
