@@ -174,6 +174,7 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - Feu : toutes les 5 s, un souffle (cône) sur l'ennemi le plus proche, qui le met en feu ; le mur atteint par le souffle brûle 4 s. Niveau 2 : souffle plus long, le feu s'étale le long du mur, 6 s. Niveau 3 : le mur en feu explose et renvoie l'ennemi vers le milieu.
 - Demandé à 20 h 06 : pendant qu'il vise (0,7 s) et crache (1,1 s), le dragon de feu **est arrêté**, comme l'Ange, puis il repart dans la même direction. La zone de feu ne tourne plus une fois lancée (choix fait seul). Le gameplay d'abord, le dessin ensuite.
 - Demandé à 20 h 17 : avant le souffle, la zone qui va brûler s'affiche en pointillés, comme la visée de l'Ange, et se remplit jusqu'au départ du feu. Visée passée de 0,5 à 0,7 s pour qu'on ait le temps de la voir.
+- Demandé à 20 h 21 : le souffle devient une **salve** (0,45 s au lieu de 1,1 s) : un seul coup, plus fort, et le feu file vers le bout de la zone.
 - Glace : toutes les 1,5 s, le prochain mur touché gèle 6 s (8 dégâts et ralenti 2 s à l'ennemi qui le touche). Niveau 2 : des pics dépassent du mur (24 unités), solides pour les ennemis. Niveau 3 : l'ennemi reste gelé 0,9 s.
 - Choix faits seul : les murs et le souffle sont sous les billes ; une bille en feu garde ses +25 % de vitesse (ancienne règle) ; le miroir et les gardes n'arrêtent pas le souffle.
 - Force de départ : environ 50 à 65 % de victoires contre dix pouvoirs Argent et Or, à régler plus tard.

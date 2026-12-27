@@ -56,7 +56,7 @@
     missile: { periode: 4.5, nombre: [1, 2, 4], degats: 5, vitesse: 380, virage: 3.2, vie: 3, rayon: 7, force: 0.763, forceNiv: [1, 0.512, 0.276] },
     taureau: { periode: [4.5, 4, 4], duree: [1, 1.2, 3], vitesse: 2, bonus: [6, 8, 8], virage: 3, force: 0.999, forceNiv: [1, 0.627, 0.539] },
     // Dragon de feu (id « feu », l'ancien Pyromane) : souffle = durée, élan = il inspire avant ; ouvre = demi-angle du cône ; mur : le feu laissé là où le souffle touche le bord. brulure, tick, vitesse : pour toute bille en feu.
-    feu: { periode: [5, 4.5, 4.5], elan: 0.7, souffle: 1.1, portee: [250, 290, 290], ouvre: 0.3, vise: 9, tous: 0.3, degats: 2, brulure: 3, tick: 0.5, vitesse: 1.25,
+    feu: { periode: [5, 4.5, 4.5], elan: 0.7, souffle: 0.45, portee: [250, 290, 290], ouvre: 0.3, vise: 9, tous: 0.5, degats: 4, brulure: 3, tick: 0.5, vitesse: 1.25,
       mur: { duree: [4, 6, 6], longueur: [70, 70, 70], etale: [0, 110, 110], degats: 3, max: 6 }, boum: { degats: 5, pousse: 950, attente: 1 }, force: 1, forceNiv: [1, 0.92, 0.98] },
     bombe: { periode: 2.5, meche: 2, jet: [100, 165], rayon: [130, 162, 162], degats: [12, 15, 15], nombre: [1, 1, 2], force: 1.174, forceNiv: [1, 0.66, 0.47] },
     puante: { periode: 5, emission: [3, 4, 4], vie: 2.6, nuage: 40, cumul: [3, 4.5, 4.5], max: 6, dps: 1, baisse: 0.8, max_points: 48, sortie: 2.07, force: 0.608, forceNiv: [1, 0.627, 0.458] },
@@ -609,7 +609,7 @@
     }
     if (!s.crie) { s.crie = true; E(bs, { quoi: "souffle", place: b.place, a: s.a }); }
     const dx = cos(s.a), dy = sin(s.a), tx = dx > 0 ? (TAILLE - b.x) / dx : dx < 0 ? -b.x / dx : Infinity, ty = dy > 0 ? (TAILLE - b.y) / dy : dy < 0 ? -b.y / dy : Infinity, mur = Math.min(tx, ty);
-    s.long = Math.min(b.r + V(b, "feu", "portee") * T(b), b.r + 1100 * (t - s.debut) * PAS);   // le souffle avance vite, sans être instantané
+    s.long = Math.min(b.r + V(b, "feu", "portee") * T(b), b.r + 1400 * (t - s.debut) * PAS);   // le souffle avance vite, sans être instantané
     if (mur < s.long) allumer(bs, b, borne(b.x + dx * mur, 0, TAILLE), borne(b.y + dy * mur, 0, TAILLE), tx < ty ? (dx > 0 ? 1 : 0) : dy > 0 ? 3 : 2);
     for (const w of bs) {
       if (!vivant(w) || !ennemis(b, w)) continue;

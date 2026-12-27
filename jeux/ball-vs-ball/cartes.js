@@ -69,7 +69,7 @@ Object.assign(window.BVB, {
       desc: "Un canon laser tourne sans arrêt autour de ta bille. Toutes les 5 s, il tire un rayon de 2,5 s qui balaie l'arène, traverse tout, fait 3,5 dégâts toutes les 0,25 s et repousse.",
       niv2: "Le rayon rebondit tout droit sur les murs (2 rebonds, 1,5 dégât toutes les 0,25 s).", niv3: "Double canon : 2 rayons partent en même temps, dans des directions opposées (1 dégât toutes les 0,25 s)." },
     feu: { type: 0, rang: 1, nom: "Dragon de feu", emoji: "🐉",
-      desc: "Toutes les 5 s, ta bille s'arrête, vise l'ennemi le plus proche et crache du feu devant elle pendant 1 s, puis repart. Un ennemi pris dans le feu brûle 3 s. Si le souffle atteint un mur, le mur reste en feu 4 s et brûle ceux qui le touchent.",
+      desc: "Toutes les 5 s, ta bille s'arrête, vise l'ennemi le plus proche et crache une salve de feu devant elle, puis repart. Un ennemi pris dans le feu brûle 3 s. Si le souffle atteint un mur, le mur reste en feu 4 s et brûle ceux qui le touchent.",
       niv2: "Toutes les 4,5 s, un souffle plus long. Le feu s'étale le long du mur et y reste 6 s.", niv3: "Un ennemi qui touche un mur en feu le fait exploser : le mur le renvoie vers le milieu." },
     glace: { type: 0, rang: 1, nom: "Dragon de glace", emoji: "🐲",
       desc: "Toutes les 1,5 s, le prochain mur que tu touches gèle pendant 6 s. Un ennemi qui le touche prend 8 dégâts et repart deux fois moins vite pendant 2 s.",
