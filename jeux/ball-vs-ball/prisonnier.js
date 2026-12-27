@@ -5,7 +5,7 @@
 // BVB.prisonnier.cellules(ctx, b, couleur) : sous toutes les billes. BVB.prisonnier.apercu(ctx, t, taille, place, couleur) : une petite cellule de démonstration sur la carte.
 // BVB.prisonnier.dessiner(ctx, b, couleur, temps)   b.place choisit la couleur des images
 (() => {
-  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, VERSION = 1, FILES = {}, IM = {}; let reste = 13;
+  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, VERSION = 2, FILES = {}, IM = {}; let reste = 13;
   const charger = (nom, l, h) => { const m = new Image(); m.onload = () => { reste--; }; m.src = `sprites/prisonnier/${nom}.webp?v=${VERSION}`; IM[nom] = { c: m, l, h }; };   // l, h : taille dans le jeu
   for (let j = 0; j < 4; j++) { charger("face" + j, 15, 11.1); charger("cote" + j, 15.2, 5.1); charger("attache" + j, 28.1, 23.9); } charger("casse", 15, 11.1);
   const PIECES = [0, 1, 2, 3].map((j) => ({ face: IM["face" + j], cote: IM["cote" + j], attache: IM["attache" + j] }));
@@ -27,7 +27,7 @@
       if (F) { const d = Math.hypot(mx - b.x, my - b.y) / 100 * 128; ctx.globalAlpha = base; ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(my - b.y, mx - b.x)); ctx.drawImage(F, -d, -d, 2 * d, 2 * d); ctx.restore(); }
       ctx.globalAlpha = base;
       poser(ctx, P.attache, c.p[4] - Math.cos(c.a[1]) * 10.4 * m, c.p[5] - Math.sin(c.a[1]) * 10.4 * m, c.a[1], m);   // la pince sort à moitié de sous la bille et remplace les deux premiers maillons
-      for (const pair of [0, 1]) for (let j = 2 + pair; j < n; j += 2) poser(ctx, j === n - 1 ? IM.casse : pair ? P.face : P.cote, (c.p[2 * j] + c.p[2 * j + 2]) / 2, (c.p[2 * j + 1] + c.p[2 * j + 3]) / 2, c.a[j], m);   // les maillons de côté d'abord : ils passent dans les autres
+      for (const pair of [1, 0]) for (let j = 2 + pair; j < n; j += 2) poser(ctx, j === n - 1 ? IM.casse : pair ? P.face : P.cote, (c.p[2 * j] + c.p[2 * j + 2]) / 2, (c.p[2 * j + 1] + c.p[2 * j + 3]) / 2, c.a[j], m);   // les maillons de côté en dernier : ils passent par-dessus les bouts des autres, sinon la chaîne a l'air coupée
     }
     ctx.restore();
   }
@@ -40,7 +40,7 @@
     let g = f.getContext("2d"); g.setTransform(UC, 0, 0, UC, t / 2, t / 2);   // le sol de la cellule : sombre au centre, couleur du joueur vers le bord
     const d = g.createRadialGradient(0, 0, 0, 0, 0, EC); d.addColorStop(0, col + "14"); d.addColorStop(.6, col + "2c"); d.addColorStop(1, col + "78"); g.fillStyle = "rgba(6,9,28,.42)"; g.beginPath(); g.arc(0, 0, EC, 0, T); g.fill(); g.fillStyle = d; g.fill();
     g = c.getContext("2d"); g.setTransform(UC, 0, 0, UC, t / 2, t / 2); g.imageSmoothingQuality = "high";
-    const P = PIECES[place]; for (const pair of [0, 1]) for (let j = pair; j < N; j += 2) poserCercle(g, P, j, EC, ZC, 0);
+    const P = PIECES[place]; for (const pair of [1, 0]) for (let j = pair; j < N; j += 2) poserCercle(g, P, j, EC, ZC, 0);
     return (SOLS[place] = { c, f, d: EC + BORD });
   }
   // une cellule : r = rayon intérieur du moment, r0 = rayon une fois fermée, alpha, tour = angle, casse = 0 → 1 quand elle éclate, lueur = 1 → 0 après un choc

@@ -27,11 +27,17 @@ def teinter(nom, z, k):
         if s.sum() > 200: p0, p1 = np.percentile(lum[s], [2, 99.5]); ton = np.where(q, np.clip((lum - p0) / (p1 - p0), 0, 1) * .72 + .16, ton)
     for j in range(4): t = ecrire(nom + str(j), acier(c) * (1 - m[..., None]) + rampe(ton, JOUEURS[j]) * m[..., None], a, k)
     print(nom, t)
-k = MAILLON / 293
-face = coupe(201, 275, 503, 497); teinter("face", face, k); teinter("cote", coupe(645, 335, 951, 437), k)
-# maillon cassé : bout gauche du grand maillon, puis la cassure prise au bout de la chaîne
-f = 293 / 153; gros = cv2.resize(tout[92:211, 950:1120], None, fx=f, fy=f, interpolation=cv2.INTER_CUBIC); gros = np.clip(gros, 0, 255)
-ox, oy = int(round((958 - 950) * f)) - 4, int(round((151.5 - 92) * f)) - 111   # même cadre que le maillon de face
-z = gros[oy:oy + 222, ox:ox + 302]; x = np.arange(302)[None, :, None]; t = np.clip((x - 108) / 6, 0, 1); z = face * (1 - t) + z * t; c, a = propre(z); print("casse", ecrire("casse", acier(c), a, k))
+k = MAILLON / 293; PAS = 8.7 / k   # PAS : écart entre deux maillons, en pixels de la planche
+cotes = coupe(645, 335, 951, 437)
+def ombrer(z, bouts):   # l'ombre des maillons de côté, qui passent par-dessus les bouts de celui-ci
+    h, l = z.shape[:2]; o = np.zeros((h, l), np.float32)
+    for sens in bouts: x = l / 2 + sens * PAS; cv2.line(o, (int(x - 112), h // 2 + 7), (int(x + 112), h // 2 + 7), 1, 74)
+    o = cv2.GaussianBlur(o, (0, 0), 9)[..., None] * .62; z = z.copy(); z[..., :3] *= 1 - o * np.array([1, .93, .8], np.float32); return z
+face = coupe(201, 275, 503, 497); teinter("face", ombrer(face, (-1, 1)), k); teinter("cote", cotes, k)
+# maillon cassé : le maillon de face, sans ses bagues ; en haut, la cassure prise au bout de la chaîne
+z = face.copy(); t = np.linspace(0, 1, 196 - 106)[None, :, None]; z[111:, 106:196] = face[111:, 106:107] * (1 - t) + face[111:, 196:197] * t
+f = 293 / 153; gros = np.clip(cv2.resize(tout[92:211, 950:1120], None, fx=f, fy=f, interpolation=cv2.INTER_CUBIC), 0, 255); ox, oy = int(round((958 - 950) * f)) - 4, int(round((151.5 - 92) * f)) - 111; g = gros[oy:oy + 222, ox:ox + 302]
+x = np.arange(302)[None, :, None]; t = np.clip((x - 104) / 8, 0, 1) * np.clip((200 - x) / 8, 0, 1); z[:111] = z[:111] * (1 - t) + g[:111] * t
+c, a = propre(ombrer(z, (-1,))); print("casse", ecrire("casse", acier(c), a, k))
 # attache : la pièce rouge et ses rivets, sans le maillon gris passé dedans
 z = coupe(296, 546, 620, 821); gris = np.clip((z[..., 2] - z[..., 0] + 4) / 8, 0, 1); gris[:, :235] = 0; l = np.zeros_like(gris); l[108:164, 240:] = 1; z[..., 3] *= 1 - np.maximum(gris, l * (z[..., 0] - z[..., 2] < 40)); teinter("attache", z, 14.6 / 202 * 1.2)

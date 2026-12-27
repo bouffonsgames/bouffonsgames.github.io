@@ -174,6 +174,7 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - Demandé à 14 h 44 : plus rien au bout, maillons plus petits et deux fois plus nombreux (14), même longueur ; la couleur du joueur est sur l'anneau d'attache, contre la bille.
 - Dessin final de Gemini (27/12, 15 h) : `sprites/prisonnier/`, découpé par `outils/bvb_prisonnier_pieces.py`. L'or et le rouge prennent la couleur du joueur ; le dernier maillon est cassé ; la pince sort à moitié de sous la bille. Règles inchangées.
 - Demandé à 15 h 06 : chaîne 10 % plus grande (maillons, longueur, pince) et rotation 20 % plus rapide (3 → 3,6).
+- Corrigé à 15 h 30 : les maillons de côté passent par-dessus les autres (avec une ombre au croisement), sinon la chaîne avait l'air coupée.
 - Niveau 2 (demandé à 15 h 16) : la **cellule**. Toutes les 8 s, un cercle de chaînes se referme (0,4 s) sur l'ennemi le plus proche, le garde 2,5 s, 1 dégât par rebond sur le bord (au plus un toutes les 0,35 s). Choix faits seul : un seul prisonnier à la fois, les autres billes passent à travers, un ennemi emporté ou téléporté s'évade, niveau 3 = niveau 2 en attendant. Règles : `REGLES.prisonnier.cellule`, `majCellules`.
 
 # Épée volante, nouveau pouvoir Or (26 décembre, 20 h 48, idée de l'utilisateur, façon A du croquis)
