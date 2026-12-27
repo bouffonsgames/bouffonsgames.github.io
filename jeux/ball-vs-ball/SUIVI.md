@@ -193,6 +193,11 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - À régler demain, mesuré contre le même pouvoir sans passif (niveau 1, avant → après) : Turbo 60 → 88 %, Rebond explosif 62 → 94 %, Géante 56 → 82 %, Mini 34 → 35 %.
 - Petits bonus de dégâts de niveau 3 de Turbo, Mini et Rebond explosif retirés (doublon). Réglages : `ELAN` et `CARRURE` dans simulation.js.
 
+# Objectif de durée pour l'équilibrage (27 décembre, 23 h 59, demande de l'utilisateur)
+- **Un combat doit durer entre 30 et 40 s ; minimum 20 s, maximum 50 s, « si on peut ».**
+- Mesuré avant équilibrage, en 1 contre 1 : médiane 32 s en manche 1, 25 s en manche 5 ; 3 joueurs 22 s, 4 joueurs 18 s (manche 1). Sous 15 s : 2 % en manche 1, 10 % en manche 5, surtout avec Rebond explosif et Turbo.
+- Pistes, pas encore validées : baisser Rebond et Turbo, plus de PV au fil des manches et à 3-4 joueurs, mort subite plus forte après 40 s.
+
 # Plus jamais d'égalité (27 décembre, 23 h 12, règle de l'utilisateur)
 - Si les dernières billes meurent au même instant, on compare leurs PV finaux, même négatifs : la plus haute gagne (0 bat −5). À PV égaux : celle qui a fait le plus de dégâts, puis le hasard de la graine (choix fait seul). `departager` dans simulation.js ; à l'écran, « DE JUSTESSE ! » et les PV finaux.
 - À 3 joueurs et plus, les billes mortes au même instant sont aussi classées par PV finaux. Le serveur garde sa règle de manche rejouée, qui ne sert plus que si un combat dépasse 5 minutes.
