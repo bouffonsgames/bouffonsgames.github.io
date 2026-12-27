@@ -169,6 +169,13 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - Secours : sans WebGL, ou sous 25 images par seconde, on passe tout seul à une image qui tourne (`sprites/trou/galaxie.webp`, préparée par `outils/bvb_trou_pieces.py`).
 - Affichage seulement : règles et dégâts inchangés. Reste à vérifier : la fluidité sur un vrai téléphone.
 
+# Nouveaux rangs des pouvoirs (27 décembre, 22 h 25, tier list de l'utilisateur)
+- Argent (10) : Bombe, Ballon, Canon, Épée volante, Tourelle, Œil infernal, Balle puante, Parasite, Miroir, Pics de poison.
+- Or (10) : Batte, Dragon de feu, Dragon de glace, Blast, Champ de force, Trou noir, Pendule du chaos, Électricité, Spiderman, Tête chercheuse.
+- Prismatique (5) : Ange, Chronomancien, Roi, Samouraï, Prisonnier.
+- **Retirés** (`retiree: true`, plus proposés nulle part ; le code reste pour les anciennes parties) : Taureau, Onde de choc (supprimés), Poséidon (mis de côté, à décider plus tard). Passifs inchangés.
+- Base : `supabase/91_ball_vs_ball_reclassement.sql`. Les forces de l'équilibrage n'ont pas encore été adaptées aux nouveaux rangs.
+
 # Mort subite (27 décembre, 22 h 01, chapitre 4)
 - À 40 s, tous les dégâts montent de 20 %, puis encore de 20 % toutes les 5 s (`SUBITE` dans simulation.js). Annonce « MORT SUBITE ! », bord rouge qui bat comme un cœur, battements de cœur, rappel « Dégâts +40 % ».
 - À partir de 45 s, les billes tournent aussi un peu vers l'ennemi le plus proche, de plus en plus (choix fait seul) : les combats sans fin venaient de billes qui ne se croisaient jamais.

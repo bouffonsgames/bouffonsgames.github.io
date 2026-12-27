@@ -21,9 +21,9 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 const require = createRequire(import.meta.url);
 const SIM = require("../jeux/ball-vs-ball/simulation.js");
 const RANGS_POUVOIRS = [
-  ["pics", "trou_noir", "parasite", "missile", "taureau", "bombe", "puante", "ballon", "onde"],
-  ["eclair", "canon", "champ", "toile", "tourelle", "blast", "feu", "glace", "miroir", "chaos", "epee", "batte", "oeil"],
-  ["ange", "chrono", "roi", "samourai", "poseidon", "prisonnier"],
+  ["bombe", "ballon", "canon", "epee", "tourelle", "oeil", "puante", "parasite", "miroir", "pics"],
+  ["batte", "feu", "glace", "blast", "champ", "trou_noir", "chaos", "eclair", "toile", "missile"],
+  ["ange", "chrono", "roi", "samourai", "prisonnier"],
 ];
 const RANGS_PASSIFS = [
   ["epines", "turbo", "mini", "gros_coeur", "regen", "lourde", "stabilisateur", "sang_froid", "glu", "premier_sang"],

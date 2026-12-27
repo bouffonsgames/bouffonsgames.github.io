@@ -607,10 +607,10 @@
   // Tout se passe sur cet écran, le serveur n'en sait rien. Deux entrées : le bouton « Simulation » de l'accueil (partie locale, p.local),
   // et le mode test à deux billes, où la cible peut devenir un vrai adversaire (vrais PV, dégâts, un gagnant).
   const CLE_DUEL = "bvb_simulation", duo = { cle: null, moi: null, departs: null, relance: 0, attente: false,   // attente : on règle les cartes, le combat ne part qu'au bouton
-    local: { moi: camp("poseidon"), advs: [camp("ange")] }, test: { adv: camp(null) } };   // pouvoir null = cible aux PV infinis
+    local: { moi: camp("prisonnier"), advs: [camp("ange")] }, test: { adv: camp(null) } };   // pouvoir null = cible aux PV infinis
   function camp(pouvoir) { return { cartes: [pouvoir, null, null], niveaux: [1, 1, 1] }; }
   try {
-    const lu = JSON.parse(localStorage.getItem(CLE_DUEL) || "null"), bon = (c) => c && Array.isArray(c.cartes) && Array.isArray(c.niveaux) && c.cartes.length === 3 && c.cartes.every((id, i) => id == null || BVB.CARTES[id]?.type === (i ? 1 : 0));
+    const lu = JSON.parse(localStorage.getItem(CLE_DUEL) || "null"), bon = (c) => c && Array.isArray(c.cartes) && Array.isArray(c.niveaux) && c.cartes.length === 3 && c.cartes.every((id, i) => id == null || (BVB.CARTES[id]?.type === (i ? 1 : 0) && !BVB.CARTES[id].retiree));
     if (bon(lu?.local?.moi) && lu.local.moi.cartes[0]) duo.local.moi = lu.local.moi; const advs = lu?.local?.advs || [lu?.local?.adv]; if (Array.isArray(advs) && advs.length > 0 && advs.length < 4 && advs.every(bon) && (advs.length === 1 || advs.every((c) => c.cartes[0]))) duo.local.advs = advs; if (bon(lu?.test?.adv)) duo.test.adv = lu.test.adv;
   } catch { /* réglages illisibles : on garde ceux de départ */ }
   const garderDuel = () => { try { localStorage.setItem(CLE_DUEL, JSON.stringify({ local: duo.local, test: duo.test })); } catch { /* stockage bloqué */ } };
@@ -659,7 +659,7 @@
     const advs = duo.local.advs; if (!p.local || (retirer == null ? advs.length >= 3 : advs.length <= 1)) return;
     if (ouvriers.length) arreterBilan();
     if (retirer == null) {
-      const pris = [duo.local.moi, ...advs].map((c) => c.cartes[0]), libre = ["ange", "samourai", "roi", "poseidon"].filter((id) => !pris.includes(id));   // il arrive avec un pouvoir que personne n'a encore
+      const pris = [duo.local.moi, ...advs].map((c) => c.cartes[0]), libre = ["ange", "samourai", "roi", "prisonnier"].filter((id) => !pris.includes(id));   // il arrive avec un pouvoir que personne n'a encore
       if (contreCible(p)) advs[0] = camp(libre.shift()); advs.push(camp(libre[0] || "canon"));
     } else advs.splice(retirer, 1);
     duo.departs = null; garderDuel(); BVB.son("choix"); preparerDuel(p);
