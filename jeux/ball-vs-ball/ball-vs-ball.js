@@ -297,6 +297,7 @@
       case "comboCoup": s.sam?.evenement(e, s.bs); son("katana", 1.2 + e.k * 0.08); son("garde", 0.5); if (e.dernier) son("vwoosh", 0.9); break;
       case "comboFin": s.sam?.evenement(e, s.bs); if (s.compteurs?.[e.cible]) s.compteurs[e.cible].fin = true; s.flashEcran = Math.max(s.flashEcran, 0.14); son("katana", 1.8); son("boom", 0.9); break;
       case "harponArme": case "harponLance": case "harponJet": case "jetTire": case "jetFin": s.po?.evenement(e, s.bs, son); break;   // Poséidon niveaux 1 et 2 (poseidon.js)
+      case "glisse": son("vague", e.vite ? 0.3 : 0.16, 120); break;   // Poséidon change de vitesse sur l'eau
       case "jetMur": s.po?.evenement(e, s.bs, son); s.secousse = Math.max(s.secousse, 4); break;
       case "harponTouche": s.po?.evenement(e, s.bs, son); s.secousse = Math.max(s.secousse, 5); break;
       case "harponMur": s.po?.evenement(e, s.bs, son); s.secousse = Math.max(s.secousse, 12); s.ecrase[e.place] = { f: 1, a: e.ang }; break;

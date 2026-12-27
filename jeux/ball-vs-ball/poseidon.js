@@ -1,15 +1,25 @@
 // Ball vs Ball : Poséidon. Niveau 1 : le Harponneur ; niveau 2 : deux tentacules (harpon et canon à eau) ; niveau 3 : la pieuvre, quatre tentacules (harpon court, canon, une nue qui attrape, une nue qui crache le poison).
+// Depuis le 27 décembre, il reste au niveau 1 à tous les niveaux (REGLES.poseidon.niveauMax) ; le dessin des niveaux 2 et 3 est gardé.
 // Affichage seulement ; règles dans simulation.js, REGLES.harpon, jetEau, court, prise et encre. Images dans sprites/poseidon/ (outils/bvb_poseidon_pieces.py et bvb_poseidon_flaque.py), une par couleur de joueur, mates.
 // Les maillons de la chaîne, les gouttes d'eau et les ventouses sont peints une fois au chargement, puis seulement posés : rien n'est alloué pendant le rendu.
 // const po = BVB.harponneur.etat()   un état par combat
 // po.evenement(e, bs, son)           lancer, planter, jeter, impact au mur
 // po.maj(dt, bs)                     fait vivre l'eau
-// po.dessous(ctx, bs)                sous les billes : traînées d'eau, chaîne et harpon en vol, gerbes au mur
+// po.dessous(ctx, bs)                sous les billes : la glisse (nappe et sillage), traînées d'eau, chaîne et harpon en vol, gerbes au mur
 // BVB.harponneur.couronne(ctx, b, temps)   couronne et petites ventouses, sur la bille
 // po.main(ctx, b, po, cible)   harpon tenu à côté de la bille
 (() => {
   const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2;
   const EAU = ["#e6f8ff", "#7fd2ff", "#2f9bf0", "#1668c4"], TRAINE = ["#1668c4", "#1f7ddb", "#2f9bf0", "#56b8ff", "#8fd8ff", "#d8f4ff", "#ffffff"], TAL = [0.2, 0.35, 0.55, 0.8, 0.9, 1, 1];
+  const NS = 26, LS = [1, 0.8, 0.58, 0.32], CS = ["#174f98", "#2a7fd2", "#5cb4f2", "#b9e6fd"];   // le sillage de la glisse : nombre de points gardés, largeurs et couleurs des couches
+  let NAPPE = null;
+  function nappe() {   // la nappe d'eau sous la bille (rayon 48), peinte une seule fois : bord d'écume irrégulier, cœur clair
+    if (NAPPE) return NAPPE; const V = 5, c = document.createElement("canvas"); c.width = c.height = 168 * V; const g = c.getContext("2d"); g.setTransform(V, 0, 0, V, 84 * V, 84 * V);
+    const tour = (r, h, ph) => { g.beginPath(); for (let i = 0; i <= 96; i++) { const a = i / 96 * T, q = r + h * (Math.sin(a * 7 + ph) * 0.6 + Math.sin(a * 11 - ph * 1.7) * 0.4); g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); };
+    const d = g.createRadialGradient(-12, -16, 20, 0, 0, 74); d.addColorStop(0, "rgba(127,210,255,.95)"); d.addColorStop(0.72, "rgba(47,143,230,.9)"); d.addColorStop(1, "rgba(26,99,184,.75)");
+    tour(72, 3.4, 0.4); g.fillStyle = "rgba(20,84,164,.45)"; g.fill(); tour(67, 3, 1.2); g.fillStyle = d; g.fill(); g.lineJoin = "round"; g.strokeStyle = "rgba(226,247,255,.85)"; g.lineWidth = 3; g.stroke();
+    tour(57, 2.2, 2.6); g.strokeStyle = "rgba(190,234,255,.5)"; g.lineWidth = 2; g.stroke(); return (NAPPE = c);
+  }
   const lis = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), sec = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 4)), mix = (a, b, t) => a + (b - a) * t;
   const h01 = (i) => { const v = Math.sin(i * 127.1 + 7) * 43758.5453; return v - Math.floor(v); };
   // ---- pièces : [x, y, largeur, hauteur] autour du point d'accroche (centre de la bille ; main qui tient le harpon)
@@ -148,7 +158,7 @@
   class Etat {
     constructor() {
       this.temps = 0; this.gerbes = Array.from({ length: 4 }, () => ({ q: 9, x: 0, y: 0, an: 0, g: 0 }));
-      this.b = Array.from({ length: 4 }, () => ({ an: null, rec: 0, retour: 9, rx: 0, ry: 0, ra: 0, plante: 9, px: 0, py: 0, pa: 0, vol: 9, vx: 0, vy: 0, jet: false,
+      this.b = Array.from({ length: 4 }, () => ({ sx: new Float32Array(NS), sy: new Float32Array(NS), si: 0, sn: 0, st: 0, sa: null, an: null, rec: 0, retour: 9, rx: 0, ry: 0, ra: 0, plante: 9, px: 0, py: 0, pa: 0, vol: 9, vx: 0, vy: 0, jet: false,
         cu: 0, ca: POSE.canon, cq: POSE.canon, cd: 122, hu: 0, hq: 0, ha: 0, jt: 9, jq: 9, jl: 0, jc: 0, bx: 0, by: 0, pres: false, ox: 0, oy: 0,
         e0: -1e9, lancee: false, gx: new Float32Array(6), gy: new Float32Array(6), hd: 104, pu: 0, pt: 0.05, pl: 9, pm: 20, pcx: 0, pcy: 0, pr: 58 }));   // niveau 2 : bras du canon (cu : tendu, cq : angle), bras du harpon (hu, hq), jet (jt : depuis le départ, jq : depuis la fin) ; niveau 3 : poison (e0 : début du geste, gx/gy : départ des gouttes), harpon court (hd : main), prise (pu : allongée, pt : tour, pl : depuis le lâcher, pcx/pcy/pr : la bille tenue)
     }
@@ -175,6 +185,7 @@
       this.temps += dt; for (const g of this.gerbes) if (g.q < 9) g.q += dt;
       for (const b of bs) {
         const v = this.b[b.place % 4], h = b.harpon; v.plante += dt; v.vol += dt; if (!b.jete) v.jet = false; if (!h) continue;
+        if (b.glisse != null) this.majSurf(dt, b, v);
         if (b.jetEau) this.majBras(dt, b, v, h, bs);
         if (h.etat === "retour") { if (v.retour > 8) v.retour = 0; v.retour += dt; } else { v.retour = 9; if (h.etat !== "pret" && h.etat !== "arme") { const c = Math.cos(h.ang), s = Math.sin(h.ang); v.rx = h.x - c * (BOUT - 15); v.ry = h.y - s * (BOUT - 15); v.ra = h.ang; v.pres = h.etat === "tient"; v.ox = v.rx - b.x; v.oy = v.ry - b.y; } }
         v.rec += ((h.etat === "arme" ? 1 : 0) - v.rec) * Math.min(1, dt * 22);
@@ -183,6 +194,22 @@
         if (but === null) but = v.an ?? -0.6; if (v.an === null) v.an = but;
         let q = (but - v.an) % T; if (q > Math.PI) q -= T; else if (q < -Math.PI) q += T; v.an += q * Math.min(1, dt * (h.etat === "arme" ? 20 : 6));
       }
+    }
+    majSurf(dt, b, v) {   // son chemin, un point toutes les 16 ms, dans un tampon qui tourne
+      v.st += dt; while (v.st > 0.016) { v.st -= 0.016; v.si = (v.si + 1) % NS; v.sx[v.si] = b.x; v.sy[v.si] = b.y; if (v.sn < NS) v.sn++; }
+      const an = Math.atan2(b.vy, b.vx); if (v.sa === null) v.sa = an; v.sa += tourne(an - v.sa) * Math.min(1, dt * 14);
+    }
+    surf(ctx, b, v) {   // la glisse : un sillage qui s'allonge quand il accélère, et une nappe d'eau sous lui
+      const g = b.glisse, k = b.r / 48, n = Math.max(3, Math.min(v.sn - 1, Math.round((NS - 1) * (0.28 + 0.72 * (g - 0.5)))));
+      ctx.lineCap = "round"; ctx.globalAlpha = 0.9;
+      if (v.sn > 3) for (let c = 0; c < 4; c++) {   // des traits ronds qui rétrécissent : le sillage reste souple même après un rebond
+        ctx.strokeStyle = CS[c];
+        for (let i = n - 1; i >= 0; i--) { const a = (v.si - i + NS) % NS, p = (v.si - i - 1 + NS) % NS, f = 1 - i / n; ctx.lineWidth = Math.max(0.5, 92 * k * LS[c] * Math.pow(f, 0.8) * (1 + 0.07 * Math.sin(i * 1.3 - this.temps * 16))); ctx.beginPath(); ctx.moveTo(v.sx[p], v.sy[p]); ctx.lineTo(v.sx[a], v.sy[a]); ctx.stroke(); }
+      }
+      ctx.globalAlpha = 0.92; ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(v.sa); const e = g - 1; ctx.translate(-7 * k * Math.max(0, e) * 2, 0); ctx.scale(k * (1 + 0.16 * e), k * (1 - 0.1 * e)); ctx.rotate(this.temps * 0.9 - v.sa); const z = 84 * (0.97 + 0.02 * Math.sin(this.temps * 5)); ctx.imageSmoothingQuality = "high"; ctx.drawImage(nappe(), -z, -z, 2 * z, 2 * z); ctx.restore();
+      if (g > 1.12) for (let i = 0; i < 10; i++) { const f = (h01(i + 7) + this.temps * 2.6) % 1, sg = i % 2 ? 1 : -1, a = v.sa + sg * (0.5 + 0.9 * f), r = b.r * (1.18 + 0.5 * f); goutte(ctx, b.x + Math.cos(a) * r, b.y + Math.sin(a) * r, a + sg * 0.5, 15 * k, (1 - f) * Math.min(1, (g - 1.12) * 4), false); }   // l'eau gicle devant quand il fonce
+      if (g < 0.88) for (let i = 0; i < 2; i++) { const f = (this.temps * 0.8 + i / 2) % 1; ctx.globalAlpha = (1 - f) * Math.min(1, (0.88 - g) * 4) * 0.8; ctx.strokeStyle = "#bfe9ff"; ctx.lineWidth = 3 * k; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (1.35 + 0.5 * f), 0, T); ctx.stroke(); }   // des ronds dans l'eau quand il freine
+      ctx.globalAlpha = 1;
     }
     majBras(dt, b, v, h, bs) {
       const j = b.jetEau, tire = j.etat === "tire", arme = tire || j.etat === "vise", k = b.r / 48;
@@ -257,6 +284,7 @@
     dessous(ctx, bs) {
       ctx.save();
       if (bs.flaques && bs.flaques.length && pret2()) for (const q of bs.flaques) flaque(ctx, q, this.temps);
+      for (const b of bs) if (b.harpon && b.glisse != null && b.pv > 0) this.surf(ctx, b, this.b[b.place % 4]);
       for (const g of this.gerbes) if (g.q < 1.7) this.gerbe(ctx, g);
       for (const b of bs) {
         if (b.jete && b.pv > 0) this.volee(ctx, b, this.b[b.place % 4]);

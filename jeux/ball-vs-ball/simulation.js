@@ -101,7 +101,9 @@
     encre: { premier: 1.6, attente: 6, portee: 440, elan: 0.6, vol: 0.42, rayon: 74, duree: 5, max: 2, ralenti: 0.5, dps: 2.35, poison: 2 },
     court: { arme: 0.24, portee: 172, allonge: 192, distance: 188 },
     prise: { premier: 1.2, attente: 4.5, portee: 340, lance: 0.26, enroule: 0.3, ramene: 0.75, vers: -0.3, detour: 0.7 },
-    poseidon: { periode: [3.6, 3.6, 3.6], force: 0.852, forceNiv: [1, 1, 1] },
+    // niveauMax : 1 = les niveaux 2 (tentacules, canon) et 3 (pieuvre) sont mis de côté depuis le 27 décembre ; leur code reste, 3 pour les remettre
+    // glisse : il surfe et choisit sa vitesse, de min à max fois la normale. Il regarde « horizon » secondes devant lui, toutes les « tous » secondes ; souple : combien elle peut changer par seconde ; avance : PV d'avance pour chercher le choc au lieu de l'éviter
+    poseidon: { periode: [3.6, 3.6, 3.6], niveauMax: 1, glisse: { min: 0.5, max: 1.5, horizon: 0.9, tous: 0.05, souple: 5, marge: 10, avance: 15 }, force: 0.852, forceNiv: [1, 1, 1] },
     // Passifs
     epines: { bonus: [1, 1.2, 1.2], saigne: 2, dps: 0.15},
     turbo: { vitesse: [1.45, 1.6, 1.7], bonus: 0.75},
@@ -241,7 +243,7 @@
     if (id === "roi") initGardes(bs, b);
     if (id === "samourai") { b.katana = 0; b.katanaA = 0; }
     if (id === "poseidon") {
-      const niv = nv(b, "poseidon"); b.harpon = { etat: "pret", x: b.x, y: b.y, ang: 0, cible: null, fin: 0, fait: 0 }; b.harpons = 0;
+      const niv = Math.min(nv(b, "poseidon"), REGLES.poseidon.niveauMax); b.glisse = b.glisseBut = 1; b.glisseA = 0; b.harpon = { etat: "pret", x: b.x, y: b.y, ang: 0, cible: null, fin: 0, fait: 0 }; b.harpons = 0;
       if (niv >= 2) b.jetEau = { etat: "attend", ang: REGLES.jetEau.repos, cible: null, debut: 0, fin: S(REGLES.jetEau.premier), long: 0, touche: false, mur: false, tick: 0, combo: null, comboFin: -1 };
       if (niv === 3) {
         b.encre = { etat: "attend", debut: 0, fin: S(REGLES.encre.premier), cible: null, x: 0, y: 0 };
@@ -435,6 +437,7 @@
     const t = b.t;
     let v = b.vitesse;
     if (b.boostFin > t) v *= 2;
+    if (b.pouvoir === "poseidon") v *= b.glisse;   // il surfe : la vitesse qu'il a choisie
     if (b.pouvoir === "chrono" && nv(b, "chrono") === 3 && dansSonCadran(bs, b)) v *= REGLES.chrono.elan;   // Chronomancien niveau 3 : son cadran l'accélère
     if (b.chargeFin > t) v *= REGLES.taureau.vitesse;
     if (b.brulure && b.brulure.fin > t) v *= REGLES.feu.vitesse;
@@ -1709,7 +1712,31 @@
     if (t < p.fin) return;
     w.lieFin = w.t; w.tenuPar = null; h.x = w.x - cos(h.ang) * w.r; h.y = w.y - sin(h.ang) * w.r; planterHarpon(bs, b, w); lacherPrise(bs, b, false);
   }
+  // La glisse : il essaie cinq vitesses dans sa tête et garde celle qui le fait passer entre les tirs, éviter les billes, ou les percuter quand il est devant aux PV.
+  const repli = (x, r) => { const m = TAILLE - 2 * r; let y = (x - r) % (2 * m); if (y < 0) y += 2 * m; return r + (y > m ? 2 * m - y : y); };   // une position future, rebonds sur les murs compris
+  function majGlisse(bs, b) {
+    const R = REGLES.poseidon.glisse;
+    if (b.t >= b.glisseA) {
+      b.glisseA = b.t + S(R.tous); const l = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1, ux = b.vx / l, uy = b.vy / l, base = b.vitesse, n = 15; let mieux = Infinity, but = 1;
+      for (let o = 0; o < 5; o++) {
+        const f = R.min + (R.max - R.min) * o / 4; let cout = (f < 1 ? (1 - f) * 3.4 : (f - 1) * 0.2) + Math.abs(f - b.glisseBut) * 0.3;   // à danger égal, il préfère foncer que freiner, et ne change pas d'avis
+        for (const q of bs.projs) {
+          if (q.reste <= 0 || !ennemis(bs[q.place], b)) continue; const m = (b.r + q.r + R.marge) ** 2;
+          for (let k = 1; k <= n; k++) { const t = R.horizon * k / n; if (d2(repli(b.x + ux * base * f * t, b.r), repli(b.y + uy * base * f * t, b.r), q.x + q.vx * t, q.y + q.vy * t) < m) { cout += 10 * (1.2 - k / n); break; } }
+        }
+        for (const w of bs) {
+          if (!vivant(w) || !ennemis(b, w) || w.jete || w.tenuPar === b.place) continue; const fixe = ancre(w) || w.dt === 0 ? 0 : w.dt, veut = b.pv >= w.pv + R.avance && w.pouvoir !== "samourai" && w.pouvoir !== "taureau", m = (b.r + w.r + (veut ? 0 : R.marge)) ** 2;
+          for (let k = 1; k <= n; k++) { const t = R.horizon * k / n; if (d2(repli(b.x + ux * base * f * t, b.r), repli(b.y + uy * base * f * t, b.r), repli(w.x + w.vx * fixe * t, w.r), repli(w.y + w.vy * fixe * t, w.r)) < m) { cout += (veut ? -5 : 6) * (1.2 - k / n); break; } }
+        }
+        if (cout < mieux - 1e-9) { mieux = cout; but = f; }
+      }
+      if (Math.abs(but - b.glisse) > 0.4 && Math.abs(but - 1) > 0.2 && pret(bs, `glisse:${b.place}`, S(0.7))) E(bs, { quoi: "glisse", place: b.place, vite: but > 1 });
+      b.glisseBut = but;
+    }
+    b.glisse += borne(b.glisseBut - b.glisse, -R.souple * PAS * b.dt, R.souple * PAS * b.dt);
+  }
   function majPoseidon(bs, b) {
+    majGlisse(bs, b);
     if (b.jetEau) majJet(bs, b);
     if (b.encre) { majEncre(bs, b); majPrise(bs, b); }
     majHarpon(bs, b);
