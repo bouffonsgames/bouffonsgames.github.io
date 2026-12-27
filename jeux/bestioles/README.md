@@ -3,7 +3,7 @@
 Arène de mutants, 1 à 8 joueurs. Chaque joueur fait grandir une bestiole en lui greffant des pièces, puis les
 bestioles s'affrontent en duels automatiques. La dernière debout gagne.
 
-Accès : seuls les comptes de `bs_acces_maintenance` (Frosty) créent des parties ; toute personne qui a le code
+Accès : seuls les comptes de `bs_acces_maintenance` (Frosty, broskiiii, Batzizi) créent des parties ; toute personne qui a le code
 d'une partie créée par eux peut la rejoindre.
 
 ## Fichiers
