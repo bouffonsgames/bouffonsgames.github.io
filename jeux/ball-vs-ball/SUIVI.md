@@ -181,6 +181,12 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - Restent visibles, car c'est la bille elle-même ou des dégâts : la taille de Géante et Mini, les chiffres de dégâts et de soin, l'explosion d'Explosion finale (choix fait seul : sinon on perd des PV sans comprendre).
 - Le code des anciens dessins est gardé : si un passif passe Prismatique dans cartes.js, son dessin revient tout seul.
 
+# Passifs : Prolongation, Bulle en Or, plus d'Explosion finale (27 décembre, 22 h 38, demandé)
+- **Explosion finale** retirée (`retiree`, code gardé pour les anciennes parties). C'était la cause principale des égalités.
+- **Bouclier bulle** passe en Or, donc invisible comme les autres Or.
+- **Prolongation** (id `prolonge`, Prismatique, nouveau) : la durée du pouvoir est multipliée par 1,4 / 1,6 / 1,8 (`DUREE_DE` et `long` dans simulation.js). Pouvoirs sans durée (`SANS_DUREE` : Bombe, Canon, Épée, Tourelle, Batte, Pendule, Spiderman, Tête chercheuse, Roi, et Prisonnier niveau 1) : dégâts multipliés à la place (choix fait seul, comme Démesure).
+- Dessin provisoire : un petit sablier qui tourne autour de la bille. Base : `supabase/92_ball_vs_ball_prolongation.sql`.
+
 # Mort subite (27 décembre, 22 h 01, chapitre 4)
 - À 40 s, tous les dégâts montent de 20 %, puis encore de 20 % toutes les 5 s (`SUBITE` dans simulation.js). Annonce « MORT SUBITE ! », bord rouge qui bat comme un cœur, battements de cœur, rappel « Dégâts +40 % ».
 - À partir de 45 s, les billes tournent aussi un peu vers l'ennemi le plus proche, de plus en plus (choix fait seul) : les combats sans fin venaient de billes qui ne se croisaient jamais.

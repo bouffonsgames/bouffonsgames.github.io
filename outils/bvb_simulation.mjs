@@ -27,8 +27,8 @@ const RANGS_POUVOIRS = [
 ];
 const RANGS_PASSIFS = [
   ["epines", "turbo", "mini", "gros_coeur", "regen", "lourde", "stabilisateur", "sang_froid", "glu", "premier_sang"],
-  ["vampire", "carapace", "rage", "geante", "rebond", "riposte", "critique", "recharge", "explosion", "insaisissable"],
-  ["echo", "dernier_souffle", "demesure", "crescendo", "bulle"],
+  ["vampire", "carapace", "rage", "geante", "rebond", "riposte", "critique", "recharge", "insaisissable", "bulle"],
+  ["echo", "dernier_souffle", "demesure", "crescendo", "prolonge"],
 ];
 const TOUS_POUVOIRS = RANGS_POUVOIRS.flat();
 const DUREE = +(process.env.DUREE || 40);   // durée moyenne visée pour les duels, en secondes
@@ -269,6 +269,7 @@ const ECHELLES = {
   dernier_souffle: (f) => ({ "dernier_souffle.duree": tab(BASE.dernier_souffle.duree, (x) => x * f) }),
   demesure: (f) => ({ "demesure.taille": tab(BASE.demesure.taille, (x) => 1 + (x - 1) * f), "demesure.degats": tab(BASE.demesure.degats, (x) => x * f) }),
   crescendo: (f) => ({ "crescendo.pas": tab(BASE.crescendo.pas, (x) => x * f) }),
+  prolonge: (f) => ({ "prolonge.facteur": tab(BASE.prolonge.facteur, (x) => 1 + (x - 1) * f) }),
   bulle: (f) => ({ "bulle.periode": tab(BASE.bulle.periode, (x) => x / f) }),
 };
 async function reglagePassifs(rang, N, tours) {

@@ -141,8 +141,9 @@ Object.assign(window.BVB, {
     riposte: { type: 1, rang: 1, nom: "Riposte", emoji: "🔁", desc: "Tu renvoies 10 % des dégâts reçus à celui qui te les inflige.", niv2: "Tu renvoies 12 % des dégâts reçus.", niv3: "15 %, sous forme d'éclair qui touche aussi un 2ᵉ ennemi proche." },
     critique: { type: 1, rang: 1, nom: "Coup critique", emoji: "🎲", desc: "13 % de chance de faire double dégâts.", niv2: "20 % de chance.", niv3: "27 % de chance, et le critique fait ×2,2." },
     recharge: { type: 1, rang: 1, nom: "Recharge rapide", emoji: "⏱️", desc: "Ton pouvoir se recharge 25 % plus vite.", niv2: "32 % plus vite.", niv3: "40 % plus vite." },
-    explosion: { type: 1, rang: 1, nom: "Explosion finale", emoji: "☄️", desc: "À ta mort, tu exploses et fais 30 dégâts autour de toi.", niv2: "50 dégâts, et l'explosion est plus grande.", niv3: "70 dégâts, et l'explosion repousse tout le monde." },
     insaisissable: { type: 1, rang: 1, nom: "Insaisissable", emoji: "💨", desc: "12 % de chance d'esquiver complètement une attaque.", niv2: "17 % de chance.", niv3: "21 % de chance, et +30 % de vitesse pendant 1 s après une esquive." },
+    bulle: { type: 1, rang: 1, nom: "Bouclier bulle", emoji: "🫧", desc: "Toutes les 15 s, une bulle se forme autour de toi et absorbe entièrement le prochain coup, quel qu'il soit.",
+      niv2: "La bulle se reforme toutes les 13 s.", niv3: "Toutes les 13 s, et en éclatant elle repousse les ennemis autour (1,5 dégât)." },
     // ---------------------------------------------------------------- Passifs Prismatiques
     echo: { type: 1, rang: 2, nom: "Écho", emoji: "👥", desc: "Ton pouvoir se déclenche une 2ᵉ fois, 0,5 s après la première.", niv2: "2 échos : ton pouvoir se déclenche 3 fois.", niv3: "3 échos, et chacun vise un ennemi différent si possible." },
     dernier_souffle: { type: 1, rang: 2, nom: "Dernier souffle", emoji: "🕊️", desc: "Une fois par manche, tu restes à 1 PV au lieu de mourir, et tu es invincible 3 s.",
@@ -151,8 +152,10 @@ Object.assign(window.BVB, {
       niv2: "2,2 fois plus grand (ou +72 % de dégâts).", niv3: "2,6 fois plus grand (ou presque 2 fois plus de dégâts)." },
     crescendo: { type: 1, rang: 2, nom: "Crescendo", emoji: "🎵", desc: "À chaque déclenchement de ton pouvoir, la recharge suivante est 9 % plus courte, jusqu'à −50 %.",
       niv2: "Jusqu'à −60 % au lieu de −50 %.", niv3: "Une fois au maximum, ton pouvoir devient aussi 15 % plus fort." },
-    bulle: { type: 1, rang: 2, nom: "Bouclier bulle", emoji: "🫧", desc: "Toutes les 15 s, une bulle se forme autour de toi et absorbe entièrement le prochain coup, quel qu'il soit.",
-      niv2: "La bulle se reforme toutes les 13 s.", niv3: "Toutes les 13 s, et en éclatant elle repousse les ennemis autour (1,5 dégât)." },
+    prolonge: { type: 1, rang: 2, nom: "Prolongation", emoji: "⌛", desc: "Ton pouvoir dure 40 % plus longtemps : laser, souffle, poison, gel, zone, tornade… Un pouvoir permanent ou instantané fait 40 % de dégâts en plus à la place.",
+      niv2: "60 % plus longtemps (ou +60 % de dégâts).", niv3: "80 % plus longtemps (ou +80 % de dégâts)." },
+    // ---------------------------------------------------------------- Passif retiré (gardé pour revoir les anciennes parties)
+    explosion: { type: 1, retiree: true, rang: 1, nom: "Explosion finale", emoji: "☄️", desc: "À ta mort, tu exploses et fais 30 dégâts autour de toi.", niv2: "50 dégâts, et l'explosion est plus grande.", niv3: "70 dégâts, et l'explosion repousse tout le monde." },
   },
   // Cartes pas encore codées en combat (le chapitre 1 est en cours) : affichées avec un badge « En construction ».
   EN_COURS: new Set([]),   // (vide : toutes les cartes du chapitre 1 sont codées)

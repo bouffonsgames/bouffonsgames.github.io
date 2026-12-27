@@ -323,8 +323,8 @@
       case "priseTient": s.po?.evenement(e, s.bs, son); s.secousse = Math.max(s.secousse, 4); break;
       // --- passifs
       case "esquive": if (cachee("insaisissable")) break; s.esquive[e.place] = 1; fx.texte(e.x, e.y - b.r - 20, "esquive", "#bfe8ff", { taille: 20, vie: 0.7 }); son("esquive", 1, 60); break;
-      case "bulle": for (let k = 0; k < 26; k++) { const an = R() * 6.28, v = 120 + R() * 320; fx.eclat(e.x + Math.cos(an) * b.r * 1.2, e.y + Math.sin(an) * b.r * 1.2, Math.cos(an) * v, Math.sin(an) * v, 0.7, 5, k % 3 ? "#ffe08a" : "#ffffff"); } son("bulle"); break;
-      case "bulleForme": son("bulleForme", 0.6, 100); break;
+      case "bulle": if (cachee("bulle")) break; for (let k = 0; k < 26; k++) { const an = R() * 6.28, v = 120 + R() * 320; fx.eclat(e.x + Math.cos(an) * b.r * 1.2, e.y + Math.sin(an) * b.r * 1.2, Math.cos(an) * v, Math.sin(an) * v, 0.7, 5, k % 3 ? "#ffe08a" : "#ffffff"); } son("bulle"); break;
+      case "bulleForme": if (cachee("bulle")) break; son("bulleForme", 0.6, 100); break;
       case "riposte": if (cachee("riposte")) break; fx.eclair(e.place, e.cible, "#ff4a5e", 0.18); son("zap", 0.6, 60); break;
       case "dernierSouffle": s.souffle[e.place] = 1; s.flashEcran = Math.max(s.flashEcran, 0.6); fx.anneau(e.x, e.y, b.r, b.r + 80, 0.5, 6, "#ffffff"); fx.texte(e.x, e.y - b.r - 24, "DERNIER SOUFFLE", "#ffffff", { taille: 22, vie: 1.1 }); son("souffle"); break;
       case "immunise": break;
@@ -1430,7 +1430,7 @@
   // Blast (blast.js) : le rayon passe sous les billes, pour que la photo et les PV restent nets ; ses impacts et le blaster, au-dessus.
   const oRayon = { x1: 0, y1: 0, x2: 0, y2: 0, temps: 0, k: 1, echelle: 1, theme: "blast", bouche: 0, fin: false }, oImpact = { x: 0, y: 0, nx: 1, ny: 0, temps: 0, k: 1, echelle: 1, theme: "blast", taille: 1, graine: 0 }, oBlaster = { x: 0, y: 0, r: 48, angle: 0, place: 0, charge: 0, tir: 0, reste: 1, temps: 0, theme: "blast", couleur: "", niv: 1 };
   const memeCamp = (u, w) => (u.proprio ?? u.place) === (w.proprio ?? w.place);
-  const forceBlast = (b) => { const reste = (b.blastFin - b.t) * PAS, e = REGLES.blast.duree - reste; return reste <= 0 ? 0 : Math.min(borne01(e / 0.08) * (1 + 0.45 * Math.max(0, 1 - e / 0.28)), borne01(reste / 0.2)); };   // il claque à l'allumage, puis se referme
+  const forceBlast = (b) => { const reste = (b.blastFin - b.t) * PAS, e = REGLES.blast.duree * SIM.long(b) - reste; return reste <= 0 ? 0 : Math.min(borne01(e / 0.08) * (1 + 0.45 * Math.max(0, 1 - e / 0.28)), borne01(reste / 0.2)); };   // il claque à l'allumage, puis se referme
   function dessinerRayonsBlast(b, temps) {
     const k = forceBlast(b); if (k <= 0 || !BVB.blast) return; oRayon.temps = temps; oRayon.k = k; oRayon.echelle = SIM.T(b) * (nv(b, "blast") === 3 ? 0.84 : 1);   // niveau 3 : deux rayons, un peu plus fins pour garder l'arène lisible
     for (let i = 0; i < V(b, "blast", "rayons"); i++) { const l = b["segs" + i] || []; for (let j = 0; j < l.length; j++) { const g = l[j]; oRayon.x1 = g.x1; oRayon.y1 = g.y1; oRayon.x2 = g.x2; oRayon.y2 = g.y2; oRayon.theme = g.proprio !== b.place ? "renvoi" : "blast"; oRayon.bouche = j ? 0 : BVB.blast.reglages.bouche[nv(b, "blast")] * b.r / 48 - b.r - 22; oRayon.fin = j === l.length - 1; BVB.blast.rayon(ctx, oRayon); } }
@@ -1664,7 +1664,8 @@
     const aiguille = (vit, col, r) => { const an = temps * vit; ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(b.x + Math.cos(an) * (b.r + 3), b.y + Math.sin(an) * (b.r + 3)); ctx.lineTo(b.x + Math.cos(an) * (b.r + r), b.y + Math.sin(an) * (b.r + r)); ctx.stroke(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(b.x + Math.cos(an) * (b.r + r), b.y + Math.sin(an) * (b.r + r), 2.5, 0, 6.283); ctx.fill(); ctx.restore(); };
     if (a(b, "recharge")) aiguille(2.2, "#9fe8ff", 14);
     if (a(b, "crescendo")) aiguille(1.5 + 1.2 * Math.min(6, b.nbDecl || 0), "#ff9ad8", 18);
-    if (b.bulle?.la) {   // bulle dorée
+    if (a(b, "prolonge")) dessinerSablier(b, temps);
+    if (b.bulle?.la && !cachee("bulle")) {   // bulle dorée
       ctx.save(); const r = b.r + 9;
       const g = ctx.createRadialGradient(b.x - r * 0.3, b.y - r * 0.4, r * 0.2, b.x, b.y, r); g.addColorStop(0, "rgba(255,250,220,.1)"); g.addColorStop(0.8, "rgba(255,215,106,.12)"); g.addColorStop(1, "rgba(255,215,106,.45)");
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, 6.283); ctx.fill();
@@ -1674,6 +1675,22 @@
     }
     if (b.bouclierV > 0) { ctx.save(); ctx.strokeStyle = `rgba(255,70,100,${0.4 + 0.4 * b.bouclierV / 20})`; ctx.lineWidth = 3; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 6, 0, 6.283); ctx.stroke(); ctx.restore(); }
     if (s.souffle[i] > 0 || b.invincibleFin > b.t) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.max(s.souffle[i], 0.35 + 0.25 * Math.sin(temps * 16)); const t2 = b.r * 2; ctx.drawImage(BVB.halo("#ffffff"), b.x - t2, b.y - t2, t2 * 2, t2 * 2); ctx.restore(); }
+  }
+  // Prolongation : un petit sablier tourne autour de la bille en laissant un arc de lumière, et se retourne de temps en temps. Dessin provisoire, peint une seule fois par couleur.
+  const SABLIERS = {};
+  function sablier(place) {
+    if (SABLIERS[place]) return SABLIERS[place];
+    const c = document.createElement("canvas"), U = 6; c.width = 24 * U; c.height = 32 * U; const g = c.getContext("2d"), col = COULEURS[place].fond, deg = (x1, y1, x2, y2, l) => { const d = g.createLinearGradient(x1, y1, x2, y2); l.forEach((k, i) => d.addColorStop(i / (l.length - 1), k)); return d; }; g.scale(U, U); g.translate(12, 16);
+    const verre = () => { g.beginPath(); g.moveTo(-7, -10); g.bezierCurveTo(-7.5, -3, -1.6, -2.4, -1.4, 0); g.bezierCurveTo(-1.6, 2.4, -7.5, 3, -7, 10); g.lineTo(7, 10); g.bezierCurveTo(7.5, 3, 1.6, 2.4, 1.4, 0); g.bezierCurveTo(1.6, -2.4, 7.5, -3, 7, -10); g.closePath(); };
+    verre(); g.fillStyle = deg(-7, -10, 7, 10, ["#f4fbff", "#c4dcf2", "#93b2d4"]); g.fill(); g.save(); verre(); g.clip(); g.fillStyle = deg(0, -6, 0, 10, ["#ffe9a0", "#ffc23a", "#e8921c"]); g.beginPath(); g.moveTo(-7, -5.5); g.quadraticCurveTo(0, -4, 7, -5.5); g.lineTo(0.7, 0); g.lineTo(0.7, 5); g.quadraticCurveTo(5, 5.6, 8, 11); g.lineTo(-8, 11); g.quadraticCurveTo(-5, 5.6, -0.7, 5); g.lineTo(-0.7, 0); g.closePath(); g.fill(); g.restore();
+    for (const y of [-12.4, 12.4]) { g.fillStyle = deg(-9, y - 3, 6, y + 3, ["#ffffff", col, col]); g.beginPath(); g.roundRect(-9.4, y - 2.8, 18.8, 5.6, 2.6); g.fill(); }
+    return (SABLIERS[place] = c);
+  }
+  function dessinerSablier(b, temps) {
+    const A = temps * 1.1, r = b.r + 15, z = b.r / 48, q = temps / 2.6, f = q - Math.floor(q), t = (Math.floor(q) + (f > 0.82 ? ease((f - 0.82) / 0.18) : 0)) * Math.PI;
+    ctx.save(); ctx.translate(b.x, b.y); ctx.lineCap = "round"; ctx.strokeStyle = "#ffd76a";
+    for (let k = 0; k < 9; k++) { ctx.globalAlpha = 0.5 * (1 - k / 9) ** 1.6; ctx.lineWidth = (4.4 - 0.36 * k) * z; ctx.beginPath(); ctx.arc(0, 0, r, A - 0.3 - (k + 1) * 0.19, A - 0.3 - k * 0.19); ctx.stroke(); }
+    ctx.globalAlpha = 1; ctx.translate(Math.cos(A) * r, Math.sin(A) * r); ctx.rotate(t + 0.14 * Math.sin(temps * 3)); ctx.scale(z, z); ctx.imageSmoothingQuality = "high"; ctx.drawImage(sablier(b.place % 4), -10, -13.4, 20, 26.8); ctx.restore();
   }
   // Premier sang : petite goutte rouge sur les ennemis pas encore touchés
   function dessinerPremierSang(s, b, temps) {
@@ -1702,7 +1719,7 @@
     if (!jaugeVisible()) return;
     const pr = progres(b);
     if (pr != null) {
-      const col = couleurPouvoir(b), r = b.r + (a(b, "carapace") ? 12 : 8) + (b.bulle?.la ? 6 : 0);
+      const col = couleurPouvoir(b), r = b.r + (a(b, "carapace") ? 12 : 8) + (b.bulle?.la && !cachee("bulle") ? 6 : 0);
       ctx.save(); ctx.lineCap = "round";
       ctx.strokeStyle = "rgba(255,255,255,.12)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, 6.283); ctx.stroke();
       ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.globalAlpha = pr >= 1 ? 0.6 + 0.4 * Math.sin(temps * 12) : 0.9;
@@ -2011,7 +2028,7 @@
     } finally { canvas = canvasJeu; ctx = ctxJeu; }
   }
   // Bibliothèque : vrai combat de démonstration en boucle, au niveau choisi.
-  const POUVOIR_DEMO = { recharge: "missile", echo: "missile", crescendo: "missile", demesure: "blast" };
+  const POUVOIR_DEMO = { recharge: "missile", echo: "missile", crescendo: "missile", demesure: "blast", prolonge: "blast" };
   function creerDemoCarte(id, niv = 1) {
     const j = jeu.partie ? moi() : {}, me = { ...(jeu.moi || {}), ...j }, c = BVB.CARTES[id];
     const cartes = c?.type === 1 && POUVOIR_DEMO[id] ? [POUVOIR_DEMO[id], id] : [id], niveaux = cartes.map((x) => (x === id ? niv : 1));
