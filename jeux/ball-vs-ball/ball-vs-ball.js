@@ -245,6 +245,11 @@
         for (let k = 0; k < 18; k++) { const an = R() * 6.28, v = 150 + R() * 350; fx.eclat(e.x + Math.cos(an) * b.r * 1.4, e.y + Math.sin(an) * b.r * 1.4, Math.cos(an) * v, Math.sin(an) * v, 0.8, 7, "#ffd23d"); } s.secousse = Math.max(s.secousse, 12); son("degel"); break;
       case "brule": fx.explosion(e.x, e.y, 0.35); son("feu", 1, 80); break;
       case "feuMur": fx.flammes(e.x, e.y); son("feu", 0.6, 120); break;
+      case "inspire": break;
+      case "souffle": s.secousse = Math.max(s.secousse, 5); son("feu", 1.2); break;   // Dragon de feu : le cône est dessiné par dragon.js
+      case "feuBoum": fx.explosion(e.x, e.y, 0.9); s.secousse = Math.max(s.secousse, 12); son("boom", 0.9, 80); break;
+      case "glaceMur": for (let k = 0; k < 8; k++) fx.point(e.x + (R() - 0.5) * 60, e.y + (R() - 0.5) * 60, (R() - 0.5) * 60, (R() - 0.5) * 60, 0.6, 2.6, "#bfeaff", { coeur: "#ffffff" }); son("gel", 0.5, 120); break;
+      case "glaceTouche": fx.verre(e.x, e.y, 22); s.secousse = Math.max(s.secousse, 5); son("degel", 0.7, 80); break;
       case "fil": fx.anneau(e.x, e.y, 2, 18, 0.25, 2, "#ffffff"); son("toile", 1, 80); break;
       case "toile": fx.anneau(e.x, e.y, 6, 40, 0.3, 2.5, "#eef2ff"); for (let k = 0; k < 6; k++) fx.trait(e.x, e.y, (R() - 0.5) * 400, (R() - 0.5) * 400, 0.2, 1.5, "#ffffff"); s.filFlash[e.place] = 1; son("zap", 0.7, 80); break;
       case "tourellePose": fx.anneau(e.x, e.y, 6, 46, 0.35, 3, C(e.place)); son("pose"); break;
@@ -431,10 +436,9 @@
       if (n > (s.bombeClics[q.id] ??= n) && !s.muet) BVB.son("clic", n / 9, 25);
       s.bombeClics[q.id] = n;
     }
-    for (const f of s.bs.feux || []) if (f.reste > 0 && R() < 40 * dt) {   // flammes le long des murs en feu
-      const d = (R() - 0.5) * 2 * f.longueur, [nx, ny] = [[1, 0], [-1, 0], [0, 1], [0, -1]][f.cote];
-      const x = f.cote < 2 ? f.x : f.x + d, y = f.cote < 2 ? f.y + d : f.y;
-      fx.feu(x + nx * 4, y + ny * 4, nx * (40 + R() * 60), ny * (40 + R() * 60), 0.45, 9 + R() * 8);
+    for (const f of s.bs.feux || []) if (f.reste > 0 && R() < 9 * dt) {   // braises qui montent des murs en feu (les flammes : dragon.js)
+      const d = (R() - 0.5) * 2 * f.longueur, nx = f.cote === 0 ? 1 : f.cote === 1 ? -1 : 0, ny = f.cote === 2 ? 1 : f.cote === 3 ? -1 : 0;
+      fx.point((f.cote < 2 ? f.x : f.x + d) + nx * 16, (f.cote < 2 ? f.y + d : f.y) + ny * 16, nx * 60 + (R() - 0.5) * 40, ny * 60 + (R() - 0.5) * 40, 0.7, 2.2, "#ffb347");
     }
   }
   function finir(s) {
@@ -1190,12 +1194,6 @@
         ctx.save(); ctx.fillStyle = "rgba(255,40,40,.05)"; ctx.beginPath(); ctx.arc(b.x, b.y, R, 0, 6.283); ctx.fill();
         ctx.strokeStyle = "rgba(255,70,70,.22)"; ctx.lineWidth = 2; ctx.setLineDash([4, 10]); ctx.lineDashOffset = -temps * 12; ctx.stroke(); ctx.restore();
       }
-      if (b.pouvoir === "glace" && nv(b, "glace") >= 2) {
-        const R = b.r * REGLES.glace.aura;
-        ctx.save(); const g = ctx.createRadialGradient(b.x, b.y, b.r, b.x, b.y, R); g.addColorStop(0, "rgba(170,225,255,.0)"); g.addColorStop(1, "rgba(170,225,255,.22)");
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, R, 0, 6.283); ctx.fill();
-        ctx.strokeStyle = "rgba(220,245,255,.5)"; ctx.lineWidth = 1.5; ctx.setLineDash([2, 6]); ctx.lineDashOffset = temps * 10; ctx.stroke(); ctx.restore();
-      }
       if (b.pouvoir === "teleporteur") for (const d of b.departs || []) {   // cercle qui se remplit au sol avant la 2ᵉ explosion
         const R = REGLES.teleporteur.rayon * SIM.T(b), f = borne01((b.t - d.debut) / (d.quand - d.debut));
         ctx.save(); ctx.strokeStyle = "rgba(178,107,255,.75)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(d.x, d.y, R, 0, 6.283); ctx.stroke();
@@ -1209,14 +1207,7 @@
   // --- Objets posés dans l'arène, projectiles, rayons
   function dessinerSol(s, n, temps) {
     const bs = s.bs;
-    for (const f of bs.feux || []) if (f.reste > 0) {   // murs en feu
-      const k = Math.min(1, f.reste * PAS / 0.4, (n - f.n) * PAS / 0.15), L = f.longueur, [nx, ny] = [[1, 0], [-1, 0], [0, 1], [0, -1]][f.cote];
-      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.85 * k;
-      const g = ctx.createLinearGradient(f.x, f.y, f.x + nx * 26, f.y + ny * 26); g.addColorStop(0, "rgba(255,170,60,.9)"); g.addColorStop(0.5, "rgba(255,90,30,.45)"); g.addColorStop(1, "rgba(255,60,20,0)");
-      ctx.fillStyle = g;
-      if (f.cote < 2) ctx.fillRect(Math.min(f.x, f.x + nx * 26), f.y - L, 26, L * 2); else ctx.fillRect(f.x - L, Math.min(f.y, f.y + ny * 26), L * 2, 26);
-      ctx.restore();
-    }
+    if (BVB.dragon) { if (bs.feux?.length) BVB.dragon.mursFeu(ctx, bs.feux, COULEURS, n, temps); if (bs.glaces?.length) BVB.dragon.mursGlace(ctx, bs.glaces, COULEURS, n, temps); for (const b of bs) if (b.pouvoir === "feu" && b.souffle && vivant(b)) BVB.dragon.souffle(ctx, b, temps); }   // murs piégés et souffle des dragons
     for (const b of bs) if (vivant(b) && b.pouvoir === "toile") {   // fils de toile : du mur jusqu'à la bille
       const fl = s.filFlash?.[b.place] || 0, ep = SIM.T(b);
       ctx.save(); ctx.lineCap = "round";
@@ -1456,16 +1447,6 @@
     ctx.beginPath(); for (let i = 0; i < 9; i++) { const an = i * 0.698 + 0.2, r = b.r + 6 + (i % 2) * 4; ctx[i ? "lineTo" : "moveTo"](b.x + Math.cos(an) * r, b.y + Math.sin(an) * r); } ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1.3;
     for (const [a1, a2] of [[0.6, 2.2], [3.4, 4.3], [5.0, 0.2]]) { ctx.beginPath(); ctx.moveTo(b.x + Math.cos(a1) * b.r * 0.2, b.y + Math.sin(a1) * b.r * 0.2); ctx.lineTo(b.x + Math.cos(a2) * b.r * 0.9, b.y + Math.sin(a2) * b.r * 0.9); ctx.stroke(); }
-    ctx.restore();
-  }
-  function dessinerGivre(b, temps) {   // boule de glace : petits cristaux sur le bord
-    ctx.save(); ctx.strokeStyle = "rgba(200,240,255,.9)"; ctx.lineWidth = 2; ctx.lineCap = "round";
-    for (let k = 0; k < 8; k++) {
-      const an = k * 0.785 + temps * 0.3, x = b.x + Math.cos(an) * (b.r + 3), y = b.y + Math.sin(an) * (b.r + 3), l = 5 + (k % 2) * 3;
-      ctx.beginPath(); ctx.moveTo(x - Math.cos(an) * 2, y - Math.sin(an) * 2); ctx.lineTo(x + Math.cos(an) * l, y + Math.sin(an) * l); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(x + Math.cos(an + 0.9) * 3, y + Math.sin(an + 0.9) * 3); ctx.lineTo(x + Math.cos(an - 0.9) * 3, y + Math.sin(an - 0.9) * 3); ctx.stroke();
-    }
-    ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.25; const t2 = b.r * 1.6; ctx.drawImage(BVB.halo("#9fdcff"), b.x - t2, b.y - t2, t2 * 2, t2 * 2);
     ctx.restore();
   }
   const ease = (e) => { const c = 1.7, x = e - 1; return 1 + (c + 1) * x * x * x + c * x * x; };   // petit dépassement à l'arrivée
@@ -1734,7 +1715,7 @@
     if (b.pouvoir === "samourai") dessinerKatana(b, temps);
     if (b.chargeFin > b.t) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.55; const t2 = b.r * 1.9; ctx.drawImage(BVB.halo("#ff4a2e"), b.x - t2, b.y - t2, t2 * 2, t2 * 2); ctx.restore(); }
     if (b.brulure?.fin > b.t) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.4; const t2 = b.r * 1.7; ctx.drawImage(BVB.halo("#ff8a2e"), b.x - t2, b.y - t2, t2 * 2, t2 * 2); ctx.restore(); }
-    if (a(b, "feu")) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.3 + 0.1 * Math.sin(temps * 11); const t2 = b.r * 1.65; ctx.drawImage(BVB.halo("#ff7a2e"), b.x - t2, b.y - t2, t2 * 2, t2 * 2); ctx.restore(); }
+    if (b.pouvoir === "feu" || b.pouvoir === "glace") BVB.dragon?.derriere(ctx, b, b.pouvoir, nv(b, b.pouvoir), temps);
     if (a(b, "pics")) cristauxPics(b, temps);
     if (a(b, "champ")) dessinerChamp(s, b, i, temps, s === vitrine ? 0 : TAILLE);
     if (b.pouvoir === "teleporteur" && b.telePrepa > b.t) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.6; const t2 = b.r * 2.1; ctx.drawImage(BVB.halo(VIOLET), b.x - t2, b.y - t2, t2 * 2, t2 * 2); ctx.restore(); }
@@ -1782,7 +1763,7 @@
     }
     if (a(b, "missile")) { const nb = V(b, "missile", "nombre"); for (let k = 0; k < nb; k++) dessinerLanceur(b, s.canonAng[i] + (nb > 1 ? (k - (nb - 1) / 2) * 0.45 : 0), s.recul[i], i); }
     if (a(b, "taureau")) dessinerCornes(b, temps);
-    if (b.pouvoir === "glace") dessinerGivre(b, temps);
+    if (b.pouvoir === "feu" || b.pouvoir === "glace") BVB.dragon?.devant(ctx, b, b.pouvoir, nv(b, b.pouvoir), temps);
     if (b.pouvoir === "miroir") dessinerMiroir(b, temps);
     if (b.pouvoir === "chrono") BVB.chrono?.chapeau(ctx, b, temps);
     if (b.pouvoir === "roi" && BVB.roi?.pret()) BVB.roi.couronne(ctx, b, temps, nv(b, "roi"));
@@ -1840,7 +1821,7 @@
   let vitrine = null;
   const billeSeule = (cartes, niveaux, x = 100, y = 100) => SIM.creer({ joueurs: [{ place: 0, cartes, niveaux, depart: { x, y, dx: 0, dy: -1 } }] })[0];
   function creerVitrine(m, cartes, niveaux, cle) {
-    const b = billeSeule(cartes, niveaux, VC, VC), pl = m.place, R = Math.round(SIM.rayonDe(cartes, niveaux) * (b.jetEau || b.pendules ? 1.12 : b.pouvoir === "chrono" ? 1.08 : b.chaineA != null ? (b.charge == null ? 1.04 : 0.76) : b.epeeDans || b.batteA != null ? 1.12 : 1.45));   // Poséidon niveau 2, Pendule du chaos, Épée et Prisonnier : plus petit, pour laisser la place aux bras
+    const b = billeSeule(cartes, niveaux, VC, VC), pl = m.place, R = Math.round(SIM.rayonDe(cartes, niveaux) * (b.jetEau || b.pendules ? 1.12 : b.pouvoir === "chrono" ? 1.08 : b.chaineA != null ? (b.charge == null ? 1.04 : 0.76) : b.epeeDans || b.batteA != null ? 1.12 : b.pouvoir === "feu" || b.pouvoir === "glace" ? 1.15 : 1.45));   // Poséidon niveau 2, Pendule du chaos, Épée et Prisonnier : plus petit, pour laisser la place aux bras
     b.place = pl; b.proprio = pl; b.r = b.r0 = R; b.pv = 45; b.pvmax = 100; b.x = VC; b.y = VC; b.vx = 0; b.vy = -1; b.t = 0;
     const etat = etatAffiche([b, b, b, b].map((x, i) => (i === pl ? b : { place: i, cartes: [], niv: {}, pv: 0, r: 1, x: -999, y: -999, vx: 0, vy: 0, t: 0 })), { cle, t: 0, minuteurs: {}, bombes: [], missiles: [], balles: [], bombesP: [], vise: -0.6, tAng: -0.5, tRecul: 0, b, pl, R });
     etat.bs.n = 0; etat.bs.cote = VC * 2; etat.bs.alea = Math.random; etat.bs.cd = {}; etat.bs.ev = []; etat.bs.tourelles = []; etat.bs.projs = []; etat.bs.nuages = [];
@@ -1940,7 +1921,6 @@
     if (a1("bombe")) chaque("bombe", 2.4, () => { for (let k = 0; k < V(b, "bombe", "nombre"); k++) { const an = R0() * 6.28, d = R + 40 + R0() * 30; v.bombesP.push({ x: cx + Math.cos(an) * d, y: cy + Math.sin(an) * d, t0: v.t }); } });
     for (const q of v.bombesP) { q.x = borne(q.x, 20, VT - 20); q.y = borne(q.y, 20, VT - 20); if (v.t - q.t0 > 1.8) { if (!impact(v, "bomb", { x: q.x, y: q.y, rayon: 78, place: pl })) fx.explosion(q.x, q.y, 0.7); q.fin = true; } }
     v.bombesP = v.bombesP.filter((q) => !q.fin);
-    if (a1("feu") && R0() < 24 * dt) { const an = R0() * 6.28; fx.feu(cx + Math.cos(an) * R * 0.95, cy + Math.sin(an) * R * 0.95, (R0() - 0.5) * 30, -55, 0.45, 10); }
     if (a1("glace") && R0() < 9 * dt) { const an = R0() * 6.28; fx.point(cx + Math.cos(an) * R * 1.05, cy + Math.sin(an) * R * 1.05, (R0() - 0.5) * 25, 18, 1.2, 2.6, "#bfeaff", { coeur: "#ffffff" }); }
     if (a1("taureau") && b.chargeFin > b.t && R0() < 40 * dt) fx.fumee(cx + (R0() - 0.5) * R, cy + R, (R0() - 0.5) * 60, 60, 0.5, 9, 165);
     if (id === "teleporteur" && b.telePrepa > b.t && R0() < 70 * dt) fx.spirale(pl, R0() * 6.28, R + 30 + R0() * 50, 1.2, R0() < 0.5 ? VIOLET : "#e2c8ff");
@@ -1972,7 +1952,11 @@
       if (id === "oeil") { const Z = b.r * V(b, "oeil", "zone") * 0.5; ctx.save(); ctx.fillStyle = "rgba(255,40,40,.06)"; ctx.beginPath(); ctx.arc(cx, cy, Z, 0, 6.283); ctx.fill(); ctx.restore(); }
       if (id === "chrono" && v.cad) dessinerCadran(v.cad, b);
       if (id === "chrono") BVB.chrono?.aura(ctx, b, V(b, id, "aura") * b.r / SIM.RAYON, temps, nv(b, id));
-      if (id === "glace" && nv(b, "glace") >= 2) { ctx.save(); ctx.fillStyle = "rgba(170,225,255,.14)"; ctx.beginPath(); ctx.arc(cx, cy, Math.min(VC - 4, b.r * REGLES.glace.aura), 0, 6.283); ctx.fill(); ctx.restore(); }
+      if (id === "feu" || id === "glace") {   // les dragons : le bas de la carte est le mur piégé
+        const lg = id === "glace", q = (v.piege ||= { x: cx, y: VT, cote: 3, place: pl, n: 7, reste: 1e6, duree: 2e6, longueur: 150, haut: 0 }), l = (v.pieges ||= [q]); q.haut = lg ? V(b, "glace", "haut") : 0; if (!lg) q.longueur = nv(b, "feu") > 1 ? 150 : 95;
+        BVB.dragon?.[lg ? "mursGlace" : "mursFeu"](ctx, l, COULEURS, 0, temps);
+        if (!lg) { const e = S(REGLES.feu.elan), T2 = S(3.4), ph = b.t % T2, z = (v.souffle ||= { a: 0, n: 0, debut: 0, fin: 0, long: 0 }); b.souffle = ph < e + S(REGLES.feu.souffle) ? z : null; z.n = b.t - ph; z.debut = z.n + e; z.fin = z.debut + S(REGLES.feu.souffle); z.a = Math.floor(b.t / T2) % 2 ? 2.5 : 0.64; z.long = R + Math.min(150, 1100 * (b.t - z.debut) * PAS); BVB.dragon?.souffle(ctx, b, temps); }
+      }
       if (v.bs.nuages.length) dessinerZones({ bs: Object.assign([], { nuages: v.bs.nuages }) }, 0, temps);
       fx.dessinerFumee(ctx); v.vfx?.drawUnder(ctx);
       if (a1("trou_noir")) dessinerTrou(s, b, temps);

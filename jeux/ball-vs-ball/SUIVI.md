@@ -9,7 +9,7 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 
 - Finis (7) : Ange, Ballon, Blast, Champ de force, Parasite, Roi, Samouraï.
 - À améliorer (8) : Balle puante, Bombe, Canon, Chronomancien, Pendule du chaos, Poséidon, Tête chercheuse, Tourelle. Ce qu'il faut changer n'est pas encore précisé.
-- Pas faits (9) : Électricité, Glace, Miroir, Œil infernal, Onde de choc, Pics de poison, Pyromane, Spiderman, Taureau. (Trou noir : refait le 26 décembre, à valider.)
+- Pas faits (7) : Électricité, Miroir, Œil infernal, Onde de choc, Pics de poison, Spiderman, Taureau. (Trou noir : refait le 26 décembre, à valider.)
 - En cours : la Tourelle (planche de 9 styles demandée à Gemini). Les 25 passifs ne sont pas dans cet état des lieux.
 
 # Nouveaux dessins des cartes (Gemini + découpe)
@@ -168,6 +168,14 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - Pendant l'aspiration, il tourne 40 % plus vite qu'au début (demandé le 27 décembre à 14 h 05 ; `actif` dans les réglages de `trou.js`).
 - Secours : sans WebGL, ou sous 25 images par seconde, on passe tout seul à une image qui tourne (`sprites/trou/galaxie.webp`, préparée par `outils/bvb_trou_pieces.py`).
 - Affichage seulement : règles et dégâts inchangés. Reste à vérifier : la fluidité sur un vrai téléphone.
+
+# Les deux dragons (27 décembre, 19 h 04 à 19 h 50, idée de l'utilisateur)
+- Le Pyromane devient le **Dragon de feu** (id `feu`, passe en Or) et Glace devient le **Dragon de glace** (id `glace`, Or). Les anciennes règles sont retirées. La bille est le dragon : ailes, cornes et queue autour d'elle.
+- Feu : toutes les 5 s, un souffle (cône) sur l'ennemi le plus proche, qui le met en feu ; le mur atteint par le souffle brûle 4 s. Niveau 2 : souffle plus long, le feu s'étale le long du mur, 6 s. Niveau 3 : le mur en feu explose et renvoie l'ennemi vers le milieu.
+- Glace : toutes les 1,5 s, le prochain mur touché gèle 6 s (8 dégâts et ralenti 2 s à l'ennemi qui le touche). Niveau 2 : des pics dépassent du mur (24 unités), solides pour les ennemis. Niveau 3 : l'ennemi reste gelé 0,9 s.
+- Choix faits seul : les murs et le souffle sont sous les billes ; une bille en feu garde ses +25 % de vitesse (ancienne règle) ; le miroir et les gardes n'arrêtent pas le souffle.
+- Force de départ : environ 50 à 65 % de victoires contre dix pouvoirs Argent et Or, à régler plus tard.
+- Dessin **provisoire** : `dragon.js` (peint en code). En attente : la planche de Gemini. Base : `supabase/90_ball_vs_ball_dragons.sql`.
 
 # Prisonnier, nouveau pouvoir Prismatique (27 décembre, 14 h 35, idée de l'utilisateur)
 
