@@ -205,7 +205,8 @@
       case "cellule": fx.anneau(e.x, e.y, e.rayon * 1.6, e.rayon * 1.15, 0.35, 4, C(e.place)); son("vwoosh", 0.5); break;   // Prisonnier niveau 2 : une cellule s'ouvre
       case "cellulePrise": fx.anneau(e.x, e.y, e.rayon * 1.35, e.rayon * 1.75, 0.3, 6, C(e.place)); s.secousse = Math.max(s.secousse, 5); son("pose", 1); son("garde", 0.9); break;   // quelqu'un est entré : elle se referme
       case "enchaine": for (let k = 0; k < 12; k++) { const q = k / 12 * 6.28, b = s.bs[e.place], u = 90 + R() * 160; fx.trait(e.x + Math.cos(q) * b.r, e.y + Math.sin(q) * b.r, Math.cos(q) * u, Math.sin(q) * u, 0.28, 3, k % 2 ? "#ffffff" : C(e.par)); } son("pose", 1.2); son("garde", 1, 40); break;   // niveau 3 : la bille est enchaînée
-      case "dechaine": for (let k = 0; k < 14; k++) { const q = R() * 6.28, b = s.bs[e.place], u = 140 + R() * 260; fx.point(e.x + Math.cos(q) * b.r * 0.7, e.y + Math.sin(q) * b.r * 0.7, Math.cos(q) * u, Math.sin(q) * u, 0.45, 4, k % 3 ? "#c3cde2" : C(e.par)); } son("degel", 0.8); break;
+      case "cle": fx.anneau(e.x, e.y, 60, 30, 0.3, 4, C(e.place)); son("bulleForme", 1); break;   // la clé du cadenas apparaît
+      case "dechaine": if (e.comment === "cle") { fx.anneau(e.x, e.y, 40, 96, 0.35, 5, "#ffffff"); son("soin", 1); } for (let k = 0; k < 14; k++) { const q = R() * 6.28, b = s.bs[e.place], u = 140 + R() * 260; fx.point(e.x + Math.cos(q) * b.r * 0.7, e.y + Math.sin(q) * b.r * 0.7, Math.cos(q) * u, Math.sin(q) * u, 0.45, 4, k % 3 ? "#c3cde2" : C(e.par)); } son("degel", 0.8); break;
       case "celluleMur": for (let k = 0; k < 5; k++) { const q = Math.atan2(e.dy, e.dx) + (R() - 0.5) * 2, u = 120 + R() * 180; fx.trait(e.x, e.y, Math.cos(q) * u, Math.sin(q) * u, 0.2, 2.5, "#dfe6f6"); } son("garde", 0.3, 80); break;   // une autre bille rebondit dehors
       case "celluleCoup": for (let k = 0; k < 7; k++) { const q = Math.atan2(-e.dy, -e.dx) + (R() - 0.5) * 2.4, u = 160 + R() * 260; fx.trait(e.x - e.dx * 8, e.y - e.dy * 8, Math.cos(q) * u, Math.sin(q) * u, 0.22, 3, k % 2 ? "#ffffff" : C(e.place)); } s.secousse = Math.max(s.secousse, 3); son("garde", 0.6, 60); break;
       case "celluleBrise": for (let k = 0; k < 14; k++) { const q = R() * 6.28, u = 120 + R() * 200; fx.point(e.x + Math.cos(q) * e.rayon, e.y + Math.sin(q) * e.rayon, Math.cos(q) * u, Math.sin(q) * u, 0.35, 3, k % 2 ? "#dfe6f6" : C(e.place)); } son("degel", 0.5); break;
@@ -1106,6 +1107,7 @@
       for (const f of s.fantomes) if (f.rembobine) dessinerFantome(s, p, f);   // retour en arrière : les silhouettes passent sous les billes
       for (const b of s.bs) if (vivant(b) && b.blastFin > b.t) dessinerRayonsBlast(b, temps);
       if (BVB.prisonnier) for (const b of s.bs) if (b.cellules?.length && vivant(b)) BVB.prisonnier.cellules(ctx, b, COULEURS[b.place].fond);
+      if (BVB.prisonnier) for (const b of s.bs) if (b.enchaine?.cle && vivant(b)) BVB.prisonnier.cle(ctx, b, COULEURS[b.place].fond, temps);
       if (BVB.prisonnier) for (const b of s.bs) if (b.pouvoir === "prisonnier" && vivant(b)) BVB.prisonnier.dessiner(ctx, b, COULEURS[b.place].fond, temps);
       if (BVB.epee) for (const b of s.bs) if (b.pouvoir === "epee" && vivant(b)) BVB.epee.dessiner(ctx, b, nv(b, "epee"), COULEURS[b.place].fond, temps, SIM.tailleEpee(b));
       if (BVB.chaos) s.bs.forEach((b, i) => { if (b.pendules && vivant(b)) BVB.chaos.dessiner(ctx, b, s.masses[i], temps, SIM.T(b)); });   // sous toutes les billes : jamais devant une photo
@@ -1827,7 +1829,7 @@
   let vitrine = null;
   const billeSeule = (cartes, niveaux, x = 100, y = 100) => SIM.creer({ joueurs: [{ place: 0, cartes, niveaux, depart: { x, y, dx: 0, dy: -1 } }] })[0];
   function creerVitrine(m, cartes, niveaux, cle) {
-    const b = billeSeule(cartes, niveaux, VC, VC), pl = m.place, R = Math.round(SIM.rayonDe(cartes, niveaux) * (b.jetEau || b.pendules ? 1.12 : b.chaineA != null ? (b.charge == null ? 1.04 : 0.8) : b.epeeDans ? 1.12 : 1.45));   // Poséidon niveau 2, Pendule du chaos, Épée et Prisonnier : plus petit, pour laisser la place aux bras
+    const b = billeSeule(cartes, niveaux, VC, VC), pl = m.place, R = Math.round(SIM.rayonDe(cartes, niveaux) * (b.jetEau || b.pendules ? 1.12 : b.chaineA != null ? (b.charge == null ? 1.04 : 0.76) : b.epeeDans ? 1.12 : 1.45));   // Poséidon niveau 2, Pendule du chaos, Épée et Prisonnier : plus petit, pour laisser la place aux bras
     b.place = pl; b.proprio = pl; b.r = b.r0 = R; b.pv = 45; b.pvmax = 100; b.x = VC; b.y = VC; b.vx = 0; b.vy = -1; b.t = 0;
     const etat = etatAffiche([b, b, b, b].map((x, i) => (i === pl ? b : { place: i, cartes: [], niv: {}, pv: 0, r: 1, x: -999, y: -999, vx: 0, vy: 0, t: 0 })), { cle, t: 0, minuteurs: {}, bombes: [], missiles: [], balles: [], bombesP: [], vise: -0.6, tAng: -0.5, tRecul: 0, b, pl, R });
     etat.bs.n = 0; etat.bs.cote = VC * 2; etat.bs.alea = Math.random; etat.bs.cd = {}; etat.bs.ev = []; etat.bs.tourelles = []; etat.bs.projs = []; etat.bs.nuages = [];

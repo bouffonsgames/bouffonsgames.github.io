@@ -6,9 +6,9 @@
 // BVB.prisonnier.enchaine(ctx, x, y, r, place, âge) : les chaînes et le cadenas du niveau 3, sur la bille capturée (place du Prisonnier, pour la couleur).
 // BVB.prisonnier.dessiner(ctx, b, couleur, temps)   b.place choisit la couleur des images
 (() => {
-  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, VERSION = 4, FILES = {}, IM = {}; let reste = 17;
+  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, VERSION = 5, FILES = {}, IM = {}; let reste = 18;
   const charger = (nom, l, h, ax = l / 2) => { const m = new Image(); m.onload = () => { reste--; }; m.src = `sprites/prisonnier/${nom}.webp?v=${VERSION}`; IM[nom] = { c: m, l, h, ax }; };   // l, h : taille dans le jeu ; ax : où se trouve le milieu du maillon
-  for (let j = 0; j < 4; j++) { charger("face" + j, 14.75, 10.58); charger("cote" + j, 14.75, 7.29); charger("attache" + j, 36.21, 23.51, 28.6); } charger("casse", 14.75, 10.58); for (let j = 0; j < 4; j++) charger("lien" + j, 112, 112);
+  for (let j = 0; j < 4; j++) { charger("face" + j, 14.75, 10.58); charger("cote" + j, 14.75, 7.29); charger("attache" + j, 36.21, 23.51, 28.6); } charger("casse", 14.75, 10.58); charger("cassecouche", 14.75, 7.29); for (let j = 0; j < 4; j++) charger("lien" + j, 112, 112);
   const LIENS = [0, 1, 2, 3].map((j) => IM["lien" + j].c);
   const PIECES = [0, 1, 2, 3].map((j) => ({ face: IM["face" + j], cote: IM["cote" + j], attache: IM["attache" + j] }));
   function file(col) {   // le filé derrière le bout : un croissant lisse, rayon 100 dans une image de 256
@@ -21,7 +21,7 @@
   // Les maillons se tiennent : le haut d'un maillon couché passe devant ses voisins, le bas derrière. Trois passes : 0 les couchés, 1 les debout, 2 le haut des couchés.
   function dessiner(ctx, b, col, temps) {
     if (reste) return; if (!(col in FILES)) FILES[col] = file(col);
-    const S = BVB.sim, R = S.REGLES.prisonnier, P = PIECES[b.place % 4], F = FILES[col], z = b.r / S.RAYON, n = R.maillons, nb = R.nombre[S.nv(b, "prisonnier") - 1], base = ctx.globalAlpha;
+    const S = BVB.sim, R = S.REGLES.prisonnier, P = PIECES[b.place % 4], F = FILES[col], z = b.r / S.RAYON, n = S.V(b, "prisonnier", "maillons"), nb = R.nombre[S.nv(b, "prisonnier") - 1], base = ctx.globalAlpha;
     ctx.save(); ctx.imageSmoothingQuality = "high";
     for (let i = 0; i < nb; i++) {
       const c = S.chaine(b, i), g = c.echelle, m = g * R.long / 8.7, mx = c.p[2 * n], my = c.p[2 * n + 1];   // c.p : x, y de chaque articulation ; c.a : direction de chaque maillon
@@ -31,7 +31,7 @@
       if (F) { const d = Math.hypot(mx - b.x, my - b.y) / 100 * 128; ctx.globalAlpha = base; ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(my - b.y, mx - b.x)); ctx.drawImage(F, -d, -d, 2 * d, 2 * d); ctx.restore(); }
       ctx.globalAlpha = base;
       // la pince (à moitié sous la bille) porte le premier maillon ; le dernier est cassé
-      for (let q = 0; q < 3; q++) for (let j = q === 1 ? 3 : 2; j < n; j += 2) poser(ctx, j === 2 ? P.attache : j === n - 1 ? IM.casse : q === 1 ? P.face : P.cote, (c.p[2 * j] + c.p[2 * j + 2]) / 2, (c.p[2 * j + 1] + c.p[2 * j + 3]) / 2, c.a[j], m, q === 2);
+      for (let q = 0; q < 3; q++) for (let j = q === 1 ? 3 : 2; j < n; j += 2) poser(ctx, j === 2 ? P.attache : j === n - 1 ? (q === 1 ? IM.casse : IM.cassecouche) : q === 1 ? P.face : P.cote, (c.p[2 * j] + c.p[2 * j + 2]) / 2, (c.p[2 * j + 1] + c.p[2 * j + 3]) / 2, c.a[j], m, q === 2);
     }
     ctx.restore();
   }
@@ -74,6 +74,24 @@
     if (reste) return; const k = Math.min(1, age / .16), z = r / 48 * (1 + .55 * (1 - k) ** 2), t = 56 * z, sec = age < .4 ? Math.sin(age * 70) * 1.6 * (1 - age / .4) : 0;
     ctx.save(); ctx.globalAlpha *= k; ctx.imageSmoothingQuality = "high"; ctx.translate(x + sec, y); ctx.drawImage(LIENS[place % 4], -t, -t, 2 * t, 2 * t); ctx.restore();
   }
+  // La clé du cadenas (niveau 3), au sol : anneau à la couleur de la bille enchaînée, pour qu'on sache à qui elle est. Peinte une seule fois par couleur. Dessin provisoire.
+  const CLES = {};
+  function peindreCle(col) {
+    const V = 8, c = document.createElement("canvas"); c.width = 64 * V; c.height = 36 * V; const g = c.getContext("2d"); g.setTransform(V, 0, 0, V, 32 * V, 18 * V); g.lineCap = g.lineJoin = "round";
+    const d = g.createLinearGradient(0, -8, 0, 12); d.addColorStop(0, "#f4f8fd"); d.addColorStop(.45, "#bccada"); d.addColorStop(1, "#6f7f92"); g.fillStyle = g.strokeStyle = d;
+    g.beginPath(); g.roundRect(-6, -3, 31, 6, 3); g.fill(); for (const [x, h] of [[12, 9], [19, 11]]) { g.beginPath(); g.roundRect(x, -1, 5, h, 1.8); g.fill(); }
+    g.beginPath(); g.roundRect(-7, -5.5, 5, 11, 2); g.fill();
+    const r = g.createLinearGradient(0, -11, 0, 11); r.addColorStop(0, "#ffffff"); r.addColorStop(.28, col); r.addColorStop(1, col); g.lineWidth = 7; g.strokeStyle = col; g.beginPath(); g.arc(-16, 0, 8, 0, T); g.stroke(); g.lineWidth = 6; g.globalAlpha = .6; g.strokeStyle = r; g.stroke(); g.globalAlpha = 1;
+    return c;
+  }
+  function cle(ctx, b, col, temps) {   // elle flotte ; l'arc autour montre le temps qui reste avant que le cadenas casse tout seul
+    const e = b.enchaine, k = e?.cle; if (!k || b.t >= k.fin) return; const age = (b.t - k.debut) / BVB.sim.S(1), a = Math.min(1, age / .2), reste1 = (k.fin - b.t) / (k.fin - k.debut), z = (1 + .5 * (1 - a) ** 2) * (1 + .05 * Math.sin(temps * 6)), y = k.y + Math.sin(temps * 3.2) * 2.5;
+    ctx.save(); ctx.globalAlpha *= a; ctx.imageSmoothingQuality = "high";
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= .5 + .15 * Math.sin(temps * 6); ctx.drawImage(BVB.halo(col), k.x - 52, k.y - 52, 104, 104); ctx.restore();
+    ctx.lineCap = "round"; ctx.lineWidth = 3.4; ctx.strokeStyle = "rgba(255,255,255,.16)"; ctx.beginPath(); ctx.arc(k.x, k.y, 33, 0, T); ctx.stroke(); ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(k.x, k.y, 33, -Math.PI / 2, -Math.PI / 2 + T * reste1); ctx.stroke();
+    ctx.globalAlpha *= .28; ctx.fillStyle = "#050818"; ctx.beginPath(); ctx.ellipse(k.x + 2, k.y + 13, 22, 5, 0, 0, T); ctx.fill(); ctx.globalAlpha /= .28;
+    ctx.translate(k.x, y); ctx.rotate(-.45); ctx.scale(z, z); ctx.drawImage((CLES[col] ||= peindreCle(col)), -32, -18, 64, 36); ctx.restore();
+  }
   const tri = (v) => { const m = ((v % 2) + 2) % 2; return m > 1 ? 2 - m : m; };   // va-et-vient 0 → 1 → 0
   function apercu(ctx, t, taille, place, col, lie) {   // elle s'ouvre, une bille grise entre, elle se referme, la bille rebondit, elle éclate
     if (reste) return; const r = 38, x = taille - r - 20, y = r + 20, u = t % 4.4, rb = 15, m = r - rb; if (u > 4) return;
@@ -81,5 +99,5 @@
     cercle(ctx, place % 4, col, x, y, r * (dedans ? 1 + .15 * Math.max(0, 1 - w / .15) : 1.15 + .4 * (1 - k) ** 2), r, k * (dedans ? 1 : .62), u * .5, casse, dedans ? Math.max(0, 1 - w / .4, (Math.abs(tri(w * 1.9 + .5) * 2 - 1) - .8) * 5) : 0);
     const g = ctx.globalAlpha; ctx.globalAlpha = g * (1 - casse) * Math.min(1, v * 4); ctx.fillStyle = "#8b93ad"; ctx.beginPath(); ctx.arc(bx, by, rb, 0, T); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.beginPath(); ctx.arc(bx - 4, by - 5, 5, 0, T); ctx.fill(); if (lie && dedans) enchaine(ctx, bx, by, rb, place, w); ctx.globalAlpha = g;
   }
-  BVB.prisonnier = { dessiner, cellules, apercu, enchaine };
+  BVB.prisonnier = { dessiner, cellules, apercu, enchaine, cle };
 })();

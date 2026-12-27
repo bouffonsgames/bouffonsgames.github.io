@@ -132,8 +132,8 @@
     epee: { nombre: [1, 1, 2], tour: 3.6, ecart: 8, garde: 25.2, lame: [57.6, 75.6, 75.6], large: [10.2, 14.4, 14.4], degats: [10, 10, 6], tous: 0.35, pousse: 260, echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
     // Prisonnier : des chaînes souples attachées à la bille, qui tournent (tour : rad/s) et traînent derrière comme des fouets.
     // maillons, long : nombre et longueur ; courbe : de combien le bout est en retard (rad) ; onde : le serpentement ; epais : demi-largeur de la chaîne
-    prisonnier: { nombre: [2, 2, 2], tour: 3.6, maillons: 10, long: 13.4, courbe: 1.15, onde: 0.16, epais: 7.5, degats: [5, 5, 5], tous: 0.5, pousse: 240,
-      periode: [8, 8, 8], cellule: { rayon: 85, marge: 36, depart: 1.6, ouvert: 1.15, ferme: 0.4, attente: 5, entre: 0.86, serre: 0.18, mur: 18, sortie: 700, duree: 2.5, degats: 1, tous: 0.35, brise: 0.4 },   // niveau 2 : la cellule, posée au hasard. ouvert : un peu plus large tant qu'elle est vide ; entre : on est pris dès que le milieu de la bille passe cette part du rayon ; mur : épaisseur pour les billes dehors
+    prisonnier: { nombre: [2, 2, 2], tour: 3.6, maillons: [10, 11, 12], long: 13.4, courbe: 1.15, onde: 0.16, epais: 7.5, degats: [5, 5, 5], tous: 0.5, pousse: 240,
+      periode: [8, 8, 8], cellule: { rayon: 85, marge: 36, depart: 1.6, ouvert: 1.15, ferme: 0.4, attente: 5, entre: 0.86, serre: 0.18, mur: 18, sortie: 700, duree: 2.5, degats: 1, tous: 0.35, brise: 0.4 }, cle: { rayon: 18, delai: 5, loin: 200, bord: 60 },   // niveau 2 : la cellule, posée au hasard. ouvert : un peu plus large tant qu'elle est vide ; entre : on est pris dès que le milieu de la bille passe cette part du rayon ; mur : épaisseur pour les billes dehors. cle (niveau 3) : la clé du cadenas ; au bout de « delai » secondes, il casse tout seul
       echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
     demesure: { taille: [1.8, 2.2, 2.6], degats: [0.48, 0.72, 0.96] },
     crescendo: { pas: [0.09, 0.09, 0.09], plancher: [0.5, 0.4, 0.4], bonus: 0.15 },
@@ -1471,7 +1471,7 @@
   // --- Prisonnier. La forme d'une chaîne (les trois premiers maillons, avec la pince, restent droits dans l'axe de la bille) : p = x, y de chaque articulation, a = direction de chaque maillon (tampons réutilisés). Le dessin lit la même chose.
   const CHAINE = { p: new Float64Array(2 * 24), a: new Float64Array(24), echelle: 1 };
   function chaine(b, i) {
-    const R = REGLES.prisonnier, n = R.maillons, g = CHAINE.echelle = b.vitrine ? b.r / RAYON : tailleEpee(b), A = b.chaineA + i * TOUR / V(b, "prisonnier", "nombre"), t = b.t * PAS;
+    const R = REGLES.prisonnier, n = V(b, "prisonnier", "maillons"), g = CHAINE.echelle = b.vitrine ? b.r / RAYON : tailleEpee(b), A = b.chaineA + i * TOUR / V(b, "prisonnier", "nombre"), t = b.t * PAS;
     let x = b.x + cos(A) * (b.r - 1), y = b.y + sin(A) * (b.r - 1); CHAINE.p[0] = x; CHAINE.p[1] = y;
     for (let j = 0; j < n; j++) {
       const u = Math.max(0, j - 2) / (n - 3), d = A - R.courbe * u + R.onde * u * sin(t * 5.2 - u * 6.3 + i * 2.1); CHAINE.a[j] = d;
@@ -1480,7 +1480,7 @@
     return CHAINE;
   }
   function majPrisonnier(bs, b) {
-    const R = REGLES.prisonnier, h = b.dt / S(1), n = R.maillons; if (!(h > 0)) return;
+    const R = REGLES.prisonnier, h = b.dt / S(1), n = V(b, "prisonnier", "maillons"); if (!(h > 0)) return;
     b.chaineA = angleNorm(b.chaineA + R.tour * vitesseTour(b) * h);
     for (let i = 0; i < V(b, "prisonnier", "nombre"); i++) {
       const c = chaine(b, i), g = c.echelle;
@@ -1504,11 +1504,11 @@
     const R = REGLES.prisonnier.cellule, k = 1 - borne((b.t - c.debut) / (c.ferme - c.debut), 0, 1), o = c.pris < 0 ? 1 : 1 - borne((b.t - c.pris) / S(R.serre), 0, 1);
     return c.r * (1 + (R.ouvert - 1) * o * o + (R.depart - R.ouvert) * k * k);
   }
-  // Niveau 3 : la bille enfermée est enchaînée. Plus de pouvoir ni de passifs jusqu'à ce que la cellule éclate : il ne lui reste que sa bille et ses PV.
+  // Niveau 3 : la bille enfermée est enchaînée. Plus de pouvoir ni de passifs, même après la cellule, jusqu'à ce qu'elle ramasse la clé (ou que le cadenas casse tout seul) : il ne lui reste que sa bille et ses PV.
   // On range son équipement et ce qu'elle était en train de faire ; tout ce qu'elle tenait est lâché.
   const RANGE = ["harpon", "harpons", "jetEau", "encre", "prise", "pendules", "bulle", "souffles"];
   function enchainer(bs, w, par) {
-    if (w.enchaine) return; const t = w.t;
+    if (w.enchaine) { w.enchaine.cle = null; w.enchaine.debut = w.t; return; } const t = w.t;   // déjà enchaînée et reprise : une nouvelle clé viendra après
     if (w.combo) { w.combo.w.lieFin = w.combo.w.t; w.combo = null; w.lieFin = t; }
     if (w.prise) lacherPrise(bs, w, true); if (w.jetEau) finirJet(bs, w, w.jetEau.etat === "tire"); if (w.harpon && w.harpon.etat !== "pret") lacherHarpon(bs, w, true);
     if (w.vidangeFin > t) w.gonfle = 0;
@@ -1522,7 +1522,15 @@
     const e = { niv: w.niv, pouvoir: w.pouvoir, par: par.place, debut: t, etat: {} }; for (const k of RANGE) if (w[k] != null) { e.etat[k] = w[k]; w[k] = null; }
     w.enchaine = e; w.niv = {}; w.pouvoir = null; E(bs, { quoi: "enchaine", place: w.place, par: par.place, x: w.x, y: w.y });
   }
-  function dechainer(bs, w) { const e = w.enchaine; w.enchaine = null; w.niv = e.niv; w.pouvoir = e.pouvoir; Object.assign(w, e.etat); E(bs, { quoi: "dechaine", place: w.place, par: e.par, x: w.x, y: w.y }); }
+  function majCle(bs, w) {   // la cellule a éclaté : une clé apparaît, assez loin ; seule la bille enchaînée peut la prendre, en passant dessus
+    const R = REGLES.prisonnier.cle, e = w.enchaine; if (!vivant(w) || !vivant(bs[e.par])) return dechainer(bs, w, "fin");
+    if (!e.cle) {
+      let x = 0, y = 0, q = 0; do { x = R.bord + bs.alea() * (TAILLE - 2 * R.bord); y = R.bord + bs.alea() * (TAILLE - 2 * R.bord); } while (++q < 16 && d2(x, y, w.x, w.y) < R.loin * R.loin);
+      e.cle = { x, y, debut: w.t, fin: w.t + S(R.delai) }; E(bs, { quoi: "cle", place: w.place, par: e.par, x, y });
+    }
+    if (d2(w.x, w.y, e.cle.x, e.cle.y) < (w.r + R.rayon) ** 2) dechainer(bs, w, "cle"); else if (w.t >= e.cle.fin) dechainer(bs, w, "casse");
+  }
+  function dechainer(bs, w, par) { const e = w.enchaine; w.enchaine = null; w.niv = e.niv; w.pouvoir = e.pouvoir; Object.assign(w, e.etat); E(bs, { quoi: "dechaine", place: w.place, par: e.par, x: w.x, y: w.y, comment: par }); }
   const enferme = (bs, w) => bs.some((b) => vivant(b) && b.cellules?.some((c) => c.cible === w.place && b.t < c.fin));
   function majCellules(bs, b) {
     const R = REGLES.prisonnier.cellule;
@@ -1890,7 +1898,7 @@
     for (const b of bs) if (vivant(b) && b.dt > 0) majPouvoir(bs, b);
     for (const b of corps) deplacer(bs, b);
     for (const b of bs) if (b.cellules?.length && vivant(b)) majCellules(bs, b);
-    for (const b of bs) if (b.enchaine && !enferme(bs, b)) dechainer(bs, b);
+    for (const b of bs) if (b.enchaine && !enferme(bs, b)) majCle(bs, b);
     for (const b of bs) if (vivant(b) && b.dt > 0) rechargerPouvoir(bs, b);
     projectiles(bs);
     objets(bs);

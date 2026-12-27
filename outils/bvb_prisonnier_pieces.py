@@ -47,6 +47,12 @@ F, C = 1234.5, 1086.5
 ecrire("face", debout(F, (C, C + 2 * PAS)), 1109, 1360, 90)
 z = tout.copy(); f = couche(C, 1); z = allonge(z, f, (F, F - 2 * PAS), 1087); z[..., 3] *= cv2.GaussianBlur((f | (bande(C, 25) & (Y < 219))).astype(np.float32), (0, 0), .6); ecrire("cote", z, 961, 1212, 62)
 ecrire("casse", debout(2122, (1974.5,)), 1997, 2248, 90, False)
+# le maillon couché, cassé lui aussi : il finit la chaîne du niveau 2 (nombre impair). Sans bague, barre du fond prolongée jusqu'au bout, barre de devant ouverte
+z = tout.copy(); f = couche(C, 1); z = allonge(z, f, (F, F - 2 * PAS), 1087); x0, x1 = 1058, 1116; t = np.linspace(0, 1, x1 - x0)[None, :, None]; z[150:222, x0:x1] = z[150:222, x0 - 1:x0] * (1 - t) + z[150:222, x1:x1 + 1] * t
+barre = z[225:271, 1080:1081].copy(); z[216:225, 1165:1212] = barre[:1]; z[225:271, 1088:1212] = barre; z[211:225, 1100:1165, 3] = 0
+z[..., 3] *= cv2.GaussianBlur(f.astype(np.float32), (0, 0), .6); z[155:213, 1104:1126, 3] = 0
+for cx, v in ((1104, .8), (1126, 1.12)): m = (((X - cx) / 6) ** 2 + ((Y - 186.5) / 24) ** 2) <= 1; z[m] = np.array([178 * v, 192 * v, 208 * v, 255], np.float32)
+ecrire("cassecouche", z, 961, 1212, 62, False)
 f = couche(494.5, 1); z = allonge(tout.copy(), f, (642.5,), 496); g = (X < 517) | f; z[..., 3] *= cv2.GaussianBlur(g.astype(np.float32), (0, 0), .6)
 # l'anneau à plat : découpé dans la première planche (centre 403.5, 683.5 ; rayon 133.5), posé à la place de l'anneau de 3 quarts
 plat = np.array(Image.open(sys.argv[2]).convert("RGBA")).astype(np.float32); assert plat.shape[:2] == (864, 1152)
