@@ -131,8 +131,8 @@
     // ecart : du bord de la bille au pommeau ; garde : du pommeau à la garde ; lame et large : longueur et demi-largeur de la lame, par niveau
     epee: { nombre: [1, 1, 2], tour: 3.6, ecart: 8, garde: 25.2, lame: [57.6, 75.6, 75.6], large: [10.2, 14.4, 14.4], degats: [10, 10, 6], tous: 0.35, pousse: 260, echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
     // Prisonnier : des chaînes souples attachées à la bille, qui tournent (tour : rad/s) et traînent derrière comme des fouets.
-    // maillons, long : nombre et longueur ; courbe : de combien le bout est en retard (rad) ; onde : le serpentement ; epais, menotte : demi-largeur de la chaîne et du bout
-    prisonnier: { nombre: [2, 2, 2], tour: 3, maillons: 7, long: 13.5, courbe: 1.15, onde: 0.16, epais: 7, menotte: 16, degats: [5, 5, 5], tous: 0.5, pousse: 240, echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
+    // maillons, long : nombre et longueur ; courbe : de combien le bout est en retard (rad) ; onde : le serpentement ; epais : demi-largeur de la chaîne
+    prisonnier: { nombre: [2, 2, 2], tour: 3, maillons: 14, long: 8.7, courbe: 1.15, onde: 0.16, epais: 5.5, degats: [5, 5, 5], tous: 0.5, pousse: 240, echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
     demesure: { taille: [1.8, 2.2, 2.6], degats: [0.48, 0.72, 0.96] },
     crescendo: { pas: [0.09, 0.09, 0.09], plancher: [0.5, 0.4, 0.4], bonus: 0.15 },
     bulle: { periode: [15, 13, 13], rayon: 120, degats: 1.5, pousse: 600 },
@@ -1461,7 +1461,7 @@
     const R = REGLES.prisonnier, n = R.maillons, g = CHAINE.echelle = b.vitrine ? b.r / RAYON : tailleEpee(b), A = b.chaineA + i * TOUR / V(b, "prisonnier", "nombre"), t = b.t * PAS;
     let x = b.x + cos(A) * (b.r - 1), y = b.y + sin(A) * (b.r - 1); CHAINE.p[0] = x; CHAINE.p[1] = y;
     for (let j = 0; j < n; j++) {
-      const u = (j + 1) / n, d = A - R.courbe * u + R.onde * u * sin(t * 5.2 - j * 0.9 + i * 2.1); CHAINE.a[j] = d;
+      const u = (j + 1) / n, d = A - R.courbe * u + R.onde * u * sin(t * 5.2 - u * 6.3 + i * 2.1); CHAINE.a[j] = d;
       x += cos(d) * R.long * g; y += sin(d) * R.long * g; CHAINE.p[2 * j + 2] = x; CHAINE.p[2 * j + 3] = y;
     }
     return CHAINE;
@@ -1470,10 +1470,10 @@
     const R = REGLES.prisonnier, h = b.dt / S(1), n = R.maillons; if (!(h > 0)) return;
     b.chaineA = angleNorm(b.chaineA + R.tour * vitesseTour(b) * h);
     for (let i = 0; i < V(b, "prisonnier", "nombre"); i++) {
-      const c = chaine(b, i), g = c.echelle, mx = c.p[2 * n] + cos(c.a[n - 1]) * 14 * g, my = c.p[2 * n + 1] + sin(c.a[n - 1]) * 14 * g;
+      const c = chaine(b, i), g = c.echelle;
       for (const w of bs) {
         if (!vivant(w) || !ennemis(b, w)) continue;
-        let x = 0, y = 0, touche = d2(w.x, w.y, mx, my) < (w.r + R.menotte * g) ** 2; if (touche) { x = mx; y = my; }
+        let x = 0, y = 0, touche = false;
         for (let j = n; j > 0 && !touche; j--) if (d2(w.x, w.y, c.p[2 * j], c.p[2 * j + 1]) < (w.r + R.epais * g) ** 2) { touche = true; x = c.p[2 * j]; y = c.p[2 * j + 1]; }
         if (!touche || !pret(bs, `prisonnier:${b.place}:${i}:${w.place}`, S(R.tous))) continue;
         const [ux, uy] = unite(w.x - b.x, w.y - b.y), [vx, vy] = unite(ux * 0.8 - uy, uy * 0.8 + ux), degats = P(b, V(b, "prisonnier", "degats")), [nx, ny] = unite(w.x - x, w.y - y);

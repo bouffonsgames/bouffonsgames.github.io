@@ -168,9 +168,10 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 
 # Prisonnier, nouveau pouvoir Prismatique (27 décembre, 14 h 35, idée de l'utilisateur)
 
-- Deux chaînes souples attachées à la bille tournent autour d'elle (un tour en 2 s environ) et traînent derrière comme des fouets, avec une menotte ouverte à la couleur du joueur au bout. Elles frappent ce qu'elles touchent et le repoussent. Niveaux 2 et 3 : identiques au niveau 1, il les définira plus tard.
+- Deux chaînes souples attachées à la bille tournent autour d'elle (un tour en 2 s environ) et traînent derrière comme des fouets. Elles frappent ce qu'elles touchent et le repoussent. Niveaux 2 et 3 : identiques au niveau 1, il les définira plus tard.
 - Règles : `REGLES.prisonnier`, `chaine` (la forme, lue aussi par le dessin) et `majPrisonnier` ; dessin : `prisonnier.js`, sous les billes. Serveur : `supabase/88_ball_vs_ball_prisonnier.sql`. Il y a donc 6 pouvoirs Prismatiques.
-- Décisions prises seul (à valider) : 5 dégâts par coup, au plus un coup toutes les 0,5 s par chaîne (chiffres de départ) ; la menotte au bout ; mêmes effets des passifs que l'Épée volante.
+- Décisions prises seul (à valider) : 5 dégâts par coup, au plus un coup toutes les 0,5 s par chaîne (chiffres de départ) ; mêmes effets des passifs que l'Épée volante.
+- Demandé à 14 h 44 : plus rien au bout, maillons plus petits et deux fois plus nombreux (14), même longueur ; la couleur du joueur est sur l'anneau d'attache, contre la bille.
 - Le dessin est fait en code : à refaire avec Gemini s'il le veut.
 
 # Épée volante, nouveau pouvoir Or (26 décembre, 20 h 48, idée de l'utilisateur, façon A du croquis)
