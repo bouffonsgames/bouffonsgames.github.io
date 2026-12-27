@@ -85,7 +85,7 @@ Object.assign(window.BVB, {
       niv2: "Une épée plus longue et plus large : elle touche de plus loin.", niv3: "Deux grandes épées tournent face à face (6 dégâts chacune)." },
     batte: { type: 0, rang: 1, nom: "Batte", emoji: "⚾",
       desc: "Une batte de baseball tourne sans arrêt autour de ta bille. Elle est solide : personne ne passe à travers. Elle cogne l'ennemi (7 dégâts), l'envoie voler dans le sens du coup, et renvoie les tirs.",
-      niv2: "Une batte plus longue et plus grosse : 8 dégâts, et elle envoie encore plus loin.", niv3: "Deux battes entourées de barbelés (6 dégâts chacune). L'ennemi touché reste accroché à la batte et tourne avec elle pendant 2 s, puis elle le lâche. Il perd 1 PV par seconde pendant 4 s." },
+      niv2: "Une batte plus longue et plus grosse : 8 dégâts, et elle envoie encore plus loin.", niv3: "Deux battes entourées de barbelés (6 dégâts chacune). L'ennemi touché saigne : il perd 1 PV par seconde pendant 4 s." },
     teleporteur: { type: 0, retiree: true, rang: 1, nom: "Téléporteur", emoji: "🌌",
       desc: "Toutes les 4,5 s, tu te téléportes près de l'adversaire le plus proche : explosion à l'arrivée (5,5 dégâts), puis une 2ᵉ explosion là où tu étais, 0,5 s plus tard.",
       niv2: "Toutes les 3,5 s (4 dégâts par explosion).", niv3: "Double saut : 2 téléportations d'affilée, donc 4 explosions (2 dégâts chacune)." },
