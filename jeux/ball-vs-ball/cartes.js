@@ -108,7 +108,7 @@ Object.assign(window.BVB, {
       niv3: "Démon : 75 % de chance de couper, coups de 1,5 dégât. Toutes les 10 s, tes lames se chargent : le premier ennemi à portée est bloqué avec toi, prend 4 énormes coupures puis un coup final qui l'envoie au loin (15 dégâts en tout)." },
     prisonnier: { type: 0, rang: 2, nom: "Prisonnier", emoji: "⛓️",
       desc: "Deux chaînes accrochées à ta bille tournent sans arrêt autour d'elle, comme des fouets. Elles frappent tout ce qu'elles touchent (5 dégâts) et le repoussent.",
-      niv2: "Toutes les 8 s, une cellule de chaînes se referme autour de l'ennemi le plus proche. Il reste enfermé 2,5 s et prend 1 dégât à chaque fois qu'il touche le bord. Les autres billes passent à travers.",
+      niv2: "Toutes les 8 s, une prison de chaînes s'ouvre au hasard sur la carte. Le premier ennemi qui entre est enfermé 2,5 s et prend 1 dégât chaque fois qu'il touche le bord. Pendant ce temps, c'est un mur pour toutes les autres billes.",
       niv3: "Pas encore de nouveauté : comme au niveau 2." },
     poseidon: { type: 0, rang: 2, nom: "Poséidon", emoji: "🔱",
       desc: "Personne ne t'approche. Toutes les 3,6 s, ton harpon part sur l'ennemi qui vient vers toi (3 dégâts), le tient à distance au bout d'une chaîne d'eau, le fait tourner et l'écrase contre le mur le plus loin de toi (12 dégâts).",

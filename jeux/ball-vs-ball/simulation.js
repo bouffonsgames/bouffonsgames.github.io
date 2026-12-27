@@ -133,7 +133,7 @@
     // Prisonnier : des chaînes souples attachées à la bille, qui tournent (tour : rad/s) et traînent derrière comme des fouets.
     // maillons, long : nombre et longueur ; courbe : de combien le bout est en retard (rad) ; onde : le serpentement ; epais : demi-largeur de la chaîne
     prisonnier: { nombre: [2, 2, 2], tour: 3.6, maillons: 10, long: 13.4, courbe: 1.15, onde: 0.16, epais: 7.5, degats: [5, 5, 5], tous: 0.5, pousse: 240,
-      periode: [8, 8, 8], cellule: { rayon: 100, marge: 14, large: 2.1, depart: 1.9, ferme: 0.4, duree: 2.5, degats: 1, tous: 0.35, echo: 0.8, brise: 0.4, max: 200 },   // niveau 2 : la cellule (rayon intérieur ; marge : place des maillons contre les murs ; au moins « large » fois la bille enfermée)
+      periode: [8, 8, 8], cellule: { rayon: 100, marge: 40, depart: 1.6, ouvert: 1.15, ferme: 0.4, attente: 5, entre: 0.86, serre: 0.18, mur: 18, sortie: 700, duree: 2.5, degats: 1, tous: 0.35, brise: 0.4 },   // niveau 2 : la cellule, posée au hasard. ouvert : un peu plus large tant qu'elle est vide ; entre : on est pris dès que le milieu de la bille passe cette part du rayon ; mur : épaisseur pour les billes dehors
       echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
     demesure: { taille: [1.8, 2.2, 2.6], degats: [0.48, 0.72, 0.96] },
     crescendo: { pas: [0.09, 0.09, 0.09], plancher: [0.5, 0.4, 0.4], bonus: 0.15 },
@@ -856,12 +856,15 @@
       b.faisceaux.push({ cible: c ? c.place : -1, visee: c ? atan2(c.y - b.y, c.x - b.x) : atan2(b.vy, b.vx), chargeFin: b.t + S(R.charge), fin: b.t + S(R.charge + R.tir), parti: false });
       E(bs, { quoi: "angeCharge", place: b.place });
     },
-    prisonnier(bs, b, k) {   // niveau 2 : une cellule de chaînes se referme autour d'un ennemi (Écho : un autre ennemi, ou un peu plus longtemps)
-      const R = REGLES.prisonnier.cellule, l = cibles(bs, b), pris = (w) => b.cellules.find((c) => c.cible === w.place && c.fin > b.t);
-      const w = l.slice(k).find((x) => !pris(x)) || l.find((x) => !pris(x)); if (!w) { const c = l[0] && pris(l[0]); if (c) c.fin += S(R.echo); return; }
-      const r = borne(Math.max(R.rayon, w.r * R.large), 0, R.max);
-      b.cellules.push({ cible: w.place, x: borne(w.x, r + R.marge, TAILLE - r - R.marge), y: borne(w.y, r + R.marge, TAILLE - r - R.marge), r, debut: b.t, ferme: b.t + S(R.ferme), fin: b.t + S(R.ferme + R.duree), choc: -1e9, sens: b.cellules.length % 2 ? -1 : 1 });
-      const c = b.cellules[b.cellules.length - 1]; E(bs, { quoi: "cellule", place: b.place, cible: w.place, x: c.x, y: c.y, rayon: r });
+    prisonnier(bs, b) {   // niveau 2 : une cellule de chaînes s'ouvre au hasard sur la carte, si possible ni sur une bille ni contre une autre cellule
+      const R = REGLES.prisonnier.cellule, r = R.rayon, m = r + R.marge; let x = MILIEU, y = MILIEU, mieux = -Infinity;
+      for (let q = 0; q < 16 && mieux < 0; q++) {
+        const X = m + bs.alea() * (TAILLE - 2 * m), Y = m + bs.alea() * (TAILLE - 2 * m); let libre = Infinity;
+        for (const w of bs) if (vivant(w)) { libre = Math.min(libre, Math.sqrt(d2(w.x, w.y, X, Y)) - r - 10); for (const c of w.cellules || []) if (w.t < c.fin) libre = Math.min(libre, Math.sqrt(d2(c.x, c.y, X, Y)) - 2 * r - 50); }
+        if (libre > mieux) { mieux = libre; x = X; y = Y; }
+      }
+      b.cellules.push({ cible: null, x, y, r, debut: b.t, ferme: b.t + S(R.ferme), fin: b.t + S(R.ferme + R.attente), pris: -1, choc: -1e9, sens: b.cellules.length % 2 ? -1 : 1 });
+      E(bs, { quoi: "cellule", place: b.place, x, y, rayon: r });
     },
     chrono(bs, b, k) {   // Écho : un cadran de plus
       const R = REGLES.chrono, c = cibles(bs, b)[k] || proche(bs, b); if (!c || b.minuit) return;
@@ -1494,24 +1497,50 @@
       }
     }
   }
-  // La cellule (niveau 2) : l'ennemi enfermé rebondit sur les chaînes, et chaque rebond lui fait mal. Les autres billes passent à travers.
-  function rayonCellule(b, c) { const R = REGLES.prisonnier.cellule, k = borne((b.t - c.debut) / (c.ferme - c.debut), 0, 1); return c.r * (1 + (R.depart - 1) * (1 - k) * (1 - k)); }
+  // La cellule (niveau 2). Vide, on y entre librement. Le premier ennemi qui entre est enfermé : il rebondit sur les chaînes, et chaque rebond lui fait mal.
+  // Dès lors c'est un mur pour toutes les autres billes, le Prisonnier compris, jusqu'à ce qu'elle éclate.
+  function rayonCellule(b, c) {
+    const R = REGLES.prisonnier.cellule, k = 1 - borne((b.t - c.debut) / (c.ferme - c.debut), 0, 1), o = c.pris < 0 ? 1 : 1 - borne((b.t - c.pris) / S(R.serre), 0, 1);
+    return c.r * (1 + (R.ouvert - 1) * o * o + (R.depart - R.ouvert) * k * k);
+  }
+  const enferme = (bs, w) => bs.some((b) => vivant(b) && b.cellules?.some((c) => c.cible === w.place && b.t < c.fin));
   function majCellules(bs, b) {
     const R = REGLES.prisonnier.cellule;
     for (const c of b.cellules) {
-      if (b.t >= c.fin) continue;
-      const w = bs[c.cible], r = rayonCellule(b, c), dx = w.x - c.x, dy = w.y - c.y, d = Math.sqrt(dx * dx + dy * dy), max = Math.max(0, r - w.r);
-      if (!vivant(w) || w.jete || (b.t > c.ferme && d > r + w.r * 0.5)) { c.fin = b.t; continue; }   // morte, emportée ou téléportée : la cellule casse
-      if (d <= max || d === 0) continue;
-      const nx = dx / d, ny = dy / d, v = w.vx * nx + w.vy * ny, k = w.kx * nx + w.ky * ny; w.x = c.x + nx * max; w.y = c.y + ny * max;
-      if (k > 0) { w.kx -= 1.3 * k * nx; w.ky -= 1.3 * k * ny; }
-      if (v > 0 && !ancre(w) && w.dt > 0) { w.vx -= 2 * v * nx; w.vy -= 2 * v * ny; }
-      if (v + k <= 0 || b.t < c.ferme || ancre(w) || !pret(bs, `cellule:${b.place}:${w.place}`, S(R.tous))) continue;
-      c.choc = b.t; c.nx = nx; c.ny = ny; E(bs, { quoi: "celluleCoup", place: b.place, cible: w.place, x: w.x + nx * w.r, y: w.y + ny * w.r, dx: -nx, dy: -ny });
-      blesser(bs, w, P(b, R.degats), { de: b, type: "zone", carte: "prisonnier" });
+      if (b.t >= c.fin || b.t < c.ferme) continue;
+      if (c.cible == null) {   // ouverte : qui entre ?
+        let mieux = c.r * R.entre;
+        for (const w of bs) if (vivant(w) && ennemis(b, w) && !w.jete) { const d = Math.sqrt(d2(w.x, w.y, c.x, c.y)); if (d < mieux && !enferme(bs, w)) { mieux = d; c.cible = w.place; } }
+        if (c.cible == null) continue;
+        c.pris = b.t; c.fin = b.t + S(R.serre + R.duree); c.jeu = mieux; E(bs, { quoi: "cellulePrise", place: b.place, cible: c.cible, x: c.x, y: c.y, rayon: c.r });
+      }
+      const w = bs[c.cible], dx = w.x - c.x, dy = w.y - c.y, d = Math.sqrt(dx * dx + dy * dy), k = borne((b.t - c.pris) / S(R.serre), 0, 1), bord = Math.max(0, c.r - w.r), max = bord + Math.max(0, c.jeu - bord) * (1 - k);
+      if (!vivant(w) || w.jete || d > c.r + w.r * 0.5) { c.fin = b.t; continue; }   // morte, emportée ou téléportée : la cellule casse
+      if (d > max && d > 0) {
+        const nx = dx / d, ny = dy / d, v = w.vx * nx + w.vy * ny, e = w.kx * nx + w.ky * ny, fixe = ancre(w); w.x = c.x + nx * max; w.y = c.y + ny * max;
+        if (e > 0) { w.kx -= 1.3 * e * nx; w.ky -= 1.3 * e * ny; }
+        if (v > 0 && !fixe && w.dt > 0) { w.vx -= 2 * v * nx; w.vy -= 2 * v * ny; }
+        if (v + e > 0 && k === 1 && !fixe && pret(bs, `cellule:${b.place}:${w.place}`, S(R.tous))) {
+          c.choc = b.t; c.nx = nx; c.ny = ny; E(bs, { quoi: "celluleCoup", place: b.place, cible: w.place, x: w.x + nx * w.r, y: w.y + ny * w.r, dx: -nx, dy: -ny });
+          blesser(bs, w, P(b, R.degats), { de: b, type: "zone", carte: "prisonnier" });
+        }
+      }
+      for (const o of bs) murCellule(bs, b, c, o, w);
     }
-    for (const c of b.cellules) if (b.t >= c.fin && !c.brisee) { c.brisee = true; c.fin = Math.min(c.fin, b.t); E(bs, { quoi: "celluleBrise", place: b.place, x: c.x, y: c.y, rayon: c.r }); }
+    for (const c of b.cellules) if (b.t >= c.fin && !c.brisee) { c.brisee = true; E(bs, { quoi: "celluleBrise", place: b.place, x: c.x, y: c.y, rayon: c.r }); }
     if (b.cellules.length && b.t >= b.cellules[0].fin + S(R.brise)) b.cellules.shift();
+  }
+  function murCellule(bs, b, c, o, w) {   // cellule fermée : les billes dehors rebondissent dessus ; celles qui étaient à cheval sont repoussées dehors, sans à-coup
+    if (o === w || !vivant(o) || o.jete || ancre(o) || !(o.dt > 0)) return;
+    const R = REGLES.prisonnier.cellule, dx = o.x - c.x, dy = o.y - c.y, d = Math.sqrt(dx * dx + dy * dy), D = c.r + R.mur + o.r; if (d >= D || enferme(bs, o)) return;
+    let [nx, ny] = d > 1 ? [dx / d, dy / d] : unite(o.vx, o.vy); const v = o.vx * nx + o.vy * ny, e = o.kx * nx + o.ky * ny, pas = Math.min(D - d, R.sortie * PAS);
+    if (v < 0) { o.vx -= 2 * v * nx; o.vy -= 2 * v * ny; if (D - d < 12 && pret(bs, `celluleMur:${b.place}:${o.place}`, S(0.15))) E(bs, { quoi: "celluleMur", place: b.place, x: o.x - nx * o.r, y: o.y - ny * o.r, dx: nx, dy: ny }); }
+    if (e < 0) { o.kx -= 1.3 * e * nx; o.ky -= 1.3 * e * ny; }
+    const X = c.x + nx * D, Y = c.y + ny * D;
+    if (X < o.r || X > TAILLE - o.r || Y < o.r || Y > TAILLE - o.r) {   // coincée entre la cellule et un mur : elle glisse le long, vers le milieu de la carte
+      const s = (MILIEU - c.x) * -ny + (MILIEU - c.y) * nx >= 0 ? 1 : -1; o.x += -ny * s * pas; o.y += nx * s * pas;
+    }
+    o.x = borne(o.x + nx * pas, o.r, TAILLE - o.r); o.y = borne(o.y + ny * pas, o.r, TAILLE - o.r);
   }
   // --- Chronomancien. Un cadran : tourne (un tour d'aiguille, les ennemis dedans sont ralentis) → remonte (niveaux 2 et 3 : les échappés sont ramenés dedans)
   // → DONG → fini (il s'efface) ou reste (niveau 3 : il attend les autres). Au troisième, c'est Minuit : le temps s'arrête et tous sonnent ensemble.

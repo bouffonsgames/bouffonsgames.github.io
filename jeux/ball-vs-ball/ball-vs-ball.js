@@ -202,7 +202,9 @@
         for (let k = 0; k < 9 * f; k++) { const q = an + (R() - 0.5) * 1.6, u = 200 + R() * 320; if (k % 3) fx.trait(e.x, e.y, Math.cos(q) * u, Math.sin(q) * u, 0.24, 3.5, k % 2 ? "#ffffff" : "#c3cde2"); else fx.point(e.x, e.y, Math.cos(q) * u * 0.6, Math.sin(q) * u * 0.6, 0.35, 3, C(e.place)); }
         s.secousse = Math.max(s.secousse, 6 * f); son("garde", 0.55 + 0.4 * f, 60); break;
       }
-      case "cellule": fx.anneau(e.x, e.y, e.rayon * 1.8, e.rayon, 0.3, 5, C(e.place)); son("pose", 0.8); son("vwoosh", 0.5); break;   // Prisonnier niveau 2 : la cellule se referme
+      case "cellule": fx.anneau(e.x, e.y, e.rayon * 1.6, e.rayon * 1.15, 0.35, 4, C(e.place)); son("vwoosh", 0.5); break;   // Prisonnier niveau 2 : une cellule s'ouvre
+      case "cellulePrise": fx.anneau(e.x, e.y, e.rayon * 1.35, e.rayon * 1.75, 0.3, 6, C(e.place)); s.secousse = Math.max(s.secousse, 5); son("pose", 1); son("garde", 0.9); break;   // quelqu'un est entré : elle se referme
+      case "celluleMur": for (let k = 0; k < 5; k++) { const q = Math.atan2(e.dy, e.dx) + (R() - 0.5) * 2, u = 120 + R() * 180; fx.trait(e.x, e.y, Math.cos(q) * u, Math.sin(q) * u, 0.2, 2.5, "#dfe6f6"); } son("garde", 0.3, 80); break;   // une autre bille rebondit dehors
       case "celluleCoup": for (let k = 0; k < 7; k++) { const q = Math.atan2(-e.dy, -e.dx) + (R() - 0.5) * 2.4, u = 160 + R() * 260; fx.trait(e.x - e.dx * 8, e.y - e.dy * 8, Math.cos(q) * u, Math.sin(q) * u, 0.22, 3, k % 2 ? "#ffffff" : C(e.place)); } s.secousse = Math.max(s.secousse, 3); son("garde", 0.6, 60); break;
       case "celluleBrise": for (let k = 0; k < 14; k++) { const q = R() * 6.28, u = 120 + R() * 200; fx.point(e.x + Math.cos(q) * e.rayon, e.y + Math.sin(q) * e.rayon, Math.cos(q) * u, Math.sin(q) * u, 0.35, 3, k % 2 ? "#dfe6f6" : C(e.place)); } son("degel", 0.5); break;
       case "epeeCoup": {   // Épée volante (epee.js) : une coupure franche, dans le sens de la lame
