@@ -132,8 +132,8 @@
     epee: { nombre: [1, 1, 2], tour: 3.6, ecart: 8, garde: 25.2, lame: [57.6, 75.6, 75.6], large: [10.2, 14.4, 14.4], degats: [10, 10, 6], tous: 0.35, pousse: 260, echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
     // Prisonnier : des chaînes souples attachées à la bille, qui tournent (tour : rad/s) et traînent derrière comme des fouets.
     // maillons, long : nombre et longueur ; courbe : de combien le bout est en retard (rad) ; onde : le serpentement ; epais : demi-largeur de la chaîne
-    prisonnier: { nombre: [2, 2, 2], tour: 3.6, maillons: 14, long: 9.57, courbe: 1.15, onde: 0.16, epais: 6.05, degats: [5, 5, 5], tous: 0.5, pousse: 240,
-      periode: [8, 8, 8], cellule: { rayon: 100, large: 2.1, depart: 1.9, ferme: 0.4, duree: 2.5, degats: 1, tous: 0.35, echo: 0.8, brise: 0.4, max: 200 },   // niveau 2 : la cellule (rayon intérieur ; au moins « large » fois la bille enfermée)
+    prisonnier: { nombre: [2, 2, 2], tour: 3.6, maillons: 10, long: 13.4, courbe: 1.15, onde: 0.16, epais: 7.5, degats: [5, 5, 5], tous: 0.5, pousse: 240,
+      periode: [8, 8, 8], cellule: { rayon: 100, marge: 14, large: 2.1, depart: 1.9, ferme: 0.4, duree: 2.5, degats: 1, tous: 0.35, echo: 0.8, brise: 0.4, max: 200 },   // niveau 2 : la cellule (rayon intérieur ; marge : place des maillons contre les murs ; au moins « large » fois la bille enfermée)
       echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
     demesure: { taille: [1.8, 2.2, 2.6], degats: [0.48, 0.72, 0.96] },
     crescendo: { pas: [0.09, 0.09, 0.09], plancher: [0.5, 0.4, 0.4], bonus: 0.15 },
@@ -860,7 +860,7 @@
       const R = REGLES.prisonnier.cellule, l = cibles(bs, b), pris = (w) => b.cellules.find((c) => c.cible === w.place && c.fin > b.t);
       const w = l.slice(k).find((x) => !pris(x)) || l.find((x) => !pris(x)); if (!w) { const c = l[0] && pris(l[0]); if (c) c.fin += S(R.echo); return; }
       const r = borne(Math.max(R.rayon, w.r * R.large), 0, R.max);
-      b.cellules.push({ cible: w.place, x: borne(w.x, r, TAILLE - r), y: borne(w.y, r, TAILLE - r), r, debut: b.t, ferme: b.t + S(R.ferme), fin: b.t + S(R.ferme + R.duree), choc: -1e9, sens: b.cellules.length % 2 ? -1 : 1 });
+      b.cellules.push({ cible: w.place, x: borne(w.x, r + R.marge, TAILLE - r - R.marge), y: borne(w.y, r + R.marge, TAILLE - r - R.marge), r, debut: b.t, ferme: b.t + S(R.ferme), fin: b.t + S(R.ferme + R.duree), choc: -1e9, sens: b.cellules.length % 2 ? -1 : 1 });
       const c = b.cellules[b.cellules.length - 1]; E(bs, { quoi: "cellule", place: b.place, cible: w.place, x: c.x, y: c.y, rayon: r });
     },
     chrono(bs, b, k) {   // Écho : un cadran de plus

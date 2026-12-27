@@ -5,16 +5,18 @@
 // BVB.prisonnier.cellules(ctx, b, couleur) : sous toutes les billes. BVB.prisonnier.apercu(ctx, t, taille, place, couleur) : une petite cellule de démonstration sur la carte.
 // BVB.prisonnier.dessiner(ctx, b, couleur, temps)   b.place choisit la couleur des images
 (() => {
-  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, VERSION = 2, FILES = {}, IM = {}; let reste = 13;
-  const charger = (nom, l, h) => { const m = new Image(); m.onload = () => { reste--; }; m.src = `sprites/prisonnier/${nom}.webp?v=${VERSION}`; IM[nom] = { c: m, l, h }; };   // l, h : taille dans le jeu
-  for (let j = 0; j < 4; j++) { charger("face" + j, 15, 11.1); charger("cote" + j, 15.2, 5.1); charger("attache" + j, 28.1, 23.9); } charger("casse", 15, 11.1);
+  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, VERSION = 3, FILES = {}, IM = {}; let reste = 13;
+  const charger = (nom, l, h, ax = l / 2) => { const m = new Image(); m.onload = () => { reste--; }; m.src = `sprites/prisonnier/${nom}.webp?v=${VERSION}`; IM[nom] = { c: m, l, h, ax }; };   // l, h : taille dans le jeu ; ax : où se trouve le milieu du maillon
+  for (let j = 0; j < 4; j++) { charger("face" + j, 14.75, 10.58); charger("cote" + j, 14.75, 7.29); charger("attache" + j, 36.21, 23.51, 28.6); } charger("casse", 14.75, 10.58);
   const PIECES = [0, 1, 2, 3].map((j) => ({ face: IM["face" + j], cote: IM["cote" + j], attache: IM["attache" + j] }));
   function file(col) {   // le filé derrière le bout : un croissant lisse, rayon 100 dans une image de 256
     const c = document.createElement("canvas"); c.width = c.height = 640; const g = c.getContext("2d"), ARC = 1.15, N = 48; if (!g.createConicGradient) return null; g.translate(320, 320); g.scale(2.5, 2.5);
     const d = g.createConicGradient(-ARC, 0, 0), z = ARC / T; d.addColorStop(0, col + "00"); d.addColorStop(z * .55, col + "2a"); d.addColorStop(z * .93, col + "70"); d.addColorStop(z, col + "20"); d.addColorStop(z + .002, col + "00"); d.addColorStop(1, col + "00"); g.fillStyle = d;
     g.beginPath(); for (let i = 0; i <= 2 * N + 1; i++) { const k = (i <= N ? i : 2 * N + 1 - i) / N, a = -ARC + ARC * k, r = 100 + (i <= N ? 1 : -1) * 5 * k * (1 - k ** 7); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); return c;
   }
-  const poser = (ctx, p, x, y, a, z) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(z, z); ctx.drawImage(p.c, -p.l / 2, -p.h / 2, p.l, p.h); ctx.restore(); };
+  // haut : seulement la moitié haute de l'image (la barre de devant d'un maillon couché)
+  const poser = (ctx, p, x, y, a, z, haut) => { const q = haut ? .497 : 1; ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(z, z); ctx.drawImage(p.c, 0, 0, p.c.width, p.c.height * q, -p.ax, -p.h / 2, p.l, p.h * q); ctx.restore(); };
+  // Les maillons se tiennent : le haut d'un maillon couché passe devant ses voisins, le bas derrière. Trois passes : 0 les couchés, 1 les debout, 2 le haut des couchés.
   function dessiner(ctx, b, col, temps) {
     if (reste) return; if (!(col in FILES)) FILES[col] = file(col);
     const S = BVB.sim, R = S.REGLES.prisonnier, P = PIECES[b.place % 4], F = FILES[col], z = b.r / S.RAYON, n = R.maillons, nb = R.nombre[S.nv(b, "prisonnier") - 1], base = ctx.globalAlpha;
@@ -26,21 +28,21 @@
       // filé de vitesse derrière le bout
       if (F) { const d = Math.hypot(mx - b.x, my - b.y) / 100 * 128; ctx.globalAlpha = base; ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(my - b.y, mx - b.x)); ctx.drawImage(F, -d, -d, 2 * d, 2 * d); ctx.restore(); }
       ctx.globalAlpha = base;
-      poser(ctx, P.attache, c.p[4] - Math.cos(c.a[1]) * 10.4 * m, c.p[5] - Math.sin(c.a[1]) * 10.4 * m, c.a[1], m);   // la pince sort à moitié de sous la bille et remplace les deux premiers maillons
-      for (const pair of [1, 0]) for (let j = 2 + pair; j < n; j += 2) poser(ctx, j === n - 1 ? IM.casse : pair ? P.face : P.cote, (c.p[2 * j] + c.p[2 * j + 2]) / 2, (c.p[2 * j + 1] + c.p[2 * j + 3]) / 2, c.a[j], m);   // les maillons de côté en dernier : ils passent par-dessus les bouts des autres, sinon la chaîne a l'air coupée
+      // la pince (à moitié sous la bille) porte le premier maillon ; le dernier est cassé
+      for (let q = 0; q < 3; q++) for (let j = q === 1 ? 3 : 2; j < n; j += 2) poser(ctx, j === 2 ? P.attache : j === n - 1 ? IM.casse : q === 1 ? P.face : P.cote, (c.p[2 * j] + c.p[2 * j + 2]) / 2, (c.p[2 * j + 1] + c.p[2 * j + 3]) / 2, c.a[j], m, q === 2);
     }
     ctx.restore();
   }
-  const N = 40, RC = 100, UC = 4, BORD = 14, SOLS = {};   // N maillons (pair) sur un cercle de rayon intérieur RC ; UC : pixels par unité
-  const EC = RC + 6, ZC = EC * T / N / 8.7;   // la chaîne passe juste derrière le bord que touche la bille
-  function poserCercle(ctx, P, j, r, z, dr) { const a = j * T / N; poser(ctx, j % 2 ? P.face : P.cote, Math.cos(a) * r, Math.sin(a) * r, a + Math.PI / 2 + dr, z); }
+  const N = 28, RC = 100, UC = 4, BORD = 19, SOLS = {};   // N maillons (pair) sur un cercle de rayon intérieur RC ; UC : pixels par unité
+  const EC = RC + 10, ZC = EC * T / N / 8.7;   // la chaîne passe juste derrière le bord que touche la bille
+  function poserCercle(ctx, P, j, r, z, dr, haut) { const a = j * T / N; poser(ctx, j % 2 ? P.face : P.cote, Math.cos(a) * r, Math.sin(a) * r, a + Math.PI / 2 + dr, z, haut); }
   function sol(place, col) {
     if (SOLS[place]) return SOLS[place];
     const t = 2 * (EC + BORD) * UC, c = document.createElement("canvas"), f = document.createElement("canvas"); c.width = c.height = f.width = f.height = t;
     let g = f.getContext("2d"); g.setTransform(UC, 0, 0, UC, t / 2, t / 2);   // le sol de la cellule : sombre au centre, couleur du joueur vers le bord
     const d = g.createRadialGradient(0, 0, 0, 0, 0, EC); d.addColorStop(0, col + "14"); d.addColorStop(.6, col + "2c"); d.addColorStop(1, col + "78"); g.fillStyle = "rgba(6,9,28,.42)"; g.beginPath(); g.arc(0, 0, EC, 0, T); g.fill(); g.fillStyle = d; g.fill();
     g = c.getContext("2d"); g.setTransform(UC, 0, 0, UC, t / 2, t / 2); g.imageSmoothingQuality = "high";
-    const P = PIECES[place]; for (const pair of [1, 0]) for (let j = pair; j < N; j += 2) poserCercle(g, P, j, EC, ZC, 0);
+    const P = PIECES[place]; for (let q = 0; q < 3; q++) for (let j = q === 1 ? 1 : 0; j < N; j += 2) poserCercle(g, P, j, EC, ZC, 0, q === 2);
     return (SOLS[place] = { c, f, d: EC + BORD });
   }
   // une cellule : r = rayon intérieur du moment, r0 = rayon une fois fermée, alpha, tour = angle, casse = 0 → 1 quand elle éclate, lueur = 1 → 0 après un choc
