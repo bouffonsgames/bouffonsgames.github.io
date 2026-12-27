@@ -190,7 +190,7 @@
       case "paralyse": s.elec[e.place] = Math.max(s.elec[e.place], 0.5); break;
       case "tir": { const l = BVB.canon ? BVB.canon.bout(b, nv(b, "canon")) : b.r + CANON_LONG; fx.tir(b.x + e.dx * l, b.y + e.dy * l, e.dx, e.dy, C(e.place)); } s.recul[e.place] = 1; if (nv(b, "canon") === 1) s.canonAng[e.place] = Math.atan2(e.dy, e.dx); son("tir", 1, 40); break;
       case "boom": if (!impact(s, "cannon", e)) { fx.explosion(e.x, e.y, 0.8); s.secousse = Math.max(s.secousse, 9); } son("boom", 0.8); break;
-      case "pschit": if (e.k === "plume") { BVB.orbesAnge.mur(fx, e); break; } if (e.k === "boulet" || e.k === "balle" || e.k === "missile") { if (!impact(s, e.k === "missile" ? "missile" : "cannon", e, 0.75)) fx.pschit(e.x, e.y); } else fx.pschit(e.x, e.y); son("pschit", 1, 50); break;
+      case "pschit": if (e.k === "boulet" || e.k === "balle" || e.k === "missile") { if (!impact(s, e.k === "missile" ? "missile" : "cannon", e, 0.75)) fx.pschit(e.x, e.y); } else fx.pschit(e.x, e.y); son("pschit", 1, 50); break;
       case "pic": fx.pic(e.x, e.y, C(e.place)); son("pic"); break;
       case "empoisonne": if (b.poison?.carte === "poseidon") for (let k = 0; k < 9; k++) fx.bulle(e.x + (R() - 0.5) * b.r * 2.2, e.y + b.r * (0.5 + 0.5 * R()), "#a67bff"); else fx.empoisonne(e.x, e.y); son("empoisonne", 1, 100); if (a(b, "sang_froid")) s.sangFroid[e.place] = 1; break;
       case "champ": { const o = s.bs[e.place], w = s.bs[e.cible], an = Math.atan2(w.y - o.y, w.x - o.x); fx.eclair([o.x + Math.cos(an) * o.r, o.y + Math.sin(an) * o.r], e.cible, "#c77dff", 0.16); son("zap", 1, 60); break; }
@@ -215,15 +215,12 @@
       case "angeCharge": son("angeCharge"); break;
       case "angeTir": s.secousse = Math.max(s.secousse, 10); s.flashEcran = Math.max(s.flashEcran, BVB.rayonAnge ? 0.14 : 0.25); son("angeTir"); break;
       case "angeTouche":
-        if (e.petit) { for (let k = 0; k < 5; k++) fx.trait(e.x, e.y, (R() - 0.5) * 300, (R() - 0.5) * 300, 0.18, 2, k % 2 ? "#ffd76a" : "#ffffff"); son("zap", 0.5, 120); }
-        else {
+        {
           if (BVB.rayonAnge) BVB.rayonAnge.impact(fx, s.bs[e.place], s.bs[e.cible], e);
           else { for (let k = 0; k < 14; k++) fx.trait(e.x, e.y, (R() - 0.5) * 600, (R() - 0.5) * 600, 0.25, 3, k % 2 ? "#ffd76a" : "#ffffff"); fx.lueur(e.x, e.y, 90, 0.2, "#ffe08a"); }
-          son("zap", 1, 90);
+          son("zap", e.oeil > 0 ? 0.4 : 1, 90);
         }
         break;
-      case "angeCanal": fx.anneau(b.x, b.y, b.r * 2.6, b.r, 0.5, 4, "#ffe08a"); son("angeCharge"); break;
-      case "pluie": BVB.orbesAnge.depart(fx, b); son("angeTir", 0.7); break;
       case "anneau": s.flash[e.place] = 0.5; if (s.ange?.[e.place]) BVB.ange.anneauTouche(s.ange[e.place], e.k, fx, b); son("pose", 0.5, 60); break;
       case "anneauBrise": if (s.ange?.[e.place] && BVB.ange.anneauBrise(s.ange[e.place], e.k, fx, b)) { s.secousse = Math.max(s.secousse, 12); son("degel"); break; }
         for (let k = 0; k < 18; k++) { const an = R() * 6.28, v = 150 + R() * 350; fx.eclat(e.x + Math.cos(an) * b.r * 1.4, e.y + Math.sin(an) * b.r * 1.4, Math.cos(an) * v, Math.sin(an) * v, 0.8, 7, "#ffd23d"); } s.secousse = Math.max(s.secousse, 12); son("degel"); break;
@@ -233,7 +230,7 @@
       case "toile": fx.anneau(e.x, e.y, 6, 40, 0.3, 2.5, "#eef2ff"); for (let k = 0; k < 6; k++) fx.trait(e.x, e.y, (R() - 0.5) * 400, (R() - 0.5) * 400, 0.2, 1.5, "#ffffff"); s.filFlash[e.place] = 1; son("zap", 0.7, 80); break;
       case "tourellePose": fx.anneau(e.x, e.y, 6, 46, 0.35, 3, C(e.place)); son("pose"); break;
       case "tourelleTir": s.tRecul[e.id] = 1; s.tAng[e.id] = Math.atan2(e.dy, e.dx); if (!BVB.tourelle?.pret()) fx.lueur(e.x, e.y, 34, 0.12, C(e.place)); son("pew", 1, 40); break;
-      case "balleTouche": if (e.k === "plume") { BVB.orbesAnge.impact(fx, e); son("choc", 0.35, 40); break; } if (e.k === "balle" && impact(s, "cannon", e)) { son("choc", 0.35, 40); break; } for (let k = 0; k < 8; k++) fx.trait(e.x, e.y, (R() - 0.5) * 380, (R() - 0.5) * 380, 0.2, 2, e.k === "flamme" ? "#ff9a3c" : C(e.place)); if (e.k === "flamme") fx.flammes(e.x, e.y); son("choc", 0.35, 40); break;
+      case "balleTouche": if (e.k === "balle" && impact(s, "cannon", e)) { son("choc", 0.35, 40); break; } for (let k = 0; k < 8; k++) fx.trait(e.x, e.y, (R() - 0.5) * 380, (R() - 0.5) * 380, 0.2, 2, e.k === "flamme" ? "#ff9a3c" : C(e.place)); if (e.k === "flamme") fx.flammes(e.x, e.y); son("choc", 0.35, 40); break;
       case "missileTir": fx.tir(e.x, e.y, e.dx, e.dy, C(e.place)); s.recul[e.place] = 1; s.canonAng[e.place] = Math.atan2(e.dy, e.dx) - ((e.i || 0) - (V(b, "missile", "nombre") - 1) / 2) * (V(b, "missile", "nombre") > 1 ? 0.45 : 0); son("missile", 1, 60); break;
       case "missileBoom": if (!impact(s, "missile", e)) { fx.explosion(e.x, e.y, 0.55); s.secousse = Math.max(s.secousse, 7); } son("boom", 0.6); break;
       case "blast": s.secousse = Math.max(s.secousse, 4); son("laser"); break;
@@ -387,7 +384,6 @@
         const px = b.x + Math.cos(f.visee) * (b.r + 20), py = b.y + Math.sin(f.visee) * (b.r + 20), an = R() * 6.28, d = 40 + R() * 30;
         fx.point(px + Math.cos(an) * d, py + Math.sin(an) * d, -Math.cos(an) * d * 3, -Math.sin(an) * d * 3, 0.3, 2.2, "#ffe08a");
       }
-      if (b.pouvoir === "ange" && b.pluieCanal > b.t && R() < 30 * dt) { const an = R() * 6.28, d = b.r * 2.5; fx.point(b.x + Math.cos(an) * d, b.y + Math.sin(an) * d, -Math.cos(an) * d * 2, -Math.sin(an) * d * 2, 0.4, 1.8, "#ffc95a"); }
       if (b.blastFin > b.t) for (let k = 0; k < V(b, "blast", "rayons"); k++) {   // étincelles au bout du rayon
         const segs = b["segs" + k], dern = segs?.[segs.length - 1];
         if (dern && R() < 50 * dt) fx.trait(dern.x2, dern.y2, (R() - 0.5) * 500, (R() - 0.5) * 500, 0.2, 2, R() < 0.5 ? "#ff2d6f" : "#ffd0e0");
@@ -1209,8 +1205,7 @@
     const spritesT = BVB.tourelle?.pret();   // les balles passent sous les tourelles : elles sortent du tube
     if (spritesT) for (const q of bs.projs || []) if (q.k === "balle") BVB.tourelle.balle(ctx, q.x, q.y, Math.atan2(q.vy, q.vx), q.place, q.r / 6);
     for (const q of bs.tourelles || []) dessinerTourelle(q.x, q.y, s.tAng?.[q.id] ?? 0, s.tRecul?.[q.id] || 0, q.place, Math.min(1, (n - q.n) * PAS / 0.3), SIM.T(bs[q.place]));
-    for (const q of bs.projs || []) if (q.k !== "plume" && !(spritesT && q.k === "balle")) dessinerProjectile(q, temps);
-    BVB.orbesAnge.dessiner(ctx, bs, PAS);   // la salve de l'Ange niveau 3, en comètes
+    for (const q of bs.projs || []) if (!(spritesT && q.k === "balle")) dessinerProjectile(q, temps);
     for (const b of bs) if (vivant(b) && b.pouvoir === "samourai") dessinerColere(s, b, temps);
     for (const g of s.gluFils) {   // Glu : filets de colle verte entre les deux billes
       const u = bs[g.a], w = bs[g.b]; if (!u || !w) continue;
@@ -1245,7 +1240,7 @@
     ctx.globalAlpha = Math.min(1, k); ctx.drawImage(BVB.halo(st.bout), ex - st.taille, ey - st.taille, st.taille * 2, st.taille * 2); ctx.drawImage(BVB.halo("#ffffff"), ox - st.taille / 2, oy - st.taille / 2, st.taille, st.taille);
     ctx.restore();
   }
-  // Ange niveau 1 : rendu en couches de rayon-ange.js (charge, tir, impacts). Ci-dessous, l'ancien dessin, gardé en secours.
+  // Lasers de l'Ange : rendu en couches de rayon-ange.js (charge, tir, impacts). Ci-dessous, l'ancien dessin, gardé en secours.
   function dessinerRayonAnge(s, b, temps, bout) {
     if (BVB.rayonAnge) return BVB.rayonAnge.dessiner(ctx, b, s?.ange?.[b.place], temps, bout, TAILLE, bout ? null : s?.bs);
     for (const f of b.faisceaux || []) {
@@ -1769,7 +1764,7 @@
       if (!sprites) { if (niv === 3) dessinerAnneauxAnge(b, temps, true); dessinerAureole(b, temps); }
       if (sprites && niv < 2) BVB.ange.avant(ctx, b, st, niv, temps, ecrasement(s, b, i));
       if (niv >= 2) {
-        const cible = b.liensActifs?.length ? s.bs[b.liensActifs[0]] : null;   // les rayons sont dessinés par-dessus les billes (dessinerDessus)
+        const cible = b.faisceaux?.length ? s.bs[b.faisceaux[0].cible] : null;   // les rayons sont dessinés par-dessus les billes (dessinerDessus)
         const o = sprites ? BVB.ange.oeilHaut(b, st) : null, ox = o ? o[0] : b.x, oy = o ? o[1] : b.y - b.r - 14 * b.r / 52;
         if (sprites) BVB.ange.avant(ctx, b, st, niv, temps, ecrasement(s, b, i));
         else {
@@ -1805,7 +1800,6 @@
   function dessinerDessus(s, b, n, temps) {
     if (b.pouvoir === "ange") {
       dessinerRayonAnge(s, b, temps);
-      if (nv(b, "ange") >= 2 && BVB.rayonsYeux) BVB.rayonsYeux.dessiner(ctx, b, BVB.ange?.pret() ? s.ange?.[b.place] : null, nv(b, "ange"), s.bs, SIM.T(b), temps);
     }
     if (b.pouvoir === "roi" && BVB.roi?.pret()) BVB.roi.armee(ctx, b, temps, nv(b, "roi"));
     if (a(b, "premier_sang")) dessinerPremierSang(s, b, temps);
@@ -1864,10 +1858,11 @@
         if (e.etat !== avant) { e.debut = b.t; if (e.etat === "elan") v.po?.evenement({ quoi: "encreElan", place: pl }, v.bs, () => {}); if (e.etat === "vol") v.po?.evenement({ quoi: "encreLance", place: pl }, v.bs, () => {}); }
       }
       v.po?.maj(dt, v.bs); if (v.po && h.etat === "pret") v.po.b[pl % 4].an = -1.2; }
-    if (id === "ange" && nv(b, "ange") === 1) {   // le rayon doré en boucle (un seul objet, réutilisé à chaque image)
-      const ph = b.t % S(3.5), f = (v.faisceau ||= { visee: 0, chargeFin: 0, fin: 0, parti: true, segs: null });
-      f.visee = -2.2 + Math.sin(v.t * 0.5) * 0.9; f.chargeFin = b.t - ph + S(0.9); f.fin = b.t - ph + S(1.7);
-      b.faisceaux = ph < S(1.7) ? (v.faisceaux1 ||= [f]) : (v.faisceaux0 ||= []);
+    if (id === "ange") {   // les lasers en boucle (objets réutilisés à chaque image) ; aux niveaux 2 et 3, les yeux suivent une cible imaginaire qui se promène
+      const niv = nv(b, "ange"), R1 = REGLES.ange, duree = R1.charge + R1.tirs[niv - 1], ph = b.t % S(duree + 1.6), l = (v.faisceaux1 ||= Array.from({ length: R1.nombre[niv - 1] }, (_, o) => ({ oeil: niv > 1 ? o : undefined, visee: 0, chargeFin: 0, fin: 0, parti: true, segs: null })));
+      const an = -2.2 + Math.sin(v.t * 0.5) * 0.9, an2 = -0.7 + Math.sin(v.t * 0.9) * 1.1, tx = cx + Math.cos(an2) * VC * 0.92, ty = cy + Math.sin(an2) * VC * 0.92;
+      for (const f of l) { const o = R1.yeux[f.oeil]; f.visee = o ? Math.atan2(ty - cy - o[1] * b.r, tx - cx - o[0] * b.r) : an; f.chargeFin = b.t - ph + S(R1.charge); f.fin = b.t - ph + S(duree); }
+      b.faisceaux = ph < S(duree) ? l : (v.faisceaux0 ||= []);
       if (BVB.rayonAnge) BVB.rayonAnge.particules(fx, b, v.ange?.[pl], dt, boutVitrine(b, cx, cy), VT, null);
     }
     if (id === "onde") chaque("onde", 2.2, () => effet(v, { quoi: "onde", place: pl, x: cx, y: cy, rayon: 170 }));
@@ -1976,7 +1971,7 @@
       if (b.pouvoir === "samourai") dessinerColere(s, b, temps);
       devant(s, b, pl, 0, temps); s.sam?.dessus(ctx, s.bs);
       if (b.pouvoir === "roi" && BVB.roi?.pret()) BVB.roi.armee(ctx, b, temps, nv(b, "roi"));
-      if (b.pouvoir === "ange" && nv(b, "ange") === 1) dessinerRayonAnge(s, b, temps, boutVitrine(b, cx, cy));
+      if (b.pouvoir === "ange") dessinerRayonAnge(s, b, temps, boutVitrine(b, cx, cy));
       v.vfx?.drawOver(ctx); fx.dessiner(ctx, () => [cx, cy, R]);
       fx.dessinerTextes(ctx);
     } finally { canvas = canvasJeu; ctx = ctxJeu; }

@@ -73,6 +73,12 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - Bug : après un rechargement de page en pleine partie, l'horloge se calait sur une heure ancienne du serveur (compte à rebours de 10 s). Corrigé dans `js/partie-commune.js`. Le même calage existe dans leurs propres fichiers pour Petit Bac, Motus et Chaud Bouillant : pas encore touché.
 - Compte à rebours de 3 s au lieu de 1,5 s (`supabase/83_ball_vs_ball_compte_a_rebours.sql`).
 
+# L'Ange, que des lasers (27 décembre, 14 h 12, demandé par l'utilisateur)
+
+- Niveau 1 : inchangé. Niveau 2 : l'œil du haut tire un gros laser qui suit l'ennemi pendant 2 s. Niveau 3 : les 4 yeux tirent 4 lasers. Même rayon et mêmes effets qu'au niveau 1 (`rayon-ange.js`), un vrai rayon en ligne droite jusqu'au mur.
+- Retirés : les fils courbés et le soin (niveau 2), les 2 anneaux de 25 PV et la pluie de projectiles (niveau 3). Les fichiers `rayons-yeux.js` et `orbes-ange.js` sont supprimés (l'historique git les garde). Ce qui est écrit plus bas sur eux ne vaut plus.
+- Décisions prises seul (à valider) : l'Ange s'arrête 0,9 s pour charger puis vole pendant le tir ; à plusieurs ennemis, les 4 yeux se les partagent ; le laser suit assez vite mais pas parfaitement (`suivi` : 2,6 rad/s) ; il passe derrière les billes pour laisser lire photos et PV ; un tir toutes les 6 s (niveau 2) ou 6,5 s (niveau 3) ; dégâts de départ, pas un équilibrage.
+
 # Rayons des yeux de l'Ange (niveaux 2 et 3)
 
 - Niveau 3 redécoupé à partir des 4 nouveaux dessins (deux anneaux, droit, gauche, aucun) : anneaux en perspective sur les flancs, visage et PV dégagés. Les ailes et l'auréole servent aussi au niveau 2.

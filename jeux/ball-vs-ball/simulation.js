@@ -72,10 +72,11 @@
     teleporteur: { periode: [4.5, 3.5, 3.5], prepa: 0.5, degats: [6, 8, 8], rayon: 100, retard: 0.5, sauts: [1, 1, 2], entre: 0.4, ecarts: [14, 40, 80], force: 0.92, forceNiv: [1, 0.581, 0.31] },
     oeil: { zone: [3.4, 4, 4], tous: 0.4, paliers: [[1, 2.5], [0.7, 1.8], [0.7, 1.8]], maxi: 4, recharge: 1, yeux: [1, 1, 2], force: 1.789, forceNiv: [1, 0.748, 0.702] },
     // Pouvoirs Prismatiques
-    ange: { periode: [5, 5, 6], charge: 0.9, tir: 0.8, degats: 8, attente: 0.4, largeur: 16, visee: 4, virageMax: 2.2, virageChange: 0.7,
+    ange: { periode: [5, 6, 6.5], charge: 0.9, tir: 0.8, attente: 0.4, visee: 4, virageMax: 2.2, virageChange: 0.7,
       evite: [6, 8, 9], regardMur: 2.5, margeMur: 2, mur: [3, 4, 5], portee: 5.5, taille: 0.55, ecart: 1.45, recul: 0.65,
-      rayons: [0, 4.2, 5], rayonsTous: 0.5, rayonsDegats: 2, soin: 0.35, anneauPv: 25, anneauRayon: 1.5,
-      pluie: 6, pluieCanal: 0.5, pluieNombre: 20, pluieDegats: 1.5, pluieVitesse: 300, pluieVie: 2.6, force: 0.822, forceNiv: [1, 1.252, 0.22] },
+// Niveaux 2 et 3 : de vrais lasers qui partent des yeux (yeux : leur place, en rayons de bille) et suivent l'ennemi (suivi : rad/s). Une valeur par niveau.
+      yeux: [[0, -1.22], [-1.35, 0.02], [1.35, 0.02], [0, 1.24]], nombre: [1, 1, 4], tirs: [0.8, 2, 2], largeurs: [16, 23, 12], degatsNiv: [8, 3.6, 1.2], suivi: 2.6,
+      anneauPv: 25, anneauRayon: 1.5, force: 0.822, forceNiv: [1, 1, 1] },
     // Chronomancien : des cadrans posés au sol. tour : durée d'un tour d'aiguille ; devant : le cadran se pose un peu devant la cible ; ecart : distance entre deux cadrans, en rayons
     chrono: { periode: [5.5, 5.5, 4.5], rayon: 122, ralenti: 0.25, tour: 2.6, degats: 13, pousse: 260, devant: 45, ecart: 1.45, remonte: 0.55, max: 3, disparait: 0.4,
       minuit: { remonte: 0.45, dong: 1.15, fin: 1.6, degats: 13 }, force: 1, forceNiv: [1, 1, 1] },
@@ -222,9 +223,7 @@
     const id = b.pouvoir;
     if (id === "blast") b.blastA0 = bs.alea() * TOUR;
     if (id === "ange") {
-      b.virage = 0; b.tourneV = 0; b.tourneCible = 0; b.faisceaux = []; b.liens = {};
-      if (nv(b, "ange") === 3) b.anneaux = [{ pv: REGLES.ange.anneauPv }, { pv: REGLES.ange.anneauPv }];   // bouclier de début de combat : vrais PV, ils ne reviennent pas
-      if (nv(b, "ange") === 2) b.charge = null;   // Super Ange : rayons permanents, pas de recharge
+      b.virage = 0; b.tourneV = 0; b.tourneCible = 0; b.faisceaux = [];
     }
     if (id === "miroir") { b.miroirA = bs.alea() * TOUR; b.miroirFin = -1; }
     if (id === "oeil") b.yeux = Array.from({ length: V(b, "oeil", "yeux") }, () => ({ cible: null, debut: 0, prochain: 0, coupe: -1 }));
@@ -476,7 +475,8 @@
   }
   function pilotageAnge(bs, b) {   // vole en courbes, esquive les adversaires et les murs ; s'arrête pour le rayon doré
     const R = REGLES.ange;
-    if (b.faisceaux?.length) {   // concentre puis tire : ne bouge plus, mais tourne pour viser pendant la charge
+    if (nv(b, "ange") > 1) { if (b.faisceaux.some((f) => b.t < f.chargeFin)) return true; }   // niveaux 2 et 3 : s'arrête pour charger, puis vole pendant que ses yeux tirent
+    else if (b.faisceaux?.length) {   // concentre puis tire : ne bouge plus, mais tourne pour viser pendant la charge
       for (const f of b.faisceaux) if (b.t < f.chargeFin) {
         const w = bs[f.cible] && vivant(bs[f.cible]) ? bs[f.cible] : proche(bs, b);
         if (w) { const d = angleNorm(atan2(w.y - b.y, w.x - b.x) - f.visee), m = R.visee * PAS * b.dt; f.visee += borne(d, -m, m); }
@@ -597,7 +597,7 @@
     for (const q of bs.projs) {
       const dt = facteurTemps(bs, q.place, q.x, q.y, null), proprio = bs[q.place];
       q.reste -= dt;
-      if (q.k === "missile" || q.k === "plume") {   // têtes chercheuses
+      if (q.k === "missile") {   // têtes chercheuses
         const c = proprio && proche(bs, proprio, q.x, q.y);
         if (c) {
           const v = Math.sqrt(q.vx * q.vx + q.vy * q.vy), voulu = atan2(c.y - q.y, c.x - q.x), act = atan2(q.vy, q.vx);
@@ -730,7 +730,7 @@
     return t2 > 0 ? t2 : null;
   }
   // Applique les dégâts d'un rayon : chaque bille ennemie du propriétaire du segment, dans la largeur du segment.
-  function toucherRayon(bs, b, segs, largeur, degats, attente, carte, pousse) {
+  function toucherRayon(bs, b, segs, largeur, degats, attente, carte, pousse, oeil = 0) {   // oeil : chaque œil de l'Ange touche à son propre rythme
     for (const sg of segs) {
       const own = bs[sg.proprio], sdx = sg.x2 - sg.x1, sdy = sg.y2 - sg.y1, L = Math.sqrt(sdx * sdx + sdy * sdy) || 1, ux = sdx / L, uy = sdy / L;
       for (const w of bs) {
@@ -740,8 +740,8 @@
         const perp = px * -uy + py * ux;
         if (Math.abs(perp) >= w.r + largeur) continue;
         if (pousse && !a(w, "stabilisateur") && !ancre(w)) { const sgn = perp < 0 ? -1 : 1; w.vx += -uy * sgn * pousse * PAS; w.vy += ux * sgn * pousse * PAS; }
-        if (pret(bs, `${carte}:${b.place}:${w.place}`, attente)) {
-          E(bs, { quoi: carte === "ange" ? "angeTouche" : "blastTouche", place: own.place, cible: w.place, x: w.x, y: w.y });
+        if (pret(bs, oeil ? `${carte}:${b.place}:${w.place}:${oeil}` : `${carte}:${b.place}:${w.place}`, attente)) {
+          E(bs, { quoi: carte === "ange" ? "angeTouche" : "blastTouche", place: own.place, cible: w.place, x: w.x, y: w.y, dx: ux, dy: uy, oeil });
           blesser(bs, w, degats, { de: own, type: "laser", carte });
         }
       }
@@ -838,8 +838,14 @@
     teleporteur(bs, b, k) { b.telePrepa = b.t + S(REGLES.teleporteur.prepa); b.teleSauts = V(b, "teleporteur", "sauts"); b.teleCible = k; E(bs, { quoi: "telePrepa", place: b.place }); },
     ange(bs, b, k) {
       const R = REGLES.ange;
-      if (nv(b, "ange") === 3) { b.pluieCanal = b.t + S(R.pluieCanal); E(bs, { quoi: "angeCanal", place: b.place }); return; }
-      if (nv(b, "ange") !== 1) return;
+      if (nv(b, "ange") > 1) {   // un laser par œil ; à plusieurs ennemis, les 4 yeux se les partagent
+        const l = cibles(bs, b), n = R.nombre[nv(b, "ange") - 1]; if (!l.length) return;
+        for (let o = 0; o < n; o++) {
+          const w = l[(k + o) % l.length], f = { oeil: o, cible: w.place, visee: 0, chargeFin: b.t + S(R.charge), fin: b.t + S(R.charge + V(b, "ange", "tirs")), parti: false }, [ox, oy] = oeilAnge(b, f);
+          f.visee = atan2(w.y - oy, w.x - ox); b.faisceaux.push(f);
+        }
+        E(bs, { quoi: "angeCharge", place: b.place }); return;
+      }
       const c = cibles(bs, b)[k] || proche(bs, b);
       b.faisceaux.push({ cible: c ? c.place : -1, visee: c ? atan2(c.y - b.y, c.x - b.x) : atan2(b.vy, b.vx), chargeFin: b.t + S(R.charge), fin: b.t + S(R.charge + R.tir), parti: false });
       E(bs, { quoi: "angeCharge", place: b.place });
@@ -1027,46 +1033,23 @@
     for (const g of w.gardes) if (leve(w, g) && distSegment(g.x, g.y, b.x, b.y, w.x, w.y) < g.r * g.r) { blesserGarde(bs, w, g, 1); E(bs, { quoi: "bloque", place: w.place, i: g.i, x: g.x, y: g.y }); return true; }
     return false;
   }
+  const oeilAnge = (b, f) => { const o = REGLES.ange.yeux[f.oeil]; return [borne(b.x + o[0] * b.r, 0, TAILLE), borne(b.y + o[1] * b.r, 0, TAILLE)]; };
   function majAnge(bs, b) {
-    const R = REGLES.ange, t = b.t, niv = nv(b, "ange");
-    if (niv === 1) {
-      for (const f of b.faisceaux) {
-        if (t >= f.chargeFin && !f.parti) { f.parti = true; E(bs, { quoi: "angeTir", place: b.place }); }
-        if (t >= f.chargeFin && t < f.fin) {
-          const dx = cos(f.visee), dy = sin(f.visee);
-          f.segs = lancerRayon(bs, b.place, b.x + dx * (b.r + 10), b.y + dy * (b.r + 10), dx, dy, 0);
-          toucherRayon(bs, b, f.segs, R.largeur * T(b), P(b, R.degats), S(R.attente), "ange", 0);
-        }
+    const R = REGLES.ange, t = b.t, k = nv(b, "ange") - 1;
+    for (const f of b.faisceaux) {
+      let ox, oy;
+      if (f.oeil >= 0) {   // niveaux 2 et 3 : l'œil suit sa cible, pendant la charge et pendant tout le tir
+        [ox, oy] = oeilAnge(b, f); let w = bs[f.cible]; if (!w || !vivant(w)) { w = proche(bs, b); if (w) f.cible = w.place; }
+        if (w && d2(w.x, w.y, ox, oy) > 100) { const d = angleNorm(atan2(w.y - oy, w.x - ox) - f.visee), m = (t < f.chargeFin ? R.visee : R.suivi) * PAS * b.dt; f.visee = angleNorm(f.visee + borne(d, -m, m)); }
       }
-      b.faisceaux = b.faisceaux.filter((f) => f.fin > t);
-      return;
-    }
-    // Super Ange et Transcendance : des rayons mobiles s'accrochent à tous les ennemis proches.
-    const portee = b.r * V(b, "ange", "rayons") * T(b);
-    b.liensActifs = [];
-    if (!(b.gelFin > t)) for (const w of cibles(bs, b)) {
-      const lim = portee + w.r * 0.5;
-      if (d2(w.x, w.y, b.x, b.y) > lim * lim) { delete b.liens[w.place]; continue; }
-      b.liensActifs.push(w.place);
-      const l = b.liens[w.place] ||= { prochain: t + S(0.2) };
-      if (t >= l.prochain) {
-        l.prochain = t + S(R.rayonsTous);
-        if (gardeSurLeChemin(bs, b, w)) continue;
-        E(bs, { quoi: "angeTouche", place: b.place, cible: w.place, x: w.x, y: w.y, petit: true });
-        const m = blesser(bs, w, P(b, R.rayonsDegats), { de: b, type: "laser", carte: "ange" });
-        if (m > 0) soigner(bs, b, m * R.soin);
+      if (t >= f.chargeFin && !f.parti) { f.parti = true; if (!(f.oeil > 0)) E(bs, { quoi: "angeTir", place: b.place }); }
+      if (t >= f.chargeFin && t < f.fin) {
+        const dx = cos(f.visee), dy = sin(f.visee); if (!(f.oeil >= 0)) { ox = b.x + dx * (b.r + 10); oy = b.y + dy * (b.r + 10); }
+        f.segs = lancerRayon(bs, b.place, ox, oy, dx, dy, 0);
+        toucherRayon(bs, b, f.segs, R.largeurs[k] * T(b), P(b, R.degatsNiv[k]), S(R.attente), "ange", 0, f.oeil > 0 ? f.oeil : 0);
       }
     }
-    if (niv === 3) {
-      if (b.pluieCanal > 0 && t >= b.pluieCanal) {   // la pluie de projectiles chercheurs
-        b.pluieCanal = -1;
-        E(bs, { quoi: "pluie", place: b.place, x: b.x, y: b.y });
-        for (let i = 0; i < R.pluieNombre; i++) {
-          const an = i * TOUR / R.pluieNombre, dx = cos(an), dy = sin(an);
-          tirer(bs, b, "plume", b.x + dx * (b.r + 12), b.y + dy * (b.r + 12), dx * R.pluieVitesse, dy * R.pluieVitesse, 5 * T(b), P(b, R.pluieDegats), S(R.pluieVie), "ange");
-        }
-      }
-    }
+    b.faisceaux = b.faisceaux.filter((f) => f.fin > t);
   }
   // --- Roi et son armée. role : « bouclier » (un danger va toucher le Roi), « arme » (ennemi proche, sans danger), « tir » (sinon)
   const leve = (b, g) => g.pv > 0 && g.role === "bouclier" && b.t >= g.depuis + S(REGLES.roi.leve);   // bouclier bien en place
@@ -1091,7 +1074,7 @@
     }
     for (const w of cibles(bs, b)) {
       const dx = w.x - b.x, dy = w.y - b.y, an = atan2(dy, dx), ecart = Math.sqrt(dx * dx + dy * dy) - w.r - ligne;
-      if ((w.blastFin > w.t) || (w.faisceaux && w.faisceaux.some((f) => w.t >= f.chargeFin)) || (w.yeux && w.yeux.some((y) => y.cible === b.place)) || (w.liensActifs && w.liensActifs.includes(b.place))) { menaces.push([an, 0.25]); continue; }   // rayon en cours
+      if ((w.blastFin > w.t) || (w.faisceaux && w.faisceaux.some((f) => w.t >= f.chargeFin)) || (w.yeux && w.yeux.some((y) => y.cible === b.place))) { menaces.push([an, 0.25]); continue; }   // rayon en cours
       if (ecart > R.pres) continue;
       const u = w.vx + w.kx - b.vx - b.kx, v = w.vy + w.ky - b.vy - b.ky, quand = borne(-(dx * u + dy * v) / (u * u + v * v || 1), 0, R.prevoit), px = dx + u * quand, py = dy + v * quand, touche = w.r + b.r + 14;
       if (quand > 0 && px * px + py * py < touche * touche) menaces.push([an, quand]); else proches.push([an, w]);   // va-t-il toucher le Roi ?

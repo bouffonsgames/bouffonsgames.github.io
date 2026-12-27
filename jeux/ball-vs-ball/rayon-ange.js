@@ -1,6 +1,7 @@
-// Ball vs Ball : rayon de l'Ange niveau 1, dessiné en plusieurs couches (Canvas 2D).
+// Ball vs Ball : les lasers de l'Ange, dessinés en plusieurs couches (Canvas 2D). Niveau 1 : un rayon fixe tiré par la bille.
+// Niveaux 2 et 3 : le même rayon, tiré par ses yeux (f.oeil : 0 haut, 1 gauche, 2 droite, 3 bas) ; il suit l'ennemi et passe derrière la bille de l'Ange.
 // Uniquement de l'affichage : la visée, la portée, les segments (rebonds sur les miroirs) et la collision
-// restent ceux de la simulation (f.segs, demi-largeur REGLES.ange.largeur).
+// restent ceux de la simulation (f.segs, demi-largeur REGLES.ange.largeurs).
 // Charge : ligne guide + boule d'énergie + particules qui convergent.
 // Départ : onde de choc et étincelles vers l'avant ; l'Ange recule un peu (ange.js).
 // Tir : halo additif, gaine dorée, filaments, stries de vitesse, cœur blanc fin, épaisseur qui respire.
@@ -61,12 +62,29 @@
   }
   const sim = () => BVB.sim;
   const taille = (b) => (sim() ? sim().T(b) : 1);
+  const largeurDe = (b) => { const R = sim().REGLES.ange; return R.largeurs[sim().nv(b, "ange") - 1]; };
+  const grosseur = (b, f) => (f.oeil >= 0 ? largeurDe(b) / sim().REGLES.ange.largeurs[0] : 1) * taille(b);   // le dessin suit la vraie largeur du rayon
+  // D'où part le laser : la pupille de l'œil telle qu'elle est dessinée (niveaux 2 et 3), sinon le bord de la bille, à « ecart ».
+  const DEP = [0, 0];
+  function depart(b, st, f, ecart, temps) {
+    if (f.oeil >= 0) {
+      if (st && BVB.ange?.pret()) return BVB.ange.oeil(b, st, f.oeil, temps, DEP);
+      const o = sim().REGLES.ange.yeux[f.oeil]; DEP[0] = b.x + o[0] * b.r; DEP[1] = b.y + o[1] * b.r; return DEP;
+    }
+    DEP[0] = b.x + Math.cos(f.visee) * (b.r + ecart); DEP[1] = b.y + Math.sin(f.visee) * (b.r + ecart); return DEP;
+  }
+  const SEG0 = { x1: 0, y1: 0, x2: 0, y2: 0, proprio: 0, renvoi: undefined };
+  function segment(segs, i, b, st, f, temps) {   // le premier morceau part de l'œil dessiné, même s'il flotte un peu
+    if (i || !(f.oeil >= 0)) return segs[i]; const q = segs[0], d = depart(b, st, f, 0, temps);
+    SEG0.x1 = d[0]; SEG0.y1 = d[1]; SEG0.x2 = q.x2; SEG0.y2 = q.y2; SEG0.proprio = q.proprio; SEG0.renvoi = q.renvoi; return SEG0;
+  }
   // Segments du tir : ceux de la simulation, sinon une ligne droite jusqu'au bout donné (aperçu) ou jusqu'au mur.
-  function segments(b, f, bout, cote) {
+  function segments(b, f, bout, cote, st, temps) {
     if (f.segs && f.segs.length) return f.segs;
     const dx = Math.cos(f.visee), dy = Math.sin(f.visee);
-    SEG.x1 = b.x + dx * (b.r + 10); SEG.y1 = b.y + dy * (b.r + 10); SEG.proprio = b.place;
-    if (bout) { SEG.x2 = bout[0]; SEG.y2 = bout[1]; } else { boutMur(SEG.x1, SEG.y1, dx, dy, cote, BOUT); SEG.x2 = BOUT[0]; SEG.y2 = BOUT[1]; }
+    const d0 = depart(b, st, f, 10, temps); SEG.x1 = d0[0]; SEG.y1 = d0[1]; SEG.proprio = b.place;
+    if (bout && f.oeil >= 0) { SEG.x2 = SEG.x1 + dx * 420; SEG.y2 = SEG.y1 + dy * 420; }
+    else if (bout) { SEG.x2 = bout[0]; SEG.y2 = bout[1]; } else { boutMur(SEG.x1, SEG.y1, dx, dy, cote, BOUT); SEG.x2 = BOUT[0]; SEG.y2 = BOUT[1]; }
     return UN;
   }
   // Temps du faisceau, en secondes : avant le tir (charge) et ce qu'il reste après (objet réutilisé).
@@ -82,9 +100,9 @@
 
   // ------------------------------------------------------------------ charge
   function dessinerCharge(ctx, b, st, f, tp, temps, bout, cote) {
-    const fr = clamp01(1 - tp.avant / tp.charge), e = lisse(fr), sz = taille(b), dx = Math.cos(f.visee), dy = Math.sin(f.visee);
-    const ox = b.x + dx * (b.r + CHARGE_BOULE), oy = b.y + dy * (b.r + CHARGE_BOULE);
-    if (bout) { BOUT[0] = bout[0]; BOUT[1] = bout[1]; } else boutMur(ox, oy, dx, dy, cote, BOUT);
+    const fr = clamp01(1 - tp.avant / tp.charge), e = lisse(fr), oeil = f.oeil >= 0, sz = oeil ? Math.min(0.85, grosseur(b, f)) : taille(b), dx = Math.cos(f.visee), dy = Math.sin(f.visee);
+    const d0 = depart(b, st, f, CHARGE_BOULE, temps), ox = d0[0], oy = d0[1];
+    if (bout && oeil) { BOUT[0] = ox + dx * 420; BOUT[1] = oy + dy * 420; } else if (bout) { BOUT[0] = bout[0]; BOUT[1] = bout[1]; } else boutMur(ox, oy, dx, dy, cote, BOUT);
     const L = Math.hypot(BOUT[0] - ox, BOUT[1] - oy), tex = textures(), fin = fr > 0.82 ? 0.65 + 0.35 * Math.sin(temps * 70) : 1;   // ça clignote juste avant le tir
     ctx.save(); ctx.globalCompositeOperation = "lighter";
     // ligne guide : voile large, pointillés qui filent vers la cible, balayage lumineux, réticule au bout
@@ -98,8 +116,8 @@
     ctx.beginPath(); ctx.arc(L, 0, (15 - 7 * e) * sz, 0, TAU); ctx.stroke();
     ctx.restore();
     // boule d'énergie et anneaux qui se resserrent (le halo ne passe jamais sur la bille)
-    sansBille(ctx, b, st);
-    const rc = (3 + 6 * e) * sz;
+    if (!oeil) sansBille(ctx, b, st);
+    const rc = (3 + 6 * e) * sz * (oeil ? 0.7 : 1);
     ctx.globalAlpha = 0.55 + 0.45 * e; halo(ctx, OR.halo, ox, oy, (16 + 46 * e) * sz, (16 + 46 * e) * sz);
     ctx.globalAlpha = 1; halo(ctx, "#ffffff", ox, oy, (8 + 18 * e) * sz, (8 + 18 * e) * sz);
     ctx.strokeStyle = OR.anneau; ctx.lineWidth = 1.5;
@@ -167,15 +185,15 @@
   function dessinerTir(ctx, b, st, f, tp, temps, bout, cote, bs) {
     const u = -tp.avant, entre = clamp01(u / 0.06), sort = clamp01(tp.reste / 0.18), k = Math.min(1, entre * 1.5) * sort;
     if (k <= 0) return;
-    const coup = clamp01(1 - u / 0.14), sz = taille(b), wf = (0.4 + 0.6 * entre) * (1 + 0.5 * coup) * Math.sqrt(sort), tex = textures();
-    const segs = segments(b, f, bout, cote), largeur = sim().REGLES.ange.largeur * sz;
+    const coup = clamp01(1 - u / 0.14), oeil = f.oeil >= 0, sz = grosseur(b, f), wf = (0.4 + 0.6 * entre) * (1 + 0.5 * coup) * Math.sqrt(sort), tex = textures();
+    const segs = segments(b, f, bout, cote, st, temps), largeur = largeurDe(b) * taille(b);
     ctx.save(); ctx.globalCompositeOperation = "lighter";
     for (let i = 0; i < segs.length; i++) {
-      const sg = segs[i], pal = sg.proprio !== b.place ? BLEU : OR, renvoye = pal === BLEU;
+      const sg = segment(segs, i, b, st, f, temps), pal = sg.proprio !== b.place ? BLEU : OR, renvoye = pal === BLEU;
       // rien ne passe sur la photo ni sur les PV de l'Ange : un rayon renvoyé par un Miroir s'arrête à sa surface
       // (le rayon de l'Ange part, lui, au-delà de son bord : pas besoin de découpe, qui coûte cher)
       if (renvoye) { ctx.save(); sansBille(ctx, b, st); }
-      dessinerSegment(ctx, sg, pal, pal === OR ? tex.or : tex.bleu, k, wf, sz, temps, i * 97);
+      dessinerSegment(ctx, sg, pal, pal === OR ? tex.or : tex.bleu, k, wf, sz, temps, i * 97 + (oeil ? f.oeil * 31 : 0));
       const ang = Math.atan2(sg.y2 - sg.y1, sg.x2 - sg.x1);
       flashBout(ctx, sg.x2, sg.y2, ang, pal, k, sz, temps, !!sg.renvoi && i < segs.length - 1);
       if (bs) for (const w of bs) if (ennemi(bs, sg, w) && entree(sg, w, largeur, PE)) {   // flash là où le rayon entre dans la bille touchée
@@ -186,8 +204,8 @@
       if (renvoye) ctx.restore();
     }
     // bouche du rayon : flash qui gonfle au départ du tir
-    const s0 = segs[0], a0 = Math.atan2(s0.y2 - s0.y1, s0.x2 - s0.x1), mb = (1 + 1.6 * coup) * (1 + 0.12 * Math.sin(temps * 61)) * sz;
-    sansBille(ctx, b, st);   // le halo de bouche déborderait sur la bille
+    const s0 = segment(segs, 0, b, st, f, temps), a0 = Math.atan2(s0.y2 - s0.y1, s0.x2 - s0.x1), mb = (1 + 1.6 * coup) * (1 + 0.12 * Math.sin(temps * 61)) * sz * (oeil ? 0.75 : 1);
+    if (!oeil) sansBille(ctx, b, st);   // le halo de bouche déborderait sur la bille
     ctx.globalAlpha = k; halo(ctx, OR.halo, s0.x1, s0.y1, 58 * mb, 58 * mb); halo(ctx, "#ffffff", s0.x1, s0.y1, 24 * mb, 24 * mb);
     if (u < 0.26) {   // onde de choc du départ
       const o = u / 0.26;
@@ -201,12 +219,21 @@
   // ------------------------------------------------------------------ entrée : dessin de tous les faisceaux d'une bille
   // bout : point d'arrivée pour l'aperçu (sinon segments de la simulation, ou ligne jusqu'au mur de l'arène de côté « cote »).
   function dessiner(ctx, b, st, temps, bout, cote, bs) {
-    if (!b.faisceaux || !sim()) return;
+    if (!b.faisceaux || !b.faisceaux.length || !sim()) return;
+    const yeux = b.faisceaux[0].oeil >= 0;
+    if (yeux) {   // les lasers des yeux durent longtemps : ils passent derrière toutes les billes, photos et PV restent lisibles
+      const cx = b.x + (st ? st.ox * b.r : 0), cy = b.y + (st ? st.oy * b.r : 0);
+      ctx.save(); ctx.beginPath(); ctx.rect(-1e4, -1e4, 2e4, 2e4); ctx.moveTo(cx + b.r + 1.5, cy); ctx.arc(cx, cy, b.r + 1.5, 0, TAU);
+      if (bs) for (const w of bs) if (w !== b && w.pv > 0) { ctx.moveTo(w.x + w.r * 0.97, w.y); ctx.arc(w.x, w.y, w.r * 0.97, 0, TAU); }
+      ctx.clip("evenodd");
+    }
     for (const f of b.faisceaux) {
       const tp = lireTemps(b, f);
+      if (st && f.oeil >= 0) { st.oeilTir[f.oeil] = temps; st.lienVu = temps; st.viseX[f.oeil] = Math.cos(f.visee); st.viseY[f.oeil] = Math.sin(f.visee); }   // l'œil dore, grossit et regarde sa cible
       if (tp.avant > 0) dessinerCharge(ctx, b, st, f, tp, temps, bout, cote);
       else dessinerTir(ctx, b, st, f, tp, temps, bout, cote, bs);
     }
+    if (yeux) ctx.restore();
   }
 
   // ------------------------------------------------------------------ particules (appelé une fois par image, dt en secondes)
@@ -217,13 +244,13 @@
       else fx.trait(x, y, Math.cos(a) * v, Math.sin(a) * v, vie * (0.7 + Math.random() * 0.6), 1.6 + Math.random() * 1.2, c);
     }
   }
-  function particules(fx, b, st, dt, bout, cote, bs) {
-    if (!b.faisceaux || !sim() || dt <= 0) return;
-    const R = Math.random, sz = taille(b);
+  function particules(fx, b, st, dt0, bout, cote, bs) {
+    if (!b.faisceaux || !sim() || dt0 <= 0) return;
+    const R = Math.random, temps = st && st.der > 0 ? st.der : 0;
     for (const f of b.faisceaux) {
-      const tp = lireTemps(b, f), dx = Math.cos(f.visee), dy = Math.sin(f.visee);
+      const tp = lireTemps(b, f), dx = Math.cos(f.visee), dy = Math.sin(f.visee), oeil = f.oeil >= 0, sz = oeil ? Math.min(1, grosseur(b, f)) : taille(b), dt = dt0 * (b.faisceaux.length > 2 ? 0.4 : 1);   // à quatre lasers, moins d'étincelles chacun
       if (tp.avant > 0) {   // charge : l'énergie converge vers la boule
-        const fr = clamp01(1 - tp.avant / tp.charge), ox = b.x + dx * (b.r + CHARGE_BOULE), oy = b.y + dy * (b.r + CHARGE_BOULE);
+        const fr = clamp01(1 - tp.avant / tp.charge), d0 = depart(b, st, f, CHARGE_BOULE, temps), ox = d0[0], oy = d0[1];
         let nb = (40 + 150 * fr) * dt; nb = Math.floor(nb) + (R() < nb % 1 ? 1 : 0);
         for (let i = 0; i < nb; i++) {
           const an = f.visee + (R() - 0.5) * 4.4, d = (34 + R() * 40) * sz, vie = 0.24 + R() * 0.08, v = (d / vie) * 1.35;
@@ -235,12 +262,12 @@
         continue;
       }
       if (tp.reste <= 0) continue;
-      const segs = segments(b, f, bout, cote), s0 = segs[0], cle = Math.round(f.chargeFin);
-      if (st && st.rayonTir !== cle) {   // départ du tir : onde de choc et étincelles vers l'avant
+      const segs = segments(b, f, bout, cote, st, temps), s0 = segs[0], cle = Math.round(f.chargeFin);
+      if (st && !(f.oeil > 0) && st.rayonTir !== cle) {   // départ du tir : onde de choc et étincelles vers l'avant
         st.rayonTir = cle;
         gerbe(fx, s0.x1 + dx * 6, s0.y1 + dy * 6, f.visee, 14, 1.9, 260, 680, OR);
       }
-      const largeur = sim().REGLES.ange.largeur * sz;
+      const largeur = largeurDe(b) * taille(b);
       for (let i = 0; i < segs.length; i++) {
         const sg = segs[i], pal = sg.proprio !== b.place ? BLEU : OR, L = Math.hypot(sg.x2 - sg.x1, sg.y2 - sg.y1) || 1, ux = (sg.x2 - sg.x1) / L, uy = (sg.y2 - sg.y1) / L, ang = Math.atan2(uy, ux);
         // étincelles au bout (elles rejaillissent vers le tireur, en éventail)
@@ -264,11 +291,12 @@
   // Coup porté (événement angeTouche du rayon) : flash blanc, anneau et grosse gerbe au point d'entrée.
   function impact(fx, tireur, cible, e) {
     let x = e.x, y = e.y, ang = Math.random() * TAU;
-    const f = tireur && tireur.faisceaux && tireur.faisceaux[0];
+    const f = tireur && tireur.faisceaux && tireur.faisceaux[0], petit = e.oeil > 0;
     if (cible && tireur) {   // côté d'où vient le rayon : la visée de l'Ange, ou la direction du Miroir qui l'a renvoyé
-      ang = f ? f.visee + Math.PI : Math.atan2(tireur.y - cible.y, tireur.x - cible.x);
+      ang = e.dx != null ? Math.atan2(-e.dy, -e.dx) : f ? f.visee + Math.PI : Math.atan2(tireur.y - cible.y, tireur.x - cible.x);
       x = cible.x + Math.cos(ang) * cible.r * 0.95; y = cible.y + Math.sin(ang) * cible.r * 0.95;
     }
+    if (petit) { gerbe(fx, x, y, ang, 6, 2.4, 240, 620, OR, 0.26); return; }   // niveau 3 : un seul des quatre fait la grosse gerbe
     fx.anneau(x, y, 4, (cible ? cible.r : 30) * 0.9, 0.22, 2.5, OR.flash);
     fx.lueur(x, y, 80, 0.16, OR.anneau);
     gerbe(fx, x, y, ang, 18, 2.4, 240, 720, OR, 0.3);
