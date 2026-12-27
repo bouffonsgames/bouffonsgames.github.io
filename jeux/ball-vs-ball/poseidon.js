@@ -11,7 +11,7 @@
 (() => {
   const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2;
   const EAU = ["#e6f8ff", "#7fd2ff", "#2f9bf0", "#1668c4"], TRAINE = ["#1668c4", "#1f7ddb", "#2f9bf0", "#56b8ff", "#8fd8ff", "#d8f4ff", "#ffffff"], TAL = [0.2, 0.35, 0.55, 0.8, 0.9, 1, 1];
-  const NS = 26, LS = [1, 0.8, 0.58, 0.32], CS = ["#174f98", "#2a7fd2", "#5cb4f2", "#b9e6fd"];   // le sillage de la glisse : nombre de points gardés, largeurs et couleurs des couches
+  const NS = 40, LS = [1, 0.8, 0.58, 0.32], CS = ["#174f98", "#2a7fd2", "#5cb4f2", "#b9e6fd"];   // le sillage de la glisse : nombre de points gardés, largeurs et couleurs des couches
   let NAPPE = null;
   function nappe() {   // la nappe d'eau sous la bille (rayon 48), peinte une seule fois : bord d'écume irrégulier, cœur clair
     if (NAPPE) return NAPPE; const V = 5, c = document.createElement("canvas"); c.width = c.height = 168 * V; const g = c.getContext("2d"); g.setTransform(V, 0, 0, V, 84 * V, 84 * V);
@@ -200,7 +200,7 @@
       const an = Math.atan2(b.vy, b.vx); if (v.sa === null) v.sa = an; v.sa += tourne(an - v.sa) * Math.min(1, dt * 14);
     }
     surf(ctx, b, v) {   // la glisse : un sillage qui s'allonge quand il accélère, et une nappe d'eau sous lui
-      const g = b.glisse, k = b.r / 48, n = Math.max(3, Math.min(v.sn - 1, Math.round((NS - 1) * (0.28 + 0.72 * (g - 0.5)))));
+      const g = b.glisse, k = b.r / 48, n = Math.max(3, Math.min(v.sn - 1, Math.round(7 + 18 * (g - 0.5))));
       ctx.lineCap = "round"; ctx.globalAlpha = 0.9;
       if (v.sn > 3) for (let c = 0; c < 4; c++) {   // des traits ronds qui rétrécissent : le sillage reste souple même après un rebond
         ctx.strokeStyle = CS[c];

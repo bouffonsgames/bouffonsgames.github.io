@@ -112,7 +112,7 @@ Object.assign(window.BVB, {
       niv3: "L'ennemi enfermé est aussi cadenassé : il n'a plus ni pouvoir ni passifs, même après la prison. Une clé apparaît alors sur la carte : il doit passer dessus pour se libérer. Sans clé, le cadenas casse tout seul au bout de 5 s. Tes chaînes ont encore un maillon de plus." },
     poseidon: { type: 0, rang: 2, nom: "Poséidon", emoji: "🔱",
       desc: "Personne ne t'approche. Toutes les 3,6 s, ton harpon part sur l'ennemi qui vient vers toi (3 dégâts), le tient à distance au bout d'une chaîne d'eau, le fait tourner et l'écrase contre le mur le plus loin de toi (12 dégâts). Et tu surfes sur l'eau : tu choisis ta vitesse, jusqu'à 50 % plus vite ou plus lentement, pour éviter un tir, esquiver une bille ou la percuter.",
-      niv2: "Pas encore de nouveauté : comme au niveau 1.", niv3: "Pas encore de nouveauté : comme au niveau 1." },
+      niv2: "Tu maîtrises mieux ta glisse : jusqu'à 75 % plus vite ou plus lentement.", niv3: "Tu maîtrises parfaitement ta glisse : de presque arrêté à deux fois plus vite." },
     // ---------------------------------------------------------------- Passifs Argent
     epines: { type: 1, rang: 0, nom: "Épines", emoji: "🦔", desc: "Tes chocs font +1 dégât.", niv2: "+1,2 dégât.", niv3: "+1,2 dégât, et l'adversaire touché saigne un peu pendant 2 s." },
     turbo: { type: 1, rang: 0, nom: "Turbo", emoji: "🚀", desc: "+45 % de vitesse.", niv2: "+60 % de vitesse.", niv3: "+70 % de vitesse, et un choc à pleine vitesse fait +1 dégât." },

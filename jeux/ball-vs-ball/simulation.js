@@ -102,8 +102,8 @@
     court: { arme: 0.24, portee: 172, allonge: 192, distance: 188 },
     prise: { premier: 1.2, attente: 4.5, portee: 340, lance: 0.26, enroule: 0.3, ramene: 0.75, vers: -0.3, detour: 0.7 },
     // niveauMax : 1 = les niveaux 2 (tentacules, canon) et 3 (pieuvre) sont mis de côté depuis le 27 décembre ; leur code reste, 3 pour les remettre
-    // glisse : il surfe et choisit sa vitesse, de min à max fois la normale. Il regarde « horizon » secondes devant lui, toutes les « tous » secondes ; souple : combien elle peut changer par seconde ; avance : PV d'avance pour chercher le choc au lieu de l'éviter
-    poseidon: { periode: [3.6, 3.6, 3.6], niveauMax: 1, glisse: { min: 0.5, max: 1.5, horizon: 0.9, tous: 0.05, souple: 5, marge: 10, avance: 15 }, force: 0.852, forceNiv: [1, 1, 1] },
+    // glisse : il surfe et choisit sa vitesse, de min à max fois la normale, selon le niveau (jamais tout à fait 0, sinon il perdrait sa direction). Il regarde « horizon » secondes devant lui, toutes les « tous » secondes ; souple : combien elle peut changer par seconde ; avance : PV d'avance pour chercher le choc au lieu de l'éviter
+    poseidon: { periode: [3.6, 3.6, 3.6], niveauMax: 1, glisse: { min: [0.5, 0.25, 0.04], max: [1.5, 1.75, 2], horizon: 0.9, tous: 0.05, souple: 5, marge: 10, avance: 15 }, force: 0.852, forceNiv: [1, 1, 1] },
     // Passifs
     epines: { bonus: [1, 1.2, 1.2], saigne: 2, dps: 0.15},
     turbo: { vitesse: [1.45, 1.6, 1.7], bonus: 0.75},
@@ -1712,14 +1712,14 @@
     if (t < p.fin) return;
     w.lieFin = w.t; w.tenuPar = null; h.x = w.x - cos(h.ang) * w.r; h.y = w.y - sin(h.ang) * w.r; planterHarpon(bs, b, w); lacherPrise(bs, b, false);
   }
-  // La glisse : il essaie cinq vitesses dans sa tête et garde celle qui le fait passer entre les tirs, éviter les billes, ou les percuter quand il est devant aux PV.
+  // La glisse : il essaie sept vitesses dans sa tête et garde celle qui le fait passer entre les tirs, éviter les billes, ou les percuter quand il est devant aux PV.
   const repli = (x, r) => { const m = TAILLE - 2 * r; let y = (x - r) % (2 * m); if (y < 0) y += 2 * m; return r + (y > m ? 2 * m - y : y); };   // une position future, rebonds sur les murs compris
   function majGlisse(bs, b) {
-    const R = REGLES.poseidon.glisse;
+    const R = REGLES.poseidon.glisse, niv = nv(b, "poseidon") - 1, bas = R.min[niv], haut = R.max[niv];
     if (b.t >= b.glisseA) {
       b.glisseA = b.t + S(R.tous); const l = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1, ux = b.vx / l, uy = b.vy / l, base = b.vitesse, n = 15; let mieux = Infinity, but = 1;
-      for (let o = 0; o < 5; o++) {
-        const f = R.min + (R.max - R.min) * o / 4; let cout = (f < 1 ? (1 - f) * 3.4 : (f - 1) * 0.2) + Math.abs(f - b.glisseBut) * 0.3;   // à danger égal, il préfère foncer que freiner, et ne change pas d'avis
+      for (let o = 0; o < 7; o++) {
+        const f = bas + (haut - bas) * o / 6; let cout = (f < 1 ? (1 - f) * 3.4 : (f - 1) * 0.2) + Math.abs(f - b.glisseBut) * 0.3;   // à danger égal, il préfère foncer que freiner, et ne change pas d'avis
         for (const q of bs.projs) {
           if (q.reste <= 0 || !ennemis(bs[q.place], b)) continue; const m = (b.r + q.r + R.marge) ** 2;
           for (let k = 1; k <= n; k++) { const t = R.horizon * k / n; if (d2(repli(b.x + ux * base * f * t, b.r), repli(b.y + uy * base * f * t, b.r), q.x + q.vx * t, q.y + q.vy * t) < m) { cout += 10 * (1.2 - k / n); break; } }
