@@ -130,13 +130,16 @@
     // Épée volante : pointe vers l'extérieur, elle tourne à vitesse régulière (tour : rad/s) et coupe une fois à chaque passage.
     // ecart : du bord de la bille au pommeau ; garde : du pommeau à la garde ; lame et large : longueur et demi-largeur de la lame, par niveau
     epee: { nombre: [1, 1, 2], tour: 3.6, ecart: 8, garde: 25.2, lame: [57.6, 75.6, 75.6], large: [10.2, 14.4, 14.4], degats: [10, 10, 6], tous: 0.35, pousse: 260, echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
+    // Prisonnier : des chaînes souples attachées à la bille, qui tournent (tour : rad/s) et traînent derrière comme des fouets.
+    // maillons, long : nombre et longueur ; courbe : de combien le bout est en retard (rad) ; onde : le serpentement ; epais, menotte : demi-largeur de la chaîne et du bout
+    prisonnier: { nombre: [2, 2, 2], tour: 3, maillons: 7, long: 13.5, courbe: 1.15, onde: 0.16, epais: 7, menotte: 16, degats: [5, 5, 5], tous: 0.5, pousse: 240, echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
     demesure: { taille: [1.8, 2.2, 2.6], degats: [0.48, 0.72, 0.96] },
     crescendo: { pas: [0.09, 0.09, 0.09], plancher: [0.5, 0.4, 0.4], bonus: 0.15 },
     bulle: { periode: [15, 13, 13], rayon: 120, degats: 1.5, pousse: 600 },
   };
   const POUVOIRS = ["pics", "trou_noir", "parasite", "missile", "taureau", "feu", "bombe", "puante", "ballon", "onde",
     "eclair", "canon", "champ", "toile", "tourelle", "blast", "glace", "miroir", "teleporteur", "oeil", "chaos", "epee",
-    "ange", "chrono", "roi", "samourai", "poseidon"];
+    "ange", "chrono", "roi", "samourai", "poseidon", "prisonnier"];
   // Pouvoirs sans rien à agrandir : Démesure leur donne des dégâts à la place.
   const SANS_TAILLE = new Set(["parasite", "taureau", "glace", "eclair", "ballon"]);
 
@@ -228,6 +231,7 @@
     if (id === "miroir") { b.miroirA = bs.alea() * TOUR; b.miroirFin = -1; }
     if (id === "oeil") b.yeux = Array.from({ length: V(b, "oeil", "yeux") }, () => ({ cible: null, debut: 0, prochain: 0, coupe: -1 }));
     if (id === "chaos") { b.charge = null; b.pendules = V(b, "chaos", "bras").map((bras, k) => nouveauPendule(bs, b, bras, k)); }   // permanent : pas de recharge
+    if (id === "prisonnier") { b.charge = null; b.chaineA = angleNorm(bs.alea() * TOUR); }   // permanent : pas de recharge
     if (id === "epee") { b.charge = null; b.epeeA = angleNorm(bs.alea() * TOUR); b.epeeDans = {}; }   // permanente : pas de recharge
     if (id === "roi") initGardes(bs, b);
     if (id === "samourai") { b.katana = 0; b.katanaA = 0; }
@@ -928,6 +932,7 @@
         break;
       case "toile": break;
       case "epee": majEpee(bs, b); break;
+      case "prisonnier": majPrisonnier(bs, b); break;
       case "chaos": for (let k = 0; k < b.pendules.length; k++) majPendule(bs, b, b.pendules[k], k); break;
       case "blast":
         if (b.blastFin > t) for (let k = 0; k < V(b, "blast", "rayons"); k++) {
@@ -1424,11 +1429,14 @@
   }
   // --- Épée volante. Elle ne coupe un ennemi qu'une fois par passage : il faut qu'elle le quitte pour le couper à nouveau.
   const tailleEpee = (b) => 1 + (T(b) - 1) * 0.5;   // Démesure
+  function vitesseTour(b) {   // Recharge rapide et Crescendo : l'épée et les chaînes tournent plus vite
+    let vit = a(b, "recharge") ? 1 + (1 - V(b, "recharge", "facteur")) : 1;
+    if (a(b, "crescendo")) vit *= Math.sqrt(1 / Math.max(V(b, "crescendo", "plancher"), 1 - V(b, "crescendo", "pas") * b.nbDecl));
+    return vit;
+  }
   function majEpee(bs, b) {
     const R = REGLES.epee, k = nv(b, "epee") - 1, g = tailleEpee(b), h = b.dt / S(1); if (!(h > 0)) return;
-    let vit = a(b, "recharge") ? 1 + (1 - V(b, "recharge", "facteur")) : 1;   // Recharge rapide et Crescendo : elle tourne plus vite
-    if (a(b, "crescendo")) vit *= Math.sqrt(1 / Math.max(V(b, "crescendo", "plancher"), 1 - V(b, "crescendo", "pas") * b.nbDecl));
-    b.epeeA = angleNorm(b.epeeA + R.tour * vit * h);
+    b.epeeA = angleNorm(b.epeeA + R.tour * vitesseTour(b) * h);
     const r0 = b.r + R.ecart, r1 = r0 + (R.garde + R.lame[k]) * g;
     for (let i = 0; i < R.nombre[k]; i++) {
       const s = i ? -1 : 1, ux = cos(b.epeeA) * s, uy = sin(b.epeeA) * s;
@@ -1443,6 +1451,36 @@
         pousser(w, vx * R.pousse, vy * R.pousse); blesser(bs, w, degats, { de: b, type: "choc", carte: "epee" });
         if (a(b, "echo")) for (let q = 1; q <= V(b, "echo", "echos"); q++) retard(bs, b, S(REGLES.echo.retard) * q, () => {   // Écho : le même ennemi reprend une partie du coup
           if (!vivant(b) || !vivant(w)) return; E(bs, { quoi: "epeeCoup", place: b.place, cible: w.place, x: w.x, y: w.y, dx: -uy, dy: ux, force: 0.4 }); blesser(bs, w, degats * R.echo, { de: b, type: "choc", carte: "epee" });
+        });
+      }
+    }
+  }
+  // --- Prisonnier. La forme d'une chaîne : p = x, y de chaque articulation, a = direction de chaque maillon (tampons réutilisés). Le dessin lit la même chose.
+  const CHAINE = { p: new Float64Array(2 * 24), a: new Float64Array(24), echelle: 1 };
+  function chaine(b, i) {
+    const R = REGLES.prisonnier, n = R.maillons, g = CHAINE.echelle = b.vitrine ? b.r / RAYON : tailleEpee(b), A = b.chaineA + i * TOUR / V(b, "prisonnier", "nombre"), t = b.t * PAS;
+    let x = b.x + cos(A) * (b.r - 1), y = b.y + sin(A) * (b.r - 1); CHAINE.p[0] = x; CHAINE.p[1] = y;
+    for (let j = 0; j < n; j++) {
+      const u = (j + 1) / n, d = A - R.courbe * u + R.onde * u * sin(t * 5.2 - j * 0.9 + i * 2.1); CHAINE.a[j] = d;
+      x += cos(d) * R.long * g; y += sin(d) * R.long * g; CHAINE.p[2 * j + 2] = x; CHAINE.p[2 * j + 3] = y;
+    }
+    return CHAINE;
+  }
+  function majPrisonnier(bs, b) {
+    const R = REGLES.prisonnier, h = b.dt / S(1), n = R.maillons; if (!(h > 0)) return;
+    b.chaineA = angleNorm(b.chaineA + R.tour * vitesseTour(b) * h);
+    for (let i = 0; i < V(b, "prisonnier", "nombre"); i++) {
+      const c = chaine(b, i), g = c.echelle, mx = c.p[2 * n] + cos(c.a[n - 1]) * 14 * g, my = c.p[2 * n + 1] + sin(c.a[n - 1]) * 14 * g;
+      for (const w of bs) {
+        if (!vivant(w) || !ennemis(b, w)) continue;
+        let x = 0, y = 0, touche = d2(w.x, w.y, mx, my) < (w.r + R.menotte * g) ** 2; if (touche) { x = mx; y = my; }
+        for (let j = n; j > 0 && !touche; j--) if (d2(w.x, w.y, c.p[2 * j], c.p[2 * j + 1]) < (w.r + R.epais * g) ** 2) { touche = true; x = c.p[2 * j]; y = c.p[2 * j + 1]; }
+        if (!touche || !pret(bs, `prisonnier:${b.place}:${i}:${w.place}`, S(R.tous))) continue;
+        const [ux, uy] = unite(w.x - b.x, w.y - b.y), [vx, vy] = unite(ux * 0.8 - uy, uy * 0.8 + ux), degats = P(b, V(b, "prisonnier", "degats")), [nx, ny] = unite(w.x - x, w.y - y);
+        E(bs, { quoi: "chaineCoup", place: b.place, cible: w.place, x: w.x - nx * w.r, y: w.y - ny * w.r, dx: vx, dy: vy, force: 1 }); b.nbDecl++;
+        pousser(w, vx * R.pousse, vy * R.pousse); blesser(bs, w, degats, { de: b, type: "choc", carte: "prisonnier" });
+        if (a(b, "echo")) for (let q = 1; q <= V(b, "echo", "echos"); q++) retard(bs, b, S(REGLES.echo.retard) * q, () => {   // Écho : le même ennemi reprend une partie du coup
+          if (!vivant(b) || !vivant(w)) return; E(bs, { quoi: "chaineCoup", place: b.place, cible: w.place, x: w.x, y: w.y, dx: vx, dy: vy, force: 0.4 }); blesser(bs, w, degats * R.echo, { de: b, type: "choc", carte: "prisonnier" });
         });
       }
     }
@@ -1811,7 +1849,7 @@
   }
 
   const SIM = { PAS, TAILLE, MILIEU, RAYON, VITESSE, DEGATS, PV_DEPART, S, M, REGLES, POUVOIRS, SANS_TAILLE,
-    creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, segmentFil, arcMiroir, dansMiroir, simuler, facteurTemps, unite, changerNiveaux, majPendule, tailleEpee };
+    creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, segmentFil, arcMiroir, dansMiroir, simuler, facteurTemps, unite, changerNiveaux, majPendule, tailleEpee, chaine };
   if (typeof window !== "undefined") (window.BVB = window.BVB || {}).sim = SIM;
   if (typeof module !== "undefined" && module.exports) module.exports = SIM;
 })();
