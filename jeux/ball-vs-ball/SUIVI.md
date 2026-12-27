@@ -77,8 +77,9 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 
 - Niveau 1 : inchangé. Niveau 2 : l'œil du haut tire un gros laser qui suit l'ennemi pendant 2 s. Niveau 3 : les 4 yeux tirent 4 lasers. Même rayon et mêmes effets qu'au niveau 1 (`rayon-ange.js`), un vrai rayon en ligne droite jusqu'au mur.
 - Demandé à 14 h 23 : il ne bouge pas de toute la charge et de tout le tir (niveaux 2 et 3, comme au niveau 1) ; au niveau 3, chaque laser est légèrement imprécis (`flou` : 0,13 rad au plus, tiré de la graine).
+- Demandé à 14 h 30 : les lasers passent devant toutes les billes, même s'ils cachent la photo et les PV. C'est une exception voulue à la règle « photo et PV toujours lisibles ».
 - Retirés : les fils courbés et le soin (niveau 2), les 2 anneaux de 25 PV et la pluie de projectiles (niveau 3). Les fichiers `rayons-yeux.js` et `orbes-ange.js` sont supprimés (l'historique git les garde). Ce qui est écrit plus bas sur eux ne vaut plus.
-- Décisions prises seul (à valider) : à plusieurs ennemis, les 4 yeux se les partagent ; le laser suit assez vite mais pas parfaitement (`suivi` : 2,6 rad/s) ; il passe derrière les billes pour laisser lire photos et PV ; un tir toutes les 6 s (niveau 2) ou 6,5 s (niveau 3) ; dégâts de départ, pas un équilibrage.
+- Décisions prises seul (à valider) : à plusieurs ennemis, les 4 yeux se les partagent ; le laser suit assez vite mais pas parfaitement (`suivi` : 2,6 rad/s) ; un tir toutes les 6 s (niveau 2) ou 6,5 s (niveau 3) ; dégâts de départ, pas un équilibrage.
 
 # Rayons des yeux de l'Ange (niveaux 2 et 3)
 

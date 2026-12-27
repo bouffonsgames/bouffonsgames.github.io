@@ -1,5 +1,5 @@
 // Ball vs Ball : les lasers de l'Ange, dessinés en plusieurs couches (Canvas 2D). Niveau 1 : un rayon fixe tiré par la bille.
-// Niveaux 2 et 3 : le même rayon, tiré par ses yeux (f.oeil : 0 haut, 1 gauche, 2 droite, 3 bas) ; il suit l'ennemi et passe derrière la bille de l'Ange.
+// Niveaux 2 et 3 : le même rayon, tiré par ses yeux (f.oeil : 0 haut, 1 gauche, 2 droite, 3 bas) ; il suit l'ennemi et passe devant toutes les billes (demandé).
 // Uniquement de l'affichage : la visée, la portée, les segments (rebonds sur les miroirs) et la collision
 // restent ceux de la simulation (f.segs, demi-largeur REGLES.ange.largeurs).
 // Charge : ligne guide + boule d'énergie + particules qui convergent.
@@ -220,20 +220,12 @@
   // bout : point d'arrivée pour l'aperçu (sinon segments de la simulation, ou ligne jusqu'au mur de l'arène de côté « cote »).
   function dessiner(ctx, b, st, temps, bout, cote, bs) {
     if (!b.faisceaux || !b.faisceaux.length || !sim()) return;
-    const yeux = b.faisceaux[0].oeil >= 0;
-    if (yeux) {   // les lasers des yeux durent longtemps : ils passent derrière toutes les billes, photos et PV restent lisibles
-      const cx = b.x + (st ? st.ox * b.r : 0), cy = b.y + (st ? st.oy * b.r : 0);
-      ctx.save(); ctx.beginPath(); ctx.rect(-1e4, -1e4, 2e4, 2e4); ctx.moveTo(cx + b.r + 1.5, cy); ctx.arc(cx, cy, b.r + 1.5, 0, TAU);
-      if (bs) for (const w of bs) if (w !== b && w.pv > 0) { ctx.moveTo(w.x + w.r * 0.97, w.y); ctx.arc(w.x, w.y, w.r * 0.97, 0, TAU); }
-      ctx.clip("evenodd");
-    }
     for (const f of b.faisceaux) {
       const tp = lireTemps(b, f);
       if (st && f.oeil >= 0) { st.oeilTir[f.oeil] = temps; st.lienVu = temps; st.viseX[f.oeil] = Math.cos(f.visee); st.viseY[f.oeil] = Math.sin(f.visee); }   // l'œil dore, grossit et regarde sa cible
       if (tp.avant > 0) dessinerCharge(ctx, b, st, f, tp, temps, bout, cote);
       else dessinerTir(ctx, b, st, f, tp, temps, bout, cote, bs);
     }
-    if (yeux) ctx.restore();
   }
 
   // ------------------------------------------------------------------ particules (appelé une fois par image, dt en secondes)
