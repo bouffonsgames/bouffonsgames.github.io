@@ -134,7 +134,7 @@
     // Épée volante : pointe vers l'extérieur, elle tourne à vitesse régulière (tour : rad/s) et coupe une fois à chaque passage.
     // ecart : du bord de la bille au pommeau ; garde : du pommeau à la garde ; lame et large : longueur et demi-largeur de la lame, par niveau
     // Batte : comme l'épée, mais solide. long : du manche au bout ; fin, gros : demi-épaisseur du manche et du bout ; pousse : la force du coup ; renvoi : les tirs renvoyés vont un peu plus vite
-    batte: { nombre: [1, 1, 2], tour: 3.4, ecart: 6, long: [82, 100, 100], fin: 5, gros: [11, 14, 14], degats: [7, 8, 6], tous: 0.45, pousse: [620, 760, 700], renvoi: 1.15, echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
+    batte: { nombre: [1, 1, 2], tour: 3.4, ecart: 6, long: [82, 100, 100], fin: 5, gros: [9, 12, 15], degats: [7, 8, 6], tous: 0.45, pousse: [620, 760, 700], renvoi: 1.15, echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
     epee: { nombre: [1, 1, 2], tour: 3.6, ecart: 8, garde: 25.2, lame: [57.6, 75.6, 75.6], large: [10.2, 14.4, 14.4], degats: [10, 10, 6], tous: 0.35, pousse: 260, echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
     // Prisonnier : des chaînes souples attachées à la bille, qui tournent (tour : rad/s) et traînent derrière comme des fouets.
     // maillons, long : nombre et longueur ; courbe : de combien le bout est en retard (rad) ; onde : le serpentement ; epais : demi-largeur de la chaîne
@@ -1488,7 +1488,7 @@
     }
   }
   // --- Batte. Un mur qui tourne : les ennemis et les tirs ne passent pas à travers, elle les cogne et les renvoie dans le sens du coup.
-  const grosBatte = (R, k, f) => R.fin + (R.gros[k] - R.fin) * borne(f * 1.5 - 0.35, 0, 1);   // demi-épaisseur à la fraction f de la longueur : fin au manche, gros au bout
+  const grosBatte = (R, k, f) => R.fin + (R.gros[k] - R.fin) * borne(f * 2.2 - 0.6, 0, 1);   // demi-épaisseur à la fraction f de la longueur : fin au manche, gros au bout
   function majBatte(bs, b) {
     const R = REGLES.batte, k = nv(b, "batte") - 1, g = tailleEpee(b), h = b.dt / S(1); if (!(h > 0)) return;
     b.batteA = angleNorm(b.batteA + R.tour * vitesseTour(b) * h); const r0 = b.r + R.ecart, L = R.long[k] * g;
