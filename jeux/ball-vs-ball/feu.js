@@ -9,7 +9,7 @@
   const lis = (a, b, x) => { const t = x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a); return t * t * (3 - 2 * t); }, hasard = (i) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 
   // ------------------------------------------------------------------ Les films (outils/bvb_feu_planches.py) : jet = 40 images sur 0,8 s ; mur = 30 images en boucle
-  const VERSION = 1, FILMS = {}, charger = (nom) => { const c = new Image(), f = (FILMS[nom] = { c, ok: false }); c.onload = () => { f.ok = true; }; c.src = `sprites/feu/${nom}.webp?v=${VERSION}`; };
+  const VERSION = 2, FILMS = {}, charger = (nom) => { const c = new Image(), f = (FILMS[nom] = { c, ok: false }); c.onload = () => { f.ok = true; }; c.src = `sprites/feu/${nom}.webp?v=${VERSION}`; };
   const demander = () => { if (!FILMS.mur) for (const nom of ["mur", "jet0", "jet1"]) charger(nom); };   // dès qu'un dragon est là, ou tranquillement après le chargement de la page
   const JET = { l: 432, h: 344, col: 8, n: 40, lw: 360, lh: 286.7, L: 290 }, MUR = { l: 460, h: 114, col: 4, n: 30, lw: 384, lh: 95 };
 
@@ -66,10 +66,10 @@
     ctx.save(); dansArene(ctx); ctx.globalCompositeOperation = "lighter";   // la lumière jetée au sol, qui tremble
     ctx.globalAlpha = base * .62 * force * tr; let R = (90 + q.L * .62) * k ** .5; ctx.translate(q.x, q.y); ctx.rotate(q.a); ctx.drawImage(X.sol, q.r + milieu - R * 1.25, -R * .92, R * 2.5, R * 1.84);
     if (q.age < .16) { R = 62 * k * (1 - q.age / .16) + 20; ctx.globalAlpha = base * (1 - q.age / .16); ctx.drawImage(X.coeur, q.r + 8 * k - R, -R, 2 * R, 2 * R); }   // l'allumage
-    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = base; ctx.imageSmoothingQuality = "high";
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = base; ctx.imageSmoothingQuality = "low";
     const F = FILMS["jet" + q.film]; if (F.ok) {
       const n = Math.max(0, Math.min(JET.n - 1, Math.floor(q.age / reglages.vie * JET.n))), sx = n % JET.col * JET.l, sy = Math.floor(n / JET.col) * JET.h, z = q.L / JET.L, w = JET.lw * z, h = JET.lh * z * Math.max(1, k); ctx.scale(1, q.sens);
-      ctx.drawImage(F.c, sx + 1, sy + 1, JET.l - 2, JET.h - 2, q.r - 14 * z, -h / 2, w, h); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = base * .3; ctx.drawImage(F.c, sx + 1, sy + 1, JET.l - 2, JET.h - 2, q.r - 14 * z, -h / 2, w, h);
+      ctx.drawImage(F.c, sx + 1, sy + 1, JET.l - 2, JET.h - 2, q.r - 14 * z, -h / 2, w, h);
     }
     ctx.restore();
     if (q.age < reglages.coupe + .1) {   // étincelles qui sautent hors du cône, et braises qui restent en l'air
@@ -83,19 +83,16 @@
     const X = textures(), base = ctx.globalAlpha, H = reglages.mur, F = FILMS.mur;
     const vigueur = (f) => { const age = (f.duree - f.reste) * PAS; return lis(0, .75, age + .12) * lis(0, .55, f.reste * PAS); };   // elles montent peu à peu, et s'éteignent pareil
     for (const f of liste) {
-      const v = vigueur(f), L = f.longueur, tr = 1 + .13 * Math.sin(temps * 17 + f.x) + .08 * Math.sin(temps * 41 + f.y); if (!(v > 0)) continue; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(ANGLES[f.cote]); ctx.imageSmoothingQuality = "high";
+      const v = vigueur(f), L = f.longueur, tr = 1 + .13 * Math.sin(temps * 17 + f.x) + .08 * Math.sin(temps * 41 + f.y); if (!(v > 0)) continue; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(ANGLES[f.cote]); ctx.imageSmoothingQuality = "low";
       ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = base * .62 * v * tr; ctx.drawImage(X.sol, -L * 1.3, -H * 1.75, L * 2.6, H * 2.3);   // lumière au sol, et reflet sur le métal du bord
       ctx.globalAlpha = base * .8 * v * tr; ctx.drawImage(X.coeur, -L * 1.02, -4, L * 2.04, 15);
       ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = base * v; ctx.fillStyle = couls[f.place].fond; ctx.fillRect(-L * .96, 5, L * 1.92, 2.6);   // un filet à la couleur du dragon, dans le métal : on sait à qui est le feu
       ctx.beginPath(); ctx.rect(-L * 1.2, -H * 2, L * 2.4, H * 2); ctx.clip(); ctx.rotate(-ANGLES[f.cote]); ctx.translate(-f.x, -f.y); dansArene(ctx); ctx.translate(f.x, f.y); ctx.rotate(ANGLES[f.cote]);
       if (F.ok) {   // la moitié gauche du film, puis la moitié droite ; elles se fondent au milieu, quelle que soit la longueur
         const n = Math.floor(temps * 30 + f.x * .37 + f.y * .61) % MUR.n, sx = n % MUR.col * MUR.l + 1, sy = Math.floor(n / MUR.col) * MUR.h + 3, sh = MUR.h - 3, u = (MUR.l - 2) / MUR.lw, W = L + 12, h = MUR.lh * (.25 + .75 * v), Z = Math.min(14, L * .3), d = MUR.lw - 2 * W;   // Z : demi-largeur du fondu ; d : ce qu'on saute dans le film
-        for (let c = 0; c < 2; c++) {
-          const fort = base * Math.min(1, v * 1.6) * (c ? .3 : 1); ctx.globalCompositeOperation = c ? "lighter" : "source-over"; ctx.globalAlpha = fort;
-          ctx.drawImage(F.c, sx, sy, (W + (c ? 0 : Z)) * u, sh, -W, -h, W + (c ? 0 : Z), h);
-          if (!c) for (let q = 0; q < 14; q++) { const x = -Z + q * Z / 7; ctx.globalAlpha = fort * (q + .5) / 14; ctx.drawImage(F.c, sx + (W + x + d) * u, sy, Z / 7 * u, sh, x, -h, Z / 7, h); }
-          ctx.globalAlpha = fort; const x = c ? 0 : Z; ctx.drawImage(F.c, sx + (W + x + d) * u, sy, (W - x) * u, sh, x, -h, W - x, h);
-        }
+        const fort = base * Math.min(1, v * 1.6); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = fort; ctx.drawImage(F.c, sx, sy, (W + Z) * u, sh, -W, -h, W + Z, h);
+        for (let q = 0; q < 7; q++) { const x = -Z + q * Z / 3.5; ctx.globalAlpha = fort * (q + .5) / 7; ctx.drawImage(F.c, sx + (W + x + d) * u, sy, Z / 3.5 * u, sh, x, -h, Z / 3.5, h); }
+        ctx.globalAlpha = fort; ctx.drawImage(F.c, sx + (W + Z + d) * u, sy, (W - Z) * u, sh, Z, -h, W - Z, h);
       }
       ctx.restore();
       if (Math.random() < dt * (3 + L * .09) * v) { const d = (Math.random() - .5) * 1.9 * L, nx = f.cote === 0 ? 1 : f.cote === 1 ? -1 : 0, ny = f.cote === 2 ? 1 : f.cote === 3 ? -1 : 0, w = 50 + Math.random() * 130; graine(M, 1, (f.cote < 2 ? f.x : f.x + d) + nx * 14, (f.cote < 2 ? f.y + d : f.y) + ny * 14, nx * w + (Math.random() - .5) * 70, ny * w + (Math.random() - .5) * 70, .8 + Math.random() * 1.1, 1 + Math.random() * 1.2); }

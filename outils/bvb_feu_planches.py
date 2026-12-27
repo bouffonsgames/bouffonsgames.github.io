@@ -71,6 +71,7 @@ with sync_playwright() as pw:
     def ranger(nom, ims, cols):
         h, l = ims[0].shape[:2]; lig = -(-len(ims) // cols); W = np.zeros((h * lig, l * cols, 4), np.float32)
         for k, i in enumerate(ims): W[k // cols * h:(k // cols + 1) * h, k % cols * l:(k % cols + 1) * l] = i
+        W = np.minimum(W * 1.3, 255)   # l'éclat : comme si la flamme était posée une deuxième fois à 30 %, en additif
         a = np.maximum(W[..., 3:] / 255, 1e-3); W[..., :3] = np.clip(W[..., :3] / a, 0, 255); Image.fromarray(W.round().astype(np.uint8), "RGBA").save(os.path.join(ICI, nom), quality=74, alpha_quality=80, method=6); print(nom, W.shape, os.path.getsize(os.path.join(ICI, nom)) // 1024, "Ko")
     L, V, PENTE = 290, 1400, 0.30934
     for v, g in enumerate((11.3, 37.9)):
