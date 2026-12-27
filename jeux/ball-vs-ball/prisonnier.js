@@ -20,11 +20,11 @@
     for (let i = 0; i < nb; i++) {
       const c = S.chaine(b, i), g = c.echelle, m = g * R.long / 8.7, mx = c.p[2 * n], my = c.p[2 * n + 1];   // c.p : x, y de chaque articulation ; c.a : direction de chaque maillon
       // ombre douce au sol : la chaîne flotte un peu
-      ctx.globalAlpha = base * 0.26; ctx.strokeStyle = "#050818"; ctx.lineCap = ctx.lineJoin = "round"; ctx.lineWidth = 8 * g; ctx.beginPath(); ctx.moveTo(c.p[0] + 4 * z, c.p[1] + 8 * z); for (let j = 1; j <= n; j++) ctx.lineTo(c.p[2 * j] + 4 * z, c.p[2 * j + 1] + 8 * z); ctx.stroke();
+      ctx.globalAlpha = base * 0.26; ctx.strokeStyle = "#050818"; ctx.lineCap = ctx.lineJoin = "round"; ctx.lineWidth = 8 * m; ctx.beginPath(); ctx.moveTo(c.p[0] + 4 * z, c.p[1] + 8 * z); for (let j = 1; j <= n; j++) ctx.lineTo(c.p[2 * j] + 4 * z, c.p[2 * j + 1] + 8 * z); ctx.stroke();
       // filé de vitesse derrière le bout
       if (F) { const d = Math.hypot(mx - b.x, my - b.y) / 100 * 128; ctx.globalAlpha = base; ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(my - b.y, mx - b.x)); ctx.drawImage(F, -d, -d, 2 * d, 2 * d); ctx.restore(); }
       ctx.globalAlpha = base;
-      poser(ctx, P.attache, c.p[4] - Math.cos(c.a[1]) * 10.4 * g, c.p[5] - Math.sin(c.a[1]) * 10.4 * g, c.a[1], g);   // la pince sort à moitié de sous la bille et remplace les deux premiers maillons
+      poser(ctx, P.attache, c.p[4] - Math.cos(c.a[1]) * 10.4 * m, c.p[5] - Math.sin(c.a[1]) * 10.4 * m, c.a[1], m);   // la pince sort à moitié de sous la bille et remplace les deux premiers maillons
       for (const pair of [0, 1]) for (let j = 2 + pair; j < n; j += 2) poser(ctx, j === n - 1 ? IM.casse : pair ? P.face : P.cote, (c.p[2 * j] + c.p[2 * j + 2]) / 2, (c.p[2 * j + 1] + c.p[2 * j + 3]) / 2, c.a[j], m);   // les maillons de côté d'abord : ils passent dans les autres
     }
     ctx.restore();
