@@ -193,6 +193,9 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - À régler demain, mesuré contre le même pouvoir sans passif (niveau 1, avant → après) : Turbo 60 → 88 %, Rebond explosif 62 → 94 %, Géante 56 → 82 %, Mini 34 → 35 %.
 - Petits bonus de dégâts de niveau 3 de Turbo, Mini et Rebond explosif retirés (doublon). Réglages : `ELAN` et `CARRURE` dans simulation.js.
 
+# PV de départ selon le nombre de joueurs (28 décembre, 0 h 13, validé par l'utilisateur)
+- 2 joueurs : 100 PV ; **3 joueurs : 125 ; 4 joueurs : 150** (`pvDepart` dans simulation.js). Durée médiane mesurée, manche 1 puis 5 : 3 joueurs 27 s et 23 s, 4 joueurs 26 s et 22 s. À remonter après l'équilibrage si c'est encore court.
+
 # Objectif de durée pour l'équilibrage (27 décembre, 23 h 59, demande de l'utilisateur)
 - **Un combat doit durer entre 30 et 40 s ; minimum 20 s, maximum 50 s, « si on peut ».**
 - Mesuré avant équilibrage, en 1 contre 1 : médiane 32 s en manche 1, 25 s en manche 5 ; 3 joueurs 22 s, 4 joueurs 18 s (manche 1). Sous 15 s : 2 % en manche 1, 10 % en manche 5, surtout avec Rebond explosif et Turbo.

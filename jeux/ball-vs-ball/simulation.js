@@ -6,6 +6,8 @@
 (function () {
   "use strict";
   const PAS = 1 / 240, TAILLE = 640, MILIEU = 320, RAYON = 48, VITESSE = 420, DEGATS = 5, PV_DEPART = 100;
+  // PV de départ selon le nombre de billes : on prend plus de coups à plusieurs.
+  const pvDepart = (n) => (n >= 4 ? 150 : n === 3 ? 125 : PV_DEPART);
   const ATTENTE_CHOC = 72;   // pas de simulation (0,3 s) entre deux chocs qui blessent, pour la même paire
   const PI = 3.141592653589793, DEMI_PI = 1.5707963267948966, TOUR = 6.283185307179586;
   const S = (sec) => Math.round(sec * 240);
@@ -215,7 +217,7 @@
     else if (a(b, "mini")) r = Math.round(RAYON * V(b, "mini", "taille"));
     return r;
   }
-  function nouvelleBille(place, cartes, niveaux, x, y, dx, dy) {
+  function nouvelleBille(place, cartes, niveaux, x, y, dx, dy, nb) {
     const niv = {}; cartes.forEach((c, i) => { niv[c] = Math.max(1, Math.min(3, +niveaux[i] || 1)); });
     const b = { id: place, place, proprio: place, x, y, vx: 0, vy: 0, kx: 0, ky: 0, cartes, niv, t: 0, dt: 1,
       pouvoir: cartes.find((c) => POUVOIRS.includes(c)) || null,
@@ -224,7 +226,7 @@
       gelFin: -1, gelPar: -1, paraFin: -1, colleFin: -1, boostFin: -1, chargeFin: -1, attireFin: -1, invincibleFin: -1, esquiveFin: -1,
       dernierCoup: -1e9, touches: {}, ecrase: null, bouclierV: 0, soinAff: 0, froid: 0 };
     b.r0 = rayonDe(cartes, niveaux); b.r = b.r0;
-    let v = VITESSE, pv = PV_DEPART;
+    let v = VITESSE, pv = pvDepart(nb);
     if (a(b, "turbo")) v *= V(b, "turbo", "vitesse");
     if (a(b, "geante")) { v *= V(b, "geante", "vitesse"); pv += V(b, "geante", "pv"); }
     if (a(b, "mini")) { v *= V(b, "mini", "vitesse"); pv += V(b, "mini", "pv"); }
@@ -240,7 +242,7 @@
     const n = p.joueurs.length, bs = [];
     for (let place = 0; place < n; place++) {
       const j = p.joueurs.find((x) => x.place === place) || {}, d = j.depart || {};
-      bs.push(nouvelleBille(place, j.cartes || [], j.niveaux || [], +d.x, +d.y, +d.dx, +d.dy));
+      bs.push(nouvelleBille(place, j.cartes || [], j.niveaux || [], +d.x, +d.y, +d.dx, +d.dy, n));
     }
     // Cible du mode test (j.sac) : elle ne fait aucun dégât et ne meurt jamais (ses PV se rechargent d'un coup).
     p.joueurs.forEach((j) => { if (j.sac && bs[j.place]) { const b = bs[j.place]; b.sac = true; b.pv = b.pvmax = PV_SAC; } });
@@ -280,7 +282,7 @@
 
   // Entraînement seulement : la bille change de niveaux en plein combat. Elle repart à neuf, sur place, et ce qui traîne dans l'arène est retiré.
   function changerNiveaux(bs, b, niveaux) {
-    const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1, neuve = nouvelleBille(b.place, b.cartes, niveaux, b.x, b.y, b.vx / v, b.vy / v);
+    const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1, neuve = nouvelleBille(b.place, b.cartes, niveaux, b.x, b.y, b.vx / v, b.vy / v, bs.length);
     for (const k of Object.keys(b)) delete b[k];
     Object.assign(b, neuve);
     for (const k of ["pics", "feux", "glaces", "fils", "bombes", "tourelles", "projs", "nuages", "flaques", "cadrans", "explosions", "retards", "clones"]) bs[k] = [];
@@ -2090,7 +2092,7 @@
     return { pv: bs.map((b) => Math.max(0, b.pv)), secondes: n * PAS, gagnant: bs.filter(vivant).length === 1 ? bs.find(vivant).place : -1, stats: bs.stats };
   }
 
-  const SIM = { PAS, TAILLE, MILIEU, RAYON, VITESSE, DEGATS, PV_DEPART, S, M, REGLES, POUVOIRS, SANS_TAILLE,
+  const SIM = { PAS, TAILLE, MILIEU, RAYON, VITESSE, DEGATS, PV_DEPART, pvDepart, S, M, REGLES, POUVOIRS, SANS_TAILLE,
     creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, long, SUBITE, segmentFil, arcMiroir, dansMiroir, simuler, facteurTemps, unite, changerNiveaux, majPendule, tailleEpee, chaine, rayonCellule };
   if (typeof window !== "undefined") (window.BVB = window.BVB || {}).sim = SIM;
   if (typeof module !== "undefined" && module.exports) module.exports = SIM;

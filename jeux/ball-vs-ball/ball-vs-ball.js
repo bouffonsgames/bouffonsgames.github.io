@@ -4,7 +4,7 @@
 // 3. Combat : le serveur donne une heure de départ ; chaque écran rejoue exactement la même simulation (simulation.js).
 //    Le premier écran qui voit la fin l'envoie au serveur.
 (() => {
-  const PV_DEPART = 100, TAILLE = 640, MILIEU = TAILLE / 2;
+  const TAILLE = 640, MILIEU = TAILLE / 2;
   const RAYON = 48, ANNEAU = 6;   // ANNEAU : épaisseur du contour de couleur
   const COULEURS = [
     { nom: "Rouge", bille: "#ee2638", fond: "#ff4d5e", bord: "#d6283f", zone: "rgba(255,77,94,.16)", lueur: "rgba(255,77,94,.6)" },
@@ -500,10 +500,11 @@
   // ------------------------------------------------------------ Rendu
   const petitesCartes = (ids = [], niveaux = []) => ids.length ? `<span class="bvb-mini-cartes">${ids.map((id, i) => { const c = BVB.CARTES[id], nv2 = +niveaux[i] || 1; return c ? `<i title="${esc(c.nom)}${nv2 > 1 ? ` (niveau ${nv2})` : ""} : ${esc(c.desc)}">${c.emoji}${nv2 > 1 ? `<sup>${nv2}</sup>` : ""}</i>` : ""; }).join("")}</span>` : "";
   function majBarres(p, pv, pvmax) {
+    const depart = BVB.sim.pvDepart(nbJoueurs(p));
     const el = jeu.poser("#bvb-barres", places(p).map((place) => {
-      const j = joueurPlace(p, place), v = pv ? pv[place] : PV_DEPART;
+      const j = joueurPlace(p, place), v = pv ? pv[place] : depart;
       return `<div class="bvb-barre${v <= 0 ? " ko" : ""}" data-b="${place}">${pastille(j, place)}<div class="bvb-barre-infos"><b>${esc(j.pseudo || "?")}${j.id === jeu.moi.id ? " (toi)" : ""}</b>` +
-        `<div class="bvb-jauge">${(j.cartes || []).includes("gros_coeur") && !cachee("gros_coeur") ? `<b class="bvb-coeur" aria-hidden="true">❤️</b>` : ""}<i style="width:${Math.min(100, v / (pvmax?.[place] || PV_DEPART) * 100)}%"></i></div>${petitesCartes(j.cartes, j.niveaux)}</div><span>${v}</span></div>`;
+        `<div class="bvb-jauge">${(j.cartes || []).includes("gros_coeur") && !cachee("gros_coeur") ? `<b class="bvb-coeur" aria-hidden="true">❤️</b>` : ""}<i style="width:${Math.min(100, v / (pvmax?.[place] || depart) * 100)}%"></i></div>${petitesCartes(j.cartes, j.niveaux)}</div><span>${v}</span></div>`;
     }).join(""));
     if (el) el.dataset.n = nbJoueurs(p);
   }
