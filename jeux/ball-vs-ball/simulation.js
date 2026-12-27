@@ -134,7 +134,9 @@
     // Épée volante : pointe vers l'extérieur, elle tourne à vitesse régulière (tour : rad/s) et coupe une fois à chaque passage.
     // ecart : du bord de la bille au pommeau ; garde : du pommeau à la garde ; lame et large : longueur et demi-largeur de la lame, par niveau
     // Batte : comme l'épée, mais solide. long : du manche au bout ; fin, gros : demi-épaisseur du manche et du bout ; pousse : la force du coup ; renvoi : les tirs renvoyés vont un peu plus vite
-    batte: { nombre: [1, 1, 2], tour: 3.4, ecart: 6, long: [82, 100, 100], fin: 5, gros: [9, 12, 15], degats: [7, 8, 6], tous: 0.45, pousse: [620, 760, 700], renvoi: 1.15, echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
+    batte: { nombre: [1, 1, 2], tour: 3.4, ecart: 6, long: [82, 100, 100], fin: 5, gros: [9, 12, 15], degats: [7, 8, 6], tous: 0.45, pousse: [620, 760, 700], renvoi: 1.15, echo: 0.4,
+      barbele: { tenu: 2, place: 0.72, ticks: 4, degats: 1, relance: 1.2 },   // niveau 3 : l'ennemi cogné reste accroché à la batte « tenu » secondes (vers « place » de sa longueur) et perd « degats » par seconde, « ticks » fois en tout, donc encore après ; relance : temps avant de pouvoir être raccroché
+      force: 1, forceNiv: [1, 1, 1] },
     epee: { nombre: [1, 1, 2], tour: 3.6, ecart: 8, garde: 25.2, lame: [57.6, 75.6, 75.6], large: [10.2, 14.4, 14.4], degats: [10, 10, 6], tous: 0.35, pousse: 260, echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
     // Prisonnier : des chaînes souples attachées à la bille, qui tournent (tour : rad/s) et traînent derrière comme des fouets.
     // maillons, long : nombre et longueur ; courbe : de combien le bout est en retard (rad) ; onde : le serpentement ; epais : demi-largeur de la chaîne
@@ -241,7 +243,7 @@
     if (id === "oeil") b.yeux = Array.from({ length: V(b, "oeil", "yeux") }, () => ({ cible: null, debut: 0, prochain: 0, coupe: -1 }));
     if (id === "chaos") { b.charge = null; b.pendules = V(b, "chaos", "bras").map((bras, k) => nouveauPendule(bs, b, bras, k)); }   // permanent : pas de recharge
     if (id === "prisonnier") { if (nv(b, "prisonnier") < 2) b.charge = null; b.cellules = []; b.chaineA = angleNorm(bs.alea() * TOUR); }   // les chaînes sont permanentes ; la recharge est celle de la cellule (niveau 2)
-    if (id === "batte") { b.charge = null; b.batteA = angleNorm(bs.alea() * TOUR); }   // permanente : pas de recharge
+    if (id === "batte") { b.charge = null; b.batteA = angleNorm(bs.alea() * TOUR); b.colles = []; }   // permanente : pas de recharge
     if (id === "epee") { b.charge = null; b.epeeA = angleNorm(bs.alea() * TOUR); b.epeeDans = {}; }   // permanente : pas de recharge
     if (id === "roi") initGardes(bs, b);
     if (id === "samourai") { b.katana = 0; b.katanaA = 0; }
@@ -1492,9 +1494,11 @@
   function majBatte(bs, b) {
     const R = REGLES.batte, k = nv(b, "batte") - 1, g = tailleEpee(b), h = b.dt / S(1); if (!(h > 0)) return;
     b.batteA = angleNorm(b.batteA + R.tour * vitesseTour(b) * h); const r0 = b.r + R.ecart, L = R.long[k] * g;
+    if (b.colles.length) majColles(bs, b, r0, L, g);
     for (let i = 0; i < R.nombre[k]; i++) {
       const s = i ? -1 : 1, ux = cos(b.batteA) * s, uy = sin(b.batteA) * s;
       for (const w of bs) {
+        if (b.colles.some((c) => c.place === w.place)) continue;   // déjà accroché : il tourne avec elle
         if (!vivant(w) || !ennemis(b, w) || w.jete || w.tenuPar != null) continue;
         const dx = w.x - b.x, dy = w.y - b.y, l = borne(dx * ux + dy * uy, r0, r0 + L), px = dx - ux * l, py = dy - uy * l, d = Math.sqrt(px * px + py * py), lim = w.r + grosBatte(R, k, (l - r0) / L) * g;
         if (d >= lim) continue;
@@ -1507,12 +1511,30 @@
         const [vx, vy] = unite(nx * 0.8 - uy, ny * 0.8 + ux), degats = P(b, R.degats[k]), x = b.x + ux * l, y = b.y + uy * l;   // envoyée dans le sens du coup
         E(bs, { quoi: "batteCoup", place: b.place, cible: w.place, x: w.x - nx * w.r, y: w.y - ny * w.r, dx: vx, dy: vy, force: 1 }); b.nbDecl++;
         if (!fixe && !a(w, "stabilisateur")) { const v = Math.sqrt(w.vx * w.vx + w.vy * w.vy); w.vx = vx * v; w.vy = vy * v; }
-        pousser(w, vx * R.pousse[k], vy * R.pousse[k]); blesser(bs, w, degats, { de: b, type: "choc", carte: "batte" });
+        const libre = k === 2 && !fixe && !a(w, "stabilisateur") && !enferme(bs, w), fait = blesser(bs, w, degats, { de: b, type: "choc", carte: "batte" });
+        if (libre && fait > 0 && vivant(w) && pret(bs, `barbele:${b.place}:${w.place}`, S(R.barbele.tenu + R.barbele.relance))) {   // niveau 3 : les barbelés l'accrochent
+          b.colles.push({ place: w.place, i, l, cote: px * -uy + py * ux >= 0 ? 1 : -1, fin: b.t + S(R.barbele.tenu) }); w.kx = w.ky = 0;
+          w.saigne = { fin: w.t + S(R.barbele.ticks) + 1, prochain: w.t + S(1), dps: P(b, R.barbele.degats), pas: 1, de: b, carte: "batte" }; E(bs, { quoi: "batteColle", place: b.place, cible: w.place, x: w.x, y: w.y });
+        } else pousser(w, vx * R.pousse[k], vy * R.pousse[k]);
         if (a(b, "echo")) for (let q = 1; q <= V(b, "echo", "echos"); q++) retard(bs, b, S(REGLES.echo.retard) * q, () => {   // Écho : le même ennemi reprend une partie du coup
           if (!vivant(b) || !vivant(w)) return; E(bs, { quoi: "batteCoup", place: b.place, cible: w.place, x: w.x, y: w.y, dx: vx, dy: vy, force: 0.4 }); blesser(bs, w, degats * R.echo, { de: b, type: "choc", carte: "batte" });
         });
       }
     }
+  }
+  function majColles(bs, b, r0, L, g) {   // l'ennemi accroché suit la batte, sur le côté où il a été cogné, puis il est lâché dans le sens du coup
+    const R = REGLES.batte, B = R.barbele;
+    for (const c of b.colles) {
+      const w = bs[c.place], s = c.i ? -1 : 1, ux = cos(b.batteA) * s, uy = sin(b.batteA) * s; if (!vivant(w)) { c.fin = -1; continue; }
+      if (b.t >= c.fin || w.jete || w.tenuPar != null || enferme(bs, w)) {
+        c.fin = -1; w.lieFin = Math.min(w.lieFin, w.t); if (w.jete || w.tenuPar != null || enferme(bs, w)) continue;
+        const [vx, vy] = unite(ux * 0.35 - uy, uy * 0.35 + ux), v = Math.sqrt(w.vx * w.vx + w.vy * w.vy); w.vx = vx * v; w.vy = vy * v; pousser(w, vx * R.pousse[2] * 0.7, vy * R.pousse[2] * 0.7);
+        for (let i = 0; i < R.nombre[2]; i++) bs.cd[`batte:${b.place}:${i}:${w.place}`] = bs.n + S(0.5); E(bs, { quoi: "batteLache", place: b.place, cible: w.place, x: w.x, y: w.y, dx: vx, dy: vy }); continue;
+      }
+      c.l += (r0 + L * B.place - c.l) * Math.min(1, b.dt * 0.03); const e = (w.r + R.gros[2] * g * 0.55) * c.cote;   // il s'enfonce un peu dans les pointes
+      w.lieFin = w.t + 3; w.kx = w.ky = 0; w.x = borne(b.x + ux * c.l - uy * e, w.r, TAILLE - w.r); w.y = borne(b.y + uy * c.l + ux * e, w.r, TAILLE - w.r);
+    }
+    b.colles = b.colles.filter((c) => c.fin >= 0);
   }
   function renvoiBatte(bs, m, q) {   // un tir touche une batte de m : il repart dans l'autre sens, et devient le sien
     const R = REGLES.batte, k = nv(m, "batte") - 1, g = tailleEpee(m), r0 = m.r + R.ecart, L = R.long[k] * g, dx = q.x - m.x, dy = q.y - m.y;
@@ -1571,6 +1593,7 @@
     for (const k of ["blastFin", "champFin", "tornadeFin", "miroirFin", "telePrepa", "chronoFin"]) if (w[k] != null) w[k] = -1;
     if (w.faisceaux) w.faisceaux = []; if (w.departs) w.departs = []; if (w.minuit) w.minuit = null;
     if (w.yeux) for (const y of w.yeux) y.cible = null;
+    if (w.colles) { for (const c of w.colles) bs[c.place].lieFin = Math.min(bs[c.place].lieFin, bs[c.place].t); w.colles = []; }
     if (w.cellules) for (const c of w.cellules) c.fin = Math.min(c.fin, t);
     for (const q of bs.cadrans) if (q.place === w.place) q.pris = [];
     bs.retards = bs.retards.filter((r) => r.b !== w);
@@ -1874,8 +1897,8 @@
     if (b.saigne) {
       if (b.saigne.fin <= t) b.saigne = null;
       else if (t >= b.saigne.prochain) {
-        b.saigne.prochain += S(0.5);
-        const de = b.saigne.de, m = blesser(bs, b, b.saigne.dps * 0.5, { de: vivant(de) ? de : null, type: "dot", carte: b.saigne.carte });
+        const pas = b.saigne.pas ?? 0.5; b.saigne.prochain += S(pas);
+        const de = b.saigne.de, m = blesser(bs, b, b.saigne.dps * pas, { de: vivant(de) ? de : null, type: "dot", carte: b.saigne.carte });
         if (m > 0 && b.saigne?.carte === "samourai" && vivant(de)) soigner(bs, de, m * REGLES.samourai.soin, b);   // le Samouraï se soigne du saignement
       }
     }

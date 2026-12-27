@@ -215,6 +215,8 @@
         for (let k = 0; k < 10 * f; k++) { const q = an + (R() - 0.5) * 1.5, u = 260 + R() * 420; if (k % 3) fx.trait(e.x, e.y, Math.cos(q) * u, Math.sin(q) * u, 0.26, 4, k % 2 ? "#ffffff" : C(e.place)); else fx.point(e.x, e.y, Math.cos(q) * u * 0.5, Math.sin(q) * u * 0.5, 0.4, 3.5, "#e3a560"); }
         s.secousse = Math.max(s.secousse, 9 * f); son("choc", 0.6 + 0.6 * f, 40); son("pop", 0.9 * f); break;
       }
+      case "batteColle": for (let k = 0; k < 9; k++) { const q = R() * 6.28, u = 120 + R() * 200; fx.trait(e.x, e.y, Math.cos(q) * u, Math.sin(q) * u, 0.24, 3, k % 2 ? "#dfe6f6" : C(e.place)); } son("pic", 1); break;   // niveau 3 : accroché aux barbelés
+      case "batteLache": for (let k = 0; k < 7; k++) { const q = Math.atan2(e.dy, e.dx) + (R() - 0.5) * 1.4, u = 200 + R() * 260; fx.trait(e.x, e.y, Math.cos(q) * u, Math.sin(q) * u, 0.24, 3.5, k % 2 ? "#ffffff" : C(e.place)); } son("vwoosh", 0.7); break;
       case "batteRenvoi": fx.anneau(e.x, e.y, 4, 26, 0.18, 4, "#ffffff"); for (let k = 0; k < 5; k++) { const q = Math.atan2(e.dy, e.dx) + (R() - 0.5), u = 240 + R() * 260; fx.trait(e.x, e.y, Math.cos(q) * u, Math.sin(q) * u, 0.2, 3, k % 2 ? "#ffffff" : C(e.place)); } son("pop", 1); break;
       case "epeeCoup": {   // Épée volante (epee.js) : une coupure franche, dans le sens de la lame
         const f = e.force, v = 620 * f; for (const k of [-1, 1]) for (let q = 0; q < 2; q++) fx.trait(e.x, e.y, e.dx * v * k * (1 - q * 0.35), e.dy * v * k * (1 - q * 0.35), 0.24, 5 - 2 * q, q ? C(e.place) : "#ffffff");
