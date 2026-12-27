@@ -92,7 +92,7 @@
       // slashCount : nombre de grosses coupures (3 à 5) ; comboDegats est leur total, partagé entre elles : changer leur nombre ne change pas l'équilibrage
       slashCount: 4, comboPortee: 46, comboPrepa: 0.16, comboTous: 0.23, comboArret: 0.34, comboDegats: 19.6, comboFinal: 18, comboPousse: 1700, force: 0.43, forceNiv: [1, 2.096, 0.937] },
     // Poséidon niveau 1, le Harponneur : personne ne l'approche. Le harpon part sur celui qui vient vers lui, le tient au bout de la chaîne, le fait tourner et le jette contre le mur le plus loin.
-    harpon: { arme: 0.14, portee: 330, vitesse: 950, rayon: 10, degats: 3.52, distance: 232, tour: [0.35, 0.6], jet: 1500, mur: 14.1, sonne: 0.15, retour: 0.4, reserve: 2,
+    harpon: { arme: 0.14, portee: [240, 330, 330], vitesse: 950, rayon: 10, degats: 3.52, distance: 232, tour: [0.35, 0.6], jet: 1500, mur: 14.1, sonne: 0.15, retour: 0.4, reserve: 2,
       // niveau 2 : tenu par un tentacule, il lance d'un seul geste. tenir + elan + coup : durées ; un peu en arrière (recul), puis un quart de tour (angle) ; depart : direction du lâcher, après la fin du geste
       quart: { tenir: 0.08, elan: 0.26, coup: 0.3, recul: 0.34, angle: 1.49, depart: [0.7, 1.4], distance: 214 } },
     // Poséidon niveau 2, le canon à eau du bras gauche : repousse un ennemi proche jusqu'au mur et l'y colle. Portée comptée depuis le bord de la bille (la moitié du harpon) ; murDegats seulement contre un mur
@@ -1230,7 +1230,7 @@
     let c = null, min = Infinity; const R = REGLES.harpon;
     for (const w of cibles(bs, b)) {
       const dx = w.x - b.x, dy = w.y - b.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-      if (d > (b.prise ? b.r + REGLES.court.portee : R.portee) * T(b) || w.lieFin > w.t || w.jete) continue;
+      if (d > (b.prise ? b.r + REGLES.court.portee : porteeHarpon(b)) * T(b) || w.lieFin > w.t || w.jete) continue;
       const vers = -((w.vx + w.kx - b.vx) * dx + (w.vy + w.ky - b.vy) * dy) / d, note = d - 0.6 * vers;
       if (note < min) { min = note; c = w; }
     }
@@ -1269,6 +1269,7 @@
     w.tenuPar = b.place; w.lieFin = w.t + 3;
   }
   const doux = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  const porteeHarpon = (b) => REGLES.harpon.portee[Math.max(1, nv(b, "poseidon")) - 1];   // depuis le centre de la bille, selon le niveau
   function majHarpon(bs, b) {
     const R = REGLES.harpon, h = b.harpon, t = b.t, bloque = ancre(b);
     if (h.etat === "pret") {
@@ -1296,7 +1297,7 @@
         const lim = w.r + R.rayon * T(b);
         if (d2(w.x, w.y, h.x, h.y) < lim * lim) return planterHarpon(bs, b, w);
       }
-      if (h.parcouru > (R.portee + 40) * T(b) || h.x < 4 || h.x > TAILLE - 4 || h.y < 4 || h.y > TAILLE - 4) lacherHarpon(bs, b, false);
+      if (h.parcouru > (porteeHarpon(b) + 40) * T(b) || h.x < 4 || h.x > TAILLE - 4 || h.y < 4 || h.y > TAILLE - 4) lacherHarpon(bs, b, false);
       return;
     }
     if (h.etat === "tient") {
