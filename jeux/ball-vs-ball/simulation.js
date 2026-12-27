@@ -79,7 +79,7 @@
       anneauPv: 25, anneauRayon: 1.5, force: 0.822, forceNiv: [1, 1, 1] },
     // Chronomancien : des cadrans posés au sol. ralenti, auraRalenti : vitesse du temps dedans (1 = normal). aura : autour de lui, tout ce qui est ennemi est ralenti, billes et projectiles ; bord : le cadran est posé au hasard, à cette distance des murs. tour : durée d'un tour d'aiguille ; devant : le cadran se pose un peu devant la cible ; ecart : distance entre deux cadrans, en rayons
     chrono: { periode: [5.5, 5.5, 4.5], rayon: 122, ralenti: [1 / 4, 1 / 6, 1 / 4], tour: [3, 3, 3], degats: 13, aura: [135, 135, 135], auraRalenti: [0.45, 0.28, 1 / 6],
-      palier: 0.5, cran: 2, vite: 0.5, elan: 1.6, soin: 8,   // niveau 3 : dans le cadran, une bille va 4, puis 6, 8, 10… fois moins vite, un cran toutes les « palier » secondes ; vite : fin accélérée si le Chronomancien est dedans avec un ennemi ; elan : sa vitesse dans son cadran ; soin : s'il y est au DONG
+      palier: 0.5, cran: 2, vite: 0.5, elan: 1.6, soin: 8,   // palier, cran (niveau 3) : dans le cadran, une bille va 4, puis 6, 8, 10… fois moins vite, un cran toutes les « palier » secondes ; vite (tous les niveaux) : fin accélérée si le Chronomancien est dedans avec un ennemi ; elan (niveau 3) : sa vitesse dans son cadran ; soin (dès le niveau 2) : s'il y est au DONG
       bord: 10, pousse: 260, devant: 45, ecart: 1.45, remonte: 0.55, max: 0, disparait: 0.4,   // max : 0 = « Minuit » est mis de côté depuis le 27 décembre (3 pour le remettre au niveau 3)
       minuit: { remonte: 0.45, dong: 1.15, fin: 1.6, degats: 13 }, force: 1, forceNiv: [1, 1, 1] },
     // Roi : une petite armée d'un seul type de soldat, qui change d'arme toute seule. Une époque par niveau. periode : un soldat tombé revient à chaque recharge
@@ -1621,7 +1621,7 @@
       q.vie += dt; if (b.minuit || !(dt > 0)) continue;
       if (q.etat === "fini") { q.t += dt; continue; }
       if (q.etat !== "remonte") suivreCadran(bs, q, b);
-      if (niv === 3 && q.depuis) {
+      if (q.depuis) {
         let pris = false; for (const w of bs) if (vivant(w) && ennemis(b, w)) { if (d2(w.x, w.y, q.x, q.y) < q.r * q.r) { q.depuis[w.place] ??= bs.n; pris = true; } else delete q.depuis[w.place]; }
         if (pris && !q.vite && q.etat === "tourne" && d2(b.x, b.y, q.x, q.y) < q.r * q.r) { q.vite = Math.max(1, (S(V(b, "chrono", "tour")) - q.t) / S(R.vite)); E(bs, { quoi: "cadranVite", place: b.place, x: q.x, y: q.y, rayon: q.r }); }   // lui et un ennemi dedans : l'aiguille file, et DONG
       }
@@ -1634,7 +1634,7 @@
         if (niv === 3 && !q.vite) for (const w of bs) { const c = q.suivi[w.place]; if (c && libre(w)) q.pris.push(ramener(bs, w, c.dedans ? null : c.tr)); }
         q.etat = "remonte"; if (q.pris.some((c) => c.tr)) continue;
       } else if (q.t < S(R.remonte)) { tenirPris(bs, q.pris, q.t / S(R.remonte), false); continue; }
-      tenirPris(bs, q.pris, 1, true); q.pris = []; q.t = 0; q.etat = R.max && niv === 3 ? "reste" : "fini"; q.sonne = q.vie; sonner(bs, b, q, R.degats); if (niv === 3 && d2(b.x, b.y, q.x, q.y) < q.r * q.r) soigner(bs, b, R.soin);
+      tenirPris(bs, q.pris, 1, true); q.pris = []; q.t = 0; q.etat = R.max && niv === 3 ? "reste" : "fini"; q.sonne = q.vie; sonner(bs, b, q, R.degats); if (niv >= 2 && d2(b.x, b.y, q.x, q.y) < q.r * q.r) soigner(bs, b, R.soin);
     }
     bs.cadrans = bs.cadrans.filter((q) => q.etat !== "fini" || q.t < S(R.disparait));
   }

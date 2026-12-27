@@ -276,7 +276,7 @@
       }
       case "oeilAccroche": son("bourdon", 0.6, 100); break;
       case "oeilTouche": { const c = e.palier >= 3 ? "#ffffff" : e.palier === 2 ? "#ff9a3c" : "#ff3b3b"; for (let k = 0; k < 3 + e.palier * 2; k++) fx.point(e.x + (R() - 0.5) * 16, e.y + (R() - 0.5) * 16, (R() - 0.5) * 160, (R() - 0.5) * 160, 0.3, 2.2, c); son("bourdon", 0.4 + e.palier * 0.3, 60); break; }
-      case "cadranVite": fx.anneau(e.x, e.y, e.rayon * 1.35, e.rayon, 0.45, 6, "#fff3cf"); for (const d of [0, 110, 210, 300, 380]) setTimeout(() => son("tictac", 1.1), d); break;   // niveau 3 : l'aiguille file
+      case "cadranVite": fx.anneau(e.x, e.y, e.rayon * 1.35, e.rayon, 0.45, 6, "#fff3cf"); for (const d of [0, 110, 210, 300, 380]) setTimeout(() => son("tictac", 1.1), d); break;   // lui et un ennemi dedans : l'aiguille file
       case "cadran": son("tictac"); son("vwoosh", 0.35); break;   // Chronomancien (chrono.js)
       case "dong":
         if (e.minuit) { if (!(s.dongN > s.bs.n - 60)) { s.dongN = s.bs.n; fx.texte(MILIEU, TAILLE - 46, "DONG !", "#ffd23d", { taille: 52, vie: 1 }); s.secousse = Math.max(s.secousse, 14); } }   // les trois sonnent d'un coup : un seul grand texte
