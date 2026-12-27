@@ -77,8 +77,8 @@
 // Niveaux 2 et 3 : de vrais lasers qui partent des yeux (yeux : leur place, en rayons de bille) et suivent l'ennemi (suivi : rad/s ; flou : imprécision en radians, chaque œil se balade autour de la cible). Une valeur par niveau.
       yeux: [[0, -1.22], [-1.35, 0.02], [1.35, 0.02], [0, 1.24]], nombre: [1, 1, 4], tirs: [0.8, 2, 2], largeurs: [16, 23, 12], degatsNiv: [8, 3.6, 1.2], suivi: 2.6, flou: [0, 0, 0.13],
       anneauPv: 25, anneauRayon: 1.5, force: 0.822, forceNiv: [1, 1, 1] },
-    // Chronomancien : des cadrans posés au sol. tour : durée d'un tour d'aiguille ; devant : le cadran se pose un peu devant la cible ; ecart : distance entre deux cadrans, en rayons
-    chrono: { periode: [5.5, 5.5, 4.5], rayon: 122, ralenti: 0.25, tour: 2.6, degats: 13, pousse: 260, devant: 45, ecart: 1.45, remonte: 0.55, max: 3, disparait: 0.4,
+    // Chronomancien : des cadrans posés au sol. aura (niveau 1) : autour de lui, tout ce qui est ennemi est ralenti, billes et projectiles ; bord : au niveau 1 le cadran est posé au hasard, à cette distance des murs. tour : durée d'un tour d'aiguille ; devant : le cadran se pose un peu devant la cible ; ecart : distance entre deux cadrans, en rayons
+    chrono: { periode: [5.5, 5.5, 4.5], rayon: 122, ralenti: 0.25, tour: [3, 2.6, 2.6], degats: 13, aura: [135, 0, 0], auraRalenti: 0.45, bord: 10, pousse: 260, devant: 45, ecart: 1.45, remonte: 0.55, max: 3, disparait: 0.4,
       minuit: { remonte: 0.45, dong: 1.15, fin: 1.6, degats: 13 }, force: 1, forceNiv: [1, 1, 1] },
     // Roi : une petite armée d'un seul type de soldat, qui change d'arme toute seule. Une époque par niveau. periode : un soldat tombé revient à chaque recharge
     roi: { periode: [3.4, 3, 2.6], nombre: [4, 5, 6], orbite: 34, garde: 17, large: 9, pv: [11, 11, 12], chocBouclier: 4, chocSoldat: 4, usureRayon: 2.5,
@@ -267,6 +267,7 @@
     let f = 1;
     if (b && b.pouvoir === "chrono" && b.chronoFin > b.t) return 1;   // deux Chronomanciens actifs restent normaux l'un pour l'autre
     for (const c of bs) if (c.pouvoir === "chrono" && vivant(c) && c.proprio !== proprio && c.chronoFin > c.t) f = 0;
+    if (f > 0) for (const c of bs) if (c.pouvoir === "chrono" && vivant(c) && c.proprio !== proprio) { const r = V(c, "chrono", "aura") * T(c); if (r > 0 && d2(x, y, c.x, c.y) < r * r) f = Math.min(f, REGLES.chrono.auraRalenti); }
     if (f > 0) for (const q of bs.cadrans) if (q.place !== proprio && q.etat !== "fini" && !bs[q.place].enchaine && d2(x, y, q.x, q.y) < q.r * q.r) f = Math.min(f, REGLES.chrono.ralenti);
     if (b && f < 1 && a(b, "stabilisateur")) f = 1 - (1 - f) * V(b, "stabilisateur", "chrono");
     return f;
@@ -869,6 +870,11 @@
     },
     chrono(bs, b, k) {   // Écho : un cadran de plus
       const R = REGLES.chrono, c = cibles(bs, b)[k] || proche(bs, b); if (!c || b.minuit) return;
+      if (nv(b, "chrono") === 1) {   // niveau 1 : posé au hasard sur la carte, jamais sur un autre de ses cadrans
+        const r = R.rayon * T(b), m = Math.min(r + R.bord, MILIEU); let x = 0, y = 0, n = 0;
+        do { x = m + bs.alea() * (TAILLE - 2 * m); y = m + bs.alea() * (TAILLE - 2 * m); } while (++n < 10 && bs.cadrans.some((q) => q.place === b.place && q.etat !== "fini" && d2(x, y, q.x, q.y) < (r * R.ecart) ** 2));
+        bs.cadrans.push({ id: ++bs.idObj, place: b.place, x, y, r, etat: "tourne", t: 0, vie: 0, suivi: {}, pris: [] }); E(bs, { quoi: "cadran", place: b.place, x, y, rayon: r }); return;
+      }
       const r = R.rayon * T(b), v = Math.sqrt(c.vx * c.vx + c.vy * c.vy) || 1, m = Math.min(r, MILIEU), tenu = c.lieFin > c.t;
       let x = c.x + (tenu ? 0 : c.vx / v * R.devant), y = c.y + (tenu ? 0 : c.vy / v * R.devant);
       for (const q of bs.cadrans) if (q.place === b.place && q.etat !== "fini") {   // jamais l'un sur l'autre
@@ -1614,7 +1620,7 @@
       if (q.etat === "reste") continue;
       q.t += dt;
       if (q.etat === "tourne") {
-        if (q.t < S(R.tour)) continue;
+        if (q.t < S(V(b, "chrono", "tour"))) continue;
         if (niv === 3 && bs.cadrans.filter((o) => o.place === b.place && o.etat === "reste").length >= R.max - 1) { minuit(bs, b, q); continue; }
         q.t = 0;
         if (niv >= 2) for (const w of bs) { const c = q.suivi[w.place]; if (c && libre(w)) q.pris.push(ramener(bs, w, c.dedans ? null : c.tr)); }
