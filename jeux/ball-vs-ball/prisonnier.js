@@ -33,8 +33,8 @@
     }
     ctx.restore();
   }
-  const N = 28, RC = 100, UC = 4, BORD = 19, SOLS = {};   // N maillons (pair) sur un cercle de rayon intérieur RC ; UC : pixels par unité
-  const EC = RC + 10, ZC = EC * T / N / 8.7;   // la chaîne passe juste derrière le bord que touche la bille
+  const N = 32, RC = 100, UC = 4, BORD = 17, SOLS = {};   // N maillons (pair) sur un cercle de rayon intérieur RC ; UC : pixels par unité
+  const EC = RC + 8.5, ZC = EC * T / N / 8.7;   // la chaîne passe juste derrière le bord que touche la bille
   function poserCercle(ctx, P, j, r, z, dr, haut) { const a = j * T / N; poser(ctx, j % 2 ? P.face : P.cote, Math.cos(a) * r, Math.sin(a) * r, a + Math.PI / 2 + dr, z, haut); }
   function sol(place, col) {
     if (SOLS[place]) return SOLS[place];
