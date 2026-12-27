@@ -56,8 +56,8 @@
     missile: { periode: 4.5, nombre: [1, 2, 4], degats: 5, vitesse: 380, virage: 3.2, vie: 3, rayon: 7, force: 0.763, forceNiv: [1, 0.512, 0.276] },
     taureau: { periode: [4.5, 4, 4], duree: [1, 1.2, 3], vitesse: 2, bonus: [6, 8, 8], virage: 3, force: 0.999, forceNiv: [1, 0.627, 0.539] },
     // Dragon de feu (id « feu », l'ancien Pyromane) : souffle = durée, élan = il inspire avant ; ouvre = demi-angle du cône ; mur : le feu laissé là où le souffle touche le bord. brulure, tick, vitesse : pour toute bille en feu.
-    feu: { periode: [5, 4.5, 4.5], elan: 0.4, souffle: 0.9, portee: [250, 290, 290], ouvre: 0.3, vise: 2.2, tous: 0.3, degats: 2, brulure: 3, tick: 0.5, vitesse: 1.25,
-      mur: { duree: [4, 6, 6], longueur: [70, 70, 70], etale: [0, 110, 110], degats: 3, max: 6 }, boum: { degats: 5, pousse: 950, attente: 1 }, force: 0.7, forceNiv: [1, 0.93, 0.97] },
+    feu: { periode: [5, 4.5, 4.5], elan: 0.5, souffle: 1.1, portee: [250, 290, 290], ouvre: 0.3, vise: 9, tous: 0.3, degats: 2, brulure: 3, tick: 0.5, vitesse: 1.25,
+      mur: { duree: [4, 6, 6], longueur: [70, 70, 70], etale: [0, 110, 110], degats: 3, max: 6 }, boum: { degats: 5, pousse: 950, attente: 1 }, force: 1, forceNiv: [1, 0.92, 0.98] },
     bombe: { periode: 2.5, meche: 2, jet: [100, 165], rayon: [130, 162, 162], degats: [12, 15, 15], nombre: [1, 1, 2], force: 1.174, forceNiv: [1, 0.66, 0.47] },
     puante: { periode: 5, emission: [3, 4, 4], vie: 2.6, nuage: 40, cumul: [3, 4.5, 4.5], max: 6, dps: 1, baisse: 0.8, max_points: 48, sortie: 2.07, force: 0.608, forceNiv: [1, 0.627, 0.458] },
     ballon: { seuil: [34, 24, 24], gonfle: 0.6, vidange: 2, vitesse: 2.3, bonus: 6, reduction: 0.5, virage: 7, pop: 120, popDegats: 10, force: 2.75, forceNiv: [1, 0.729, 0.925] },
@@ -477,6 +477,7 @@
     if (b.jete) return volerJete(bs, b);
     if (b.pouvoir === "ange" && !ancre(b)) { if (pilotageAnge(bs, b)) return; }
     if (ancre(b)) { b.kx = b.ky = 0; return; }
+    if (b.pouvoir === "feu" && b.souffle) { b.kx = b.ky = 0; return; }   // Dragon de feu : il s'arrête pour viser et cracher, puis repart
     if (b.chargeFin > t && nv(b, "taureau") === 3 && b.chargeCible != null) { const c = bs[b.chargeCible]; if (vivant(c)) virerVers(b, c.x, c.y, REGLES.taureau.virage); }
     if (b.vidangeFin > t) {   // Ballon qui se vide : trajectoire folle, en courbe
       if (t >= b.vidangeVirage) { b.vidangeRot = (bs.alea() - 0.5) * 2 * REGLES.ballon.virage; b.vidangeVirage = t + S(0.22); }
@@ -602,8 +603,10 @@
   function majSouffle(bs, b) {
     const s = b.souffle, R = REGLES.feu, t = b.t; if (!s || !(b.dt > 0)) return;
     if (t >= s.fin) { b.souffle = null; return; }
-    const c = proche(bs, b); if (c) { const d = angleNorm(atan2(c.y - b.y, c.x - b.x) - s.a), m = (t < s.debut ? 9 : R.vise) * PAS * b.dt; s.a = angleNorm(s.a + borne(d, -m, m)); }
-    if (t < s.debut) return;
+    if (t < s.debut) {   // il vise tant qu'il inspire ; ensuite la zone ne bouge plus : on peut en sortir
+      const c = proche(bs, b); if (c) { const d = angleNorm(atan2(c.y - b.y, c.x - b.x) - s.a), m = R.vise * PAS * b.dt; s.a = angleNorm(s.a + borne(d, -m, m)); }
+      return;
+    }
     if (!s.crie) { s.crie = true; E(bs, { quoi: "souffle", place: b.place, a: s.a }); }
     const dx = cos(s.a), dy = sin(s.a), tx = dx > 0 ? (TAILLE - b.x) / dx : dx < 0 ? -b.x / dx : Infinity, ty = dy > 0 ? (TAILLE - b.y) / dy : dy < 0 ? -b.y / dy : Infinity, mur = Math.min(tx, ty);
     s.long = Math.min(b.r + V(b, "feu", "portee") * T(b), b.r + 1100 * (t - s.debut) * PAS);   // le souffle avance vite, sans être instantané
