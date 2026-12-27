@@ -77,8 +77,10 @@
 // Niveaux 2 et 3 : de vrais lasers qui partent des yeux (yeux : leur place, en rayons de bille) et suivent l'ennemi (suivi : rad/s ; flou : imprécision en radians, chaque œil se balade autour de la cible). Une valeur par niveau.
       yeux: [[0, -1.22], [-1.35, 0.02], [1.35, 0.02], [0, 1.24]], nombre: [1, 1, 4], tirs: [0.8, 2, 2], largeurs: [16, 23, 12], degatsNiv: [8, 3.6, 1.2], suivi: 2.6, flou: [0, 0, 0.13],
       anneauPv: 25, anneauRayon: 1.5, force: 0.822, forceNiv: [1, 1, 1] },
-    // Chronomancien : des cadrans posés au sol. ralenti, auraRalenti : vitesse du temps dedans (1 = normal). aura (niveaux 1 et 2) : autour de lui, tout ce qui est ennemi est ralenti, billes et projectiles ; bord : aux niveaux 1 et 2 le cadran est posé au hasard, à cette distance des murs. tour : durée d'un tour d'aiguille ; devant : le cadran se pose un peu devant la cible ; ecart : distance entre deux cadrans, en rayons
-    chrono: { periode: [5.5, 5.5, 4.5], rayon: 122, ralenti: [0.25, 0.12, 0.25], tour: [3, 3, 2.6], degats: 13, aura: [135, 135, 0], auraRalenti: [0.45, 0.28, 1], bord: 10, pousse: 260, devant: 45, ecart: 1.45, remonte: 0.55, max: 3, disparait: 0.4,
+    // Chronomancien : des cadrans posés au sol. ralenti, auraRalenti : vitesse du temps dedans (1 = normal). aura : autour de lui, tout ce qui est ennemi est ralenti, billes et projectiles ; bord : le cadran est posé au hasard, à cette distance des murs. tour : durée d'un tour d'aiguille ; devant : le cadran se pose un peu devant la cible ; ecart : distance entre deux cadrans, en rayons
+    chrono: { periode: [5.5, 5.5, 4.5], rayon: 122, ralenti: [1 / 4, 1 / 6, 1 / 4], tour: [3, 3, 3], degats: 13, aura: [135, 135, 135], auraRalenti: [0.45, 0.28, 1 / 6],
+      palier: 0.5, cran: 2, vite: 0.5, elan: 1.6, soin: 8,   // niveau 3 : dans le cadran, une bille va 4, puis 6, 8, 10… fois moins vite, un cran toutes les « palier » secondes ; vite : fin accélérée si le Chronomancien est dedans avec un ennemi ; elan : sa vitesse dans son cadran ; soin : s'il y est au DONG
+      bord: 10, pousse: 260, devant: 45, ecart: 1.45, remonte: 0.55, max: 0, disparait: 0.4,   // max : 0 = « Minuit » est mis de côté depuis le 27 décembre (3 pour le remettre au niveau 3)
       minuit: { remonte: 0.45, dong: 1.15, fin: 1.6, degats: 13 }, force: 1, forceNiv: [1, 1, 1] },
     // Roi : une petite armée d'un seul type de soldat, qui change d'arme toute seule. Une époque par niveau. periode : un soldat tombé revient à chaque recharge
     roi: { periode: [3.4, 3, 2.6], nombre: [4, 5, 6], orbite: 34, garde: 17, large: 9, pv: [11, 11, 12], chocBouclier: 4, chocSoldat: 4, usureRayon: 2.5,
@@ -268,7 +270,7 @@
     if (b && b.pouvoir === "chrono" && b.chronoFin > b.t) return 1;   // deux Chronomanciens actifs restent normaux l'un pour l'autre
     for (const c of bs) if (c.pouvoir === "chrono" && vivant(c) && c.proprio !== proprio && c.chronoFin > c.t) f = 0;
     if (f > 0) for (const c of bs) if (c.pouvoir === "chrono" && vivant(c) && c.proprio !== proprio) { const r = V(c, "chrono", "aura") * T(c); if (r > 0 && d2(x, y, c.x, c.y) < r * r) f = Math.min(f, V(c, "chrono", "auraRalenti")); }
-    if (f > 0) for (const q of bs.cadrans) if (q.place !== proprio && q.etat !== "fini" && !bs[q.place].enchaine && d2(x, y, q.x, q.y) < q.r * q.r) f = Math.min(f, V(bs[q.place], "chrono", "ralenti"));
+    if (f > 0) for (const q of bs.cadrans) if (q.place !== proprio && q.etat !== "fini" && !bs[q.place].enchaine && d2(x, y, q.x, q.y) < q.r * q.r) { const R = REGLES.chrono, c = bs[q.place], k = b && !b.clone && vrai(c, "chrono") === 3 ? q.depuis?.[b.place] : null; f = Math.min(f, k == null ? V(c, "chrono", "ralenti") : 1 / (1 / R.ralenti[2] + R.cran * Math.floor((bs.n - k) / S(R.palier)))); }
     if (b && f < 1 && a(b, "stabilisateur")) f = 1 - (1 - f) * V(b, "stabilisateur", "chrono");
     return f;
   }
@@ -428,10 +430,12 @@
   const ancre = (b) => b.gelFin > b.t || b.paraFin > b.t || b.colleFin > b.t || b.lieFin > b.t;   // lieFin : pris dans l'enchaînement du Samouraï (les deux billes)
 
   // ------------------------------------------------------------------ Vitesse et déplacement
+  const dansSonCadran = (bs, b) => bs.cadrans.some((q) => q.place === b.place && q.etat !== "fini" && d2(b.x, b.y, q.x, q.y) < q.r * q.r);
   function vitesseVoulue(bs, b) {
     const t = b.t;
     let v = b.vitesse;
     if (b.boostFin > t) v *= 2;
+    if (b.pouvoir === "chrono" && nv(b, "chrono") === 3 && dansSonCadran(bs, b)) v *= REGLES.chrono.elan;   // Chronomancien niveau 3 : son cadran l'accélère
     if (b.chargeFin > t) v *= REGLES.taureau.vitesse;
     if (b.brulure && b.brulure.fin > t) v *= REGLES.feu.vitesse;
     if (b.vidangeFin > t) v *= REGLES.ballon.vitesse;
@@ -870,10 +874,10 @@
     },
     chrono(bs, b, k) {   // Écho : un cadran de plus
       const R = REGLES.chrono, c = cibles(bs, b)[k] || proche(bs, b); if (!c || b.minuit) return;
-      if (nv(b, "chrono") < 3) {   // niveaux 1 et 2 : posé au hasard sur la carte, jamais sur un autre de ses cadrans
+      if (!R.max || nv(b, "chrono") < 3) {   // posé au hasard sur la carte, jamais sur un autre de ses cadrans
         const r = R.rayon * T(b), m = Math.min(r + R.bord, MILIEU); let x = 0, y = 0, n = 0;
         do { x = m + bs.alea() * (TAILLE - 2 * m); y = m + bs.alea() * (TAILLE - 2 * m); } while (++n < 10 && bs.cadrans.some((q) => q.place === b.place && q.etat !== "fini" && d2(x, y, q.x, q.y) < (r * R.ecart) ** 2));
-        bs.cadrans.push({ id: ++bs.idObj, place: b.place, x, y, r, etat: "tourne", t: 0, vie: 0, suivi: {}, pris: [] }); E(bs, { quoi: "cadran", place: b.place, x, y, rayon: r }); return;
+        bs.cadrans.push({ id: ++bs.idObj, place: b.place, x, y, r, etat: "tourne", t: 0, vie: 0, suivi: {}, pris: [], depuis: {}, vite: 0 }); E(bs, { quoi: "cadran", place: b.place, x, y, rayon: r }); return;
       }
       const r = R.rayon * T(b), v = Math.sqrt(c.vx * c.vx + c.vy * c.vy) || 1, m = Math.min(r, MILIEU), tenu = c.lieFin > c.t;
       let x = c.x + (tenu ? 0 : c.vx / v * R.devant), y = c.y + (tenu ? 0 : c.vy / v * R.devant);
@@ -1617,16 +1621,20 @@
       q.vie += dt; if (b.minuit || !(dt > 0)) continue;
       if (q.etat === "fini") { q.t += dt; continue; }
       if (q.etat !== "remonte") suivreCadran(bs, q, b);
+      if (niv === 3 && q.depuis) {
+        let pris = false; for (const w of bs) if (vivant(w) && ennemis(b, w)) { if (d2(w.x, w.y, q.x, q.y) < q.r * q.r) { q.depuis[w.place] ??= bs.n; pris = true; } else delete q.depuis[w.place]; }
+        if (pris && !q.vite && q.etat === "tourne" && d2(b.x, b.y, q.x, q.y) < q.r * q.r) { q.vite = Math.max(1, (S(V(b, "chrono", "tour")) - q.t) / S(R.vite)); E(bs, { quoi: "cadranVite", place: b.place, x: q.x, y: q.y, rayon: q.r }); }   // lui et un ennemi dedans : l'aiguille file, et DONG
+      }
       if (q.etat === "reste") continue;
-      q.t += dt;
+      q.t += dt * (q.vite || 1);
       if (q.etat === "tourne") {
         if (q.t < S(V(b, "chrono", "tour"))) continue;
-        if (niv === 3 && bs.cadrans.filter((o) => o.place === b.place && o.etat === "reste").length >= R.max - 1) { minuit(bs, b, q); continue; }
+        if (R.max && niv === 3 && bs.cadrans.filter((o) => o.place === b.place && o.etat === "reste").length >= R.max - 1) { minuit(bs, b, q); continue; }
         q.t = 0;
-        if (niv >= 2) for (const w of bs) { const c = q.suivi[w.place]; if (c && libre(w)) q.pris.push(ramener(bs, w, c.dedans ? null : c.tr)); }
+        if (niv === 3 && !q.vite) for (const w of bs) { const c = q.suivi[w.place]; if (c && libre(w)) q.pris.push(ramener(bs, w, c.dedans ? null : c.tr)); }
         q.etat = "remonte"; if (q.pris.some((c) => c.tr)) continue;
       } else if (q.t < S(R.remonte)) { tenirPris(bs, q.pris, q.t / S(R.remonte), false); continue; }
-      tenirPris(bs, q.pris, 1, true); q.pris = []; q.t = 0; q.etat = niv === 3 ? "reste" : "fini"; q.sonne = q.vie; sonner(bs, b, q, R.degats);
+      tenirPris(bs, q.pris, 1, true); q.pris = []; q.t = 0; q.etat = R.max && niv === 3 ? "reste" : "fini"; q.sonne = q.vie; sonner(bs, b, q, R.degats); if (niv === 3 && d2(b.x, b.y, q.x, q.y) < q.r * q.r) soigner(bs, b, R.soin);
     }
     bs.cadrans = bs.cadrans.filter((q) => q.etat !== "fini" || q.t < S(R.disparait));
   }
