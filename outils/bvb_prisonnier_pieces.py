@@ -4,7 +4,7 @@
 # Les maillons se tiennent vraiment : le haut du maillon couché passe devant son voisin, le bas passe derrière. prisonnier.js les dessine donc en trois passes ; ici, on complète ce que le voisin cachait.
 # Le rouge prend la couleur du joueur. Range {attache,face,cote}{joueur}.webp et casse.webp dans jeux/ball-vs-ball/sprites/prisonnier/ (tailles affichées à la fin, à reporter dans prisonnier.js).
 # La pince, collée à la bille, reste vue bien à plat : son anneau vient de la première planche (1152 x 864).
-# Usage : python3 outils/bvb_prisonnier_pieces.py chaine.png premiere_planche.webp accroches.png cle.webp   (numpy, opencv-python, pillow)
+# Usage : python3 outils/bvb_prisonnier_pieces.py chaine.png premiere_planche.webp cle.webp   (numpy, opencv-python, pillow)
 import os, sys
 import numpy as np, cv2
 from PIL import Image
@@ -60,18 +60,10 @@ yy, xx = np.mgrid[0:864, 0:1152].astype(np.float32); plat[..., 3] *= np.clip(134
 R, CX = 170, 190; e = R / 133.5; pose = cv2.warpAffine(plat, np.float32([[e, 0, CX - 403.5 * e], [0, e, AXE - 683.5 * e]]), (2256, 416), flags=cv2.INTER_CUBIC); pose = np.clip(pose, 0, 255)
 z[..., 3] *= np.clip((X - 338) / 4, 0, 1) * ((X > 362) | ((Y > 123) & (Y < 300))); a2 = pose[..., 3:] / 255; a1 = z[..., 3:] / 255; s = a2 + a1 * (1 - a2); z = np.dstack([(pose[..., :3] + z[..., :3] * a1 * (1 - a2)) / np.maximum(s, 1e-3), s * 255]).astype(np.float32); ecrire("attache", z, 8, 624, 200); print("attache : axe du premier maillon à", round((494.5 - 8) * K, 2))
 
-# niveaux 2 et 3 : deux accroches à plat (planche 864 x 1152, l'une sous l'autre), avec le premier maillon passé dans la fourche ; et la clé du cadenas (niveau 3), dont le rouge prend la couleur de la bille enchaînée
+# la clé du cadenas (niveau 3) : son rouge prend la couleur de la bille enchaînée
 def eclaircir(z):   # l'acier un peu plus clair, comme celui de la chaîne ; le rouge ne change pas
     c = z[..., :3]; m = np.clip((c[..., 0] - np.maximum(c[..., 1], c[..., 2]) - 20) / 30, 0, 1)[..., None]; z = z.copy(); z[..., :3] = np.clip(c * 1.16 + 8, 0, 255) * (1 - m) + c * m; return z
-def sur(h, b):   # h par-dessus b
-    a2, a1 = h[..., 3:] / 255, b[..., 3:] / 255; s = a2 + a1 * (1 - a2); return np.dstack([(h[..., :3] * a2 + b[..., :3] * a1 * (1 - a2)) / np.maximum(s, 1e-3), s * 255]).astype(np.float32)
-z = tout.copy(); f = couche(C, 1); z = allonge(z, f, (F, F - 2 * PAS), 1087); z[..., 3] *= cv2.GaussianBlur((f | (bande(C, 25) & (Y < 219))).astype(np.float32), (0, 0), .6); z = np.roll(z, -592, 1)   # le premier maillon, milieu en 494.5
-acc = eclaircir(np.array(Image.open(sys.argv[3]).convert("RGBA")).astype(np.float32)); acc[..., :3] *= acc[..., 3:] / 255
-for niv, (y0, y1, cx, cy, r) in {2: (30, 565, 313, 299.5, 236), 3: (575, 1120, 316, 848, 243)}.items():
-    e = R / r; q = acc.copy(); q[:y0] = 0; q[y1:] = 0; q = np.clip(cv2.warpAffine(q, np.float32([[e, 0, CX - cx * e], [0, e, AXE - cy * e]]), (2256, 416), flags=cv2.INTER_AREA), 0, 255); q[..., :3] /= np.maximum(q[..., 3:] / 255, 1e-3)
-    dessus = z.copy(); dessus[..., 3] *= (Y < HAUT) | ((X < 400) & (Y < 228)); ombre = np.zeros_like(z); ombre[..., :3] = (20, 26, 48); ombre[..., 3] = cv2.GaussianBlur(np.roll(dessus[..., 3], 5, 0), (0, 0), 4) * .4 * (q[..., 3] / 255)
-    ecrire("attache" + str(niv), sur(dessus, sur(ombre, sur(q, z))), 8, 624, 200)
-cle = eclaircir(np.array(Image.open(sys.argv[4]).convert("RGBA")).astype(np.float32))[176:541, 74:790]; q = cv2.erode((cle[..., 3] > 250).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11)))   # le bord foncé disparaît sous la couleur de l'intérieur
+cle = eclaircir(np.array(Image.open(sys.argv[3]).convert("RGBA")).astype(np.float32))[176:541, 74:790]; q = cv2.erode((cle[..., 3] > 250).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11)))   # le bord foncé disparaît sous la couleur de l'intérieur
 c = cle[..., :3] * q[..., None]
 for _ in range(9): d = cv2.dilate(q, np.ones((3, 3), np.uint8)); w = cv2.blur(q.astype(np.float32), (3, 3)); v = cv2.blur(c, (3, 3)) / np.maximum(w, 1e-3)[..., None]; n = (d > 0) & (q == 0); c[n] = v[n]; q = d
 cle[..., :3] = c; fond = np.zeros((416, 2256, 4), np.float32); y = int(AXE - 182.5 + .5); fond[y:y + 365, 0:716] = cle; K = 60 / 716; ecrire("cle", fond, 0, 716, 182)
