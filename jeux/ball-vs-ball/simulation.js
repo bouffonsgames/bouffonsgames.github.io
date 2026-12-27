@@ -74,8 +74,8 @@
     // Pouvoirs Prismatiques
     ange: { periode: [5, 6, 6.5], charge: 0.9, tir: 0.8, attente: 0.4, visee: 4, virageMax: 2.2, virageChange: 0.7,
       evite: [6, 8, 9], regardMur: 2.5, margeMur: 2, mur: [3, 4, 5], portee: 5.5, taille: 0.55, ecart: 1.45, recul: 0.65,
-// Niveaux 2 et 3 : de vrais lasers qui partent des yeux (yeux : leur place, en rayons de bille) et suivent l'ennemi (suivi : rad/s). Une valeur par niveau.
-      yeux: [[0, -1.22], [-1.35, 0.02], [1.35, 0.02], [0, 1.24]], nombre: [1, 1, 4], tirs: [0.8, 2, 2], largeurs: [16, 23, 12], degatsNiv: [8, 3.6, 1.2], suivi: 2.6,
+// Niveaux 2 et 3 : de vrais lasers qui partent des yeux (yeux : leur place, en rayons de bille) et suivent l'ennemi (suivi : rad/s ; flou : imprécision en radians, chaque œil se balade autour de la cible). Une valeur par niveau.
+      yeux: [[0, -1.22], [-1.35, 0.02], [1.35, 0.02], [0, 1.24]], nombre: [1, 1, 4], tirs: [0.8, 2, 2], largeurs: [16, 23, 12], degatsNiv: [8, 3.6, 1.2], suivi: 2.6, flou: [0, 0, 0.13],
       anneauPv: 25, anneauRayon: 1.5, force: 0.822, forceNiv: [1, 1, 1] },
     // Chronomancien : des cadrans posés au sol. tour : durée d'un tour d'aiguille ; devant : le cadran se pose un peu devant la cible ; ecart : distance entre deux cadrans, en rayons
     chrono: { periode: [5.5, 5.5, 4.5], rayon: 122, ralenti: 0.25, tour: 2.6, degats: 13, pousse: 260, devant: 45, ecart: 1.45, remonte: 0.55, max: 3, disparait: 0.4,
@@ -475,7 +475,7 @@
   }
   function pilotageAnge(bs, b) {   // vole en courbes, esquive les adversaires et les murs ; s'arrête pour le rayon doré
     const R = REGLES.ange;
-    if (nv(b, "ange") > 1) { if (b.faisceaux.some((f) => b.t < f.chargeFin)) return true; }   // niveaux 2 et 3 : s'arrête pour charger, puis vole pendant que ses yeux tirent
+    if (nv(b, "ange") > 1) { if (b.faisceaux.length) return true; }   // niveaux 2 et 3 : il ne bouge pas de toute la charge et de tout le tir (la visée est dans majAnge)
     else if (b.faisceaux?.length) {   // concentre puis tire : ne bouge plus, mais tourne pour viser pendant la charge
       for (const f of b.faisceaux) if (b.t < f.chargeFin) {
         const w = bs[f.cible] && vivant(bs[f.cible]) ? bs[f.cible] : proche(bs, b);
@@ -841,7 +841,7 @@
       if (nv(b, "ange") > 1) {   // un laser par œil ; à plusieurs ennemis, les 4 yeux se les partagent
         const l = cibles(bs, b), n = R.nombre[nv(b, "ange") - 1]; if (!l.length) return;
         for (let o = 0; o < n; o++) {
-          const w = l[(k + o) % l.length], f = { oeil: o, cible: w.place, visee: 0, chargeFin: b.t + S(R.charge), fin: b.t + S(R.charge + V(b, "ange", "tirs")), parti: false }, [ox, oy] = oeilAnge(b, f);
+          const w = l[(k + o) % l.length], f = { oeil: o, cible: w.place, visee: 0, chargeFin: b.t + S(R.charge), fin: b.t + S(R.charge + V(b, "ange", "tirs")), parti: false, phase: n > 1 ? bs.alea() * TOUR : 0 }, [ox, oy] = oeilAnge(b, f);
           f.visee = atan2(w.y - oy, w.x - ox); b.faisceaux.push(f);
         }
         E(bs, { quoi: "angeCharge", place: b.place }); return;
@@ -1040,7 +1040,7 @@
       let ox, oy;
       if (f.oeil >= 0) {   // niveaux 2 et 3 : l'œil suit sa cible, pendant la charge et pendant tout le tir
         [ox, oy] = oeilAnge(b, f); let w = bs[f.cible]; if (!w || !vivant(w)) { w = proche(bs, b); if (w) f.cible = w.place; }
-        if (w && d2(w.x, w.y, ox, oy) > 100) { const d = angleNorm(atan2(w.y - oy, w.x - ox) - f.visee), m = (t < f.chargeFin ? R.visee : R.suivi) * PAS * b.dt; f.visee = angleNorm(f.visee + borne(d, -m, m)); }
+        if (w && d2(w.x, w.y, ox, oy) > 100) { const h = (t - f.chargeFin) * PAS, flou = R.flou[k] * (0.65 * sin(h * 3.1 + f.phase) + 0.35 * sin(h * 7.3 + f.phase * 2.7)), d = angleNorm(atan2(w.y - oy, w.x - ox) + flou - f.visee), m = (t < f.chargeFin ? R.visee : R.suivi) * PAS * b.dt; f.visee = angleNorm(f.visee + borne(d, -m, m)); }
       }
       if (t >= f.chargeFin && !f.parti) { f.parti = true; if (!(f.oeil > 0)) E(bs, { quoi: "angeTir", place: b.place }); }
       if (t >= f.chargeFin && t < f.fin) {
