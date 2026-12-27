@@ -1,16 +1,17 @@
-// Ball vs Ball : le Prisonnier. Deux chaînes souples, attachées à la bille, tournent autour d'elle comme des fouets. L'attache et les bagues sont à la couleur du joueur ; le dernier maillon est cassé.
+// Ball vs Ball : le Prisonnier. Deux chaînes souples, attachées à la bille, tournent autour d'elle comme des fouets. La plaque qui les visse à la bille et les bagues sont à la couleur du joueur ; le dernier maillon est cassé.
 // Affichage seulement : la place de chaque maillon vient de la simulation (SIM.chaine, REGLES.prisonnier), donc on voit exactement ce qui touche.
 // Les pièces sont des images (sprites/prisonnier/, outils/bvb_prisonnier_pieces.py) ; le filé est peint une seule fois par couleur. Tout est dessiné sous les billes : photo et PV restent visibles.
 // Niveau 2, la cellule : un cercle de chaînes au sol, peint une seule fois par couleur, qui s'ouvre au hasard sur la carte, se referme sur l'ennemi qui entre, puis éclate maillon par maillon.
 // BVB.prisonnier.cellules(ctx, b, couleur) : sous toutes les billes. BVB.prisonnier.apercu(ctx, t, taille, place, couleur) : une petite cellule de démonstration sur la carte.
 // BVB.prisonnier.enchaine(ctx, x, y, r, place, âge) : les chaînes et le cadenas du niveau 3, sur la bille capturée (place du Prisonnier, pour la couleur).
+// BVB.prisonnier.plaques(ctx, b) : les deux plaques vissées, par-dessus le bord de la bille (outils/bvb_prisonnier_plaque.py) ; elles s'arrêtent avant les PV.
 // BVB.prisonnier.dessiner(ctx, b, couleur, temps)   b.place choisit la couleur des images
 (() => {
-  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, VERSION = 6, FILES = {}, IM = {}; let reste = 22;
+  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, VERSION = 7, FILES = {}, IM = {}; let reste = 23;
   const charger = (nom, l, h, ax = l / 2) => { const m = new Image(); m.onload = () => { reste--; }; m.src = `sprites/prisonnier/${nom}.webp?v=${VERSION}`; IM[nom] = { c: m, l, h, ax }; };   // l, h : taille dans le jeu ; ax : où se trouve le milieu du maillon
-  for (let j = 0; j < 4; j++) { charger("face" + j, 14.75, 10.58); charger("cote" + j, 14.75, 7.29); charger("attache" + j, 36.21, 23.51, 28.6); charger("cle" + j, 60, 30.5); } charger("casse", 14.75, 10.58); charger("cassecouche", 14.75, 7.29); for (let j = 0; j < 4; j++) charger("lien" + j, 112, 112);
+  for (let j = 0; j < 4; j++) { charger("face" + j, 14.75, 10.58); charger("cote" + j, 14.75, 7.29); charger("plaque" + j, 30, 48); charger("cle" + j, 60, 30.5); } charger("casse", 14.75, 10.58); charger("oeillet", 30, 48); charger("cassecouche", 14.75, 7.29); for (let j = 0; j < 4; j++) charger("lien" + j, 112, 112);
   const LIENS = [0, 1, 2, 3].map((j) => IM["lien" + j].c);
-  const PIECES = [0, 1, 2, 3].map((j) => ({ face: IM["face" + j], cote: IM["cote" + j], attache: IM["attache" + j] }));
+  const PIECES = [0, 1, 2, 3].map((j) => ({ face: IM["face" + j], cote: IM["cote" + j], plaque: IM["plaque" + j] }));
   function file(col) {   // le filé derrière le bout : un croissant lisse, rayon 100 dans une image de 256
     const c = document.createElement("canvas"); c.width = c.height = 640; const g = c.getContext("2d"), ARC = 1.15, N = 48; if (!g.createConicGradient) return null; g.translate(320, 320); g.scale(2.5, 2.5);
     const d = g.createConicGradient(-ARC, 0, 0), z = ARC / T; d.addColorStop(0, col + "00"); d.addColorStop(z * .55, col + "2a"); d.addColorStop(z * .93, col + "70"); d.addColorStop(z, col + "20"); d.addColorStop(z + .002, col + "00"); d.addColorStop(1, col + "00"); g.fillStyle = d;
@@ -30,10 +31,20 @@
       // filé de vitesse derrière le bout
       if (F) { const d = Math.hypot(mx - b.x, my - b.y) / 100 * 128; ctx.globalAlpha = base; ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(my - b.y, mx - b.x)); ctx.drawImage(F, -d, -d, 2 * d, 2 * d); ctx.restore(); }
       ctx.globalAlpha = base;
-      // la pince (à moitié sous la bille) porte le premier maillon ; le dernier est cassé
-      for (let q = 0; q < 3; q++) for (let j = q === 1 ? 3 : 2; j < n; j += 2) poser(ctx, j === 2 ? P.attache : j === n - 1 ? (q === 1 ? IM.casse : IM.cassecouche) : q === 1 ? P.face : P.cote, (c.p[2 * j] + c.p[2 * j + 2]) / 2, (c.p[2 * j + 1] + c.p[2 * j + 3]) / 2, c.a[j], m, q === 2);
+      // le premier maillon part de la plaque vissée sur la bille (plaques) ; le dernier est cassé
+      for (let q = 0; q < 3; q++) for (let j = q === 1 ? 1 : 2; j < n; j += 2) poser(ctx, j === n - 1 ? (q === 1 ? IM.casse : IM.cassecouche) : q === 1 ? P.face : P.cote, (c.p[2 * j] + c.p[2 * j + 2]) / 2, (c.p[2 * j + 1] + c.p[2 * j + 3]) / 2, c.a[j], m, q === 2);
     }
     ctx.restore();
+  }
+  function plaques(ctx, b) {   // sur le bord de la bille, par-dessus : la plaque, le bout du premier maillon, puis la pièce percée qui le retient
+    if (reste) return; const S = BVB.sim, R = S.REGLES.prisonnier, P = PIECES[b.place % 4], k = b.r / S.RAYON, nb = R.nombre[Math.max(1, S.nv(b, "prisonnier")) - 1], O = IM.oeillet;
+    for (let i = 0; i < nb; i++) {
+      const c = S.chaine(b, i), m = c.echelle * R.long / 8.7, L = Math.hypot(c.p[2] - b.x, c.p[3] - b.y) + R.long * c.echelle / 2;   // L : milieu du premier maillon
+      ctx.save(); ctx.imageSmoothingQuality = "high"; ctx.translate(b.x, b.y); ctx.rotate(c.a[0]);
+      ctx.drawImage(P.plaque.c, 32 * k, -24 * k, 30 * k, 48 * k);
+      const f = P.face, w = 0.5; ctx.drawImage(f.c, 0, 0, f.c.width * w, f.c.height, L - f.l / 2 * m, -f.h / 2 * m, f.l * w * m, f.h * m);
+      ctx.drawImage(O.c, 32 * k, -24 * k, 30 * k, 48 * k); ctx.restore();
+    }
   }
   const N = 32, RC = 100, UC = 4, BORD = 17, SOLS = {};   // N maillons (pair) sur un cercle de rayon intérieur RC ; UC : pixels par unité
   const EC = RC + 8.5, ZC = EC * T / N / 8.7;   // la chaîne passe juste derrière le bord que touche la bille
@@ -90,5 +101,5 @@
     cercle(ctx, place % 4, col, x, y, r * (dedans ? 1 + .15 * Math.max(0, 1 - w / .15) : 1.15 + .4 * (1 - k) ** 2), r, k * (dedans ? 1 : .62), u * .5, casse, dedans ? Math.max(0, 1 - w / .4, (Math.abs(tri(w * 1.9 + .5) * 2 - 1) - .8) * 5) : 0);
     const g = ctx.globalAlpha; ctx.globalAlpha = g * (1 - casse) * Math.min(1, v * 4); ctx.fillStyle = "#8b93ad"; ctx.beginPath(); ctx.arc(bx, by, rb, 0, T); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.beginPath(); ctx.arc(bx - 4, by - 5, 5, 0, T); ctx.fill(); if (lie && dedans) enchaine(ctx, bx, by, rb, place, w); ctx.globalAlpha = g;
   }
-  BVB.prisonnier = { dessiner, cellules, apercu, enchaine, cle };
+  BVB.prisonnier = { dessiner, plaques, cellules, apercu, enchaine, cle };
 })();

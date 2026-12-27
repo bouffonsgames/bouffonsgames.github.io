@@ -1163,6 +1163,7 @@
     dessinerBoule(b.x + tx, b.y + ty, joueurPlace(p, i), i, vivant(b) ? Math.ceil(b.pv) : 0, s.flash[i], s.mort[i], b.r, ecrasement(s, b, i), optionsBoule(s, b, i, temps));
     if (vivant(b)) devant(s, b, i, n, temps);
     if (et) ctx.restore();
+    if (b.pouvoir === "prisonnier" && vivant(b)) BVB.prisonnier?.plaques(ctx, b);
     if (b.enchaine && vivant(b)) BVB.prisonnier?.enchaine(ctx, b.x, b.y, b.r, b.enchaine.par, (b.t - b.enchaine.debut) / S(1));
     if (avant > 0) fleche(b.x, b.y, Math.atan2(b.vy, b.vx), COULEURS[i].fond);
   }
@@ -2001,6 +2002,7 @@
       if (a1("echo")) { const dx = Math.sin(temps * 1.6) * 14, dy = 10 + Math.cos(temps * 1.6) * 6; dessinerBoule(cx + dx, cy + dy, m, pl, null, 0, 0, b.r, null, { alpha: 0.22 }); }
       const sa = v.ange?.[pl];   // l'Ange tremble et recule : la bille suit ses ailes
       dessinerBoule(cx + (sa ? sa.ox * b.r : 0), cy + (sa ? sa.oy * b.r : 0), m, pl, null, v.flashV * 0.4, 0, b.r, ecrasement(s, b, pl), optionsBoule(s, b, pl, temps));
+      if (b.pouvoir === "prisonnier") BVB.prisonnier?.plaques(ctx, b);
       if (b.pouvoir === "samourai") dessinerColere(s, b, temps);
       devant(s, b, pl, 0, temps); s.sam?.dessus(ctx, s.bs);
       if (b.pouvoir === "roi" && BVB.roi?.pret()) BVB.roi.armee(ctx, b, temps, nv(b, "roi"));
