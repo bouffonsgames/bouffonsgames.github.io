@@ -1464,13 +1464,13 @@
       }
     }
   }
-  // --- Prisonnier. La forme d'une chaîne : p = x, y de chaque articulation, a = direction de chaque maillon (tampons réutilisés). Le dessin lit la même chose.
+  // --- Prisonnier. La forme d'une chaîne (les trois premiers maillons, avec la pince, restent droits dans l'axe de la bille) : p = x, y de chaque articulation, a = direction de chaque maillon (tampons réutilisés). Le dessin lit la même chose.
   const CHAINE = { p: new Float64Array(2 * 24), a: new Float64Array(24), echelle: 1 };
   function chaine(b, i) {
     const R = REGLES.prisonnier, n = R.maillons, g = CHAINE.echelle = b.vitrine ? b.r / RAYON : tailleEpee(b), A = b.chaineA + i * TOUR / V(b, "prisonnier", "nombre"), t = b.t * PAS;
     let x = b.x + cos(A) * (b.r - 1), y = b.y + sin(A) * (b.r - 1); CHAINE.p[0] = x; CHAINE.p[1] = y;
     for (let j = 0; j < n; j++) {
-      const u = (j + 1) / n, d = A - R.courbe * u + R.onde * u * sin(t * 5.2 - u * 6.3 + i * 2.1); CHAINE.a[j] = d;
+      const u = Math.max(0, j - 2) / (n - 3), d = A - R.courbe * u + R.onde * u * sin(t * 5.2 - u * 6.3 + i * 2.1); CHAINE.a[j] = d;
       x += cos(d) * R.long * g; y += sin(d) * R.long * g; CHAINE.p[2 * j + 2] = x; CHAINE.p[2 * j + 3] = y;
     }
     return CHAINE;

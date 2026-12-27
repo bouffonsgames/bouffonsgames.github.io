@@ -3,7 +3,8 @@
 # Quatre pièces, toutes centrées sur l'axe de la chaîne : attache (pince + premier maillon), face (maillon debout), cote (maillon couché), casse (dernier maillon).
 # Les maillons se tiennent vraiment : le haut du maillon couché passe devant son voisin, le bas passe derrière. prisonnier.js les dessine donc en trois passes ; ici, on complète ce que le voisin cachait.
 # Le rouge prend la couleur du joueur. Range {attache,face,cote}{joueur}.webp et casse.webp dans jeux/ball-vs-ball/sprites/prisonnier/ (tailles affichées à la fin, à reporter dans prisonnier.js).
-# Usage : python3 outils/bvb_prisonnier_pieces.py chaine.png   (numpy, opencv-python, pillow)
+# La pince, collée à la bille, reste vue bien à plat : son anneau vient de la première planche (1152 x 864).
+# Usage : python3 outils/bvb_prisonnier_pieces.py chaine.png premiere_planche.webp   (numpy, opencv-python, pillow)
 import os, sys
 import numpy as np, cv2
 from PIL import Image
@@ -46,4 +47,9 @@ F, C = 1234.5, 1086.5
 ecrire("face", debout(F, (C, C + 2 * PAS)), 1109, 1360, 90)
 z = tout.copy(); f = couche(C, 1); z = allonge(z, f, (F, F - 2 * PAS), 1087); z[..., 3] *= cv2.GaussianBlur((f | (bande(C, 25) & (Y < 219))).astype(np.float32), (0, 0), .6); ecrire("cote", z, 961, 1212, 62)
 ecrire("casse", debout(2122, (1974.5,)), 1997, 2248, 90, False)
-f = couche(494.5, 1); z = allonge(tout.copy(), f, (642.5,), 496); g = (X < 517) | f; z[..., 3] *= cv2.GaussianBlur(g.astype(np.float32), (0, 0), .6); ecrire("attache", z, 8, 624, 200); print("attache : axe du premier maillon à", round((494.5 - 8) * K, 2))
+f = couche(494.5, 1); z = allonge(tout.copy(), f, (642.5,), 496); g = (X < 517) | f; z[..., 3] *= cv2.GaussianBlur(g.astype(np.float32), (0, 0), .6)
+# l'anneau à plat : découpé dans la première planche (centre 403.5, 683.5 ; rayon 133.5), posé à la place de l'anneau de 3 quarts
+plat = np.array(Image.open(sys.argv[2]).convert("RGBA")).astype(np.float32); assert plat.shape[:2] == (864, 1152)
+yy, xx = np.mgrid[0:864, 0:1152].astype(np.float32); plat[..., 3] *= np.clip(134 - np.hypot(xx + .5 - 403.5, yy + .5 - 683.5), 0, 1); plat[..., :3] *= plat[..., 3:] / 255
+R, CX = 170, 190; e = R / 133.5; pose = cv2.warpAffine(plat, np.float32([[e, 0, CX - 403.5 * e], [0, e, AXE - 683.5 * e]]), (2256, 416), flags=cv2.INTER_CUBIC); pose = np.clip(pose, 0, 255)
+z[..., 3] *= np.clip((X - 338) / 4, 0, 1) * ((X > 362) | ((Y > 123) & (Y < 300))); a2 = pose[..., 3:] / 255; a1 = z[..., 3:] / 255; s = a2 + a1 * (1 - a2); z = np.dstack([(pose[..., :3] + z[..., :3] * a1 * (1 - a2)) / np.maximum(s, 1e-3), s * 255]).astype(np.float32); ecrire("attache", z, 8, 624, 200); print("attache : axe du premier maillon à", round((494.5 - 8) * K, 2))
