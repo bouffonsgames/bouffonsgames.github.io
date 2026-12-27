@@ -436,7 +436,7 @@
       if (n > (s.bombeClics[q.id] ??= n) && !s.muet) BVB.son("clic", n / 9, 25);
       s.bombeClics[q.id] = n;
     }
-    for (const b of s.bs) if (b.pouvoir === "feu" && b.souffle && b.t >= b.souffle.debut && vivant(b)) s.secousse = Math.max(s.secousse, 3.2);   // la caméra tremble un peu pendant le crachat
+    for (const b of s.bs) if (b.pouvoir === "feu" && b.souffle && b.t >= b.souffle.debut && vivant(b)) s.secousse = Math.max(s.secousse, nv(b, "feu") === 3 ? 1.8 : 3.2);   // la caméra tremble un peu pendant le crachat
   }
   function finir(s) {
     if (s.envoye || moi().place == null || simulable(jeu.partie)) return;   // simulateur : rien à envoyer au serveur
@@ -1954,7 +1954,7 @@
       if (id === "feu" || id === "glace") {   // les dragons : le bas de la carte est le mur piégé
         const lg = id === "glace", q = (v.piege ||= { x: cx, y: VT, cote: 3, place: pl, n: 7, reste: 1e6, duree: 2e6, longueur: 150, haut: 0 }), l = (v.pieges ||= [q]); q.haut = lg ? [0, 24, 24][nv(b, "glace") - 1] : 0; if (!lg) q.longueur = nv(b, "feu") > 1 ? 150 : 95;
         if (lg) BVB.dragon?.mursGlace(ctx, l, COULEURS, 0, temps);
-        { const e = S(REGLES[id].elan), T2 = S(3.4), ph = b.t % T2, z = (v.souffle ||= { a: 0, n: 0, debut: 0, fin: 0, long: 0, vue: 150 }); b.souffle = ph < e + S(REGLES[id].souffle) ? z : null; z.n = b.t - ph; z.debut = z.n + e; z.fin = z.debut + S(REGLES[id].souffle); z.a = Math.floor(b.t / T2) % 2 ? 2.5 : 0.64; z.long = R + Math.min(150, 1400 * (b.t - z.debut) * PAS); if (lg) BVB.dragon?.souffle(ctx, b, temps); else { const l1 = (v.seule ||= [b]); l1[0] = b; BVB.feu?.sol(ctx, v, l1, l, COULEURS, temps); } }
+        { const e = S(REGLES[id].elan), D = S(V(b, id, "souffle")), T2 = e + D + S(2.2), ph = b.t % T2, z = (v.souffle ||= { a: 0, n: 0, debut: 0, fin: 0, long: 0, vue: 150 }); b.souffle = ph < e + D ? z : null; z.n = b.t - ph; z.debut = z.n + e; z.fin = z.debut + D; z.a = nv(b, id) === 3 ? 1.57 + 1.15 * Math.sin(b.t * PAS * 1.7) : Math.floor(b.t / T2) % 2 ? 2.5 : 0.64; z.long = R + Math.min(150, 1400 * (b.t - z.debut) * PAS); if (lg) BVB.dragon?.souffle(ctx, b, temps); else { const l1 = (v.seule ||= [b]); l1[0] = b; BVB.feu?.sol(ctx, v, l1, l, COULEURS, temps); } }
       }
       if (v.bs.nuages.length) dessinerZones({ bs: Object.assign([], { nuages: v.bs.nuages }) }, 0, temps);
       fx.dessinerFumee(ctx); v.vfx?.drawUnder(ctx);

@@ -4,7 +4,7 @@
 // BVB.feu.billes(ctx, cle, bs)                       reflet chaud sur les billes proches du jet, par-dessus elles, très léger
 (() => {
   const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, PAS = 1 / 240;
-  const reglages = { vitesse: 1400, coupe: 0.3, vie: 0.72, mur: 54, pas: 27 };   // coupe : quand la gueule se ferme ; vie : durée du jet, retrait compris ; mur : hauteur des flammes ; pas : écart entre deux flammes d'un mur
+  const reglages = { vitesse: 1400, mur: 54, pas: 27 };   // mur : hauteur des flammes ; pas : écart entre deux flammes d'un mur
   // Une couche : largeur, longueur, couleurs (près de la gueule ou du mur, puis à la pointe)
   const COUCHES = [[1, 1, "#ff7420", "#ee2c17"], [.78, .84, "#ffa51f", "#ff6a14"], [.55, .66, "#ffdf45", "#ffae22"], [.31, .46, "#fffdec", "#ffef86"]];
   const lis = (a, b, x) => { const t = x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a); return t * t * (3 - 2 * t); }, hasard = (i) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
@@ -45,21 +45,22 @@
 
   // ------------------------------------------------------------------ Le souffle
   const dansArene = (ctx) => { ctx.beginPath(); ctx.rect(0, 0, BVB.sim.TAILLE, BVB.sim.TAILLE); ctx.clip(); };
-  const portee = (b, s) => s.vue ?? BVB.sim.V(b, "feu", "portee") * BVB.sim.T(b), ouvre = () => BVB.sim.REGLES.feu.ouvre;
+  const portee = (b, s) => s.vue ?? BVB.sim.V(b, "feu", "portee") * BVB.sim.T(b), ouvre = (b) => BVB.sim.V(b, "feu", "ouvre");
   const vague = (x) => { const p = x - Math.floor(x); return p < .7 ? (p / .7) ** 2 : lis(0, 1, (1 - p) / .3); };   // une crête couchée vers l'avant
   const doigt = (x) => { const p = 1 - Math.abs((x - Math.floor(x)) * 2 - 1); return p * p * (.55 + .45 * p); };   // une langue : base ronde, pointe effilée
   // Le contour d'une couche du jet, dans le repère du dragon (centre de la bille, axe vers la droite). d0, d1 : début et fin de la flamme, comptés depuis le bord de la bille
   function contour(ctx, r, d0, d1, O, large, long, temps, k) {
-    const D = d1 * long, n = 30, F = 4, bord = (d, s) => { const u = d / Math.max(1, D), nez = lis(0, .38, d / 120 + .02); let a = O * large * (.42 + .58 * nez) * (1 + .30 * (.15 + u) * vague(u * 1.9 - temps * 4.4 + (s > 0 ? 0 : .5))); if (d0 > 0) a *= lis(0, .42, (d - d0) / Math.max(1, D - d0)) ** .8; return a * s; };
+    const D = d1 * long, n = 30, F = Math.round(2 + O * 7), bord = (d, s) => { const u = d / Math.max(1, D), nez = lis(0, .38, d / 120 + .02); let a = O * large * (.42 + .58 * nez) * (1 + .30 * (.15 + u) * vague(u * 1.9 - temps * 4.4 + (s > 0 ? 0 : .5))); if (d0 > 0) a *= lis(0, .42, (d - d0) / Math.max(1, D - d0)) ** .8; return a * s; };
     if (D <= d0 + 4) return; ctx.beginPath();
     for (let i = 0; i <= n; i++) { const d = d0 + (D * .76 - d0) * i / n, a = bord(d, -1), p = r + d - (d0 > 0 ? 0 : 5); ctx.lineTo(Math.cos(a) * p, Math.sin(a) * p); }
     const a0 = bord(D * .76, -1), a1 = bord(D * .76, 1);
-    for (let i = 0; i <= 72; i++) { const e = i / 72, q = e * F + .14 * Math.sin(temps * 9), j = Math.floor(q), h = .62 + .38 * Math.sin(temps * (15 + 3 * hasard(j + 5)) + j * 2.3), c = 1 - Math.abs(e * 2 - 1) ** 2.6, p = r + D * (.76 + .06 * c + .34 * doigt(q) * (.5 + .5 * h) * (.5 + .5 * c)), a = a0 + (a1 - a0) * e; ctx.lineTo(Math.cos(a) * p, Math.sin(a) * p); }
+    for (let i = 0; i <= F * 18; i++) { const e = i / (F * 18), q = e * F + .14 * Math.sin(temps * 9), j = Math.floor(q), h = .62 + .38 * Math.sin(temps * (15 + 3 * hasard(j + 5)) + j * 2.3), c = 1 - Math.abs(e * 2 - 1) ** 2.6, p = r + D * (.76 + .06 * c + .34 * doigt(q) * (.5 + .5 * h) * (.5 + .5 * c)), a = a0 + (a1 - a0) * e; ctx.lineTo(Math.cos(a) * p, Math.sin(a) * p); }
     for (let i = n; i >= 0; i--) { const d = d0 + (D * .76 - d0) * i / n, a = bord(d, 1), p = r + d - (d0 > 0 ? 0 : 5); ctx.lineTo(Math.cos(a) * p, Math.sin(a) * p); }
     ctx.closePath();
   }
+  const FIN = .42;   // une fois la gueule fermée (q.coupe), la flamme file et se rétracte pendant ce temps
   function telegraphe(ctx, b, s, temps) {   // avant : une boule de feu qui gonfle devant la gueule en aspirant des gouttes, et le sol qui s'éclaire là où ça va brûler
-    const X = textures(), f = Math.max(0, Math.min(1, 1 - (s.debut - b.t) / Math.max(1, s.debut - s.n))), k = b.r / 48, L = portee(b, s), O = ouvre(), base = ctx.globalAlpha, tr = 1 + .06 * Math.sin(temps * 40);
+    const X = textures(), f = Math.max(0, Math.min(1, 1 - (s.debut - b.t) / Math.max(1, s.debut - s.n))), k = b.r / 48, L = portee(b, s), O = ouvre(b), base = ctx.globalAlpha, tr = 1 + .06 * Math.sin(temps * 40);
     ctx.save(); dansArene(ctx); ctx.translate(b.x, b.y); ctx.rotate(s.a);
     ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = base * lis(0, .8, f) * tr; const l = L * (.45 + .75 * lis(0, .85, f)), e = 2.5 * l * Math.tan(O); ctx.drawImage(X.zone, b.r - l * .12, -e / 2, l * 1.12, e);
     const m = b.r + (7 + 5 * f) * k, R = (7 + 15 * f * f + 7 * rebond((f - .8) / .2)) * k * tr; ctx.globalAlpha = base * lis(0, .2, f); ctx.drawImage(X.sol, m - R * 3.4, -R * 3.4, R * 6.8, R * 6.8); ctx.globalCompositeOperation = "source-over";
@@ -72,15 +73,15 @@
     ctx.restore();
   }
   function jet(ctx, M, q, temps, dt) {
-    const X = textures(), base = ctx.globalAlpha, V = reglages.vitesse, d1 = Math.min(q.L, 14 + V * q.age), d0 = q.age > reglages.coupe ? Math.min(q.L * .9, (q.age - reglages.coupe) * V * .60) : 0, diss = lis(reglages.coupe + .1, reglages.vie, q.age), k = q.r / 48, O = ouvre(), force = 1 - lis(.4, reglages.vie, q.age), tr = 1 + .09 * Math.sin(temps * 52) + .05 * Math.sin(temps * 83);
+    const X = textures(), base = ctx.globalAlpha, V = reglages.vitesse, d1 = Math.min(q.L, 14 + V * q.age), t = q.age - q.coupe, d0 = t > 0 ? Math.min(q.L * .9, t * V * .60) : 0, diss = lis(.1, FIN, t), k = q.r / 48, O = q.O, force = 1 - lis(.1, FIN, t), tr = 1 + .09 * Math.sin(temps * 52) + .05 * Math.sin(temps * 83);
     ctx.save(); dansArene(ctx); ctx.imageSmoothingQuality = "low"; ctx.translate(q.x, q.y); ctx.rotate(q.a); ctx.globalCompositeOperation = "lighter";
     const m = q.r + (d0 + d1) / 2, R = 78 + q.L * .5; ctx.globalAlpha = base * .9 * force * tr; ctx.drawImage(X.sol, m - R * 1.25, -R * .95, R * 2.5, R * 1.9);   // le halo au sol
     ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = base; const G = radial(ctx, q.r, q.L);
     for (let c = 0; c < 4; c++) { const [w, l] = COUCHES[c], z = 1 - diss * (1 + .35 * c); if (z <= .04) continue; contour(ctx, q.r, d0, d1, O, w * (.25 + .75 * z) * 1.02, l + (1 - l) * d0 / q.L, temps, c); ctx.fillStyle = G[c]; ctx.fill(); if (c === 1) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = base * .16; ctx.fill(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = base; } }
     if (q.age < .14) { const u = q.age / .14, z = (30 + 34 * u) * k; ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = base * (1 - u); ctx.drawImage(X.coeur, q.r + 8 * k - z, -z, 2 * z, 2 * z); }   // l'éclair du départ
     ctx.restore();
-    if (q.age < reglages.coupe + .16) {
-      M.reste += dt * 85; while (M.reste >= 1) { M.reste--; const h = Math.random(), goutte = h < .42, a = q.a + (Math.random() - .5) * 2 * O * (goutte ? 1 : 1.35), d = q.r + (goutte ? d1 * (.7 + .3 * Math.random()) : 10 + Math.random() * d1 * .8), v = 300 + Math.random() * 380; graine(M, goutte ? 2 : 0, q.x + Math.cos(a) * d, q.y + Math.sin(a) * d, Math.cos(a) * v, Math.sin(a) * v, goutte ? .28 + Math.random() * .22 : .24 + Math.random() * .3, (goutte ? 5.5 + Math.random() * 5.5 : 2 + Math.random() * 2) * k); }
+    if (t < .16) {
+      M.reste += dt * (55 + O * 100); while (M.reste >= 1) { M.reste--; const h = Math.random(), goutte = h < .42, a = q.a + (Math.random() - .5) * 2 * O * (goutte ? 1 : 1.35), d = q.r + (goutte ? d1 * (.7 + .3 * Math.random()) : 10 + Math.random() * d1 * .8), v = 300 + Math.random() * 380; graine(M, goutte ? 2 : 0, q.x + Math.cos(a) * d, q.y + Math.sin(a) * d, Math.cos(a) * v, Math.sin(a) * v, goutte ? .28 + Math.random() * .22 : .24 + Math.random() * .3, (goutte ? 5.5 + Math.random() * 5.5 : 2 + Math.random() * 2) * k); }
     }
   }
 
@@ -115,17 +116,18 @@
     const M = memoire(cle); let dt = temps - M.avant; if (M.avant < 0 || dt < 0 || dt > .1) dt = .016; M.avant = temps;
     if (feux?.length) murs(ctx, M, feux, couls, temps, dt);
     for (const b of bs) {
-      if (b.pouvoir !== "feu" && !M.jets[b.place]) continue; const s = b.pouvoir === "feu" && b.pv > 0 ? b.souffle : null, q = (M.jets[b.place] ||= { debut: -1, age: -1, x: 0, y: 0, a: 0, r: 48, L: 250 });
+      if (b.pouvoir !== "feu" && !M.jets[b.place]) continue; const s = b.pouvoir === "feu" && b.pv > 0 ? b.souffle : null, q = (M.jets[b.place] ||= { debut: -1, age: -1, x: 0, y: 0, a: 0, r: 48, L: 250, O: .3, coupe: .3 });
       if (s && b.t < s.debut) telegraphe(ctx, b, s, temps);
-      else if (s) { const age = (b.t - s.debut) * PAS; if (q.debut !== s.debut) { q.debut = s.debut; q.age = age; q.x = b.x; q.y = b.y; q.a = s.a; q.r = b.r; q.L = portee(b, s); } else if (q.age >= 0) q.age = Math.max(q.age, Math.min(age, reglages.vie)); }
-      if (q.age >= 0 && q.age < reglages.vie) { jet(ctx, M, q, temps, dt); if (!(s && b.t >= s.debut)) q.age += dt; if (q.age >= reglages.vie) q.age = -1; }
+      else if (s) { const age = (b.t - s.debut) * PAS; q.coupe = (s.fin - s.debut) * PAS - .15; if (q.debut !== s.debut || q.age >= 0) q.age = age; q.debut = s.debut; if (age < q.coupe) { q.x = b.x; q.y = b.y; q.a = s.a; q.r = b.r; q.L = portee(b, s); q.O = ouvre(b); } }   // la flamme suit la gueule tant qu'elle est ouverte
+      else if (q.age >= 0) q.coupe = Math.min(q.coupe, q.age);   // souffle coupé net (gelé, mort…)
+      if (q.age >= 0 && q.age < q.coupe + FIN) { jet(ctx, M, q, temps, dt); if (!(s && b.t >= s.debut)) q.age += dt; if (q.age >= q.coupe + FIN) q.age = -1; }
     }
     particules(ctx, M, dt);
   }
   function billes(ctx, cle, bs) {   // reflet chaud sur le côté des billes tourné vers le jet : la photo et les PV restent nets
     const M = MEMOIRES.get(cle); if (!M) return; const X = textures();
-    for (const q of M.jets) if (q && q.age >= 0 && q.age < reglages.vie) for (const b of bs) {
-      if (!(b.pv > 0)) continue; const e = Math.max(0, Math.min(q.L, (b.x - q.x) * Math.cos(q.a) + (b.y - q.y) * Math.sin(q.a) - q.r)) + q.r, lx = q.x + Math.cos(q.a) * e, ly = q.y + Math.sin(q.a) * e, dx = lx - b.x, dy = ly - b.y, d = Math.hypot(dx, dy) || 1, f = (1 - lis(40, 190, d)) * (1 - lis(.3, reglages.vie, q.age)); if (f < .02) continue;
+    for (const q of M.jets) if (q && q.age >= 0) for (const b of bs) {
+      if (!(b.pv > 0)) continue; const e = Math.max(0, Math.min(q.L, (b.x - q.x) * Math.cos(q.a) + (b.y - q.y) * Math.sin(q.a) - q.r)) + q.r, lx = q.x + Math.cos(q.a) * e, ly = q.y + Math.sin(q.a) * e, dx = lx - b.x, dy = ly - b.y, d = Math.hypot(dx, dy) || 1, f = (1 - lis(40, 190, d)) * (1 - lis(0, FIN, q.age - q.coupe)); if (f < .02) continue;
       ctx.save(); ctx.beginPath(); ctx.arc(b.x, b.y, b.r - .5, 0, T); ctx.clip(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = .55 * f; const r = b.r * 1.05, m = Math.min(1, d / 30) * b.r * .95; ctx.drawImage(X.sol, b.x + dx / d * m - r, b.y + dy / d * m - r, 2 * r, 2 * r); ctx.restore();
     }
   }

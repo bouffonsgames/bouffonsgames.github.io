@@ -56,8 +56,8 @@
     missile: { periode: 4.5, nombre: [1, 2, 4], degats: 5, vitesse: 380, virage: 3.2, vie: 3, rayon: 7, force: 0.763, forceNiv: [1, 0.512, 0.276] },
     taureau: { periode: [4.5, 4, 4], duree: [1, 1.2, 3], vitesse: 2, bonus: [6, 8, 8], virage: 3, force: 0.999, forceNiv: [1, 0.627, 0.539] },
     // Dragon de feu (id « feu », l'ancien Pyromane) : souffle = durée, élan = il inspire avant ; ouvre = demi-angle du cône ; mur : le feu laissé là où le souffle touche le bord. brulure, tick, vitesse : pour toute bille en feu.
-    feu: { periode: [5, 4.5, 4.5], elan: 0.7, souffle: 0.45, portee: [250, 290, 290], ouvre: 0.3, vise: 9, tous: 0.5, degats: 4, brulure: 3, tick: 0.5, vitesse: 1.25,
-      mur: { duree: [4, 6, 6], longueur: [70, 70, 70], etale: [0, 110, 110], degats: 3, max: 6 }, boum: { degats: 5, pousse: 950, attente: 1 }, force: 1, forceNiv: [1, 0.92, 0.98] },
+    feu: { periode: [5, 4.5, 6.5], elan: 0.7, souffle: [0.45, 0.45, 3], suit: [0, 0, 4], portee: [250, 290, 290], ouvre: [0.3, 0.62, 0.62], vise: 9, tous: 0.5, degats: [4, 4, 1], brulure: 3, tick: 0.5, vitesse: 1.25,
+      mur: { duree: [4, 6, 6], longueur: [70, 70, 70], etale: [0, 110, 110], degats: 3, max: 6 }, boum: { degats: 5, pousse: 950, attente: 1 }, force: 1, forceNiv: [1, 0.92, 0.72] },
     bombe: { periode: 2.5, meche: 2, jet: [100, 165], rayon: [130, 162, 162], degats: [12, 15, 15], nombre: [1, 1, 2], force: 1.174, forceNiv: [1, 0.66, 0.47] },
     puante: { periode: 5, emission: [3, 4, 4], vie: 2.6, nuage: 40, cumul: [3, 4.5, 4.5], max: 6, dps: 1, baisse: 0.8, max_points: 48, sortie: 2.07, force: 0.608, forceNiv: [1, 0.627, 0.458] },
     ballon: { seuil: [34, 24, 24], gonfle: 0.6, vidange: 2, vitesse: 2.3, bonus: 6, reduction: 0.5, virage: 7, pop: 120, popDegats: 10, force: 2.75, forceNiv: [1, 0.729, 0.925] },
@@ -70,7 +70,7 @@
     tourelle: { periode: 6, max: [2, 3, 3], tir: [1.7, 1.4, 1.4], degats: 3, vitesse: 520, rayon: 6, vie: 2, rafale: [1, 1, 2], force: 1.07, forceNiv: [1, 0.627, 0.36] },
     blast: { periode: 5, duree: 2.5, degats: 5, attente: 0.25, rotation: 0.8, pousse: 900, largeur: 12, rebonds: [0, 2, 2], rayons: [1, 1, 2], force: 0.718, forceNiv: [1, 0.403, 0.266] },
     // Dragon de glace (id « glace ») : le même souffle, mais il gèle (fige) puis ralentit. mur : la glace laissée là où il touche le bord ; haut : épaisseur des pics (niveau 2) ; gele : l'ennemi reste pris dans la glace du mur (niveau 3)
-    glace: { periode: [5, 4.5, 4.5], elan: 0.7, souffle: 0.45, portee: [250, 290, 290], ouvre: 0.3, vise: 9, tous: 0.5, degats: 8, fige: 1, ralenti: 0.45, froid: 2,
+    glace: { periode: [5, 4.5, 6.5], elan: 0.7, souffle: [0.45, 0.45, 3], suit: [0, 0, 4], portee: [250, 290, 290], ouvre: [0.3, 0.62, 0.62], vise: 9, tous: 0.5, degats: [8, 8, 1.6], fige: 1, ralenti: 0.45, froid: 2,
       mur: { duree: [6, 8, 8], longueur: [105, 110, 110], haut: [0, 24, 24], degats: 7, gele: [0, 0, 0.9], attente: 0.8, pousse: 0.25, max: 6 }, force: 1, forceNiv: [1, 0.88, 0.94] },
     miroir: { periode: 6, arc: [0.25, 1 / 3, 1 / 3], complet: [1.5, 2, 2], rotation: 1.6, ecart: 8, bonus: 4, renvoi: 1.25, force: 1.036, forceNiv: [1, 0.837, 1.205] },
     teleporteur: { periode: [4.5, 3.5, 3.5], prepa: 0.5, degats: [6, 8, 8], rayon: 100, retard: 0.5, sauts: [1, 1, 2], entre: 0.4, ecarts: [14, 40, 80], force: 0.92, forceNiv: [1, 0.581, 0.31] },
@@ -478,7 +478,7 @@
     if (b.jete) return volerJete(bs, b);
     if (b.pouvoir === "ange" && !ancre(b)) { if (pilotageAnge(bs, b)) return; }
     if (ancre(b)) { b.kx = b.ky = 0; return; }
-    if ((b.pouvoir === "feu" || b.pouvoir === "glace") && b.souffle) { b.kx = b.ky = 0; return; }   // les dragons : il s'arrête pour viser et cracher, puis repart
+    if ((b.pouvoir === "feu" || b.pouvoir === "glace") && b.souffle && vrai(b, b.pouvoir) < 3) { b.kx = b.ky = 0; return; }   // les dragons, niveaux 1 et 2 : il s'arrête pour viser et cracher, puis repart
     if (b.chargeFin > t && nv(b, "taureau") === 3 && b.chargeCible != null) { const c = bs[b.chargeCible]; if (vivant(c)) virerVers(b, c.x, c.y, REGLES.taureau.virage); }
     if (b.vidangeFin > t) {   // Ballon qui se vide : trajectoire folle, en courbe
       if (t >= b.vidangeVirage) { b.vidangeRot = (bs.alea() - 0.5) * 2 * REGLES.ballon.virage; b.vidangeVirage = t + S(0.22); }
@@ -606,9 +606,10 @@
   function majSouffle(bs, b, id) {
     const s = b.souffle, R = REGLES[id], t = b.t; if (!s || !(b.dt > 0)) return;
     if (t >= s.fin) { b.souffle = null; return; }
-    if (t < s.debut) {   // il vise tant qu'il inspire ; ensuite la zone ne bouge plus : on peut en sortir
-      const c = proche(bs, b); if (c) { const d = angleNorm(atan2(c.y - b.y, c.x - b.x) - s.a), m = R.vise * PAS * b.dt; s.a = angleNorm(s.a + borne(d, -m, m)); }
-      return;
+    const suit = V(b, id, "suit");
+    if (t < s.debut || suit > 0) {   // il vise tant qu'il inspire ; ensuite la zone ne bouge plus : on peut en sortir. Niveau 3 : il avance et suit l'ennemi pendant tout le souffle
+      const c = proche(bs, b); if (c) { const d = angleNorm(atan2(c.y - b.y, c.x - b.x) - s.a), m = (t < s.debut ? R.vise : suit) * PAS * b.dt; s.a = angleNorm(s.a + borne(d, -m, m)); }
+      if (t < s.debut) return;
     }
     if (!s.crie) { s.crie = true; E(bs, { quoi: "souffle", place: b.place, a: s.a, glace: id === "glace" }); }
     const dx = cos(s.a), dy = sin(s.a), tx = dx > 0 ? (TAILLE - b.x) / dx : dx < 0 ? -b.x / dx : Infinity, ty = dy > 0 ? (TAILLE - b.y) / dy : dy < 0 ? -b.y / dy : Infinity, mur = Math.min(tx, ty);
@@ -617,8 +618,8 @@
     for (const w of bs) {
       if (!vivant(w) || !ennemis(b, w)) continue;
       const ex = w.x - b.x, ey = w.y - b.y, d = Math.sqrt(ex * ex + ey * ey); if (d - w.r * 0.7 > s.long) continue;
-      if (Math.abs(angleNorm(atan2(ey, ex) - s.a)) > R.ouvre + w.r * 0.7 / Math.max(d, 1)) continue;
-      if (pret(bs, `souffle:${b.place}:${w.id}`, S(R.tous))) { blesser(bs, w, P(b, R.degats), { de: b, type: "zone", carte: id }); if (!vivant(w)) continue; if (id === "feu") bruler(bs, w, b); else { refroidir(w, S(R.fige)); if (!w.clone) geler(bs, w, b, S(R.fige)); } }
+      if (Math.abs(angleNorm(atan2(ey, ex) - s.a)) > V(b, id, "ouvre") + w.r * 0.7 / Math.max(d, 1)) continue;
+      if (pret(bs, `souffle:${b.place}:${w.id}`, S(R.tous))) { blesser(bs, w, P(b, V(b, id, "degats")), { de: b, type: "zone", carte: id }); if (!vivant(w)) continue; if (id === "feu") bruler(bs, w, b); else { const gel = !w.clone && pret(bs, `fige:${b.place}:${w.id}`, S(3)); refroidir(w, gel ? S(R.fige) : 0); if (gel) geler(bs, w, b, S(R.fige)); } }
     }
   }
   // Position d'un fil de toile : du mur jusqu'à la bille (les ponts relient les milieux de deux fils).
@@ -970,8 +971,8 @@
   // Le Parasite se déclenche au prochain choc ; son écho agit sur la même cible.
   DECLENCHE.parasite = (bs, b) => { const w = b.dernierParasite != null ? bs[b.dernierParasite] : null; if (w && vivant(w)) accrocherParasite(bs, b, w); };
   DECLENCHE.feu = DECLENCHE.glace = (bs, b) => {   // un écho pendant le souffle le prolonge
-    if (b.souffle && b.t < b.souffle.fin) { b.souffle.fin += S(REGLES[b.pouvoir].souffle) * 0.6; return; }
-    const c = proche(bs, b), R = REGLES[b.pouvoir], debut = b.t + S(R.elan); b.souffle = { a: c ? atan2(c.y - b.y, c.x - b.x) : atan2(b.vy, b.vx), n: b.t, debut, fin: debut + S(R.souffle), long: b.r, crie: false };
+    if (b.souffle && b.t < b.souffle.fin) { b.souffle.fin += S(V(b, b.pouvoir, "souffle")) * 0.6; return; }
+    const c = proche(bs, b), R = REGLES[b.pouvoir], debut = b.t + S(R.elan); b.souffle = { a: c ? atan2(c.y - b.y, c.x - b.x) : atan2(b.vy, b.vx), n: b.t, debut, fin: debut + S(V(b, b.pouvoir, "souffle")), long: b.r, crie: false };
     E(bs, { quoi: "inspire", place: b.place });
   };
   function accrocherParasite(bs, b, w) {

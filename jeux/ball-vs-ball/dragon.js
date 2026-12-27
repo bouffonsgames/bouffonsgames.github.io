@@ -59,12 +59,13 @@
   let BOUFFEES = null, CRISTAUX = null;
   const FROID = [["#ffffff", "#e6f8ff"], ["#f4fcff", "#bfe9ff"], ["#d8f3ff", "#93d3fb"], ["#b4e3ff", "#62b2ee"], ["#8ccbf6", "#3f86cf"]];
   const bouffees = () => (BOUFFEES ||= FROID.map(([a, d]) => { const c = document.createElement("canvas"); c.width = c.height = 96; const g = c.getContext("2d"), r = g.createRadialGradient(42, 40, 4, 48, 48, 47); r.addColorStop(0, a); r.addColorStop(.55, d); r.addColorStop(.8, d + "99"); r.addColorStop(1, d + "00"); g.fillStyle = r; g.fillRect(0, 0, 96, 96); return c; }));
+  const nv = (b) => BVB.sim.nv(b, b.pouvoir);
   const hasard = (i) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
   // Le souffle est une salve : le feu part d'un coup, puis il quitte la gueule et file jusqu'au bout.
   // La zone qui va brûler, avant le souffle : un cône en pointillés qui filent vers le bout, et qui se remplit pendant qu'il inspire (la même zone que dans simulation.js)
   const TIRETS = [11, 9], PLEIN = [];
   function zone(ctx, b, s, f, temps, fort) {
-    const S = BVB.sim, id = b.pouvoir, froid = id === "glace", O = S.REGLES[id].ouvre, r0 = b.r + 7, r1 = b.r + (s.vue ?? S.V(b, id, "portee") * S.T(b)), base = ctx.globalAlpha, plein = r0 + (r1 - r0) * f;
+    const S = BVB.sim, id = b.pouvoir, froid = id === "glace", O = S.V(b, id, "ouvre"), r0 = b.r + 7, r1 = b.r + (s.vue ?? S.V(b, id, "portee") * S.T(b)), base = ctx.globalAlpha, plein = r0 + (r1 - r0) * f;
     ctx.save(); dansArene(ctx); ctx.translate(b.x, b.y); ctx.rotate(s.a); ctx.lineCap = "round"; ctx.lineJoin = "round";
     ctx.fillStyle = froid ? "#7fd0ff" : "#ff7a24"; ctx.globalAlpha = base * .1 * fort; ctx.beginPath(); ctx.arc(0, 0, r1, -O, O); ctx.arc(0, 0, r0, O, -O, true); ctx.closePath(); ctx.fill();
     ctx.globalAlpha = base * .2 * fort; ctx.beginPath(); ctx.arc(0, 0, plein, -O, O); ctx.arc(0, 0, r0, O, -O, true); ctx.closePath(); ctx.fill();
@@ -77,7 +78,7 @@
     if (b.t < s.debut) {   // il inspire : une braise grossit au bord de la bille
       const f = 1 - (s.debut - b.t) / Math.max(1, s.debut - s.n); zone(ctx, b, s, f, temps, Math.min(1, f * 6)); const r = (6 + 14 * f) * k * (1 + .08 * Math.sin(temps * 40)); ctx.globalAlpha = base * f; ctx.drawImage(F[2], b.x + dx * (b.r + 4) - r * 1.5, b.y + dy * (b.r + 4) - r * 1.5, r * 3, r * 3); ctx.drawImage(F[0], b.x + dx * (b.r + 4) - r * .8, b.y + dy * (b.r + 4) - r * .8, r * 1.6, r * 1.6); ctx.globalAlpha = base; return;
     }
-    zone(ctx, b, s, 1, temps, Math.max(0, 1 - (b.t - s.debut) / 60)); ctx.save(); dansArene(ctx); const N = 96, L = s.long - b.r - 8, vite = temps * 11 * N / 8, queue = Math.max(0, 1 - (s.fin - b.t) * BVB.sim.PAS / .22), fin = Math.min(1, (s.fin - b.t) / 14), O = BVB.sim.REGLES[b.pouvoir].ouvre;
+    zone(ctx, b, s, 1, temps, Math.max(0, 1 - (b.t - s.debut) / 60)); ctx.save(); dansArene(ctx); const N = nv(b) > 1 ? 150 : 96, L = s.long - b.r - 8, vite = temps * 11 * N / 8, queue = Math.max(0, 1 - (s.fin - b.t) * BVB.sim.PAS / .22), fin = Math.min(1, (s.fin - b.t) / 14), O = BVB.sim.V(b, b.pouvoir, "ouvre");
     for (let q = N - 1; q >= 0; q--) {   // les plus loin d'abord : le cœur clair reste devant
       const p = (q + vite % 1) / N, i = (q - Math.floor(vite)) % 997; if (p < queue * .9) break; const h = hasard(i), e = (h * 2 - 1) * O * (.3 + .62 * p), d = b.r - 6 + L * p, r = (10 + (22 + L * .06) * p) * (.75 + .5 * hasard(i + 400)) * k, a = s.a + e + .05 * Math.sin(temps * 14 + p * 7);
       const f = F[Math.min(4, Math.floor(p * 4.2 + h * 1.3))]; ctx.globalAlpha = base * fin * (p > .72 ? (1 - p) / .28 : 1) * .92; ctx.drawImage(f, b.x + Math.cos(a) * d - r, b.y + Math.sin(a) * d - r, 2 * r, 2 * r);
