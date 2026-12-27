@@ -96,7 +96,7 @@ Object.assign(window.BVB, {
       niv3: "Transcendance : ses 4 yeux tirent 4 lasers en même temps, un peu moins précis, qui suivent l'ennemi pendant 2 s. Il ne bouge pas pendant le tir. À plusieurs ennemis, ils se les partagent." },
     chrono: { type: 0, rang: 2, nom: "Chronomancien", emoji: "⏳",
       desc: "L'Horloger. Autour de lui, le temps est ralenti : les ennemis et leurs projectiles y avancent deux fois moins vite. Toutes les 5,5 s, il pose aussi une grande horloge au hasard sur la carte. Dedans, tout ce qui est ennemi est très ralenti, et au bout de 3 s : DONG, elle explose, 13 dégâts pour ceux qui y sont encore.",
-      niv2: "Le Rembobineur : l'horloge se pose sur l'ennemi le plus proche, sans zone autour de lui. Juste avant le DONG, l'aiguille repart en arrière et les ennemis qui s'étaient échappés sont ramenés dans l'horloge.",
+      niv2: "Le Rembobineur : le temps est encore plus lent autour de lui (presque 4 fois moins vite) et dans l'horloge (8 fois moins vite). Juste avant le DONG, l'aiguille repart en arrière et les ennemis qui s'étaient échappés sont ramenés dans l'horloge.",
       niv3: "Minuit : les horloges restent au sol. À la troisième, le temps s'arrête dans toute l'arène, chacun est ramené dans la dernière horloge où il est passé, et les trois sonnent ensemble." },
     roi: { type: 0, rang: 2, nom: "Roi", emoji: "👑",
       desc: "Roi des cavernes. 4 soldats t'entourent et changent d'arme tout seuls : bouclier en bois si un danger va te toucher, massue si un ennemi est proche, lance s'il est loin (peu précise). Environ 2 dégâts par coup. Un soldat tombé revient toutes les 3,4 s.",

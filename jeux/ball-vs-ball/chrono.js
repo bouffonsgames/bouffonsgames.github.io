@@ -3,7 +3,7 @@
 // Images peintes par outils/bvb_chrono_pieces.py, dans sprites/chrono/ ; rien n'est alloué pendant le rendu.
 // BVB.chrono.cadran(ctx, q, b, tour, remonte, disparait)   un cadran au sol (sous les billes) ; durées en pas de simulation
 // BVB.chrono.derriere(ctx, b, etat, niv, temps, remonte)   clé et roue, derrière la bille ; etat = BVB.chrono.etat()
-// BVB.chrono.aura(ctx, b, rayon, temps)                   niveau 1 : la zone de temps ralenti autour de lui, au sol ; peinte une seule fois par couleur, puis seulement tournée
+// BVB.chrono.aura(ctx, b, rayon, temps, niv)              niveaux 1 et 2 (plus dense au 2) : la zone de temps ralenti autour de lui, au sol ; peinte une seule fois par couleur, puis seulement tournée
 // BVB.chrono.chapeau(ctx, b, temps)                        le chapeau, sur la bille
 (() => {
   const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, DOSSIER = "sprites/chrono/", VERSION = 1;
@@ -34,16 +34,16 @@
     ctx.rotate(-T / 4); ctx.drawImage(I.petite, -12, -13, 74, 26); ctx.rotate(u * T); ctx.drawImage(I.grande, -20, -13, 104, 26); ctx.restore();
   }
   const AURAS = [];   // rayon 100 dans un carré de 216
-  function peindreAura(p) {
+  function peindreAura(p, fort) {
     const V = 5, c = document.createElement("canvas"); c.width = c.height = 216 * V; const g = c.getContext("2d"), hex = COUL[p]; g.setTransform(V, 0, 0, V, 108 * V, 108 * V);
-    const d = g.createRadialGradient(0, 0, 30, 0, 0, 100); d.addColorStop(0, hex + "00"); d.addColorStop(.62, hex + "14"); d.addColorStop(1, hex + "46"); g.fillStyle = d; g.beginPath(); g.arc(0, 0, 100, 0, T); g.fill();
-    g.strokeStyle = hex + "b0"; g.lineWidth = 1.8; g.beginPath(); g.arc(0, 0, 99, 0, T); g.stroke(); g.lineCap = "round";   // les graduations d'une montre
+    const d = g.createRadialGradient(0, 0, 30, 0, 0, 100); d.addColorStop(0, hex + "00"); d.addColorStop(.62, hex + (fort ? "30" : "14")); d.addColorStop(1, hex + (fort ? "78" : "46")); g.fillStyle = d; g.beginPath(); g.arc(0, 0, 100, 0, T); g.fill();
+    g.strokeStyle = hex + "b0"; g.lineWidth = fort ? 3 : 1.8; g.beginPath(); g.arc(0, 0, 98.5, 0, T); g.stroke(); if (fort) { g.lineWidth = 1.4; g.beginPath(); g.arc(0, 0, 80, 0, T); g.stroke(); } g.lineCap = "round";   // les graduations d'une montre
     for (let i = 0; i < 60; i++) { const gros = i % 5 === 0, a = i * T / 60, r = gros ? 86 : 92; g.strokeStyle = gros ? "rgba(255,248,226,.8)" : hex + "80"; g.lineWidth = gros ? 2.4 : 1.2; g.beginPath(); g.moveTo(Math.cos(a) * r, Math.sin(a) * r); g.lineTo(Math.cos(a) * 95, Math.sin(a) * 95); g.stroke(); }
     return c;
   }
-  function aura(ctx, b, rayon, temps) {
-    const p = b.place % 4, k = rayon / 100, z = 108 * k * (1 + 0.012 * Math.sin(temps * 2.2)); ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(-Math.floor(temps) * T / 60 - lis((temps % 1) / 0.18) * T / 60);   // elle avance d'un cran par seconde, comme une trotteuse
-    ctx.imageSmoothingQuality = "high"; ctx.drawImage((AURAS[p] ||= peindreAura(p)), -z, -z, 2 * z, 2 * z); ctx.restore();
+  function aura(ctx, b, rayon, temps, niv) {
+    const p = b.place % 4, i = p + (niv > 1 ? 4 : 0), k = rayon / 100, z = 108 * k * (1 + 0.012 * Math.sin(temps * 2.2)); ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(-Math.floor(temps) * T / 60 - lis((temps % 1) / 0.18) * T / 60);   // elle avance d'un cran par seconde, comme une trotteuse
+    ctx.imageSmoothingQuality = "high"; ctx.drawImage((AURAS[i] ||= peindreAura(p, niv > 1)), -z, -z, 2 * z, 2 * z); ctx.restore();
   }
   function derriere(ctx, b, et, niv, temps, remonte) {
     if (niv < 2 || !pret()) return;
