@@ -113,7 +113,9 @@
 
   // ------------------------------------------------------------ Simulation (simulation.js : identique sur tous les écrans)
   const SIM = BVB.sim, { PAS, S, REGLES } = SIM;
-  const a = SIM.a, nv = SIM.nv, V = SIM.V, vivant = SIM.vivant, versUnite = SIM.unite, ailes = SIM.ailes, angleBlast = SIM.angleBlast;
+  // Passifs Argent et Or : invisibles (demandé le 27 décembre). Leurs effets marchent, mais rien ne se dessine ; seuls les Prismatiques se voient. Ici, « a » répond « non » pour eux.
+  const cachee = (id) => { const c = BVB.CARTES[id]; return !!c && c.type === 1 && c.rang < 2; };
+  const a = (b, id) => SIM.a(b, id) && !cachee(id), nv = SIM.nv, V = SIM.V, vivant = SIM.vivant, versUnite = SIM.unite, ailes = SIM.ailes, angleBlast = SIM.angleBlast;
   const CANON_LONG = 30;   // longueur du canon qui dépasse de la boule
   const termine = SIM.termine;
   const enVie = (b) => vivant(b) && !b.clone;
@@ -166,12 +168,12 @@
         const col = e.carte === "pics" || e.carte === "puante" ? "#58ff9e" : e.carte === "parasite" ? "#c48bff" : e.carte === "feu" && lent ? "#ff9a3c"
           : lent && (e.carte === "samourai" || e.carte === "epines") ? "#ff4a5e" : e.type === "riposte" ? "#ff6a7a" : gros ? "#ffd23d" : "#ffffff";
         fx.texte(e.x, e.y - b.r - 16, `−${m}`, col, { taille: gros ? 36 : lent ? 21 : 28 });
-        if (e.crit) { fx.texte(e.x, e.y - b.r - 52, "CRIT !", "#ffd23d", { taille: 34, vie: 0.85, vy: -40 }); s.secousse = Math.max(s.secousse, 8); son("crit", 1, 60); }
+        if (e.crit && !cachee("critique")) { fx.texte(e.x, e.y - b.r - 52, "CRIT !", "#ffd23d", { taille: 34, vie: 0.85, vy: -40 }); s.secousse = Math.max(s.secousse, 8); son("crit", 1, 60); }
         if ((e.carte === "pics" || e.carte === "puante") && lent) { son("poison", 1, 60); for (let k = 0; k < 6; k++) fx.bulle(e.x + (R() - 0.5) * b.r, e.y + (R() - 0.5) * b.r, "#58ff9e"); }
         else if (a(b, "carapace")) s.bouclier[e.place] = 1;
         break;
       }
-      case "soin": fx.texte(e.x + b.r * 0.9, e.y - b.r * 0.4, `+${e.montant}`, a(b, "regen") && !e.de ? "#5dff8f" : "#ff7890", { taille: 19, vy: -35, vie: 0.8 }); if (e.de) { fx.soin(e.de, e.place, e.x, e.y); son("soin", 1, 80); } break;
+      case "soin": fx.texte(e.x + b.r * 0.9, e.y - b.r * 0.4, `+${e.montant}`, a(b, "regen") && !e.de ? "#5dff8f" : "#ff7890", { taille: 19, vy: -35, vie: 0.8 }); if (e.de && !cachee("vampire")) { fx.soin(e.de, e.place, e.x, e.y); son("soin", 1, 80); } break;
       case "choc": {
         const f = e.force;
         fx.choc(e.x, e.y, e.nx, e.ny, C(e.p1), C(e.p2), f);
@@ -183,8 +185,8 @@
         break;
       }
       case "mur":
-        if (arene) arene.impact(s.murs, e.x, e.y, COULEURS[e.place]?.fond, e.boost ? 1.25 : 1);
-        if (e.boost) { fx.rebond(e.x, e.y); son("rebond", 1, 50); } else { fx.poussiere(e.x, e.y); son("mur", 1, 70); } break;
+        if (arene) arene.impact(s.murs, e.x, e.y, COULEURS[e.place]?.fond, e.boost && !cachee("rebond") ? 1.25 : 1);
+        if (e.boost && !cachee("rebond")) { fx.rebond(e.x, e.y); son("rebond", 1, 50); } else { fx.poussiere(e.x, e.y); son("mur", 1, 70); } break;
       case "eclair": fx.eclair(e.dp, e.ap, e.rouge ? "#ff4a5e" : "#6fd0ff"); s.elec[e.ap] = 0.5; s.flashEcran = Math.max(s.flashEcran, e.rouge ? 0.05 : 0.14); s.secousse = Math.max(s.secousse, 6); son("eclair", e.rouge ? 0.6 : 1, 40); break;
       case "foudre": fx.eclair([e.x + (R() - 0.5) * 30, e.y - 260], e.cible, "#9fe0ff", 0.3); s.elec[e.cible] = 0.4; son("eclair", 0.7, 60); break;
       case "paralyse": s.elec[e.place] = Math.max(s.elec[e.place], 0.5); break;
@@ -320,15 +322,15 @@
       case "encreFlaque": s.po?.evenement(e, s.bs, son); s.secousse = Math.max(s.secousse, 4); break;
       case "priseTient": s.po?.evenement(e, s.bs, son); s.secousse = Math.max(s.secousse, 4); break;
       // --- passifs
-      case "esquive": s.esquive[e.place] = 1; fx.texte(e.x, e.y - b.r - 20, "esquive", "#bfe8ff", { taille: 20, vie: 0.7 }); son("esquive", 1, 60); break;
+      case "esquive": if (cachee("insaisissable")) break; s.esquive[e.place] = 1; fx.texte(e.x, e.y - b.r - 20, "esquive", "#bfe8ff", { taille: 20, vie: 0.7 }); son("esquive", 1, 60); break;
       case "bulle": for (let k = 0; k < 26; k++) { const an = R() * 6.28, v = 120 + R() * 320; fx.eclat(e.x + Math.cos(an) * b.r * 1.2, e.y + Math.sin(an) * b.r * 1.2, Math.cos(an) * v, Math.sin(an) * v, 0.7, 5, k % 3 ? "#ffe08a" : "#ffffff"); } son("bulle"); break;
       case "bulleForme": son("bulleForme", 0.6, 100); break;
-      case "riposte": fx.eclair(e.place, e.cible, "#ff4a5e", 0.18); son("zap", 0.6, 60); break;
+      case "riposte": if (cachee("riposte")) break; fx.eclair(e.place, e.cible, "#ff4a5e", 0.18); son("zap", 0.6, 60); break;
       case "dernierSouffle": s.souffle[e.place] = 1; s.flashEcran = Math.max(s.flashEcran, 0.6); fx.anneau(e.x, e.y, b.r, b.r + 80, 0.5, 6, "#ffffff"); fx.texte(e.x, e.y - b.r - 24, "DERNIER SOUFFLE", "#ffffff", { taille: 22, vie: 1.1 }); son("souffle"); break;
       case "immunise": break;
       case "echo": fx.anneau(e.x, e.y, b.r, b.r + 18, 0.3, 2, "#cfd8ff"); break;
-      case "glu": s.gluFils.push({ a: e.place, b: e.cible, vie: 0.6, max: 0.6 }); son("glu", 1, 80); break;
-      case "premierSang": fx.texte(s.bs[e.cible].x, s.bs[e.cible].y - s.bs[e.cible].r - 40, "PREMIER SANG", "#ff4a5e", { taille: 18, vie: 0.8 }); break;
+      case "glu": if (cachee("glu")) break; s.gluFils.push({ a: e.place, b: e.cible, vie: 0.6, max: 0.6 }); son("glu", 1, 80); break;
+      case "premierSang": if (cachee("premier_sang")) break; fx.texte(s.bs[e.cible].x, s.bs[e.cible].y - s.bs[e.cible].r - 40, "PREMIER SANG", "#ff4a5e", { taille: 18, vie: 0.8 }); break;
     }
   }
   // Effets continus, à chaque image : traînées, flammes, bulles de poison, spirales du trou noir…
@@ -377,7 +379,7 @@
       if (rg > 0 && R() < (4 + rg * 4) * dt) { const an = R() * 6.28; fx.feu(b.x + Math.cos(an) * b.r * 0.9, b.y + Math.sin(an) * b.r * 0.9, -ux * 55 + (R() - 0.5) * 35, -uy * 55 - 45, 0.4, 7 + rg * 1.8, ["#ffe066", "#ff7a2e", "#ff2e2e", "#6a0010"]); }
       emettrePassifs(fx, b, dt, s.muet ? performance.now() / 1000 % 600 : (tAffiche % 600000) / 1000);
       if (a(b, "turbo") && R() < 45 * dt) fx.feu(b.x - ux * b.r * 0.9, b.y - uy * b.r * 0.9, -ux * 140 + (R() - 0.5) * 60, -uy * 140 + (R() - 0.5) * 60, 0.3, 11, ["#ffffff", "#9fe8ff", "#3fa9ff", "#2a3cff"]);
-      if (b.boostFin > b.t && R() < 60 * dt) fx.trait(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.5) * b.r * 1.4, -ux * 600, -uy * 600, 0.18, 2.5, "#ffe066");
+      if (b.boostFin > b.t && !cachee("rebond") && R() < 60 * dt) fx.trait(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.5) * b.r * 1.4, -ux * 600, -uy * 600, 0.18, 2.5, "#ffe066");
       if (b.attireFin > b.t && R() < 16 * dt) fx.spirale(i, R() * 6.28, 170 + R() * 130, 2.5, R() < 0.5 ? "#ffcf8a" : COULEURS[i].fond, -1);
       if (s.elec[i] > 0 || b.paraFin > b.t) {   // paralysie : petites étincelles bleues
         s.elec[i] = Math.max(0, s.elec[i] - dt);
@@ -387,7 +389,7 @@
         const pr = progres(b);
         if (pr > 0.75 && R() < (pr - 0.75) * 90 * dt) { const a1 = R() * 6.28; fx.eclair([b.x + Math.cos(a1) * b.r * 0.9, b.y + Math.sin(a1) * b.r * 0.9], [b.x + Math.cos(a1 + 0.9) * (b.r + 16), b.y + Math.sin(a1 + 0.9) * (b.r + 16)], "#9fe0ff", 0.08); }
       }
-      if (b.saigne?.fin > b.t && R() < 9 * dt) { const an = 0.4 + R() * 2.3; fx.point(b.x + Math.cos(an) * b.r * 0.9, b.y + Math.sin(an) * b.r * 0.9, (R() - 0.5) * 10, 30, 1, 2.4, "#e0213f", { gravite: 260, frein: 0.99, retrecit: false, coeur: "#ff4a66" }); }
+      if (b.saigne?.fin > b.t && !cachee(b.saigne.carte) && R() < 9 * dt) { const an = 0.4 + R() * 2.3; fx.point(b.x + Math.cos(an) * b.r * 0.9, b.y + Math.sin(an) * b.r * 0.9, (R() - 0.5) * 10, 30, 1, 2.4, "#e0213f", { gravite: 260, frein: 0.99, retrecit: false, coeur: "#ff4a66" }); }
     });
     for (const q of s.bs.pics || []) if (R() < 2.5 * dt) {   // le poison goutte des pics
       const [nx, ny] = q.x <= 0 ? [1, 0] : q.x >= TAILLE ? [-1, 0] : q.y <= 0 ? [0, 1] : [0, -1];
@@ -498,7 +500,7 @@
     const el = jeu.poser("#bvb-barres", places(p).map((place) => {
       const j = joueurPlace(p, place), v = pv ? pv[place] : PV_DEPART;
       return `<div class="bvb-barre${v <= 0 ? " ko" : ""}" data-b="${place}">${pastille(j, place)}<div class="bvb-barre-infos"><b>${esc(j.pseudo || "?")}${j.id === jeu.moi.id ? " (toi)" : ""}</b>` +
-        `<div class="bvb-jauge">${(j.cartes || []).includes("gros_coeur") ? `<b class="bvb-coeur" aria-hidden="true">❤️</b>` : ""}<i style="width:${Math.min(100, v / (pvmax?.[place] || PV_DEPART) * 100)}%"></i></div>${petitesCartes(j.cartes, j.niveaux)}</div><span>${v}</span></div>`;
+        `<div class="bvb-jauge">${(j.cartes || []).includes("gros_coeur") && !cachee("gros_coeur") ? `<b class="bvb-coeur" aria-hidden="true">❤️</b>` : ""}<i style="width:${Math.min(100, v / (pvmax?.[place] || PV_DEPART) * 100)}%"></i></div>${petitesCartes(j.cartes, j.niveaux)}</div><span>${v}</span></div>`;
     }).join(""));
     if (el) el.dataset.n = nbJoueurs(p);
   }
@@ -976,7 +978,7 @@
   const couleurPouvoir = (b) => COULEUR_POUVOIR[b.pouvoir] || "#ffffff";
   // Niveau des cartes qui gardent la lueur par défaut (les Prismatiques ont leur propre évolution).
   const PROPRES = new Set(["ange", "chrono", "roi", "samourai", "poseidon", "prisonnier"]);
-  const nivDefaut = (b) => { let m = 1; for (const c of b.cartes || []) if (!PROPRES.has(c)) m = Math.max(m, nv(b, c)); return m; };
+  const nivDefaut = (b) => { let m = 1; for (const c of b.cartes || []) if (!PROPRES.has(c) && !cachee(c)) m = Math.max(m, nv(b, c)); return m; };
   // Ombres courtes des accessoires posés sur la bille (couronne, chapeau, masque, casque, corde, harpon) : même dessin, rejoué en ombre par boule.js
   const optBille = { radius: RAYON, baseColor: "", hasPortrait: false, portrait: null };
   const harponTenu = (g, b, po) => po.main(g, b, po.b[b.place % 4]);
@@ -1112,7 +1114,7 @@
       s.fx.dessinerFumee(ctx); s.vfx?.drawUnder(ctx);   // fumée et boule de feu sous les billes : la photo et les PV restent lisibles
       for (const q of s.bs.pics || []) dessinerPic(q, n, temps);
       for (const b of s.bs) if (vivant(b) && b.pouvoir === "trou_noir") dessinerTrou(s, b, temps);
-      s.bs.forEach((b, i) => !s.sam?.fige(i) && dessinerTrace(s.traces[i], b, COULEURS[i].fond, b.boostFin > b.t));
+      s.bs.forEach((b, i) => !s.sam?.fige(i) && dessinerTrace(s.traces[i], b, COULEURS[i].fond, b.boostFin > b.t && !cachee("rebond")));
       dessinerSol(s, n, temps);
       const duel = s.bs.some((b) => vivant(b) && b.combo); s.sombre = (s.sombre || 0) + ((duel ? 1 : 0) - (s.sombre || 0)) * 0.2;   // enchaînement du Samouraï : l'arène s'assombrit, les billes restent éclairées
       if (s.sombre > 0.02) { ctx.fillStyle = `rgba(4,6,22,${0.2 * s.sombre})`; ctx.fillRect(0, 0, TAILLE, TAILLE); }
@@ -1812,7 +1814,7 @@
       if (f > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = f * 0.35; const t = b.r * 1.9; ctx.drawImage(BVB.halo("#6ef0dc"), b.x - t, b.y - t, t * 2, t * 2); }
     }
     ctx.restore();
-    if (b.saigne?.fin > b.t) { ctx.save(); ctx.fillStyle = `rgba(200,10,40,${0.18 + 0.08 * Math.sin(temps * 10)})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 2, 0, 6.283); ctx.fill(); ctx.restore(); }
+    if (b.saigne?.fin > b.t && !cachee(b.saigne.carte)) { ctx.save(); ctx.fillStyle = `rgba(200,10,40,${0.18 + 0.08 * Math.sin(temps * 10)})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 2, 0, 6.283); ctx.fill(); ctx.restore(); }
     dessinerPassifs(s, b, i, temps);
     if (!(b.pouvoir === "ange" && s.ange?.[i] && BVB.ange.pret())) dessinerJauge(b, temps);   // celle de l'Ange est tout au fond, derrière ses ailes (derriere)
     if (b.pouvoir === "ange" && s.ange?.[i] && BVB.ange.pret()) BVB.ange.devantTout(ctx, b, s.ange[i], nv(b, "ange"), temps, ecrasement(s, b, i));

@@ -176,6 +176,11 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - **Retirés** (`retiree: true`, plus proposés nulle part ; le code reste pour les anciennes parties) : Taureau, Onde de choc (supprimés), Poséidon (mis de côté, à décider plus tard). Passifs inchangés.
 - Base : `supabase/91_ball_vs_ball_reclassement.sql`. Les forces de l'équilibrage n'ont pas encore été adaptées aux nouveaux rangs.
 
+# Passifs invisibles (27 décembre, 22 h 29, demandé)
+- Les passifs **Argent et Or** n'ont plus aucun dessin, texte, son ni lueur de niveau (`cachee` dans ball-vs-ball.js) ; leurs effets ne changent pas. Les Prismatiques (Écho, Dernier souffle, Démesure, Crescendo, Bouclier bulle) gardent le leur.
+- Restent visibles, car c'est la bille elle-même ou des dégâts : la taille de Géante et Mini, les chiffres de dégâts et de soin, l'explosion d'Explosion finale (choix fait seul : sinon on perd des PV sans comprendre).
+- Le code des anciens dessins est gardé : si un passif passe Prismatique dans cartes.js, son dessin revient tout seul.
+
 # Mort subite (27 décembre, 22 h 01, chapitre 4)
 - À 40 s, tous les dégâts montent de 20 %, puis encore de 20 % toutes les 5 s (`SUBITE` dans simulation.js). Annonce « MORT SUBITE ! », bord rouge qui bat comme un cœur, battements de cœur, rappel « Dégâts +40 % ».
 - À partir de 45 s, les billes tournent aussi un peu vers l'ennemi le plus proche, de plus en plus (choix fait seul) : les combats sans fin venaient de billes qui ne se croisaient jamais.
