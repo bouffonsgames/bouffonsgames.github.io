@@ -187,6 +187,12 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - **Prolongation** (id `prolonge`, Prismatique, nouveau) : la durée du pouvoir est multipliée par 1,4 / 1,6 / 1,8 (`DUREE_DE` et `long` dans simulation.js). Pouvoirs sans durée (`SANS_DUREE` : Bombe, Canon, Épée, Tourelle, Batte, Pendule, Spiderman, Tête chercheuse, Roi, et Prisonnier niveau 1) : dégâts multipliés à la place (choix fait seul, comme Démesure).
 - Dessin provisoire : un petit sablier qui tourne autour de la bille. Base : `supabase/92_ball_vs_ball_prolongation.sql`.
 
+# Vitesse = dégâts, taille = résistance (27 décembre, 22 h 49, idée de l'utilisateur)
+- **Élan** : le choc fait 5 dégâts à vitesse normale, puis plus la bille va vite, plus il fait mal (Mini 5,8 ; Turbo 6,5 ; Rebond explosif 8, plafond). Jamais moins de 5. Valable pour tout ce qui accélère une bille (brûlure, cadran…), sauf le Ballon qui se vide.
+- **Carrure** : une bille plus grosse prend moins de dégâts de toute sorte (Géante −15, −18, −20 %), une plus petite en prend plus (Mini +10, +12, +14 %). Le Ballon gonflé ne compte pas.
+- À régler demain, mesuré contre le même pouvoir sans passif (niveau 1, avant → après) : Turbo 60 → 88 %, Rebond explosif 62 → 94 %, Géante 56 → 82 %, Mini 34 → 35 %.
+- Petits bonus de dégâts de niveau 3 de Turbo, Mini et Rebond explosif retirés (doublon). Réglages : `ELAN` et `CARRURE` dans simulation.js.
+
 # Mort subite (27 décembre, 22 h 01, chapitre 4)
 - À 40 s, tous les dégâts montent de 20 %, puis encore de 20 % toutes les 5 s (`SUBITE` dans simulation.js). Annonce « MORT SUBITE ! », bord rouge qui bat comme un cœur, battements de cœur, rappel « Dégâts +40 % ».
 - À partir de 45 s, les billes tournent aussi un peu vers l'ennemi le plus proche, de plus en plus (choix fait seul) : les combats sans fin venaient de billes qui ne se croisaient jamais.

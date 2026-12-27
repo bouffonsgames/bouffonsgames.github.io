@@ -110,8 +110,8 @@
     poseidon: { periode: [3.6, 3.6, 3.6], niveauMax: 1, glisse: { min: [0.5, 0.25, 0.04], max: [1.5, 1.75, 2], horizon: 0.9, tous: 0.05, souple: 5, marge: 10, avance: 15 }, force: 0.852, forceNiv: [1, 1, 1] },
     // Passifs
     epines: { bonus: [1, 1.2, 1.2], saigne: 2, dps: 0.15},
-    turbo: { vitesse: [1.45, 1.6, 1.7], bonus: 0.75},
-    mini: { taille: [0.75, 0.7, 0.65], vitesse: [1.25, 1.28, 1.32], pv: [-5, -3, -3], bonus: 0.2},
+    turbo: { vitesse: [1.45, 1.6, 1.7] },
+    mini: { taille: [0.75, 0.7, 0.65], vitesse: [1.25, 1.28, 1.32], pv: [-5, -3, -3] },
     gros_coeur: { pv: [8, 11, 14], parElimination: 10 },
     regen: { pvs: [0.25, 0.28, 0.32], calme: 3, calmeMult: 1.5},
     lourde: { pousse: [800, 875, 875], bonus: 0.25, mur: 0.25},
@@ -123,7 +123,7 @@
     carapace: { reduction: [0.1, 0.12, 0.15] },
     rage: { bonus: [0.2, 0.23, 0.28], vitesse: 1.2 },
     geante: { taille: [1.25, 1.3, 1.35], vitesse: [0.92, 0.95, 1], pv: [0, 0, 4] },
-    rebond: { duree: [0.7, 1, 1.2], bonus: 0.4},
+    rebond: { duree: [0.7, 1, 1.2] },
     riposte: { part: [0.1, 0.12, 0.15] },
     critique: { chance: [0.13, 0.2, 0.27], mult: [2, 2, 2.2] },
     recharge: { facteur: [0.75, 0.68, 0.6] },
@@ -154,6 +154,11 @@
   };
   // Mort subite : après « debut » secondes, tous les dégâts montent de « pas » toutes les « tous » secondes (dès le début : +20 %). Jamais en mode test, ni dans le simulateur, ni face à la cible.
   const SUBITE = { debut: 40, tous: 5, pas: 0.2, attire: 0.35 };   // attire : dès le 2e cran, les billes tournent un peu vers l'ennemi le plus proche (radians par seconde et par cran), pour qu'elles finissent par se croiser
+  // Élan : plus une bille va vite, plus son choc fait mal (vitesse normale : 5 ; ×1,45 : 6,5 ; ×2 : 8, le maximum). Jamais moins de 5. Le Ballon qui se vide garde ses propres bonus.
+  // Carrure : plus une bille est grosse, moins elle prend de dégâts, de toute sorte (Géante : −15 %) ; plus petite, elle en prend plus (Mini : +10 %). Le Ballon gonflé ne compte pas.
+  const ELAN = { force: 0.65, max: 1.6 }, CARRURE = { gros: 0.6, petit: 0.4, min: 0.8 };
+  const elan = (b) => (b.vidangeFin > b.t || ancre(b) ? 1 : borne(1 + ELAN.force * (Math.sqrt(b.vx * b.vx + b.vy * b.vy) / VITESSE - 1), 1, ELAN.max));
+  const carrure = (b) => { const k = b.r0 / RAYON - 1; return k > 0 ? Math.max(CARRURE.min, 1 - CARRURE.gros * k) : 1 - CARRURE.petit * k; };
   const POUVOIRS = ["pics", "trou_noir", "parasite", "missile", "taureau", "feu", "bombe", "puante", "ballon", "onde",
     "eclair", "canon", "champ", "toile", "tourelle", "blast", "glace", "miroir", "teleporteur", "oeil", "chaos", "epee", "batte",
     "ange", "chrono", "roi", "samourai", "poseidon", "prisonnier"];
@@ -325,6 +330,7 @@
       if (nv(cible, "bulle") === 3) explosion(bs, cible, cible.x, cible.y, REGLES.bulle.rayon, REGLES.bulle.degats, "bulle", REGLES.bulle.pousse, false);
       return 0;
     }
+    m *= carrure(cible);
     if (a(cible, "carapace")) m *= 1 - V(cible, "carapace", "reduction");
     if (cible.pouvoir === "ballon" && cible.vidangeFin > cible.t) m *= 1 - REGLES.ballon.reduction;
     if (cible.anneaux && (cible.anneaux[0].pv > 0 || cible.anneaux[1].pv > 0)) {   // Transcendance : les anneaux prennent tout, l'un après l'autre
@@ -1954,10 +1960,7 @@
     if (b.attireFin > b.t) d += P(b, V(b, "trou_noir", "bonus"));
     if (b.chargeFin > b.t) d += P(b, V(b, "taureau", "bonus"));
     if (b.vidangeFin > b.t) d += P(b, REGLES.ballon.bonus);
-    if (nv(b, "mini") === 3) d += REGLES.mini.bonus;
-    if (nv(b, "turbo") === 3 && Math.sqrt(b.vx * b.vx + b.vy * b.vy) >= b.vitesse * 0.95) d += REGLES.turbo.bonus;
     if (nv(b, "lourde") >= 2) d += REGLES.lourde.bonus;
-    if (nv(b, "rebond") === 3 && b.boostFin > b.t) d += REGLES.rebond.bonus;
     if (a(b, "premier_sang") && !cible.clone) {
       const k = cible.place, dern = b.touches[k];
       if (dern == null || (nv(b, "premier_sang") === 3 && b.t - dern >= S(REGLES.premier_sang.frais))) { d += V(b, "premier_sang", "bonus"); E(bs, { quoi: "premierSang", place: b.place, cible: k }); }
@@ -2005,7 +2008,7 @@
       const cle = u.id * 1000 + w.id;
       if (n - (bs.cd["choc" + cle] ?? -1e9) < ATTENTE_CHOC) continue;
       bs.cd["choc" + cle] = n;
-      let versW = DEGATS + bonusChoc(bs, u, w), versU = DEGATS + bonusChoc(bs, w, u);
+      let versW = DEGATS * elan(u) + bonusChoc(bs, u, w), versU = DEGATS * elan(w) + bonusChoc(bs, w, u);
       if (u.chargeFin > u.t) { u.chargeFin = u.t; E(bs, { quoi: "chargeChoc", place: u.place }); }
       if (w.chargeFin > w.t) { w.chargeFin = w.t; E(bs, { quoi: "chargeChoc", place: w.place }); }
       // Miroir : une bille qui touche le miroir rebondit, sans dégâts pour le porteur
