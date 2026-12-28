@@ -1027,7 +1027,14 @@
     else if (b.pouvoir === "chrono" && BVB.chrono?.pret()) M.ombres(ctx, b.x, b.y, b.r, coul, BVB.chrono.chapeau, b, temps);
     else if (b.pouvoir === "samourai" && BVB.samourai?.pret()) M.ombres(ctx, b.x, b.y, b.r, coul, BVB.samourai.coiffe, b, temps, nv(b, "samourai"));
   }
-  const POLICE_PV = [23, 22.5, 20.5].map((t) => `900 ${t}px 'Bricolage Grotesque', system-ui, sans-serif`), MILIEU_PV = 37.4;   // PV à 1, 2 et 3 chiffres : ils remplissent presque la pastille
+  const POLICE_PV = [21.5, 21, 19].map((t) => `900 ${t}px 'Bricolage Grotesque', system-ui, sans-serif`), MILIEU_PV = 36.9;   // PV à 1, 2 et 3 chiffres : ils remplissent presque la pastille
+  function ecrirePV(pv, couleur, b, gene) {   // dans le repère de la bille ; gene : petite plaque sous le chiffre quand un accessoire passe derrière
+    const corde = b?.pouvoir === "samourai";   // la corde du Samouraï passe juste au-dessus des PV
+    ctx.font = corde ? "900 19px 'Bricolage Grotesque', system-ui, sans-serif" : POLICE_PV[Math.min(3, String(pv).length) - 1]; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    const m = ctx.measureText(String(pv)), milieu = corde ? 38.6 : MILIEU_PV;
+    if (gene > 0) { const l = m.width + 9; ctx.save(); ctx.globalAlpha *= gene; ctx.fillStyle = BVB.marbre.tons(couleur).k(0.66); ctx.beginPath(); ctx.roundRect(-l / 2, milieu - 9.6, l, 19.2, 9.6); ctx.fill(); ctx.restore(); }
+    BVB.marbre.texte(ctx, String(pv), 0, milieu + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2, couleur, 0.7);
+  }
   function dessinerBoule(x, y, j, place, pv, flash, mort, R = RAYON, ecr = null, o = {}) {
     const c = COULEURS[place], ech = (1 + mort * 0.5) * R / RAYON * (o.ech ?? 1), alpha = (1 - mort) * (o.alpha ?? 1);
     if (alpha <= 0) return;
@@ -1051,11 +1058,7 @@
     if (o.rouge > 0) { ctx.fillStyle = `rgba(255,40,40,${o.rouge * 0.45})`; ctx.fillRect(-RAYON, -RAYON, RAYON * 2, RAYON * 2); }
     ctx.restore();
     if (pv != null) {   // PV en bas de la bille, sur sa partie sombre
-      const corde = o.b?.pouvoir === "samourai";   // la corde du Samouraï passe juste au-dessus des PV
-      ctx.font = corde ? "900 19px 'Bricolage Grotesque', system-ui, sans-serif" : POLICE_PV[Math.min(3, String(pv).length) - 1]; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
-      const m = ctx.measureText(String(pv)), milieu = corde ? 38.6 : MILIEU_PV;
-      if (gene > 0) { const l = m.width + 9; ctx.save(); ctx.globalAlpha *= gene; ctx.fillStyle = BVB.marbre.tons(c.bille).k(0.66); ctx.beginPath(); ctx.roundRect(-l / 2, milieu - 9.6, l, 19.2, 9.6); ctx.fill(); ctx.restore(); }
-      BVB.marbre.texte(ctx, String(pv), 0, milieu + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2, c.bille, 0.7);
+      ecrirePV(pv, c.bille, o.b, gene);
     }
     ctx.restore();
   }
@@ -1212,7 +1215,11 @@
     dessinerBoule(b.x + tx, b.y + ty, joueurPlace(p, i), i, vivant(b) ? Math.ceil(b.pv) : 0, s.flash[i], s.mort[i], b.r, ecrasement(s, b, i), optionsBoule(s, b, i, temps));
     if (vivant(b)) devant(s, b, i, n, temps);
     if (et) ctx.restore();
-    if (b.pouvoir === "prisonnier" && vivant(b)) BVB.prisonnier?.plaques(ctx, b);
+    if (b.pouvoir === "prisonnier" && vivant(b)) {
+      BVB.prisonnier?.plaques(ctx, b);
+      let g = 0; for (let k = 0; k < V(b, "prisonnier", "nombre"); k++) { const d = SIM.chaine(b, k).a[0] - Math.PI / 2; g = Math.max(g, borne01((0.95 - Math.abs(d - Math.round(d / (2 * Math.PI)) * 2 * Math.PI)) / 0.18)); }
+      if (g > 0) { ctx.save(); ctx.translate(b.x + tx, b.y + ty); ctx.scale(b.r / RAYON, b.r / RAYON); ecrirePV(Math.ceil(b.pv), COULEURS[i].bille, b, g); ctx.restore(); }   // une attache passe en bas : les PV restent par-dessus
+    }
     if (b.enchaine && vivant(b)) BVB.prisonnier?.enchaine(ctx, b.x, b.y, b.r, b.enchaine.par, (b.t - b.enchaine.debut) / S(1));
     if (avant > 0) fleche(b.x, b.y, Math.atan2(b.vy, b.vx), COULEURS[i].fond);
   }
