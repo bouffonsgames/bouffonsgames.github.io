@@ -193,6 +193,9 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - À régler demain, mesuré contre le même pouvoir sans passif (niveau 1, avant → après) : Turbo 60 → 88 %, Rebond explosif 62 → 94 %, Géante 56 → 82 %, Mini 34 → 35 %.
 - Petits bonus de dégâts de niveau 3 de Turbo, Mini et Rebond explosif retirés (doublon). Réglages : `ELAN` et `CARRURE` dans simulation.js.
 
+# Chiffre des PV plus gros (28 décembre, comparatif montré, version 2)
+- La pastille du bas monte un peu sur la photo (`cy` dans boule.js), et le chiffre est environ 50 % plus gros (`POLICE_PV`).
+
 # Des coups plus rares mais plus forts (28 décembre, 1 h 23, validé par l'utilisateur)
 - Constat : la vitesse des billes est la même que dans le jeu Roblox comparé (0,66 terrain par seconde), mais il se passait trop de choses. À 4 joueurs : 5,5 chiffres de dégâts par seconde en manche 1, maintenant 3,8 ; en manche 5, de 7,4 à 4,7 ; à 2 joueurs, de 1,6 à 1,1.
 - Presque tous les pouvoirs frappent moins souvent et plus fort, à dégâts par seconde à peu près égaux (mesuré pouvoir par pouvoir, niveaux 1, 2, 3). Pas touchés : Épée, Batte, Trou noir, Ballon, Miroir. Le Pendule garde presque ses dégâts d'avant (4 à 10) : il ne touchait déjà pas souvent, seul le deuxième pendule du niveau 3 se calme.
