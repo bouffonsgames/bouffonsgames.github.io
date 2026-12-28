@@ -23,7 +23,7 @@
   const arenes = {}; let arene = null;
   function cadrer(p) {   // à appeler avant de dessiner ou de lire un doigt : le terrain de cette partie
     const t = p ? p.taille || BVB.sim.tailleArene(nbJoueurs(p)) : 640; TAILLE = t; MILIEU = t / 2; ECH = t / 640; BVB.grand = ECH; BVB.sim.poserArene(t);
-    arene = arenes[t] ||= BVB.arenaRenderer ? BVB.arenaRenderer.creer({ taille: t, marge: 12, theme: "test",
+    arene = arenes[t] ||= BVB.arenaRenderer ? BVB.arenaRenderer.creer({ taille: t, marge: 12, theme: "ardoise",
       camps: (n) => Array.from({ length: Math.max(2, n) }, (_, i) => ({ couleur: COULEURS[i].fond, zone: zone(i, Math.max(2, n)) })) }) : null;
   }
   cadrer(null);
@@ -1142,7 +1142,7 @@
           ctx.strokeRect(z.x0 + 10, z.y0 + 10, z.x1 - z.x0 - 20, z.y1 - z.y0 - 20); ctx.setLineDash([]);
         }
         ctx.fillStyle = teinte("texteSol", "rgba(255,255,255,.65)"); ctx.font = "800 17px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.textAlign = "center";
-        ctx.fillText(`${joueurPlace(p, place).pseudo || "?"}`, cx, z.y0 + 36);
+        ctx.fillText(`${joueurPlace(p, place).pseudo || "?"}`, cx, z.y0 + 54);
         const j = joueurPlace(p, place);
         if (place !== m.place && j.depart) { ctx.fillStyle = teinte("texteSolFort", "#fff"); ctx.font = "800 22px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.fillText("✅ Prêt", cx, cy); }
       });

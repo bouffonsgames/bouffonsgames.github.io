@@ -8,7 +8,9 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - `export-map.html` (non reliée au site) : exporte `map_debug_exact`, `map_floor_only`, `map_walls_mask` (blanc = jouable) et `map_a_redessiner` en 2816 × 2816 (×4), et permet d'essayer une image redessinée.
 - Mesures : vue 704 × 704, terrain 640 × 640 à partir de (32, 32), murs de 32. Dans les PNG : 128 de mur, 2560 de terrain.
 - Pour activer la nouvelle map : `maps/arena_final.png`, puis `decor: { image: "maps/arena_final.png" }` dans le thème `test` (arene.js). `dessus` : calque de mur par-dessus les effets. `jouable` : recaler une image décalée. La physique ne lit jamais l'image.
-- Reste à faire : recevoir l'image finale.
+- **Map du jeu : « Ardoise »** (choisie par l'utilisateur le 29 décembre parmi 20 couleurs), thème `ardoise`, image `maps/ardoise.webp` (dessin Gemini rendu symétrique). Tant que l'image n'est pas chargée, la map en code s'affiche dans les mêmes tons. L'ancienne map bleue reste dans le thème `test`.
+- `decor.coin` (20 par défaut) : partie des coins qui ne s'étire pas à 3 et 4 joueurs.
+- Les 19 autres couleurs sont gardées de côté pour d'autres maps.
 
 # Grande carte à 3 et 4 joueurs (29 décembre, demandé)
 

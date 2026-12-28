@@ -324,6 +324,16 @@
     tache: "rgba(110,145,255,.04)",
   } });
 
+  // Map du jeu (choisie le 29 décembre) : l'image « Ardoise ». La palette sert aux textes posés sur le sol et à la map en code, dans les mêmes tons, montrée le temps que l'image arrive.
+  theme("ardoise", { ...themes.test, nom: "Ardoise",
+    decor: { image: "maps/ardoise.webp", jouable: { x: 101, y: 101, w: 1846, h: 1846 } },
+    palette: { ...themes.test.palette,
+      dehors: "#0f1318", dehorsJoint: "rgba(159,182,216,.1)", solHaut: "#1e2631", solBas: "#171c25",
+      sousGrille: "rgba(159,182,216,.06)", grille: "rgba(159,182,216,.15)", trait: "rgba(159,182,216,.24)", chiffre: "rgba(180,200,228,.5)", equerre: "rgba(159,182,216,.45)", pointilles: "rgba(159,182,216,.35)",
+      axes: ["rgba(159,182,216,.4)", "rgba(159,182,216,.4)"], cible: "rgba(159,182,216,.42)", tache: "rgba(120,150,190,.04)",
+      rebordBord: "#12161d", rebordClair: "#66779a", rebordSombre: "#465469", faceHaut: ["#2c3543", "#212833"], faceBas: ["#4a586e", "#3e4a5d"], faceGauche: ["#3e4a5d", "#323c4c"], faceDroite: ["#323c4c", "#28303d"], facetteCoin: "#364153",
+      arete: "rgba(190,210,240,.42)", joint: "rgba(8,11,16,.7)", fente: "#12161d", rayures: "rgba(190,210,240,.3)", rainure: "#0c0f14", agrafe: "rgba(159,182,216,.5)", plaqueClair: "#66779a", plaqueSombre: "#465469", logement: "#10141a" } });
+
   // ------------------------------------------------------------------ le renderer
   function creer({ taille = 640, marge = 12, theme: id = "test", camps = () => [] } = {}) {
     let th = themes[id] || themes.test;
@@ -337,14 +347,16 @@
         const im = new Image(); im.onload = () => { images[nom] = im; calque = null; cache.clear(); }; im.src = src;
       }
     }
-    // Pose une image de map en 9 morceaux (4 coins, 4 côtés, le sol), calés au pixel près sur le terrain. sol = false : le mur seulement.
+    // Pose une image de map par morceaux, calés au pixel près sur le terrain : les coins (mur + decor.coin unités de sol) gardent leur taille,
+    // le milieu s'étire avec le terrain. sol = false : le mur seulement.
     function poserImage(g, im, k, o, sol) {
-      const C = th.cadre, L = im.naturalWidth || im.width, H = im.naturalHeight || im.height, q = C / (640 + 2 * C);
-      const j = th.decor.jouable || { x: L * q, y: H * q, w: L * (1 - 2 * q), h: H * (1 - 2 * q) };
-      const sx = [0, j.x, j.x + j.w, L], sy = [0, j.y, j.y + j.h, H], d = [o - C, o, o + taille, o + taille + C].map((v) => Math.round(v * k));
+      const C = th.cadre, L = im.naturalWidth || im.width, H = im.naturalHeight || im.height, q = C / (640 + 2 * C), b = th.decor.coin ?? 20;
+      const j = th.decor.jouable || { x: L * q, y: H * q, w: L * (1 - 2 * q), h: H * (1 - 2 * q) }, bx = j.w * b / 640, by = j.h * b / 640;
+      const sx = [0, j.x, j.x + bx, j.x + j.w - bx, j.x + j.w, L], sy = [0, j.y, j.y + by, j.y + j.h - by, j.y + j.h, H];
+      const d = [o - C, o, o + b, o + taille - b, o + taille, o + taille + C].map((v) => Math.round(v * k)), dedans = (i) => i > 0 && i < 4;
       g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
-      for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) {
-        if (!sol && x === 1 && y === 1) continue;
+      for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
+        if (!sol && dedans(x) && dedans(y)) continue;
         g.drawImage(im, sx[x], sy[y], sx[x + 1] - sx[x], sy[y + 1] - sy[y], d[x], d[y], d[x + 1] - d[x], d[y + 1] - d[y]);
       }
       g.restore();
