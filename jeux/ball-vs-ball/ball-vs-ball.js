@@ -1191,6 +1191,7 @@
       s.sam?.dessus(ctx, s.bs);   // lames, croissants, coupures, éclats
       for (const k in s.compteurs) dessinerCompteur(s, s.compteurs[k], +k);
       s.vfx?.drawOver(ctx); s.fx.dessiner(ctx, pos);
+      arene?.dessus(ctx, canvas);   // calque de mur d'une map en image, s'il y en a un
       if (chrono) {   // le Chronomancien ralentit l'arène : tout passe en noir et blanc, sauf lui
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.globalCompositeOperation = "saturation"; ctx.fillStyle = "hsl(0,0%,50%)"; ctx.fillRect(0, 0, canvas.width, canvas.height);

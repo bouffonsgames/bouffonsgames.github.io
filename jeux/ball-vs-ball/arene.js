@@ -11,6 +11,7 @@
 //   arene.tampon()                 tampon fixe d'impacts, un par combat affiché (alloué une fois)
 //   arene.impact(tp, x, y, couleur, force)   une bille touche un mur (événement « mur » de la simulation)
 //   arene.dessinerImpacts(ctx, tp) flash et onde sur le segment de mur touché (aucune allocation par image)
+//   arene.dessus(ctx, canvas)      calque de mur par-dessus les effets, si le thème en a un
 //   arene.choisir(id)              change de thème (vide le cache)
 // Map hybride : déclarer images: { nom: "maps/xxx.png" } dans le thème et une couche qui dessine A.images.nom ;
 // le cache est refait tout seul quand l'image arrive.
@@ -19,6 +20,10 @@
   const TAU = Math.PI * 2;
   const horloge = () => (BVB.horloge ? BVB.horloge() : performance.now());   // BVB.horloge : temps ralenti de l'entraînement
   const themes = {};
+  // Map en image : déclarer dans le thème  decor: { image: "maps/arena_final.png", dessus: "maps/arena_walls_overlay.png" (facultatif),
+  //   jouable: { x, y, w, h } (facultatif : le terrain dans l'image, en pixels, si elle n'est pas calée comme l'export), lumieres: false (facultatif) }.
+  // Tant que l'image n'est pas chargée (ou si elle manque), la map dessinée en code reste affichée. La physique ne lit jamais l'image.
+  // Une seule image sert à toutes les tailles de terrain : le sol est agrandi, le mur garde son épaisseur, donc les bords tombent toujours juste.
   function theme(id, def) { themes[id] = { id, cadre: 0, ...def }; return themes[id]; }
 
   // ------------------------------------------------------------------ outils (pré-rendu uniquement)
@@ -224,6 +229,15 @@
       g.lineWidth = 0.8; g.strokeStyle = "rgba(255,255,255,.3)"; g.strokeRect(-3.4, -3.4, T + 6.8, T + 6.8);
       g.fillStyle = p.agrafe;
       for (let v = p.panneau / 2; v < T; v += p.panneau) { g.fillRect(v - 4, -2.4, 8, 1.6); g.fillRect(v - 4, T + 0.8, 8, 1.6); g.fillRect(-2.4, v - 4, 1.6, 8); g.fillRect(T + 0.8, v - 4, 1.6, 8); }
+      // étiquette, sur le rebord du haut (seulement si elle reste lisible)
+      if (p.etiquette && A.k * 6.5 >= 5) {
+        g.fillStyle = p.texte; g.font = "700 6.5px system-ui, -apple-system, 'Segoe UI', sans-serif"; g.textAlign = "right"; g.textBaseline = "middle";
+        g.fillText(p.etiquette, T - 196, yR + 0.5);
+      }
+    },
+    // Lumières des camps, dans le mur. À part, car elles dépendent du nombre de joueurs : elles se posent aussi sur une map en image.
+    lumieres(g, A) {
+      const { T, M, p } = A, C = A.C, H = p.rebord, F = C - H, yR = -C + H / 2;
       // accents des camps : barres lumineuses encastrées (sur le rebord et sur le biseau), près des coins
       const yB = -F / 2;
       const barres = [
@@ -243,11 +257,6 @@
         g.fillStyle = "rgba(255,255,255,.55)"; rr(g, x0 + (vert ? 0.9 : 3), y0 + (vert ? 3 : 0.9), vert ? 1.2 : w - 6, vert ? h - 6 : 1.2, 0.6); g.fill();
       }
       g.restore();
-      // étiquette, sur le rebord du haut (seulement si elle reste lisible)
-      if (p.etiquette && A.k * 6.5 >= 5) {
-        g.fillStyle = p.texte; g.font = "700 6.5px system-ui, -apple-system, 'Segoe UI', sans-serif"; g.textAlign = "right"; g.textBaseline = "middle";
-        g.fillText(p.etiquette, T - 196, yR + 0.5);
-      }
     },
   };
 
@@ -270,7 +279,7 @@
       texteSol: "rgba(40,48,58,.72)", texteSolFort: "#2a323b", separation: "rgba(40,48,58,.45)", visee: "rgba(40,48,58,.4)",
       impact: "#ffffff",
     },
-    couches: [couches.dehors, couches.sol, couches.grille, couches.reperes, couches.ombreMurs, couches.mur],
+    couches: [couches.dehors, couches.sol, couches.grille, couches.reperes, couches.ombreMurs, couches.mur, couches.lumieres],
     // Rebond : flash court sur le segment de mur touché (teinté par la bille) et deux fines ondes qui filent le long du mur.
     // Tout reste dans le mur, hors du terrain : rien ne passe sur les billes ni sur leurs hitboxes.
     impact(ctx, im, age, halo) {
@@ -321,11 +330,24 @@
     const cache = new Map(), images = {}, IMPACTS = 12, DUREE = 0.45;
 
     function chargerImages() {
-      for (const [nom, src] of Object.entries(th.images || {})) {
+      const D = th.decor, liste = { ...th.images }; if (D?.image) liste.decor = D.image; if (D?.dessus) liste.dessus = D.dessus;
+      for (const [nom, src] of Object.entries(liste)) {
         if (images[nom] !== undefined) continue;
         images[nom] = null;
-        const im = new Image(); im.onload = () => { images[nom] = im; cache.clear(); }; im.src = src;
+        const im = new Image(); im.onload = () => { images[nom] = im; calque = null; cache.clear(); }; im.src = src;
       }
+    }
+    // Pose une image de map en 9 morceaux (4 coins, 4 côtés, le sol), calés au pixel près sur le terrain. sol = false : le mur seulement.
+    function poserImage(g, im, k, o, sol) {
+      const C = th.cadre, L = im.naturalWidth || im.width, H = im.naturalHeight || im.height, q = C / (640 + 2 * C);
+      const j = th.decor.jouable || { x: L * q, y: H * q, w: L * (1 - 2 * q), h: H * (1 - 2 * q) };
+      const sx = [0, j.x, j.x + j.w, L], sy = [0, j.y, j.y + j.h, H], d = [o - C, o, o + taille, o + taille + C].map((v) => Math.round(v * k));
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+      for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) {
+        if (!sol && x === 1 && y === 1) continue;
+        g.drawImage(im, sx[x], sy[y], sx[x + 1] - sx[x], sy[y + 1] - sy[y], d[x], d[y], d[x + 1] - d[x], d[y + 1] - d[y]);
+      }
+      g.restore();
     }
     function construire(px, n) {
       const C = th.cadre, vue = taille + 2 * C, k = px / vue, o = C + marge;   // o : du bord du cache au coin du terrain
@@ -333,7 +355,9 @@
       const g = c.getContext("2d");
       const A = { T: taille, M: taille / 2, k, o, C, marge, n, p: th.palette, camps: camps(n), images };
       g.setTransform(k, 0, 0, k, o * k, o * k);
-      for (const couche of th.couches) { g.save(); couche(g, A); g.restore(); }
+      const couche = (f) => { g.save(); f(g, A); g.restore(); };
+      if (images.decor) { couche(couches.dehors); poserImage(g, images.decor, k, o, true); if (th.decor.lumieres !== false) couche(couches.lumieres); }
+      else for (const f of th.couches) couche(f);
       return c;
     }
     function fond(ctx, canvas, n = 2) {
@@ -346,6 +370,14 @@
       }
       const o = th.cadre + marge;
       ctx.drawImage(c, -o, -o, taille + 2 * o, taille + 2 * o);
+    }
+    // Calque de mur par-dessus les effets (facultatif). Il ne couvre jamais le terrain : les billes et les PV restent visibles.
+    let calque = null, calquePx = 0;
+    function dessus(ctx, canvas) {
+      if (!images.dessus) return;
+      const C = th.cadre, vue = taille + 2 * C;
+      if (!calque || calquePx !== canvas.width) { calque = document.createElement("canvas"); calque.width = calque.height = calquePx = canvas.width; poserImage(calque.getContext("2d"), images.dessus, calquePx / vue, C, false); }
+      ctx.drawImage(calque, -C, -C, vue, vue);
     }
     function tampon() { return { tete: 0, liste: Array.from({ length: IMPACTS }, () => ({ t0: -1e9, x: 0, y: 0, nx: 0, ny: 0, c: "#ffffff", f: 1 })) }; }
     function impact(tp, x, y, couleur = "#ffffff", force = 1) {
@@ -363,8 +395,8 @@
       for (let i = 0; i < IMPACTS; i++) { const im = tp.liste[i], age = (t - im.t0) / 1000; if (age >= 0 && age < DUREE) th.impact(ctx, im, age, halo); }
       ctx.restore();
     }
-    function choisir(id2) { if (themes[id2]) { th = themes[id2]; cache.clear(); } }
-    return { fond, tampon, impact, dessinerImpacts, choisir, get theme() { return th; }, get cadre() { return th.cadre; }, vider: () => cache.clear() };
+    function choisir(id2) { if (themes[id2]) { th = themes[id2]; for (const nom in images) delete images[nom]; calque = null; cache.clear(); } }
+    return { fond, dessus, tampon, impact, dessinerImpacts, choisir, get theme() { return th; }, get cadre() { return th.cadre; }, vider: () => cache.clear() };
   }
 
   BVB.mapThemes = themes;

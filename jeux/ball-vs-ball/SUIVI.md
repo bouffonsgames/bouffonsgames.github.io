@@ -3,6 +3,13 @@
 Liste « fait / reste à faire », pour reprendre sans rien oublier si le travail est coupé.
 
 
+# Map en image (29 décembre, demandé)
+
+- `export-map.html` (non reliée au site) : exporte `map_debug_exact`, `map_floor_only`, `map_walls_mask` (blanc = jouable) et `map_a_redessiner` en 2816 × 2816 (×4), et permet d'essayer une image redessinée.
+- Mesures : vue 704 × 704, terrain 640 × 640 à partir de (32, 32), murs de 32. Dans les PNG : 128 de mur, 2560 de terrain.
+- Pour activer la nouvelle map : `maps/arena_final.png`, puis `decor: { image: "maps/arena_final.png" }` dans le thème `test` (arene.js). `dessus` : calque de mur par-dessus les effets. `jouable` : recaler une image décalée. La physique ne lit jamais l'image.
+- Reste à faire : recevoir l'image finale.
+
 # Grande carte à 3 et 4 joueurs (29 décembre, demandé)
 
 - Côté du terrain : 640 à 2 joueurs (inchangé), 800 à 3 (+25 %), 960 à 4 (+50 %) : `SIM.tailleArene(n)`. Le serveur ne connaît toujours que 640 : les départs sont agrandis par `SIM.creer` et réduits avant l'envoi (`ECH`). `partie.taille` force une taille (démos et vitrine : 640).

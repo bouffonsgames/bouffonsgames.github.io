@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Export de la map · Ball vs Ball</title>
+<!-- Outil : exporte la map dessinée en code (arene.js) en PNG alignés, et essaie une map redessinée. N'est relié à aucune page du site. -->
+<style>
+  body { margin: 0; padding: 20px 16px 60px; background: #f3f0e9; color: #1f1a3d; font: 16px/1.45 system-ui, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; } h1 { font-size: 26px; margin: 0 0 4px; } h2 { font-size: 19px; margin: 34px 0 8px; } p { margin: 0 0 12px; }
+  .vues { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+  figure { margin: 0; } canvas { display: block; width: 100%; height: auto; border-radius: 6px; background: repeating-conic-gradient(#d8d5cd 0 25%, #fff 0 50%) 0 0 / 20px 20px; }
+  figcaption { font-size: 14px; margin: 6px 0; overflow-wrap: anywhere; }
+  button, label.b { display: inline-block; font: 700 15px system-ui; padding: 11px 16px; border: 0; border-radius: 10px; background: #2b3a8c; color: #fff; cursor: pointer; margin: 0 6px 8px 0; }
+  button:focus-visible, label.b:focus-within { outline: 3px solid #ffb020; } input[type=file] { position: absolute; opacity: 0; width: 1px; }
+  pre { background: #1b2350; color: #e6ecff; padding: 14px; border-radius: 10px; overflow-x: auto; font-size: 14px; }
+</style>
+</head>
+<body><main>
+<h1>Export de la map</h1>
+<p>Les images font toutes la même taille et se superposent au pixel près.</p>
+<button id="tout">Télécharger toutes les images</button>
+<div class="vues" id="vues"></div>
+<h2>Dimensions exactes</h2>
+<pre id="json"></pre>
+<h2>Essayer la map redessinée</h2>
+<p>Choisis ton image : elle s'affiche comme dans le jeu, à 2, 3 et 4 joueurs. Le trait jaune est la limite exacte où les billes rebondissent. Rien n'est envoyé en ligne.</p>
+<label class="b">arena_final.png<input type="file" accept="image/*" id="f-final"></label>
+<label class="b">arena_walls_overlay.png (facultatif)<input type="file" accept="image/*" id="f-dessus"></label>
+<p id="etat" role="status"></p>
+<div class="vues" id="essai"></div>
+</main>
+<script src="simulation.js?v=64"></script>
+<script src="effets.js?v=19"></script>
+<script src="arene.js?v=5"></script>
+<script>
+(() => {
+  const { couches } = BVB.arenaRenderer, th = BVB.mapThemes.test, T = BVB.sim.tailleArene(2), C = th.cadre, VUE = T + 2 * C;
+  const E = 4, TRAIT = 2;   // E : pixels par unité du jeu ; TRAIT : finesse des lignes d'un pixel, comme sur un écran retina
+  const COUL = ["#ff4d5e", "#3fa9ff", "#3ee08f", "#ffc83d"];
+  function camps(n, t) {
+    return COUL.slice(0, n).map((couleur, i) => ({ couleur, zone: n === 4 ? { x0: (i % 2) * t / 2, x1: (i % 2 + 1) * t / 2, y0: Math.floor(i / 2) * t / 2, y1: (Math.floor(i / 2) + 1) * t / 2 } : { x0: i * t / n, x1: (i + 1) * t / n, y0: 0, y1: t } }));
+  }
+  function toile(liste) {
+    const c = document.createElement("canvas"); c.width = c.height = VUE * E;
+    const g = c.getContext("2d"); g.setTransform(E, 0, 0, E, C * E, C * E);
+    const A = { T, M: T / 2, k: TRAIT, o: C, C, marge: 0, n: 2, p: th.palette, camps: camps(2, T), images: {} };
+    for (const f of liste) { g.save(); f(g, A); g.restore(); }
+    return [c, g];
+  }
+  const repere = (g, t, l) => { g.strokeStyle = "#ffe600"; g.lineWidth = l; g.strokeRect(l / 2, l / 2, t - l, t - l); };   // le bord extérieur du trait est la limite exacte
+  const EXPORTS = {
+    "map_debug_exact.png": ["La map du jeu, avec le rectangle jouable en jaune", () => { const [c, g] = toile(th.couches); repere(g, T, 0.5); return c; }],
+    "map_floor_only.png": ["Le sol, la grille et les marquages. Transparent autour.", () => toile([couches.sol, couches.grille, couches.reperes])[0]],
+    "map_walls_mask.png": ["Blanc : zone jouable. Noir : murs, zone interdite.", () => { const [c, g] = toile([]); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#fff"; g.fillRect(C * E, C * E, T * E, T * E); return c; }],
+    "map_a_redessiner.png": ["La map sans le trait jaune ni les lumières des joueurs (le jeu les ajoute) : à donner comme modèle", () => toile(th.couches.filter((f) => f !== couches.lumieres))[0]],
+  };
+  const mesures = (e) => ({ canvas: { width: VUE * e, height: VUE * e }, playableBounds: { x: C * e, y: C * e, w: T * e, h: T * e }, wallThickness: { top: C * e, bottom: C * e, left: C * e, right: C * e } });
+  const infos = window.EXPORT_MAP = { jeu: mesures(1), images: mesures(E), images_png: {} };
+  document.querySelector("#json").textContent = "// Dans le jeu (unités du code)\n" + JSON.stringify(infos.jeu, null, 2) + `\n\n// Dans les PNG (×${E})\n` + JSON.stringify(infos.images, null, 2);
+  const telecharger = (nom) => infos.images_png[nom].toBlob((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
+  for (const [nom, [texte, faire]] of Object.entries(EXPORTS)) {
+    const c = infos.images_png[nom] = faire(), f = document.createElement("figure"), l = document.createElement("figcaption"), b = document.createElement("button");
+    const fort = document.createElement("b"); fort.textContent = nom; l.append(fort, document.createElement("br"), texte); b.textContent = "Télécharger"; b.setAttribute("aria-label", "Télécharger " + nom); b.onclick = () => telecharger(nom);
+    f.append(c, l, b); document.querySelector("#vues").append(f);
+  }
+  document.querySelector("#tout").onclick = () => Object.keys(EXPORTS).forEach((nom, i) => setTimeout(() => telecharger(nom), i * 500));
+
+  // Essai : le même affichage que le jeu (arene.js), avec les images choisies.
+  const urls = {}, etat = document.querySelector("#etat"), charger = (u) => new Promise((ok, non) => { const i = new Image(); i.onload = () => ok(i); i.onerror = non; i.src = u; });
+  async function essayer() {
+    const boite = document.querySelector("#essai"); boite.textContent = ""; if (!urls.image) { etat.textContent = "Choisis d'abord arena_final.png."; return; }
+    let im; try { im = await charger(urls.image); if (urls.dessus) await charger(urls.dessus); } catch { etat.textContent = "Cette image ne s'ouvre pas. Essaie avec un PNG."; return; }
+    const q = C / VUE * im.naturalWidth; etat.textContent = `Image de ${im.naturalWidth} × ${im.naturalHeight} : le sol doit commencer à ${Math.round(q)} pixels des bords.` + (im.naturalWidth !== im.naturalHeight ? " Attention, elle n'est pas carrée : elle sera déformée." : "");
+    BVB.mapThemes.essai = { ...th, decor: { image: urls.image, dessus: urls.dessus } };
+    for (const n of [2, 3, 4]) {
+      const t = BVB.sim.tailleArene(n), A = BVB.arenaRenderer.creer({ taille: t, theme: "essai", camps: (k) => camps(k, t) }), c = document.createElement("canvas"), g = c.getContext("2d"); c.width = c.height = 1280;
+      const f = document.createElement("figure"), l = document.createElement("figcaption"); l.textContent = n + " joueurs"; f.append(c, l); boite.append(f);
+      const dessiner = () => { const k = c.width / (t + 2 * C); g.setTransform(k, 0, 0, k, C * k, C * k); A.fond(g, c, n); A.dessus(g, c); repere(g, t, 1.5); };
+      dessiner(); setTimeout(dessiner, 400); setTimeout(dessiner, 1500);
+    }
+  }
+  for (const [id, cle] of [["#f-final", "image"], ["#f-dessus", "dessus"]]) document.querySelector(id).onchange = (e) => { const f = e.target.files[0]; if (!f) return; urls[cle] = URL.createObjectURL(f); essayer(); };
+})();
+</script>
+</body></html>
