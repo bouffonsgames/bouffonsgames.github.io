@@ -349,9 +349,11 @@
     const ps = [];        // particules
     const eclairs = [];   // { de, a (n° de boule ou [x,y]), vie, lignes, refait }
     const textes = [];
-    const ajout = (p) => { if (ps.length < MAX) ps.push(p); };
+    const DETAIL = new Set(["point", "trait", "feu", "fumee", "eclat", "bulle", "spirale"]);
+    const ajout = (p) => { if (ps.length < MAX && (fx.densite >= 1 || !DETAIL.has(p.k) || Math.random() < fx.densite)) ps.push(p); };
     const fx = {
       ps, eclairs, textes,
+      densite: 1,   // part des petites particules gardées : 1 pour un gros coup, moins pour le reste (voir « effet » dans ball-vs-ball.js)
       // --- primitives
       point(x, y, vx, vy, vie, taille, couleur, o = {}) { ajout({ k: "point", x, y, vx, vy, vie, max: vie, taille, couleur, frein: o.frein ?? 0.9, gravite: o.gravite ?? 0, add: o.add ?? true, retrecit: o.retrecit ?? true, coeur: o.coeur }); },
       trait(x, y, vx, vy, vie, larg, couleur) { ajout({ k: "trait", x, y, vx, vy, vie, max: vie, larg, couleur, frein: 0.88 }); },

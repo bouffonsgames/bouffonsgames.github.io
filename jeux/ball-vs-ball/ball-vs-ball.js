@@ -153,7 +153,17 @@
     }
   }
   const VIOLET = "#b26bff", BLEU_ONDE = "#4fb3ff";
+  // Les effets sont rangés par importance : un gros moment garde tout (secousse, éclair blanc, particules) ; le reste est discret, et encore plus à 3 et 4 joueurs.
+  const GROS = new Set(["mort", "justesse", "subite", "bombeBoom", "supernova", "dong", "minuit", "angeTir", "comboFin", "superCoup", "feuBoum", "pop", "vidange", "explosionFinale", "anneauBrise", "dernierSouffle", "bulle", "enchaine", "cellulePrise"]);
+  const discret = (s) => { const n = s.bs.length; return n >= 4 ? 0.35 : n === 3 ? 0.45 : n === 2 ? 0.65 : 1; };
   function effet(s, e) {
+    const gros = GROS.has(e.quoi) || (e.quoi === "degats" && e.type !== "dot" && e.montant >= SIM.ARRET.seuil) || (e.quoi === "choc" && e.force >= SIM.ARRET.seuil);
+    const d = gros ? 1 : discret(s), sec = s.secousse || 0, fl = s.flashEcran || 0;
+    s.fx.densite = d; effetBrut(s, e, gros); s.fx.densite = 1;
+    if (!gros && d < 1) { s.secousse = Math.max(sec, Math.min(s.secousse, 5 * d)); s.flashEcran = Math.max(fl, Math.min(s.flashEcran, 0.12 * d)); }
+    if (s.vfx) s.vfx.shake = s.bs.length >= 3 ? 0.55 : 0.8;
+  }
+  function effetBrut(s, e, fort) {
     const fx = s.fx, C = (i) => COULEURS[i]?.fond || "#ffffff", b = s.bs[e.place], son = s.muet ? () => {} : BVB.son, R = Math.random;
     switch (e.quoi) {
       case "degats": {
@@ -164,10 +174,11 @@
           cpt.total += e.montant; cpt.txt = `−${Math.round(cpt.total)}`; cpt.pop = 1; if (cpt.fin) { cpt.actif = false; cpt.vie = 1; }
           break;
         }
-        const m = Math.max(1, Math.round(e.montant)), lent = e.type === "dot", gros = m >= 9;
+        const m = Math.max(1, Math.round(e.montant)), lent = e.type === "dot", gros = fort;
         const col = e.carte === "pics" || e.carte === "puante" ? "#58ff9e" : e.carte === "parasite" ? "#c48bff" : e.carte === "feu" && lent ? "#ff9a3c"
           : lent && (e.carte === "samourai" || e.carte === "epines") ? "#ff4a5e" : e.type === "riposte" ? "#ff6a7a" : gros ? "#ffd23d" : "#ffffff";
-        fx.texte(e.x, e.y - b.r - 16, `−${m}`, col, { taille: gros ? 36 : lent ? 21 : 28 });
+        fx.texte(e.x, e.y - b.r - 16, `−${m}`, col, { taille: gros ? Math.min(54, 36 + m * 0.6) : lent ? 21 : m < 4 ? 22 : 27, vie: gros ? 1.15 : 0.85 });
+        if (gros) { fx.anneau(e.x, e.y, b.r * 0.9, b.r + 44, 0.3, 7, "#ffd23d"); s.secousse = Math.max(s.secousse, Math.min(14, 6 + m * 0.35)); }
         if (e.crit && !cachee("critique")) { fx.texte(e.x, e.y - b.r - 52, "CRIT !", "#ffd23d", { taille: 34, vie: 0.85, vy: -40 }); s.secousse = Math.max(s.secousse, 8); son("crit", 1, 60); }
         if ((e.carte === "pics" || e.carte === "puante") && lent) { son("poison", 1, 60); for (let k = 0; k < 6; k++) fx.bulle(e.x + (R() - 0.5) * b.r, e.y + (R() - 0.5) * b.r, "#58ff9e"); }
         else if (a(b, "carapace")) s.bouclier[e.place] = 1;
@@ -339,7 +350,8 @@
   // Effets continus, à chaque image : traînées, flammes, bulles de poison, spirales du trou noir…
   const borne01 = (v) => Math.max(0, Math.min(1, v));
   const progres = (b) => SIM.progres(b);
-  function emettre(s, dt) {
+  function emettre(s, dt) { s.fx.densite = Math.min(1, discret(s) + 0.2); emettreTout(s, dt); s.fx.densite = 1; }
+  function emettreTout(s, dt) {
     const fx = s.fx, R = Math.random, n = s.bs.n || 0;
     const plusProche = (x, y, sauf) => s.bs.filter((o) => o.place !== sauf && enVie(o)).sort((u, v) => ((u.x - x) ** 2 + (u.y - y) ** 2) - ((v.x - x) ** 2 + (v.y - y) ** 2))[0];
     s.bs.forEach((b, i) => {

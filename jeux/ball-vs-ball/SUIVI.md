@@ -193,6 +193,14 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - À régler demain, mesuré contre le même pouvoir sans passif (niveau 1, avant → après) : Turbo 60 → 88 %, Rebond explosif 62 → 94 %, Géante 56 → 82 %, Mini 34 → 35 %.
 - Petits bonus de dégâts de niveau 3 de Turbo, Mini et Rebond explosif retirés (doublon). Réglages : `ELAN` et `CARRURE` dans simulation.js.
 
+# Des coups plus rares mais plus forts (28 décembre, 1 h 23, validé par l'utilisateur)
+- Constat : la vitesse des billes est la même que dans le jeu Roblox comparé (0,66 terrain par seconde), mais il se passait trop de choses. À 4 joueurs : 5,5 chiffres de dégâts par seconde en manche 1, maintenant 3,8 ; en manche 5, de 7,4 à 4,7 ; à 2 joueurs, de 1,6 à 1,1.
+- Presque tous les pouvoirs frappent moins souvent et plus fort, à dégâts par seconde à peu près égaux (mesuré pouvoir par pouvoir, niveaux 1, 2, 3). Pas touchés : Épée, Batte, Trou noir, Ballon, Miroir. Le Pendule garde presque ses dégâts d'avant (4 à 10) : il ne touchait déjà pas souvent, seul le deuxième pendule du niveau 3 se calme.
+- Poison, brûlure, parasites, saignement, balle puante : ils s'additionnent et tombent en un seul chiffre toutes les 2 s (`TOUS_DOT`, `goutte`). Pics et Parasite font environ 20 % de dégâts de plus qu'avant (ils perdaient leurs dernières secondes) ; ils étaient faibles.
+- À 3 joueurs, les pouvoirs se rechargent 25 % plus lentement, à 4, 50 % (`rythmeDe`, `b.lent`). Cela vaut aussi pour l'épée, la batte et les chaînes, qui tournent moins vite.
+- Mini temps d'arrêt (`ARRET`) : 0,06 s sur un coup de 9 ou plus (au plus un toutes les 0,9 s), 0,14 s sur une élimination. Il est dans la simulation : tous les écrans se figent pareil. Pas pour le Samouraï, qui a déjà les siens.
+- Effets rangés par importance (`GROS`, `discret`, `fx.densite`) : un petit coup a moins de particules et presque pas de secousse, encore moins à 3 et 4 joueurs ; un coup de 9 ou plus a un gros chiffre doré et un cercle.
+
 # PV de départ selon le nombre de joueurs (28 décembre, 0 h 13, validé par l'utilisateur)
 - 2 joueurs : 100 PV ; **3 joueurs : 125 ; 4 joueurs : 150** (`pvDepart` dans simulation.js). Durée médiane mesurée, manche 1 puis 5 : 3 joueurs 27 s et 23 s, 4 joueurs 26 s et 22 s. À remonter après l'équilibrage si c'est encore court.
 

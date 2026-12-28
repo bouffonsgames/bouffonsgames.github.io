@@ -7,6 +7,12 @@
   "use strict";
   const PAS = 1 / 240, TAILLE = 640, MILIEU = 320, RAYON = 48, VITESSE = 420, DEGATS = 5, PV_DEPART = 100;
   // PV de départ selon le nombre de billes : on prend plus de coups à plusieurs.
+  // Rythme des pouvoirs selon le nombre de billes : à plusieurs, ils se rechargent plus lentement (sinon on ne suit plus rien).
+  const rythmeDe = (n) => (n >= 4 ? 1.5 : n === 3 ? 1.25 : 1);
+  // Dégâts dans la durée (poison, brûlure, parasites, saignement, balle puante) : ils s'additionnent, et tombent d'un seul coup à cet intervalle, en secondes.
+  const TOUS_DOT = 2;
+  // Mini temps d'arrêt sur les gros coups : tout le combat se fige (pareil sur tous les écrans). seuil : dégâts du coup ; repos : attente entre deux arrêts.
+  const ARRET = { seuil: 9, duree: 0.06, mort: 0.14, repos: 0.9 };
   const pvDepart = (n) => (n >= 4 ? 150 : n === 3 ? 125 : PV_DEPART);
   const ATTENTE_CHOC = 72;   // pas de simulation (0,3 s) entre deux chocs qui blessent, pour la même paire
   const PI = 3.141592653589793, DEMI_PI = 1.5707963267948966, TOUR = 6.283185307179586;
@@ -55,46 +61,46 @@
     pics: { periode: 3.5, max: [4, 5, 999], rayon: 12, poison: [4, 5, 5], duree: [2.5, 3, 3], ralenti: 0.75, force: 1.245, forceNiv: [1, 0.553, 0.553] },
     trou_noir: { periode: [7, 6, 6], duree: [2.5, 3, 3], attraction: 1500, bonus: [4, 5, 5], nova: 230, novaDegats: 10, novaPousse: 900, force: 1.193, forceNiv: [1, 0.668, 0.393] },
     parasite: { periode: [1.5, 1.2, 1.2], duree: 5, dps: [1, 1.5, 1.5], force: 1.082, forceNiv: [1, 0.651, 0.676] },
-    missile: { periode: 4.5, nombre: [1, 2, 4], degats: 5, vitesse: 380, virage: 3.2, vie: 3, rayon: 7, force: 0.763, forceNiv: [1, 0.512, 0.276] },
+    missile: { periode: [6, 6, 7], nombre: [1, 2, 4], degats: 7.5, vitesse: 380, virage: 3.2, vie: 3, rayon: 7, force: 0.763, forceNiv: [1, 0.512, 0.276] },
     taureau: { periode: [4.5, 4, 4], duree: [1, 1.2, 3], vitesse: 2, bonus: [6, 8, 8], virage: 3, force: 0.999, forceNiv: [1, 0.627, 0.539] },
     // Dragon de feu (id « feu », l'ancien Pyromane) : souffle = durée, élan = il inspire avant ; ouvre = demi-angle du cône ; mur : le feu laissé là où le souffle touche le bord. brulure, tick, vitesse : pour toute bille en feu.
-    feu: { periode: [5, 4.5, 6.5], elan: 0.7, souffle: [0.45, 0.45, 3], suit: [0, 0, 4], portee: [250, 290, 290], ouvre: [0.3, 0.62, 0.62], vise: 9, tous: 0.5, degats: [4, 4, 1], brulure: 3, tick: 0.5, vitesse: 1.25,
+    feu: { periode: [7, 6.5, 8.5], elan: 0.7, souffle: [0.45, 0.45, 3], suit: [0, 0, 4], portee: [250, 290, 290], ouvre: [0.3, 0.62, 0.62], vise: 9, tous: [0.5, 0.5, 1], degats: [6, 6, 2.4], brulure: 3, dps: 2.2, vitesse: 1.25,
       mur: { duree: [4, 6, 6], longueur: [70, 70, 70], etale: [0, 110, 110], degats: 3, max: 6 }, boum: { degats: 5, pousse: 950, attente: 1 }, force: 1, forceNiv: [1, 0.92, 0.72] },
-    bombe: { periode: 2.5, meche: 2, jet: [100, 165], rayon: [130, 162, 162], degats: [12, 15, 15], nombre: [1, 1, 2], force: 1.174, forceNiv: [1, 0.66, 0.47] },
+    bombe: { periode: 4, meche: 2, jet: [100, 165], rayon: [130, 162, 162], degats: [19, 24, 24], nombre: [1, 1, 2], force: 1.174, forceNiv: [1, 0.66, 0.47] },
     puante: { periode: 5, emission: [3, 4, 4], vie: 2.6, nuage: 40, cumul: [3, 4.5, 4.5], max: 6, dps: 1, baisse: 0.8, max_points: 48, sortie: 2.07, force: 0.608, forceNiv: [1, 0.627, 0.458] },
     ballon: { seuil: [34, 24, 24], gonfle: 0.6, vidange: 2, vitesse: 2.3, bonus: 6, reduction: 0.5, virage: 7, pop: 120, popDegats: 10, force: 2.75, forceNiv: [1, 0.729, 0.925] },
     onde: { periode: [4, 3.5, 3.5], rayon: 190, pousse: [650, 850, 850], degats: [4, 5, 5], ecrase: 5, force: 3.38, forceNiv: [1, 0.776, 0.729] },
     // Pouvoirs Or
-    eclair: { periode: 5, degats: 5, rebond: 2, paralysie: [0.25, 0.5, 0.5], foudre: 3, force: 1.149, forceNiv: [1, 1.063, 0.643] },
-    canon: { periode: 3, degats: [5, 3, 3], vitesse: 640, rayon: 8, vie: 3.5, rebonds: 2, force: 1.165, forceNiv: [1, 0.757, 0.413] },
-    champ: { periode: 6, allume: [3, 4, 4], taille: [2.25, 2.6, 2.6], degats: 3, tous: 0.3, ralenti: 0.65, force: 1.826, forceNiv: [1, 0.651, 0.627] },
-    toile: { periode: [1.5, 1, 1], degats: 1, attente: 1.2, max: [5, 6, 6], epais: 3, centre: 36, force: 1.293, forceNiv: [1, 0.847, 0.693] },
-    tourelle: { periode: 6, max: [2, 3, 3], tir: [1.7, 1.4, 1.4], degats: 3, vitesse: 520, rayon: 6, vie: 2, rafale: [1, 1, 2], force: 1.07, forceNiv: [1, 0.627, 0.36] },
-    blast: { periode: 5, duree: 2.5, degats: 5, attente: 0.25, rotation: 0.8, pousse: 900, largeur: 12, rebonds: [0, 2, 2], rayons: [1, 1, 2], force: 0.718, forceNiv: [1, 0.403, 0.266] },
+    eclair: { periode: 7, degats: 7, rebond: 3, paralysie: [0.25, 0.5, 0.5], foudre: 7, foudreTous: 4, force: 1.149, forceNiv: [1, 1.063, 0.643] },
+    canon: { periode: [5, 5, 6.5], degats: [8.5, 5, 6], vitesse: 640, rayon: 8, vie: 3.5, rebonds: 2, force: 1.165, forceNiv: [1, 0.757, 0.413] },
+    champ: { periode: 8, allume: [3, 4, 4], taille: [2.25, 2.6, 2.6], degats: 4.7, tous: 0.6, ralenti: 0.65, force: 1.826, forceNiv: [1, 0.651, 0.627] },
+    toile: { periode: [1.5, 1, 1], degats: [2.2, 2.4, 3], attente: 1.5, max: [5, 6, 6], epais: 3, centre: 36, force: 1.293, forceNiv: [1, 0.847, 0.693] },
+    tourelle: { periode: 6, max: [2, 3, 3], tir: [3, 2.6, 4], degats: [5.3, 5.6, 7.5], vitesse: 520, rayon: 6, vie: 2, rafale: [1, 1, 2], force: 1.07, forceNiv: [1, 0.627, 0.36] },
+    blast: { periode: 7, duree: 2.5, degats: [14.2, 17.6, 26.5], attente: [3, 1.3, 1.3], rotation: 0.8, pousse: 900, largeur: 12, rebonds: [0, 2, 2], rayons: [1, 1, 2], force: 0.718, forceNiv: [1, 0.403, 0.266] },
     // Dragon de glace (id « glace ») : le même souffle, mais il gèle (fige) puis ralentit. mur : la glace laissée là où il touche le bord ; haut : épaisseur des pics (niveau 2) ; gele : l'ennemi reste pris dans la glace du mur (niveau 3)
-    glace: { periode: [5, 4.5, 6.5], elan: 0.7, souffle: [0.45, 0.45, 3], suit: [0, 0, 4], portee: [250, 290, 290], ouvre: [0.3, 0.62, 0.62], vise: 9, tous: 0.5, degats: [8, 8, 1.6], fige: 1, ralenti: 0.45, froid: 2,
+    glace: { periode: [7, 6.5, 8.5], elan: 0.7, souffle: [0.45, 0.45, 3], suit: [0, 0, 4], portee: [250, 290, 290], ouvre: [0.3, 0.62, 0.62], vise: 9, tous: [0.5, 0.5, 1], degats: [11, 11, 4], fige: 1, ralenti: 0.45, froid: 2,
       mur: { duree: [6, 8, 8], longueur: [105, 110, 110], haut: [0, 24, 24], degats: 7, gele: [0, 0, 0.9], attente: 0.8, pousse: 0.25, max: 6 }, force: 1, forceNiv: [1, 0.88, 0.94] },
     miroir: { periode: 6, arc: [0.25, 1 / 3, 1 / 3], complet: [1.5, 2, 2], rotation: 1.6, ecart: 8, bonus: 4, renvoi: 1.25, force: 1.036, forceNiv: [1, 0.837, 1.205] },
     teleporteur: { periode: [4.5, 3.5, 3.5], prepa: 0.5, degats: [6, 8, 8], rayon: 100, retard: 0.5, sauts: [1, 1, 2], entre: 0.4, ecarts: [14, 40, 80], force: 0.92, forceNiv: [1, 0.581, 0.31] },
-    oeil: { zone: [3.4, 4, 4], tous: 0.4, paliers: [[1, 2.5], [0.7, 1.8], [0.7, 1.8]], maxi: 4, recharge: 1, yeux: [1, 1, 2], force: 1.789, forceNiv: [1, 0.748, 0.702] },
+    oeil: { zone: [3.4, 4, 4], tous: 0.8, coup: [1.9, 2.1, 1.6], paliers: [[1, 2.5], [0.7, 1.8], [0.7, 1.8]], maxi: 4, recharge: 2, yeux: [1, 1, 2], force: 1.789, forceNiv: [1, 0.748, 0.702] },
     // Pouvoirs Prismatiques
-    ange: { periode: [5, 6, 6.5], charge: 0.9, tir: 0.8, attente: 0.4, visee: 4, virageMax: 2.2, virageChange: 0.7,
+    ange: { periode: [7, 8, 9], charge: 0.9, tir: 0.8, attente: [0.4, 0.7, 0.5], visee: 4, virageMax: 2.2, virageChange: 0.7,
       evite: [6, 8, 9], regardMur: 2.5, margeMur: 2, mur: [3, 4, 5], portee: 5.5, taille: 0.55, ecart: 1.45, recul: 0.65,
 // Niveaux 2 et 3 : de vrais lasers qui partent des yeux (yeux : leur place, en rayons de bille) et suivent l'ennemi (suivi : rad/s ; flou : imprécision en radians, chaque œil se balade autour de la cible). Une valeur par niveau.
-      yeux: [[0, -1.22], [-1.35, 0.02], [1.35, 0.02], [0, 1.24]], nombre: [1, 1, 4], tirs: [0.8, 2, 2], largeurs: [16, 23, 12], degatsNiv: [8, 3.6, 1.2], suivi: 2.6, flou: [0, 0, 0.13],
+      yeux: [[0, -1.22], [-1.35, 0.02], [1.35, 0.02], [0, 1.24]], nombre: [1, 1, 4], tirs: [0.8, 2, 2], largeurs: [16, 23, 12], degatsNiv: [11, 8, 6.5], suivi: 2.6, flou: [0, 0, 0.13],
       anneauPv: 25, anneauRayon: 1.5, force: 0.822, forceNiv: [1, 1, 1] },
     // Chronomancien : des cadrans posés au sol. ralenti, auraRalenti : vitesse du temps dedans (1 = normal). aura : autour de lui, tout ce qui est ennemi est ralenti, billes et projectiles ; bord : le cadran est posé au hasard, à cette distance des murs. tour : durée d'un tour d'aiguille ; devant : le cadran se pose un peu devant la cible ; ecart : distance entre deux cadrans, en rayons
-    chrono: { periode: [5.5, 5.5, 4.5], rayon: 122, ralenti: [1 / 4, 1 / 6, 1 / 4], tour: [3, 3, 3], degats: 13, aura: [135, 135, 135], auraRalenti: [0.45, 0.28, 1 / 6],
+    chrono: { periode: [7, 7, 6], rayon: 122, ralenti: [1 / 4, 1 / 6, 1 / 4], tour: [3, 3, 3], degats: 17, aura: [135, 135, 135], auraRalenti: [0.45, 0.28, 1 / 6],
       palier: 0.5, cran: 2, vite: 0.5, elan: 1.6, soin: 8,   // palier, cran (niveau 3) : dans le cadran, une bille va 4, puis 6, 8, 10… fois moins vite, un cran toutes les « palier » secondes ; vite (tous les niveaux) : fin accélérée si le Chronomancien est dedans avec un ennemi ; elan (niveau 3) : sa vitesse dans son cadran ; soin (dès le niveau 2) : s'il y est au DONG
       bord: 10, pousse: 260, devant: 45, ecart: 1.45, remonte: 0.55, max: 0, disparait: 0.4,   // max : 0 = « Minuit » est mis de côté depuis le 27 décembre (3 pour le remettre au niveau 3)
       minuit: { remonte: 0.45, dong: 1.15, fin: 1.6, degats: 13 }, force: 1, forceNiv: [1, 1, 1] },
     // Roi : une petite armée d'un seul type de soldat, qui change d'arme toute seule. Une époque par niveau. periode : un soldat tombé revient à chaque recharge
     roi: { periode: [3.4, 3, 2.6], nombre: [4, 5, 6], orbite: 34, garde: 17, large: 9, pv: [11, 11, 12], chocBouclier: 4, chocSoldat: 4, usureRayon: 2.5,
       defense: [2, 2, 3], melee: [2, 3, 3], leve: 0.1, tenue: 0.3, alerte: 190, prevoit: 0.7, pres: 125,
-      coupTous: [1.15, 1.15, 1.25], coupPortee: 76, coupDegats: [2.2, 1.6, 1.1], coupDelai: 0.13, repousse: [0, 330, 260], para: 0.35, paraTous: 2.5,
-      tirTous: [2.3, 2.3, 3.4], tirDegats: [2.2, 1.6, 0.55], tirVitesse: [330, 520, 680], tirEcart: [0.42, 0.08, 0.16], tirRayon: [6, 5, 4], rafale: [1, 1, 3], rafaleTous: 0.1, renvoiVitesse: 1.15, force: 1, forceNiv: [1, 1, 1] },
-    samourai: { portee: 34, tous: 0.8, degats: [3, 3, 3.2], saigne: 3, dps: [1.5, 1.5, 1.6], soin: 0.6, coupe: [0.25, 0.5, 0.75], periode: [5, 8, 10],
-      superPortee: 75, superDegats: 9, superPousse: 650, tornade: 4, tornadeTous: 0.25, tornadePortee: 44, tornadeDegats: 1.5,
+      coupTous: [3, 3, 3.2], coupPortee: 76, coupDegats: [3.6, 2.6, 1.8], coupDelai: 0.13, repousse: [0, 330, 260], para: 0.35, paraTous: 2.5,
+      tirTous: [6, 6, 8.5], tirDegats: [3.6, 2.6, 2.7], tirVitesse: [330, 520, 680], tirEcart: [0.42, 0.08, 0.16], tirRayon: [6, 5, 4], rafale: [1, 1, 1], rafaleTous: 0.1, renvoiVitesse: 1.15, force: 1, forceNiv: [1, 1, 1] },
+    samourai: { portee: 34, tous: 1.6, degats: [6, 6, 6.4], saigne: 3, dps: [1.5, 1.5, 1.6], soin: 0.6, coupe: [0.25, 0.5, 0.75], periode: [5, 8, 10],
+      superPortee: 75, superDegats: 9, superPousse: 650, tornade: 4, tornadeTous: 0.8, tornadePortee: 44, tornadeDegats: 4.8,
       // slashCount : nombre de grosses coupures (3 à 5) ; comboDegats est leur total, partagé entre elles : changer leur nombre ne change pas l'équilibrage
       slashCount: 4, comboPortee: 46, comboPrepa: 0.16, comboTous: 0.23, comboArret: 0.34, comboDegats: 19.6, comboFinal: 18, comboPousse: 1700, force: 0.43, forceNiv: [1, 2.096, 0.937] },
     // Poséidon niveau 1, le Harponneur : personne ne l'approche. Le harpon part sur celui qui vient vers lui, le tient au bout de la chaîne, le fait tourner et le jette contre le mur le plus loin.
@@ -136,7 +142,7 @@
     // Pendule du chaos : des bras articulés, une masse au bout. bras : longueurs, du centre de la bille à la masse, pour chaque pendule et chaque niveau ;
     // moteurs : vitesses (rad/s) tirées au hasard, une par bras, tenues un moment (tenue) puis changées ; vite : vitesses de la masse qui donnent les dégâts mini et maxi
     chaos: { bras: [[[110, 86]], [[104, 76, 62]], [[104, 76, 62], [110, 86]]], masse: 23, moteurs: [[2.5, 7], [6, 15], [7, 17]], tenue: [0.3, 1.2],
-      degats: [4, 9], vite: [200, 950], tous: 0.45, pousse: 380, max: 1150, echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
+      degats: [4.4, 10], vite: [200, 950], tous: 1, pousse: 380, max: 1150, echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
     // Épée volante : pointe vers l'extérieur, elle tourne à vitesse régulière (tour : rad/s) et coupe une fois à chaque passage.
     // ecart : du bord de la bille au pommeau ; garde : du pommeau à la garde ; lame et large : longueur et demi-largeur de la lame, par niveau
     // Batte : comme l'épée, mais solide. long : du manche au bout ; fin, gros : demi-épaisseur du manche et du bout ; pousse : la force du coup ; renvoi : les tirs renvoyés vont un peu plus vite
@@ -146,8 +152,8 @@
     epee: { nombre: [1, 1, 2], tour: 3.6, ecart: 8, garde: 25.2, lame: [57.6, 75.6, 75.6], large: [10.2, 14.4, 14.4], degats: [10, 10, 6], tous: 0.35, pousse: 260, echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
     // Prisonnier : des chaînes souples attachées à la bille, qui tournent (tour : rad/s) et traînent derrière comme des fouets.
     // maillons, long : nombre et longueur ; courbe : de combien le bout est en retard (rad) ; onde : le serpentement ; epais : demi-largeur de la chaîne
-    prisonnier: { nombre: [2, 2, 2], tour: 3.6, maillons: [10, 11, 12], long: 13.4, courbe: 1.15, onde: 0.16, epais: 7.5, degats: [5, 5, 5], tous: 0.5, pousse: 240,
-      periode: [8, 8, 8], cellule: { rayon: 85, marge: 36, depart: 1.6, ouvert: 1.15, ferme: 0.4, attente: 5, entre: 0.86, serre: 0.18, mur: 18, sortie: 700, duree: 2.5, degats: 1, tous: 0.35, brise: 0.4 }, cle: { rayon: 18, delai: 5, loin: 200, bord: 60 },   // niveau 2 : la cellule, posée au hasard. ouvert : un peu plus large tant qu'elle est vide ; entre : on est pris dès que le milieu de la bille passe cette part du rayon ; mur : épaisseur pour les billes dehors. cle (niveau 3) : la clé du cadenas ; au bout de « delai » secondes, il casse tout seul
+    prisonnier: { nombre: [2, 2, 2], tour: 3.6, maillons: [10, 11, 12], long: 13.4, courbe: 1.15, onde: 0.16, epais: 7.5, degats: [8, 8, 8], tous: 1.8, pousse: 240,
+      periode: [8, 8, 8], cellule: { rayon: 85, marge: 36, depart: 1.6, ouvert: 1.15, ferme: 0.4, attente: 5, entre: 0.86, serre: 0.18, mur: 18, sortie: 700, duree: 2.5, degats: 2.4, tous: 0.9, brise: 0.4 }, cle: { rayon: 18, delai: 5, loin: 200, bord: 60 },   // niveau 2 : la cellule, posée au hasard. ouvert : un peu plus large tant qu'elle est vide ; entre : on est pris dès que le milieu de la bille passe cette part du rayon ; mur : épaisseur pour les billes dehors. cle (niveau 3) : la clé du cadenas ; au bout de « delai » secondes, il casse tout seul
       echo: 0.4, force: 1, forceNiv: [1, 1, 1] },
     prolonge: { facteur: [1.4, 1.6, 1.8] },   // Prolongation : la durée du pouvoir est multipliée ; ou ses dégâts, s'il n'a pas de durée
     demesure: { taille: [1.8, 2.2, 2.6], degats: [0.48, 0.72, 0.96] },
@@ -219,10 +225,10 @@
   }
   function nouvelleBille(place, cartes, niveaux, x, y, dx, dy, nb) {
     const niv = {}; cartes.forEach((c, i) => { niv[c] = Math.max(1, Math.min(3, +niveaux[i] || 1)); });
-    const b = { id: place, place, proprio: place, x, y, vx: 0, vy: 0, kx: 0, ky: 0, cartes, niv, t: 0, dt: 1,
+    const b = { lent: rythmeDe(nb), id: place, place, proprio: place, x, y, vx: 0, vy: 0, kx: 0, ky: 0, cartes, niv, t: 0, dt: 1,
       pouvoir: cartes.find((c) => POUVOIRS.includes(c)) || null,
       charge: 0.5, pret: false, pretBonus: 0, nbDecl: 0,
-      poison: null, brulure: null, parasites: [], saigne: null, puantes: {}, ralentis: [],
+      poison: null, brulure: null, parasites: [], saigne: null, puantes: {}, morsures: {}, ralentis: [],
       gelFin: -1, gelPar: -1, paraFin: -1, colleFin: -1, boostFin: -1, chargeFin: -1, attireFin: -1, invincibleFin: -1, esquiveFin: -1,
       dernierCoup: -1e9, touches: {}, ecrase: null, bouclierV: 0, soinAff: 0, froid: 0 };
     b.r0 = rayonDe(cartes, niveaux); b.r = b.r0;
@@ -246,7 +252,7 @@
     }
     // Cible du mode test (j.sac) : elle ne fait aucun dégât et ne meurt jamais (ses PV se rechargent d'un coup).
     p.joueurs.forEach((j) => { if (j.sac && bs[j.place]) { const b = bs[j.place]; b.sac = true; b.pv = b.pvmax = PV_SAC; } });
-    bs.n = 0; bs.ev = []; bs.cd = {}; bs.retards = []; bs.idObj = 0; bs.clones = [];
+    bs.n = 0; bs.arret = 0; bs.arretFin = 0; bs.ev = []; bs.cd = {}; bs.retards = []; bs.idObj = 0; bs.clones = [];
     bs.pics = []; bs.feux = []; bs.glaces = []; bs.fils = []; bs.bombes = []; bs.tourelles = []; bs.projs = []; bs.nuages = []; bs.flaques = []; bs.cadrans = []; bs.explosions = [];
     bs.subite = !p.mode_test && !bs.some((b) => b.sac); bs.crans = 0;   // crans : combien de fois la mort subite a fait monter les dégâts
     bs.alea = alea(bs);
@@ -287,7 +293,7 @@
     Object.assign(b, neuve);
     for (const k of ["pics", "feux", "glaces", "fils", "bombes", "tourelles", "projs", "nuages", "flaques", "cadrans", "explosions", "retards", "clones"]) bs[k] = [];
     bs.cd = {};
-    for (const w of bs) if (w !== b) Object.assign(w, { poison: null, brulure: null, parasites: [], saigne: null, puantes: {}, ralentis: [], gelFin: -1, paraFin: -1, colleFin: -1, ecrase: null, touches: {}, jete: null, tenuPar: null, arrose: null, lieFin: -1 });
+    for (const w of bs) if (w !== b) Object.assign(w, { poison: null, brulure: null, parasites: [], saigne: null, puantes: {}, morsures: {}, ralentis: [], gelFin: -1, paraFin: -1, colleFin: -1, ecrase: null, touches: {}, jete: null, tenuPar: null, arrose: null, lieFin: -1 });
     initPouvoir(bs, b);
     if (typeof b.charge === "number" && b.pouvoir !== "ballon") b.charge = 0.85;   // le pouvoir part vite, pour le voir tout de suite
   }
@@ -352,6 +358,7 @@
     if (cible.bouclierV > 0) { const p = Math.min(cible.bouclierV, m); cible.bouclierV -= p; m -= p; if (m <= 0) return 0; }
     if (cible.sac && cible.pv - m < 1) cible.pv = cible.pvmax + m;
     cible.pv -= m; cible.dernierCoup = cible.t;
+    if (!dot && m >= ARRET.seuil && src.carte !== "samourai" && !cible.sac && bs.n >= bs.arretFin) { bs.arret = S(ARRET.duree); bs.arretFin = bs.n + S(ARRET.repos); }   // le Samouraï a déjà ses propres arrêts
     const st = bs.stats[cible.place]; st.subi += m;
     if (de && de !== cible) { const s2 = bs.stats[de.place]; s2.inflige += m; const c = src.carte || src.type; s2.par[c] = (s2.par[c] || 0) + m; }
     E(bs, { quoi: "degats", place: cible.place, montant: m, type: src.type, carte: src.carte, de: de ? de.place : -1, crit, x: cible.x, y: cible.y });
@@ -387,7 +394,7 @@
       b.souffles--; b.pv = V(b, "dernier_souffle", "pv"); b.invincibleFin = b.t + S(V(b, "dernier_souffle", "duree"));
       E(bs, { quoi: "dernierSouffle", place: b.place, x: b.x, y: b.y }); return;
     }
-    b.pvFin = b.pv; b.pv = 0; b.mortN = bs.n;   // l'instant de l'élimination : le classement des manches à 3 joueurs ou plus
+    bs.arret = Math.max(bs.arret, S(ARRET.mort)); b.pvFin = b.pv; b.pv = 0; b.mortN = bs.n;   // l'instant de l'élimination : le classement des manches à 3 joueurs ou plus
     E(bs, { quoi: "mort", place: b.place, x: b.x, y: b.y, de: de ? de.place : -1, carte: src.carte || src.type });
     bs.clones = bs.clones.filter((c) => c.proprio !== b.place); bs.cadrans = bs.cadrans.filter((q) => q.place !== b.place);
     if (de && de !== b && vivant(de) && nv(de, "gros_coeur") === 3) { de.pvmax += REGLES.gros_coeur.parElimination; de.pv += REGLES.gros_coeur.parElimination; }
@@ -429,17 +436,17 @@
   function empoisonner(bs, b, de, dps, duree, carte) {
     if (nv(b, "sang_froid") === 3) return;   // immunisé au poison
     const fin = b.t + dureeSubie(b, duree, "poison");
-    if (!b.poison || b.poison.fin <= b.t) { b.poison = { fin, prochain: b.t + S(1), dps, de, carte }; E(bs, { quoi: "empoisonne", place: b.place, x: b.x, y: b.y }); }
+    if (!b.poison || b.poison.fin <= b.t) { b.poison = { fin, prochain: b.t + S(TOUS_DOT), dps, de, carte }; E(bs, { quoi: "empoisonne", place: b.place, x: b.x, y: b.y }); }
     else { b.poison.fin = Math.max(b.poison.fin, fin); b.poison.dps = Math.max(b.poison.dps, dps); b.poison.de = de; }
   }
   function bruler(bs, b, de) {
     const fin = b.t + dureeSubie(b, S(REGLES.feu.brulure * (de ? long(de) : 1)), "brulure");
-    if (!b.brulure || b.brulure.fin <= b.t) b.brulure = { fin, prochain: b.t + S(REGLES.feu.tick), de };
+    if (!b.brulure || b.brulure.fin <= b.t) b.brulure = { fin, prochain: b.t + S(TOUS_DOT), de };
     else { b.brulure.fin = Math.max(b.brulure.fin, fin); b.brulure.de = de; }
   }
   function saigner(bs, b, de, dps, duree, carte) {
     const fin = b.t + S(duree);
-    if (!b.saigne || b.saigne.fin <= b.t) b.saigne = { fin, prochain: b.t + S(0.5), dps, de, carte };
+    if (!b.saigne || b.saigne.fin <= b.t) b.saigne = { fin, prochain: b.t + S(TOUS_DOT), dps, de, carte };
     else { b.saigne.fin = Math.max(b.saigne.fin, fin); b.saigne.dps = Math.max(b.saigne.dps, dps); b.saigne.de = de; b.saigne.carte = carte; }
   }
   function geler(bs, g, par, duree) {
@@ -638,7 +645,7 @@
       if (!vivant(w) || !ennemis(b, w)) continue;
       const ex = w.x - b.x, ey = w.y - b.y, d = Math.sqrt(ex * ex + ey * ey); if (d - w.r * 0.7 > s.long) continue;
       if (Math.abs(angleNorm(atan2(ey, ex) - s.a)) > V(b, id, "ouvre") + w.r * 0.7 / Math.max(d, 1)) continue;
-      if (pret(bs, `souffle:${b.place}:${w.id}`, S(R.tous))) { blesser(bs, w, P(b, V(b, id, "degats")), { de: b, type: "zone", carte: id }); if (!vivant(w)) continue; if (id === "feu") bruler(bs, w, b); else { const gel = !w.clone && pret(bs, `fige:${b.place}:${w.id}`, S(3)); refroidir(w, gel ? S(R.fige * long(b)) : 0); if (gel) geler(bs, w, b, S(R.fige * long(b))); } }
+      if (pret(bs, `souffle:${b.place}:${w.id}`, S(V(b, id, "tous")))) { blesser(bs, w, P(b, V(b, id, "degats")), { de: b, type: "zone", carte: id }); if (!vivant(w)) continue; if (id === "feu") bruler(bs, w, b); else { const gel = !w.clone && pret(bs, `fige:${b.place}:${w.id}`, S(3)); refroidir(w, gel ? S(R.fige * long(b)) : 0); if (gel) geler(bs, w, b, S(R.fige * long(b))); } }
     }
   }
   // Position d'un fil de toile : du mur jusqu'à la bille (les ponts relient les milieux de deux fils).
@@ -653,7 +660,7 @@
   // ------------------------------------------------------------------ Recharge des pouvoirs
   function periode(b) {
     const id = b.pouvoir;
-    let p = S(V(b, id, "periode"));
+    let p = S(V(b, id, "periode")) * b.lent;
     if (a(b, "recharge")) p *= V(b, "recharge", "facteur");
     if (a(b, "crescendo")) p *= Math.max(V(b, "crescendo", "plancher"), 1 - V(b, "crescendo", "pas") * b.nbDecl);
     return p;
@@ -826,7 +833,7 @@
     return t2 > 0 ? t2 : null;
   }
   // Applique les dégâts d'un rayon : chaque bille ennemie du propriétaire du segment, dans la largeur du segment.
-  function toucherRayon(bs, b, segs, largeur, degats, attente, carte, pousse, oeil = 0) {   // oeil : chaque œil de l'Ange touche à son propre rythme
+  function toucherRayon(bs, b, segs, largeur, degats, attente, carte, pousse, oeil = 0) {   // oeil : l'œil de l'Ange qui touche (pour le dessin) ; ses 4 lasers sur une même bille ne comptent qu'un coup à la fois
     for (const sg of segs) {
       const own = bs[sg.proprio], sdx = sg.x2 - sg.x1, sdy = sg.y2 - sg.y1, L = Math.sqrt(sdx * sdx + sdy * sdy) || 1, ux = sdx / L, uy = sdy / L;
       for (const w of bs) {
@@ -836,7 +843,7 @@
         const perp = px * -uy + py * ux;
         if (Math.abs(perp) >= w.r + largeur) continue;
         if (pousse && !a(w, "stabilisateur") && !ancre(w)) { const sgn = perp < 0 ? -1 : 1; w.vx += -uy * sgn * pousse * PAS; w.vy += ux * sgn * pousse * PAS; }
-        if (pret(bs, oeil ? `${carte}:${b.place}:${w.place}:${oeil}` : `${carte}:${b.place}:${w.place}`, attente)) {
+        if (pret(bs, `${carte}:${b.place}:${w.place}`, attente)) {
           E(bs, { quoi: carte === "ange" ? "angeTouche" : "blastTouche", place: own.place, cible: w.place, x: w.x, y: w.y, dx: ux, dy: uy, oeil });
           blesser(bs, w, degats, { de: own, type: "laser", carte });
         }
@@ -1050,7 +1057,7 @@
         if (b.blastFin > t) for (let k = 0; k < V(b, "blast", "rayons"); k++) {
           const an = angleBlast(b, k), dx = cos(an), dy = sin(an), ox = b.x + dx * (b.r + 20), oy = b.y + dy * (b.r + 20);
           b["segs" + k] = lancerRayon(bs, b.place, ox, oy, dx, dy, V(b, "blast", "rebonds"));
-          toucherRayon(bs, b, b["segs" + k], REGLES.blast.largeur * T(b), P(b, REGLES.blast.degats), S(REGLES.blast.attente), "blast", REGLES.blast.pousse);
+          toucherRayon(bs, b, b["segs" + k], REGLES.blast.largeur * T(b), P(b, V(b, "blast", "degats")), S(V(b, "blast", "attente")), "blast", REGLES.blast.pousse);
         }
         break;
       case "feu": case "glace": majSouffle(bs, b, id); break;
@@ -1115,14 +1122,14 @@
       if (y.cible != null) {
         const w = bs[y.cible], lim = zone + w.r * 0.5;
         if (!vivant(w) || d2(w.x, w.y, b.x, b.y) > lim * lim || t - y.debut >= S(R.maxi * long(b))) {   // la cible sort, ou 4 s accroché : on coupe
-          y.cible = null; y.coupe = t + S(R.recharge); E(bs, { quoi: "oeilCoupe", place: b.place }); continue;
+          y.cible = null; y.coupe = t + S(R.recharge) * b.lent; E(bs, { quoi: "oeilCoupe", place: b.place }); continue;
         }
         if (t >= y.prochain) {
-          y.prochain = t + S(R.tous);
+          y.prochain = t + S(R.tous) * b.lent;
           const ecoule = (t - y.debut) * PAS, dg = ecoule >= p2 ? 3 : ecoule >= p1 ? 2 : 1;
           if (gardeSurLeChemin(bs, b, w)) continue;
           E(bs, { quoi: "oeilTouche", place: b.place, cible: w.place, x: w.x, y: w.y, palier: dg });
-          blesser(bs, w, P(b, dg), { de: b, type: "laser", carte: "oeil" });
+          blesser(bs, w, P(b, dg * V(b, "oeil", "coup")), { de: b, type: "laser", carte: "oeil" });
         }
       } else if (t >= y.coupe) {
         const l = cibles(bs, b).filter((w) => !prises.includes(w.place) && d2(w.x, w.y, b.x, b.y) < (zone + w.r * 0.5) * (zone + w.r * 0.5));
@@ -1149,7 +1156,7 @@
       if (t >= f.chargeFin && t < f.fin) {
         const dx = cos(f.visee), dy = sin(f.visee); if (!(f.oeil >= 0)) { ox = b.x + dx * (b.r + 10); oy = b.y + dy * (b.r + 10); }
         f.segs = lancerRayon(bs, b.place, ox, oy, dx, dy, 0);
-        toucherRayon(bs, b, f.segs, R.largeurs[k] * T(b), P(b, R.degatsNiv[k]), S(R.attente), "ange", 0, f.oeil > 0 ? f.oeil : 0);
+        toucherRayon(bs, b, f.segs, R.largeurs[k] * T(b), P(b, R.degatsNiv[k]), S(R.attente[k]), "ange", 0, f.oeil > 0 ? f.oeil : 0);
       }
     }
     b.faisceaux = b.faisceaux.filter((f) => f.fin > t);
@@ -1214,11 +1221,11 @@
             blesser(bs, c, P(b, V(b, "roi", "coupDegats")), { de: b, type: "choc", carte: "roi" });
             if (niv === 3 && vivant(c) && pret(bs, `matraque:${b.place}:${c.place}`, S(R.paraTous))) paralyser(bs, c, S(R.para));
           }
-        } else if (g.frappe < 0 && t >= g.prochain && tout) { g.frappe = t + S(R.coupDelai); g.prochain = t + S(V(b, "roi", "coupTous")); E(bs, { quoi: "gardeCoup", place: b.place, i: g.i }); }
+        } else if (g.frappe < 0 && t >= g.prochain && tout) { g.frappe = t + S(R.coupDelai); g.prochain = t + S(V(b, "roi", "coupTous")) * b.lent; E(bs, { quoi: "gardeCoup", place: b.place, i: g.i }); }
       }
       if (g.role === "tir" && v) {
         if (g.rafale > 0 && t >= g.suite || g.rafale <= 0 && t >= g.tir && t >= g.depuis + S(0.25)) {
-          if (g.rafale <= 0) { g.rafale = V(b, "roi", "rafale"); g.tir = t + S(V(b, "roi", "tirTous") * (0.9 + 0.2 * bs.alea())); }
+          if (g.rafale <= 0) { g.rafale = V(b, "roi", "rafale"); g.tir = t + S(V(b, "roi", "tirTous") * b.lent * (0.9 + 0.2 * bs.alea())); }
           g.rafale--; g.suite = t + S(R.rafaleTous);
           const an = g.vise + (bs.alea() - 0.5) * V(b, "roi", "tirEcart"), vt = V(b, "roi", "tirVitesse");
           tirer(bs, b, ["lance", "fleche", "tirRoi"][niv - 1], g.x + cos(an) * 12, g.y + sin(an) * 12, cos(an) * vt, sin(an) * vt, V(b, "roi", "tirRayon") * k, P(b, V(b, "roi", "tirDegats")), S(2.4), "roi");
@@ -1276,7 +1283,7 @@
       }
       return;
     }
-    if (t - b.katana < S(R.tous)) return;
+    if (t - b.katana < S(R.tous) * b.lent) return;
     const c = proche(bs, b);
     if (!c) return;
     const trois = nv(b, "samourai") === 3, portee = (b.superPret ? (trois ? R.comboPortee : R.superPortee) : R.portee) * T(b), lim = b.r + c.r + portee;
@@ -1515,7 +1522,7 @@
     const mx = b.x + X[der], my = b.y + Y[der];
     for (const w of bs) {
       if (!vivant(w) || !ennemis(b, w)) continue;
-      const lim = w.r + rm; if (d2(mx, my, w.x, w.y) >= lim * lim || !pret(bs, `chaos:${b.place}:${numero}:${w.place}`, S(R.tous))) continue;
+      const lim = w.r + rm; if (d2(mx, my, w.x, w.y) >= lim * lim || !pret(bs, `chaos:${b.place}:${w.place}`, S(R.tous) * b.lent)) continue;
       const [ux, uy] = unite(w.x - mx, w.y - my), rvx = p.vx[der] + b.vx - w.vx, rvy = p.vy[der] + b.vy - w.vy, v = Math.sqrt(rvx * rvx + rvy * rvy), q = borne((v - R.vite[0]) / (R.vite[1] - R.vite[0]), 0, 1), choc = Math.max(0, rvx * ux + rvy * uy);
       const degats = P(b, R.degats[0] + (R.degats[1] - R.degats[0]) * q);
       E(bs, { quoi: "chaosCoup", place: b.place, cible: w.place, x: mx + ux * rm, y: my + uy * rm, force: q }); b.nbDecl++;
@@ -1531,7 +1538,7 @@
   function vitesseTour(b) {   // Recharge rapide et Crescendo : l'épée et les chaînes tournent plus vite
     let vit = a(b, "recharge") ? 1 + (1 - V(b, "recharge", "facteur")) : 1;
     if (a(b, "crescendo")) vit *= Math.sqrt(1 / Math.max(V(b, "crescendo", "plancher"), 1 - V(b, "crescendo", "pas") * b.nbDecl));
-    return vit;
+    return vit / b.lent;
   }
   function majEpee(bs, b) {
     const R = REGLES.epee, k = nv(b, "epee") - 1, g = tailleEpee(b), h = b.dt / S(1); if (!(h > 0)) return;
@@ -1575,7 +1582,7 @@
         E(bs, { quoi: "batteCoup", place: b.place, cible: w.place, x: w.x - nx * w.r, y: w.y - ny * w.r, dx: vx, dy: vy, force: 1 }); b.nbDecl++;
         if (!fixe && !a(w, "stabilisateur")) { const v = Math.sqrt(w.vx * w.vx + w.vy * w.vy); w.vx = vx * v; w.vy = vy * v; }
         pousser(w, vx * R.pousse[k], vy * R.pousse[k]);
-        if (blesser(bs, w, degats, { de: b, type: "choc", carte: "batte" }) > 0 && k === 2 && vivant(w)) w.saigne = { fin: w.t + S(R.barbele.ticks) + 1, prochain: w.t + S(1), dps: P(b, R.barbele.degats), pas: 1, de: b, carte: "batte" };   // niveau 3 : les barbelés font saigner
+        if (blesser(bs, w, degats, { de: b, type: "choc", carte: "batte" }) > 0 && k === 2 && vivant(w)) w.saigne = { fin: w.t + S(R.barbele.ticks) + 1, prochain: w.t + S(TOUS_DOT), dps: P(b, R.barbele.degats), pas: 1, de: b, carte: "batte" };   // niveau 3 : les barbelés font saigner
         if (a(b, "echo")) for (let q = 1; q <= V(b, "echo", "echos"); q++) retard(bs, b, S(REGLES.echo.retard) * q, () => {   // Écho : le même ennemi reprend une partie du coup
           if (!vivant(b) || !vivant(w)) return; E(bs, { quoi: "batteCoup", place: b.place, cible: w.place, x: w.x, y: w.y, dx: vx, dy: vy, force: 0.4 }); blesser(bs, w, degats * R.echo, { de: b, type: "choc", carte: "batte" });
         });
@@ -1611,7 +1618,7 @@
         if (!vivant(w) || !ennemis(b, w)) continue;
         let x = 0, y = 0, touche = false;
         for (let j = n; j > 0 && !touche; j--) if (d2(w.x, w.y, c.p[2 * j], c.p[2 * j + 1]) < (w.r + R.epais * g) ** 2) { touche = true; x = c.p[2 * j]; y = c.p[2 * j + 1]; }
-        if (!touche || !pret(bs, `prisonnier:${b.place}:${i}:${w.place}`, S(R.tous))) continue;
+        if (!touche || !pret(bs, `prisonnier:${b.place}:${w.place}`, S(R.tous) * b.lent)) continue;
         const [ux, uy] = unite(w.x - b.x, w.y - b.y), [vx, vy] = unite(ux * 0.8 - uy, uy * 0.8 + ux), degats = P(b, V(b, "prisonnier", "degats")), [nx, ny] = unite(w.x - x, w.y - y);
         E(bs, { quoi: "chaineCoup", place: b.place, cible: w.place, x: w.x - nx * w.r, y: w.y - ny * w.r, dx: vx, dy: vy, force: 1 }); b.nbDecl++;
         pousser(w, vx * R.pousse, vy * R.pousse); blesser(bs, w, degats, { de: b, type: "choc", carte: "prisonnier" });
@@ -1873,14 +1880,14 @@
       for (const q of bs.nuages) if (!dedans[q.place] && ennemis(bs[q.place], b) && d2(b.x, b.y, q.x, q.y) < (q.r + b.r * 0.6) * (q.r + b.r * 0.6)) dedans[q.place] = true;
       for (const pl in dedans) {
         if (nv(b, "sang_froid") === 3) break;
-        const src = bs[pl], e = b.puantes[pl] ||= { piles: 0, prochain: b.t + S(0.5) };
+        const src = bs[pl], e = b.puantes[pl] ||= { piles: 0, prochain: b.t + S(TOUS_DOT), du: 0 };
         e.piles = Math.min(REGLES.puante.max, e.piles + V(src, "puante", "cumul") * PAS * b.dt);
       }
       for (const pl in b.puantes) {
         const e = b.puantes[pl], src = bs[pl];
         if (!dedans[pl]) e.piles -= REGLES.puante.baisse * PAS * b.dt / (a(b, "sang_froid") ? V(b, "sang_froid", "facteur") : 1);
-        if (e.piles <= 0) { delete b.puantes[pl]; continue; }
-        if (b.t >= e.prochain) { e.prochain = b.t + S(0.5); blesser(bs, b, P(src, REGLES.puante.dps * 0.5 * e.piles), { de: src, type: "dot", carte: "puante" }); }
+        if (e.piles <= 0) { delete b.puantes[pl]; goutte(bs, b, e, 0, true, src, "puante"); continue; }
+        goutte(bs, b, e, P(src, REGLES.puante.dps * e.piles), false, src, "puante"); if (!vivant(b)) break;
         if (nv(src, "puante") === 3 && e.piles >= 1 && b.t >= (e.trainee || 0)) {   // poison contagieux : l'empoisonné laisse sa petite traînée
           e.trainee = b.t + S(0.2);
           bs.nuages.push({ x: b.x, y: b.y, place: src.place, reste: S(1.2), vie: S(1.2), r: REGLES.puante.nuage * 0.6 * T(src), petit: true, id: ++bs.idObj });
@@ -1902,12 +1909,12 @@
       if (q.horloge < q.prochain) continue;
       const rafale = V(b, "tourelle", "rafale");
       q.salve = (q.salve || 0) + 1;
-      q.prochain = q.horloge + (q.salve < rafale ? S(0.12) : S(V(b, "tourelle", "tir")));
+      q.prochain = q.horloge + (q.salve < rafale ? S(0.12) : S(V(b, "tourelle", "tir")) * b.lent);
       if (q.salve >= rafale) q.salve = 0;
       const c = proche(bs, b, q.x, q.y);
       if (!c) continue;
       const [dx, dy] = unite(c.x - q.x, c.y - q.y), T2 = T(b);
-      tirer(bs, b, "balle", q.x + dx * 22 * T2, q.y + dy * 22 * T2, dx * REGLES.tourelle.vitesse, dy * REGLES.tourelle.vitesse, REGLES.tourelle.rayon * T2, P(b, REGLES.tourelle.degats), S(REGLES.tourelle.vie), "tourelle");
+      tirer(bs, b, "balle", q.x + dx * 22 * T2, q.y + dy * 22 * T2, dx * REGLES.tourelle.vitesse, dy * REGLES.tourelle.vitesse, REGLES.tourelle.rayon * T2, P(b, V(b, "tourelle", "degats")), S(REGLES.tourelle.vie), "tourelle");
       E(bs, { quoi: "tourelleTir", place: q.place, id: q.id, x: q.x + dx * 22, y: q.y + dy * 22, dx, dy });
     }
     // Fils de toile : chaque fil traversé fait 1 dégât (petite attente par fil et par bille)
@@ -1919,36 +1926,35 @@
         if (!vivant(w) || !ennemis(b, w)) continue;
         const lim = (w.r + ep) * (w.r + ep), centre = b.r + REGLES.toile.centre;
         if (d2(w.x, w.y, b.x, b.y) < centre * centre) continue;   // tout près de Spiderman, les fils se rejoignent : pas de dégâts
-        for (const [f, s] of segs) if (distSegment(w.x, w.y, s[0], s[1], s[2], s[3]) < lim && pret(bs, `toile:${f.id}:${w.place}`, S(REGLES.toile.attente))) {
+        for (const [f, s] of segs) if (distSegment(w.x, w.y, s[0], s[1], s[2], s[3]) < lim && pret(bs, `toile:${b.place}:${w.place}`, S(REGLES.toile.attente) * b.lent)) {
           E(bs, { quoi: "toile", place: b.place, cible: w.place, x: w.x, y: w.y });
-          blesser(bs, w, P(b, REGLES.toile.degats), { de: b, type: "zone", carte: "toile" });
+          blesser(bs, w, P(b, V(b, "toile", "degats")), { de: b, type: "zone", carte: "toile" });
         }
       }
     }
   }
 
   // ------------------------------------------------------------------ Effets dans la durée : poison, brûlure, parasites, saignement, régénération, bulle
+  // Les petits dégâts continus s'accumulent dans q.du, et tombent en un seul chiffre toutes les TOUS_DOT secondes, ou quand l'effet s'arrête.
+  function goutte(bs, b, q, dps, fini, de, carte) {
+    q.du = (q.du || 0) + (vivant(b) ? dps * PAS * b.dt : 0);
+    if (!fini && b.t < q.prochain) return 0;
+    q.prochain = b.t + S(TOUS_DOT); const m = q.du; q.du = 0;
+    return m > 0.05 ? blesser(bs, b, m, { de: de && vivant(de) ? de : null, type: "dot", carte }) : 0;
+  }
   function durees(bs, b) {
     const t = b.t;
-    if (b.poison) {
-      if (b.poison.fin <= t) b.poison = null;
-      else if (t >= b.poison.prochain) { b.poison.prochain += S(1); blesser(bs, b, b.poison.dps, { de: vivant(b.poison.de) ? b.poison.de : null, type: "dot", carte: b.poison.carte }); }
-    }
-    if (b.brulure) {
-      if (b.brulure.fin <= t) b.brulure = null;
-      else if (t >= b.brulure.prochain) { b.brulure.prochain += S(REGLES.feu.tick); const de = b.brulure.de; blesser(bs, b, de ? P(de, 1) : 1, { de: vivant(de) ? de : null, type: "dot", carte: "feu" }); }
-    }
-    if (b.parasites.length) {
+    if (b.poison) { const q = b.poison, fini = q.fin <= t; if (fini) b.poison = null; goutte(bs, b, q, q.dps, fini, q.de, q.carte); }
+    if (b.brulure) { const q = b.brulure, fini = q.fin <= t; if (fini) b.brulure = null; goutte(bs, b, q, q.de ? P(q.de, REGLES.feu.dps) : REGLES.feu.dps, fini, q.de, "feu"); }
+    if (b.parasites.length) {   // tous les parasites d'une même bille mordent ensemble : un seul chiffre
+      for (const q of b.parasites) { const m = b.morsures[q.de] ||= { prochain: t + S(TOUS_DOT), du: 0 }; m.du += q.dps * PAS * b.dt; }
       b.parasites = b.parasites.filter((q) => q.fin > t);
-      for (const q of b.parasites) if (t >= q.prochain) { q.prochain += S(1); blesser(bs, b, q.dps, { de: vivant(bs[q.de]) ? bs[q.de] : null, type: "dot", carte: "parasite" }); }
     }
+    for (const pl in b.morsures) { const reste = b.parasites.some((q) => q.de === +pl), m = b.morsures[pl]; if (!reste) delete b.morsures[pl]; goutte(bs, b, m, 0, !reste, bs[pl], "parasite"); }
     if (b.saigne) {
-      if (b.saigne.fin <= t) b.saigne = null;
-      else if (t >= b.saigne.prochain) {
-        const pas = b.saigne.pas ?? 0.5; b.saigne.prochain += S(pas);
-        const de = b.saigne.de, m = blesser(bs, b, b.saigne.dps * pas, { de: vivant(de) ? de : null, type: "dot", carte: b.saigne.carte });
-        if (m > 0 && b.saigne?.carte === "samourai" && vivant(de)) soigner(bs, de, m * REGLES.samourai.soin, b);   // le Samouraï se soigne du saignement
-      }
+      const q = b.saigne, fini = q.fin <= t; if (fini) b.saigne = null;
+      const de = q.de, m = goutte(bs, b, q, q.dps, fini, de, q.carte);
+      if (m > 0 && q.carte === "samourai" && vivant(de)) soigner(bs, de, m * REGLES.samourai.soin, b);   // le Samouraï se soigne du saignement
     }
     b.ralentis = b.ralentis.filter((x) => x.fin > t);
     if (a(b, "regen")) soigner(bs, b, V(b, "regen", "pvs") * PAS * b.dt * (nv(b, "regen") === 3 && t - b.dernierCoup > S(REGLES.regen.calme) ? REGLES.regen.calmeMult : 1));
@@ -1979,7 +1985,7 @@
     if (nv(prop, "parasite") === 3) {   // contagion : une bille qui porte nos parasites en donne à ceux qu'elle touche
       // (géré dans chocs() : w porteur → b)
     }
-    if (b.pouvoir === "eclair" && nv(b, "eclair") === 3) { E(bs, { quoi: "foudre", place: b.place, cible: w.place, x: w.x, y: w.y }); blesser(bs, w, P(b, REGLES.eclair.foudre), { de: b, type: "laser", carte: "eclair" }); }
+    if (b.pouvoir === "eclair" && nv(b, "eclair") === 3 && pret(bs, `foudre:${b.place}`, S(REGLES.eclair.foudreTous) * b.lent)) { E(bs, { quoi: "foudre", place: b.place, cible: w.place, x: w.x, y: w.y }); blesser(bs, w, P(b, REGLES.eclair.foudre), { de: b, type: "laser", carte: "eclair" }); }
     if (a(b, "glu")) { if (!a(w, "stabilisateur")) w.ralentis.push({ f: V(b, "glu", "ralenti"), fin: w.t + S(V(b, "glu", "duree")) }); if (nv(b, "glu") === 3 && !a(w, "stabilisateur")) w.colleFin = Math.max(w.colleFin, w.t + S(REGLES.glu.colle)); E(bs, { quoi: "glu", place: b.place, cible: w.place, x: (b.x + w.x) / 2, y: (b.y + w.y) / 2 }); }
     if (a(b, "lourde")) { pousser(w, nx * V(b, "lourde", "pousse"), ny * V(b, "lourde", "pousse")); if (nv(b, "lourde") === 3) w.ecrase = { fin: w.t + S(0.5), de: prop, degats: REGLES.lourde.mur, carte: "lourde" }; }
     if (nv(b, "epines") === 3) saigner(bs, w, prop, REGLES.epines.dps, REGLES.epines.saigne, "epines");
@@ -2031,7 +2037,9 @@
 
   // ------------------------------------------------------------------ Un pas de simulation
   function pas(bs) {
-    bs.n++; bs.ev = [];
+    bs.ev = [];
+    if (bs.arret > 0) { bs.arret--; return bs.ev; }   // temps d'arrêt : rien ne bouge
+    bs.n++;
     if (bs.subite && bs.n >= S(SUBITE.debut) && (bs.n - S(SUBITE.debut)) % S(SUBITE.tous) === 0) { bs.crans++; E(bs, { quoi: "subite", cran: bs.crans, place: -1 }); }
     const corps = bs.clones.length ? [...bs, ...bs.clones] : bs;
     for (const b of corps) { if (!vivant(b)) continue; b.dt = facteurTemps(bs, b.proprio, b.x, b.y, b); b.t += b.dt; }
@@ -2092,7 +2100,7 @@
     return { pv: bs.map((b) => Math.max(0, b.pv)), secondes: n * PAS, gagnant: bs.filter(vivant).length === 1 ? bs.find(vivant).place : -1, stats: bs.stats };
   }
 
-  const SIM = { PAS, TAILLE, MILIEU, RAYON, VITESSE, DEGATS, PV_DEPART, pvDepart, S, M, REGLES, POUVOIRS, SANS_TAILLE,
+  const SIM = { PAS, TAILLE, MILIEU, RAYON, VITESSE, DEGATS, PV_DEPART, pvDepart, rythmeDe, ARRET, S, M, REGLES, POUVOIRS, SANS_TAILLE,
     creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, long, SUBITE, segmentFil, arcMiroir, dansMiroir, simuler, facteurTemps, unite, changerNiveaux, majPendule, tailleEpee, chaine, rayonCellule };
   if (typeof window !== "undefined") (window.BVB = window.BVB || {}).sim = SIM;
   if (typeof module !== "undefined" && module.exports) module.exports = SIM;
