@@ -210,8 +210,8 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - Mesuré, niveau 1, contre le même pouvoir sans passif (les anciens passifs sont vers 80 %) : trop faibles Repousseur 49 %, Copieur 53 % (l'adversaire avait un passif de son côté), Opportuniste 57 %, Pacte 63 %, Déjà prêt 63 % ; les plus forts Boule de neige 89 %, Élan 88 %.
 - Base : migration 93.
 
-# Chiffre des PV plus gros (28 décembre, comparatif montré, version 2)
-- La pastille du bas monte un peu sur la photo (`cy` dans boule.js), et le chiffre est environ 50 % plus gros (`POLICE_PV`).
+# Chiffre des PV plus gros (28 décembre)
+- La pastille du bas a été remontée, puis **remise comme avant** (11 h 22, demande de l'utilisateur) : seule la taille du chiffre change (`POLICE_PV`, `MILIEU_PV`). Provisoire : 20,5 pour 3 chiffres, le plus gros qui rentre dans la pastille d'origine ; il choisit la taille finale sur la page « Taille des PV ».
 
 # Des coups plus rares mais plus forts (28 décembre, 1 h 23, validé par l'utilisateur)
 - Constat : la vitesse des billes est la même que dans le jeu Roblox comparé (0,66 terrain par seconde), mais il se passait trop de choses. À 4 joueurs : 5,5 chiffres de dégâts par seconde en manche 1, maintenant 3,8 ; en manche 5, de 7,4 à 4,7 ; à 2 joueurs, de 1,6 à 1,1.

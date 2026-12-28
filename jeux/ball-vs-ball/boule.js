@@ -111,7 +111,7 @@
   }
   // Contour de la photo : un grand cercle, l'arc au-dessus des PV, et deux congés tangents. Rien que de vrais arcs de cercle, sans angle ni facette.
   function arcsPhoto() {
-    const r = 0.8 * R, cy = 1.47 * R, rc = 1.08 * R, co = 0.1 * R, a = r - co, b = rc + co, y = (a * a - b * b + cy * cy) / (2 * cy), x = Math.sqrt(a * a - y * y);
+    const r = 0.8 * R, cy = 1.62 * R, rc = 1.08 * R, co = 0.1 * R, a = r - co, b = rc + co, y = (a * a - b * b + cy * cy) / (2 * cy), x = Math.sqrt(a * a - y * y);
     return { r, cy, rc, co, x, y, g1: Math.atan2(y, x), g2: Math.atan2(y - cy, x) };
   }
   // Lumière sur le bord de la cuvette : un ruban posé pile contre la photo (son côté intérieur passe dessous). Même épaisseur tout le long de l'arc du bas ; il s'affine sur les deux côtés jusqu'à disparaître.

@@ -1027,7 +1027,7 @@
     else if (b.pouvoir === "chrono" && BVB.chrono?.pret()) M.ombres(ctx, b.x, b.y, b.r, coul, BVB.chrono.chapeau, b, temps);
     else if (b.pouvoir === "samourai" && BVB.samourai?.pret()) M.ombres(ctx, b.x, b.y, b.r, coul, BVB.samourai.coiffe, b, temps, nv(b, "samourai"));
   }
-  const POLICE_PV = [29, 28.5, 25.5].map((t) => `900 ${t}px 'Bricolage Grotesque', system-ui, sans-serif`), MILIEU_PV = 34.2;   // PV à 1, 2 et 3 chiffres : ils remplissent presque la pastille
+  const POLICE_PV = [23, 22.5, 20.5].map((t) => `900 ${t}px 'Bricolage Grotesque', system-ui, sans-serif`), MILIEU_PV = 37.4;   // PV à 1, 2 et 3 chiffres : ils remplissent presque la pastille
   function dessinerBoule(x, y, j, place, pv, flash, mort, R = RAYON, ecr = null, o = {}) {
     const c = COULEURS[place], ech = (1 + mort * 0.5) * R / RAYON * (o.ech ?? 1), alpha = (1 - mort) * (o.alpha ?? 1);
     if (alpha <= 0) return;
@@ -1054,7 +1054,7 @@
       const corde = o.b?.pouvoir === "samourai";   // la corde du Samouraï passe juste au-dessus des PV
       ctx.font = corde ? "900 19px 'Bricolage Grotesque', system-ui, sans-serif" : POLICE_PV[Math.min(3, String(pv).length) - 1]; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
       const m = ctx.measureText(String(pv)), milieu = corde ? 38.6 : MILIEU_PV;
-      if (gene > 0) { const l = m.width + 9; ctx.save(); ctx.globalAlpha *= gene; ctx.fillStyle = BVB.marbre.tons(c.bille).k(0.66); ctx.beginPath(); ctx.roundRect(-l / 2, milieu - 11.5, l, 23, 11.5); ctx.fill(); ctx.restore(); }
+      if (gene > 0) { const l = m.width + 9; ctx.save(); ctx.globalAlpha *= gene; ctx.fillStyle = BVB.marbre.tons(c.bille).k(0.66); ctx.beginPath(); ctx.roundRect(-l / 2, milieu - 9.6, l, 19.2, 9.6); ctx.fill(); ctx.restore(); }
       BVB.marbre.texte(ctx, String(pv), 0, milieu + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2, c.bille, 0.7);
     }
     ctx.restore();
