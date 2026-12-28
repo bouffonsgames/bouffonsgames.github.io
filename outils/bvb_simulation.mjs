@@ -26,9 +26,12 @@ const RANGS_POUVOIRS = [
   ["ange", "chrono", "roi", "samourai", "prisonnier"],
 ];
 const RANGS_PASSIFS = [
-  ["epines", "turbo", "mini", "gros_coeur", "regen", "lourde", "stabilisateur", "sang_froid", "glu", "premier_sang"],
-  ["vampire", "carapace", "rage", "geante", "rebond", "riposte", "critique", "recharge", "insaisissable", "bulle"],
-  ["echo", "dernier_souffle", "demesure", "crescendo", "prolonge"],
+  ["epines", "turbo", "mini", "gros_coeur", "regen", "lourde", "stabilisateur", "sang_froid", "glu", "premier_sang",
+    "depart_canon", "reveil", "achevement", "tueur_geants", "opportuniste", "sursaut", "evasion", "repousseur", "mur_douillet", "deja_pret",
+    "entrainement", "acier", "rancune", "collection"],
+  ["vampire", "carapace", "rage", "geante", "rebond", "riposte", "critique", "recharge", "insaisissable", "bulle",
+    "puissance", "trois_chocs", "coup_de_jus", "brise_armure", "retrecisseur", "neige", "elan", "pacte", "douleur", "croissance", "moisson", "quete"],
+  ["echo", "dernier_souffle", "demesure", "crescendo", "prolonge", "forme_finale", "poupee", "intouchable", "copieur"],   // Transmutation, Évolution, Métamorphose et Pandore : ce sont les cartes obtenues qu'on simule
 ];
 const TOUS_POUVOIRS = RANGS_POUVOIRS.flat();
 const DUREE = +(process.env.DUREE || 40);   // durée moyenne visée pour les duels, en secondes

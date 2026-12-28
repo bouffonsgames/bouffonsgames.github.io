@@ -159,6 +159,41 @@
     demesure: { taille: [1.8, 2.2, 2.6], degats: [0.48, 0.72, 0.96] },
     crescendo: { pas: [0.09, 0.09, 0.09], plancher: [0.5, 0.4, 0.4], bonus: 0.15 },
     bulle: { periode: [15, 13, 13], rayon: 120, degats: 1.5, pousse: 600 },
+    // ---- Passifs du 28 décembre. Argent :
+    depart_canon: { vitesse: 2, duree: [5, 6.5, 8] },
+    reveil: { reduction: [0.3, 0.35, 0.4], duree: [8, 9, 10] },
+    achevement: { sous: 30, bonus: [0.2, 0.25, 0.3] },
+    tueur_geants: { bonus: [0.12, 0.15, 0.18] },
+    opportuniste: { bonus: [0.15, 0.19, 0.23] },
+    sursaut: { sous: 50, soin: [12, 15, 18] },
+    evasion: { sous: 30, vitesse: [1.4, 1.5, 1.6] },
+    repousseur: { seuils: [60, 30], rayon: 200, pousse: [850, 1000, 1150], degats: [0, 0, 3] },
+    mur_douillet: { tous: [4, 3, 2], soin: 1 },
+    deja_pret: { avance: 0.4, vite: [0, 1, 2], bonus: 0.15, permanent: [10, 14, 18] },   // avance : le pouvoir part 0,4 s après le début ; vite : nombre de recharges suivantes deux fois plus rapides ; bonus : pour un pouvoir permanent, pendant « permanent » secondes
+    // Or :
+    puissance: { bonus: [0.2, 0.25, 0.3] },
+    trois_chocs: { tous: 3, mult: [2, 2.4, 2.8] },
+    coup_de_jus: { avance: [0.7, 0.9, 1.1], choc: [1, 1.3, 1.6] },   // choc : dégâts en plus, si le pouvoir est permanent
+    brise_armure: { pas: [0.02, 0.025, 0.03], max: [0.16, 0.2, 0.24] },
+    retrecisseur: { pas: [0.03, 0.035, 0.04], max: [0.18, 0.21, 0.24] },
+    neige: { tous: 5, pv: [2, 2.5, 3], taille: 0.03, fois: 8 },
+    elan: { parSec: [0.6, 0.75, 0.9], max: [8, 10, 12] },
+    pacte: { pv: [-20, -18, -16], bonus: [0.25, 0.28, 0.32] },
+    douleur: { part: 0.5, retard: 3, efface: [0, 0.15, 0.3] },   // efface : la part des dégâts retardés qui disparaît
+    // Prismatiques :
+    forme_finale: { sous: 40, duree: [8, 10, 12], taille: 1.3, vitesse: 1.3, reduction: [0.15, 0.2, 0.25] },   // la taille réduit déjà les dégâts reçus de 18 %
+    poupee: { pv: [15, 19, 23], taille: 0.7, repit: 1 },
+    intouchable: { duree: [1, 1.3, 1.6], repos: 5, permanent: 7 },   // repos : jamais deux fois en moins de 5 s ; permanent : un pouvoir permanent le donne toutes les 7 s
+    copieur: {},
+    // ---- Passifs qui grandissent d'une manche à l'autre : le compteur de chaque joueur (j.cumuls) est gardé par le serveur ; la manche en cours compte aussi.
+    entrainement: { bonus: [0.04, 0.05, 0.06] },
+    rancune: { bonus: [0.08, 0.1, 0.12] },
+    acier: { pv: [1, 1.3, 1.6] },
+    collection: { bonus: [0.06, 0.07, 0.08] },
+    croissance: { taille: [0.06, 0.07, 0.08], pv: [8, 9, 10] },
+    moisson: { pas: [0.015, 0.018, 0.021], max: [0.6, 0.7, 0.8] },
+    quete: { but: 20, bonus: [0.5, 0.65, 0.8] },
+    evolution: {}, metamorphose: {}, pandore: {}, transmutation: {},   // le serveur change les cartes au début de la manche (bvb_transformer) ; metamorphose : j.forme
   };
   // Mort subite : après « debut » secondes, tous les dégâts montent de « pas » toutes les « tous » secondes (dès le début : +20 %). Jamais en mode test, ni dans le simulateur, ni face à la cible.
   const SUBITE = { debut: 40, tous: 5, pas: 0.2, attire: 0.35 };   // attire : dès le 2e cran, les billes tournent un peu vers l'ennemi le plus proche (radians par seconde et par cran), pour qu'elles finissent par se croiser
@@ -192,8 +227,16 @@
     if (vrai(b, "demesure") && SANS_TAILLE.has(id)) m += V(b, "demesure", "degats");
     if (SANS_DUREE.has(id) || (id === "prisonnier" && vrai(b, id) === 1)) m *= long(b);
     if (vrai(b, "crescendo") === 3 && b.nbDecl * REGLES.crescendo.pas[2] >= 1 - REGLES.crescendo.plancher[2] - 1e-9) m += REGLES.crescendo.bonus;
+    if (vrai(b, "moisson")) m *= 1 + Math.min(V(b, "moisson", "max"), V(b, "moisson", "pas") * total(b, "moisson"));
+    if (vrai(b, "puissance")) m *= 1 + V(b, "puissance", "bonus");
+    if (vrai(b, "deja_pret") && permanent(b) && b.t < S(V(b, "deja_pret", "permanent"))) m *= 1 + REGLES.deja_pret.bonus;
     return x * m;
   }
+  const permanent = (b) => b.charge == null || b.pouvoir === "oeil";   // un pouvoir qui agit sans arrêt : rien à recharger
+  const PASSIFS_ARGENT = new Set(["epines", "turbo", "mini", "gros_coeur", "regen", "lourde", "stabilisateur", "sang_froid", "glu", "premier_sang", "depart_canon", "reveil", "achevement", "tueur_geants", "opportuniste", "sursaut", "evasion", "repousseur", "mur_douillet", "deja_pret",
+    "entrainement", "acier", "rancune", "collection", "transmutation"]);
+  const COMPTES = ["acier", "moisson", "quete"];   // compteurs tenus pendant le combat, renvoyés au serveur à la fin
+  const total = (b, id) => (b.cumuls[id] || 0) + (b.compte[id] || 0);
   const allieDe = (bs, b) => bs[b.proprio];
   // Adversaires vivants (les vraies billes, pas les clones), du plus proche au plus loin.
   function cibles(bs, b, x = b.x, y = b.y, sauf = null) {
@@ -230,6 +273,7 @@
       charge: 0.5, pret: false, pretBonus: 0, nbDecl: 0,
       poison: null, brulure: null, parasites: [], saigne: null, puantes: {}, morsures: {}, ralentis: [],
       gelFin: -1, gelPar: -1, paraFin: -1, colleFin: -1, boostFin: -1, chargeFin: -1, attireFin: -1, invincibleFin: -1, esquiveFin: -1,
+      cumuls: {}, compte: {}, nbChocs: 0, dernierChoc: 0, murs: 0, neiges: 0, repousses: 0, casse: 0, faible: 0, differe: null, formeFin: -1, intouchable: 0,
       dernierCoup: -1e9, touches: {}, ecrase: null, bouclierV: 0, soinAff: 0, froid: 0 };
     b.r0 = rayonDe(cartes, niveaux); b.r = b.r0;
     let v = VITESSE, pv = pvDepart(nb);
@@ -237,6 +281,7 @@
     if (a(b, "geante")) { v *= V(b, "geante", "vitesse"); pv += V(b, "geante", "pv"); }
     if (a(b, "mini")) { v *= V(b, "mini", "vitesse"); pv += V(b, "mini", "pv"); }
     if (a(b, "gros_coeur")) pv += V(b, "gros_coeur", "pv");
+    if (a(b, "pacte")) pv += V(b, "pacte", "pv");
     b.vitesse = v; b.pvmax = pv; b.pv = pv;
     b.vx = dx * v; b.vy = dy * v;
     if (a(b, "dernier_souffle")) b.souffles = V(b, "dernier_souffle", "fois");
@@ -251,14 +296,45 @@
       bs.push(nouvelleBille(place, j.cartes || [], j.niveaux || [], +d.x, +d.y, +d.dx, +d.dy, n));
     }
     // Cible du mode test (j.sac) : elle ne fait aucun dégât et ne meurt jamais (ses PV se rechargent d'un coup).
+    bs.alea = alea(bs);
+    for (const j of p.joueurs) if (j.forme && bs[j.place] && a(bs[j.place], "metamorphose") && !a(bs[j.place], j.forme)) {   // Métamorphose : le passif de cette manche, au niveau de la carte
+      const b = bs[j.place], d = j.depart || {}; bs[j.place] = nouvelleBille(b.place, [...b.cartes, j.forme], [...b.cartes.map((x) => nv(b, x)), nv(b, "metamorphose")], +d.x, +d.y, +d.dx, +d.dy, n); bs[j.place].forme2 = j.forme;
+    }
+    for (const b of [...bs]) if (a(b, "copieur")) copier(bs, b, p.joueurs.find((x) => x.place === b.place), n);
+    for (const b of bs) grandir(b, p.joueurs.find((x) => x.place === b.place)?.cumuls);
     p.joueurs.forEach((j) => { if (j.sac && bs[j.place]) { const b = bs[j.place]; b.sac = true; b.pv = b.pvmax = PV_SAC; } });
     bs.n = 0; bs.arret = 0; bs.arretFin = 0; bs.ev = []; bs.cd = {}; bs.retards = []; bs.idObj = 0; bs.clones = [];
     bs.pics = []; bs.feux = []; bs.glaces = []; bs.fils = []; bs.bombes = []; bs.tourelles = []; bs.projs = []; bs.nuages = []; bs.flaques = []; bs.cadrans = []; bs.explosions = [];
     bs.subite = !p.mode_test && !bs.some((b) => b.sac); bs.crans = 0;   // crans : combien de fois la mort subite a fait monter les dégâts
-    bs.alea = alea(bs);
     bs.stats = bs.map(() => ({ inflige: 0, subi: 0, chocs: 0, soin: 0, par: {} }));
-    for (const b of bs) initPouvoir(bs, b);
+    for (const b of bs) { initPouvoir(bs, b); dejaPret(b); }
     return bs;
+  }
+  // Copieur : au début du combat, il prend un passif au hasard chez un adversaire, au niveau de Copieur (si personne n'en a, un passif Argent).
+  const COPIE_SINON = ["epines", "turbo", "gros_coeur", "regen", "lourde", "glu", "premier_sang", "sursaut", "achevement"];
+  function copier(bs, b, j, n) {
+    const bon = (c) => !POUVOIRS.includes(c) && !NON_COPIES.has(c) && REGLES[c] && !a(b, c) && !(c === "mini" && a(b, "geante")) && !(c === "geante" && a(b, "mini"));
+    let l = [...new Set(bs.filter((w) => w !== b).flatMap((w) => w.cartes.filter((c) => c !== w.copie)))].filter(bon);
+    if (!l.length) l = COPIE_SINON.filter(bon);
+    const c = l[Math.floor(bs.alea() * l.length)], d = j.depart || {}, neuve = nouvelleBille(b.place, [...b.cartes, c], [...b.cartes.map((x) => nv(b, x)), nv(b, "copieur")], +d.x, +d.y, +d.dx, +d.dy, n);
+    neuve.copie = c; bs[b.place] = neuve;
+  }
+  const NON_COPIES = new Set(["copieur", "explosion", "evolution", "metamorphose", "pandore", "transmutation"]);
+  const tailleCroissance = (b, cumuls) => (a(b, "croissance") ? 1 + V(b, "croissance", "taille") * ((+cumuls?.croissance || 0) + 1) : 1);
+  function grandir(b, cumuls) {   // ce que les manches d'avant ont apporté
+    b.cumuls = {}; for (const c of b.cartes) if (+cumuls?.[c] > 0) b.cumuls[c] = +cumuls[c];
+    b.compte = {};
+    let pv = 0;
+    if (a(b, "croissance")) { const k = tailleCroissance(b, b.cumuls); b.r0 *= k; b.r *= k; pv += V(b, "croissance", "pv") * ((b.cumuls.croissance || 0) + 1); }
+    if (a(b, "acier")) pv += Math.floor(V(b, "acier", "pv") * (b.cumuls.acier || 0));
+    b.pv += pv; b.pvmax += pv;
+  }
+  const rayonDepart = (j) => rayonDe(j.cartes || [], j.niveaux || []) * tailleCroissance({ niv: Object.fromEntries((j.cartes || []).map((c, i) => [c, Math.max(1, Math.min(3, +j.niveaux?.[i] || 1))])) }, j.cumuls);
+  function compter(b, id) { if (!b.clone && a(b, id)) b.compte[id] = (b.compte[id] || 0) + 1; }
+  function dejaPret(b) {   // Déjà prêt : le pouvoir part presque tout de suite
+    if (!a(b, "deja_pret") || !b.pouvoir || permanent(b)) return;
+    if (b.pouvoir === "ballon") { b.gonfle = 0.6; return; }
+    b.charge = Math.max(0, 1 - S(REGLES.deja_pret.avance) / periode(b)); b.vite = V(b, "deja_pret", "vite") + 1;
   }
   function initPouvoir(bs, b) {
     const id = b.pouvoir;
@@ -288,12 +364,12 @@
 
   // Entraînement seulement : la bille change de niveaux en plein combat. Elle repart à neuf, sur place, et ce qui traîne dans l'arène est retiré.
   function changerNiveaux(bs, b, niveaux) {
-    const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1, neuve = nouvelleBille(b.place, b.cartes, niveaux, b.x, b.y, b.vx / v, b.vy / v, bs.length);
+    const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1, cumuls = b.cumuls, copie = b.copie, neuve = nouvelleBille(b.place, b.cartes, copie ? b.cartes.map((c, i) => (c === copie ? niveaux[b.cartes.indexOf("copieur")] : niveaux[i])) : niveaux, b.x, b.y, b.vx / v, b.vy / v, bs.length);
     for (const k of Object.keys(b)) delete b[k];
-    Object.assign(b, neuve);
+    Object.assign(b, neuve); if (copie) b.copie = copie; grandir(b, cumuls);
     for (const k of ["pics", "feux", "glaces", "fils", "bombes", "tourelles", "projs", "nuages", "flaques", "cadrans", "explosions", "retards", "clones"]) bs[k] = [];
     bs.cd = {};
-    for (const w of bs) if (w !== b) Object.assign(w, { poison: null, brulure: null, parasites: [], saigne: null, puantes: {}, morsures: {}, ralentis: [], gelFin: -1, paraFin: -1, colleFin: -1, ecrase: null, touches: {}, jete: null, tenuPar: null, arrose: null, lieFin: -1 });
+    for (const w of bs) if (w !== b) Object.assign(w, { poison: null, brulure: null, parasites: [], saigne: null, puantes: {}, morsures: {}, ralentis: [], gelFin: -1, paraFin: -1, colleFin: -1, ecrase: null, touches: {}, jete: null, tenuPar: null, arrose: null, lieFin: -1, casse: 0, faible: 0, differe: null });
     initPouvoir(bs, b);
     if (typeof b.charge === "number" && b.pouvoir !== "ballon") b.charge = 0.85;   // le pouvoir part vite, pour le voir tout de suite
   }
@@ -320,10 +396,19 @@
     if (de && de !== cible && !ennemis(de, cible)) return 0;
     if (de && de.sac && de !== cible) return 0;
     if (cible.invincibleFin > cible.t) { E(bs, { quoi: "immunise", place: cible.place, x: cible.x, y: cible.y }); return 0; }
-    let m = montant, crit = false;
-    if (bs.crans && src.type !== "riposte") m *= 1 + SUBITE.pas * bs.crans;   // mort subite (la Riposte part d'un coup déjà augmenté)
+    let m = montant, crit = false; const brut = src.brut;   // brut : dégâts retardés (Douleur différée), déjà calculés quand le coup est tombé
+    if (!brut && bs.crans && src.type !== "riposte") m *= 1 + SUBITE.pas * bs.crans;   // mort subite (la Riposte part d'un coup déjà augmenté)
     const dot = src.type === "dot";
-    if (de && src.type !== "riposte") {
+    if (de && src.type !== "riposte" && !brut) {
+      if (a(de, "achevement") && cible.pv <= REGLES.achevement.sous) m *= 1 + V(de, "achevement", "bonus");
+      if (a(de, "tueur_geants") && cible.pv > de.pv) m *= 1 + V(de, "tueur_geants", "bonus");
+      if (a(de, "opportuniste") && affaibli(cible)) m *= 1 + V(de, "opportuniste", "bonus");
+      if (a(de, "pacte")) m *= 1 + V(de, "pacte", "bonus");
+      if (a(de, "entrainement")) m *= 1 + V(de, "entrainement", "bonus") * ((de.cumuls.entrainement || 0) + 1);
+      if (a(de, "rancune")) m *= 1 + V(de, "rancune", "bonus") * (de.cumuls.rancune || 0);
+      if (a(de, "collection")) m *= 1 + V(de, "collection", "bonus") * de.cartes.filter((c) => PASSIFS_ARGENT.has(c)).length;
+      if (src.type === "choc" && src.carte === "choc" && a(de, "quete") && total(de, "quete") >= REGLES.quete.but) m *= 1 + V(de, "quete", "bonus");
+      if (de.faible > 0) m *= 1 - de.faible;   // Rétrécisseur : il l'a touchée
       if (a(de, "rage")) m *= 1 + V(de, "rage", "bonus") * Math.min(1, (1 - de.pv / de.pvmax) / 0.6);
       if (!dot && a(de, "critique") && bs.alea() < V(de, "critique", "chance")) { m *= V(de, "critique", "mult"); crit = true; }
       if (nv(de, "dernier_souffle") === 3 && de.invincibleFin > de.t) m *= 2;
@@ -332,15 +417,17 @@
       if (nv(cible, "insaisissable") === 3) cible.esquiveFin = cible.t + S(1);
       E(bs, { quoi: "esquive", place: cible.place, x: cible.x, y: cible.y }); return 0;
     }
-    if (cible.bulle?.la) {
+    if (cible.bulle?.la && !brut) {
       cible.bulle.la = false; cible.bulle.prochain = cible.t + S(V(cible, "bulle", "periode"));
       E(bs, { quoi: "bulle", place: cible.place, x: cible.x, y: cible.y });
       if (nv(cible, "bulle") === 3) explosion(bs, cible, cible.x, cible.y, REGLES.bulle.rayon, REGLES.bulle.degats, "bulle", REGLES.bulle.pousse, false);
       return 0;
     }
-    m *= carrure(cible);
-    if (a(cible, "carapace")) m *= 1 - V(cible, "carapace", "reduction");
-    if (cible.pouvoir === "ballon" && cible.vidangeFin > cible.t) m *= 1 - REGLES.ballon.reduction;
+    if (!brut) m *= carrure(cible) * (1 + cible.casse);
+    if (!brut && a(cible, "reveil") && cible.t < S(V(cible, "reveil", "duree"))) m *= 1 - V(cible, "reveil", "reduction");
+    if (!brut && cible.formeFin > cible.t) m *= 1 - REGLES.forme_finale.reduction[Math.max(1, vrai(cible, "forme_finale")) - 1];
+    if (!brut && a(cible, "carapace")) m *= 1 - V(cible, "carapace", "reduction");
+    if (!brut && cible.pouvoir === "ballon" && cible.vidangeFin > cible.t) m *= 1 - REGLES.ballon.reduction;
     if (cible.anneaux && (cible.anneaux[0].pv > 0 || cible.anneaux[1].pv > 0)) {   // Transcendance : les anneaux prennent tout, l'un après l'autre
       const A = cible.anneaux;
       let k = A[0].pv <= 0 ? 1 : A[1].pv <= 0 ? 0 : A[0].pv !== A[1].pv ? (A[0].pv < A[1].pv ? 0 : 1) : de && de.x > cible.x ? 1 : 0;   // celui déjà entamé, sinon celui du côté du coup
@@ -356,6 +443,12 @@
       return 0;
     }
     if (cible.bouclierV > 0) { const p = Math.min(cible.bouclierV, m); cible.bouclierV -= p; m -= p; if (m <= 0) return 0; }
+    if (!brut && a(cible, "douleur")) {   // la moitié du coup n'arrive que plus tard, tout d'un bloc
+      const q = cible.differe ||= { quand: cible.t + S(REGLES.douleur.retard), m: 0, de: null, carte: null }, r = m * REGLES.douleur.part;
+      q.m += r * (1 - V(cible, "douleur", "efface")); if (de && de !== cible) q.de = de; q.carte = src.carte || src.type; m -= r;
+    }
+    if (de && !brut && de !== cible && src.carte === de.pouvoir) compter(de, "moisson");
+    if (de && a(de, "brise_armure") && !dot && de !== cible) cible.casse = Math.max(cible.casse, Math.min(V(de, "brise_armure", "max"), cible.casse + V(de, "brise_armure", "pas")));
     if (cible.sac && cible.pv - m < 1) cible.pv = cible.pvmax + m;
     cible.pv -= m; cible.dernierCoup = cible.t;
     if (!dot && m >= ARRET.seuil && src.carte !== "samourai" && !cible.sac && bs.n >= bs.arretFin) { bs.arret = S(ARRET.duree); bs.arretFin = bs.n + S(ARRET.repos); }   // le Samouraï a déjà ses propres arrêts
@@ -372,8 +465,29 @@
         if (nv(cible, "riposte") === 3) { const w2 = proche(bs, cible, de.x, de.y, [de]); if (w2 && d2(w2.x, w2.y, de.x, de.y) < 260 * 260) { E(bs, { quoi: "eclair", dp: de.place, ap: w2.place, place: cible.place, rouge: true }); blesser(bs, w2, r, { de: cible, type: "riposte", carte: "riposte" }); } }
       }
     }
-    if (cible.pv <= 0) mourir(bs, cible, de, src);
+    if (cible.pv <= 0) mourir(bs, cible, de, src); else seuils(bs, cible);
     return m;
+  }
+  const affaibli = (b) => b.gelFin > b.t || b.paraFin > b.t || b.colleFin > b.t || !!b.poison || !!b.brulure || !!b.saigne || b.parasites.length > 0 || b.ralentis.some((x) => x.fin > b.t);
+  // Passifs qui réagissent quand les PV passent sous un seuil : Sursaut, Repousseur, Forme finale.
+  function seuils(bs, b) {
+    if (b.clone) return;
+    if (a(b, "sursaut") && !b.sursaute && b.pv < REGLES.sursaut.sous) {
+      b.sursaute = true; const g = Math.min(V(b, "sursaut", "soin"), b.pvmax - b.pv);
+      if (g > 0) { b.pv += g; bs.stats[b.place].soin += g; E(bs, { quoi: "soin", place: b.place, montant: Math.round(g), x: b.x, y: b.y, de: null }); }
+    }
+    if (a(b, "repousseur")) { const l = REGLES.repousseur.seuils; let k = b.repousses; while (k < l.length && b.pv < l[k]) k++; if (k > b.repousses) { b.repousses = k; repousser(bs, b); } }
+    if (a(b, "forme_finale") && !b.forme && b.pv < REGLES.forme_finale.sous) {
+      const R = REGLES.forme_finale; b.forme = true; b.formeFin = b.t + S(V(b, "forme_finale", "duree")); b.r0 *= R.taille; b.r *= R.taille; E(bs, { quoi: "forme", place: b.place, x: b.x, y: b.y });
+    }
+  }
+  function repousser(bs, b) {
+    const R = REGLES.repousseur, D = V(b, "repousseur", "degats"); E(bs, { quoi: "repousse", place: b.place, x: b.x, y: b.y, rayon: R.rayon });
+    for (const w of cibles(bs, b)) {
+      const lim = R.rayon + w.r; if (d2(w.x, w.y, b.x, b.y) >= lim * lim) continue;
+      const [ux, uy] = unite(w.x - b.x, w.y - b.y), f = V(b, "repousseur", "pousse"); pousser(w, ux * f, uy * f);
+      if (D > 0) retard(bs, b, 1, () => blesser(bs, w, D, { de: b, type: "zone", carte: "repousseur" }));
+    }
   }
   function soigner(bs, b, m, de = null) {
     if (!vivant(b) || b.clone || !(m > 0)) return 0;
@@ -389,11 +503,24 @@
     }
     return g;
   }
+  // Poupée russe : la bille éclate, et une plus petite en sort, sans pouvoir ni passif. Tout ce qu'elle avait posé disparaît.
+  function renaitre(bs, b) {
+    const R = REGLES.poupee, pv = V(b, "poupee", "pv"); b.renait = false; couper(bs, b);
+    for (const k of ["pics", "feux", "glaces", "fils", "bombes", "tourelles", "projs", "nuages", "flaques"]) bs[k] = bs[k].filter((o) => o.place !== b.place);
+    for (const k of ["clones", "cadrans"]) bs[k] = bs[k].filter((o) => (k === "clones" ? o.proprio : o.place) !== b.place);
+    for (const k of RANGE) if (b[k] != null) b[k] = null;
+    if (b.formeFin > b.t) b.formeFin = -1;
+    Object.assign(b, { enchaine: null, niv: {}, pouvoir: null, charge: null, pret: false, pretBonus: 0, souffle: null, pv, pvmax: pv, vitesse: VITESSE, gonfle: 0, bouclierV: 0, differe: null,
+      poison: null, brulure: null, parasites: [], saigne: null, puantes: {}, morsures: {}, ralentis: [], casse: 0, faible: 0, gelFin: -1, paraFin: -1, colleFin: -1, r0: Math.round(RAYON * R.taille), r: Math.round(RAYON * R.taille) });
+    b.invincibleFin = b.t + S(R.repit); bs.arret = Math.max(bs.arret, S(ARRET.mort)); normaliser(bs, b);
+    E(bs, { quoi: "poupee", place: b.place, x: b.x, y: b.y });
+  }
   function mourir(bs, b, de, src) {
     if (b.souffles > 0) {   // Dernier souffle : reste en vie, invincible
       b.souffles--; b.pv = V(b, "dernier_souffle", "pv"); b.invincibleFin = b.t + S(V(b, "dernier_souffle", "duree"));
       E(bs, { quoi: "dernierSouffle", place: b.place, x: b.x, y: b.y }); return;
     }
+    if (vrai(b, "poupee") && !b.poupee) { b.pv = V(b, "poupee", "pv"); b.poupee = true; b.renait = true; b.invincibleFin = b.t + S(REGLES.poupee.repit); return; }   // elle renaît à la fin du pas (renaitre)
     bs.arret = Math.max(bs.arret, S(ARRET.mort)); b.pvFin = b.pv; b.pv = 0; b.mortN = bs.n;   // l'instant de l'élimination : le classement des manches à 3 joueurs ou plus
     E(bs, { quoi: "mort", place: b.place, x: b.x, y: b.y, de: de ? de.place : -1, carte: src.carte || src.type });
     bs.clones = bs.clones.filter((c) => c.proprio !== b.place); bs.cadrans = bs.cadrans.filter((q) => q.place !== b.place);
@@ -473,6 +600,9 @@
     const t = b.t;
     let v = b.vitesse;
     if (b.boostFin > t) v *= 2;
+    if (a(b, "depart_canon") && t < S(V(b, "depart_canon", "duree"))) v *= REGLES.depart_canon.vitesse;
+    if (a(b, "evasion") && b.pv < REGLES.evasion.sous) v *= V(b, "evasion", "vitesse");
+    if (b.formeFin > t) v *= REGLES.forme_finale.vitesse;
     if (b.pouvoir === "poseidon") v *= b.glisse;   // il surfe : la vitesse qu'il a choisie
     if (b.pouvoir === "chrono" && nv(b, "chrono") === 3 && dansSonCadran(bs, b)) v *= REGLES.chrono.elan;   // Chronomancien niveau 3 : son cadran l'accélère
     if (b.chargeFin > t) v *= REGLES.taureau.vitesse;
@@ -557,9 +687,10 @@
     touchePieges(bs, b, mur);
     if (a(b, "rebond")) b.boostFin = t + S(V(b, "rebond", "duree"));
     if (b.clone) return;
+    if (a(b, "mur_douillet") && ++b.murs % V(b, "mur_douillet", "tous") === 0) soigner(bs, b, REGLES.mur_douillet.soin);
     const id = b.pouvoir;
     if ((id === "pics" || id === "toile") && (b.pret || b.pretBonus > 0)) {
-      if (b.pret) { b.pret = false; b.charge = 0; b.nbDecl++; echos(bs, b); } else b.pretBonus--;
+      if (b.pret) { b.pret = false; b.charge = 0; declenche(bs, b); echos(bs, b); } else b.pretBonus--;
       if (id === "pics") {
         bs.pics.push({ x: mur.x, y: mur.y, cote: mur.cote, place: b.place, n: bs.n, r: REGLES.pics.rayon * T(b) });
         const miens = bs.pics.filter((q) => q.place === b.place);
@@ -658,6 +789,15 @@
   }
 
   // ------------------------------------------------------------------ Recharge des pouvoirs
+  function declenche(bs, b) {   // à chaque déclenchement du pouvoir : Crescendo, Déjà prêt, Intouchable
+    b.nbDecl++; if (b.vite > 0) b.vite--;
+    if (a(b, "intouchable")) protegerUnMoment(bs, b);
+  }
+  function protegerUnMoment(bs, b) {
+    if (b.t < b.intouchable) return;
+    b.intouchable = b.t + S(REGLES.intouchable.repos); b.invincibleFin = Math.max(b.invincibleFin, b.t + S(V(b, "intouchable", "duree")));
+    E(bs, { quoi: "intouchable", place: b.place, x: b.x, y: b.y });
+  }
   function periode(b) {
     const id = b.pouvoir;
     let p = S(V(b, id, "periode")) * b.lent;
@@ -681,10 +821,10 @@
     if (id === "ballon") { b.charge = b.vidangeFin > b.t ? 1 : b.gonfle; return; }
     if (id === "oeil" || b.minuit) return;
     if (b.pret) return;
-    b.charge += b.dt / periode(b);
+    b.charge += b.dt * (b.vite > 0 && b.nbDecl > 0 ? 2 : 1) / periode(b);
     if (b.charge < 1) return;
     if (id === "pics" || id === "toile" || id === "parasite") { b.charge = 1; b.pret = true; return; }
-    b.charge -= 1; b.nbDecl++;
+    b.charge -= 1; declenche(bs, b);
     DECLENCHE[id]?.(bs, b, 0, false);
     echos(bs, b);
   }
@@ -1034,7 +1174,7 @@
           } else b.gonfle = Math.max(0, (b.vidangeFin - t) / b.vidangeDuree);
         } else if (b.gonfle >= 1) {
           b.vidangeDuree = S(REGLES.ballon.vidange * long(b)) * (1 + (a(b, "echo") ? 0.25 * V(b, "echo", "echos") : 0));
-          b.vidangeFin = t + b.vidangeDuree; b.vidangeVirage = t; b.nbDecl++;
+          b.vidangeFin = t + b.vidangeDuree; b.vidangeVirage = t; declenche(bs, b);
           E(bs, { quoi: "vidange", place: b.place, x: b.x, y: b.y });
         }
         break;
@@ -1637,8 +1777,8 @@
   // Niveau 3 : la bille enfermée est enchaînée. Plus de pouvoir ni de passifs, même après la cellule, jusqu'à ce qu'elle ramasse la clé (ou que le cadenas casse tout seul) : il ne lui reste que sa bille et ses PV.
   // On range son équipement et ce qu'elle était en train de faire ; tout ce qu'elle tenait est lâché.
   const RANGE = ["harpon", "harpons", "jetEau", "encre", "prise", "pendules", "bulle", "souffles"];
-  function enchainer(bs, w, par) {
-    if (w.enchaine) { w.enchaine.cle = null; w.enchaine.debut = w.t; return; } const t = w.t;   // déjà enchaînée et reprise : une nouvelle clé viendra après
+  function couper(bs, w) {   // tout ce que fait son pouvoir s'arrête net
+    const t = w.t;
     if (w.combo) { w.combo.w.lieFin = w.combo.w.t; w.combo = null; w.lieFin = t; }
     if (w.prise) lacherPrise(bs, w, true); if (w.jetEau) finirJet(bs, w, w.jetEau.etat === "tire"); if (w.harpon && w.harpon.etat !== "pret") lacherHarpon(bs, w, true);
     if (w.vidangeFin > t) w.gonfle = 0;
@@ -1649,6 +1789,10 @@
     if (w.cellules) for (const c of w.cellules) c.fin = Math.min(c.fin, t);
     for (const q of bs.cadrans) if (q.place === w.place) q.pris = [];
     bs.retards = bs.retards.filter((r) => r.b !== w);
+  }
+  function enchainer(bs, w, par) {
+    if (w.enchaine) { w.enchaine.cle = null; w.enchaine.debut = w.t; return; } const t = w.t;   // déjà enchaînée et reprise : une nouvelle clé viendra après
+    couper(bs, w);
     const e = { niv: w.niv, pouvoir: w.pouvoir, par: par.place, debut: t, etat: {} }; for (const k of RANGE) if (w[k] != null) { e.etat[k] = w[k]; w[k] = null; }
     w.enchaine = e; w.niv = {}; w.pouvoir = null; E(bs, { quoi: "enchaine", place: w.place, par: par.place, x: w.x, y: w.y });
   }
@@ -1957,6 +2101,10 @@
       if (m > 0 && q.carte === "samourai" && vivant(de)) soigner(bs, de, m * REGLES.samourai.soin, b);   // le Samouraï se soigne du saignement
     }
     b.ralentis = b.ralentis.filter((x) => x.fin > t);
+    if (b.differe && t >= b.differe.quand) { const q = b.differe; b.differe = null; blesser(bs, b, q.m, { de: q.de && vivant(q.de) ? q.de : null, type: "dot", carte: q.carte, brut: true }); if (!vivant(b)) return; }
+    if (b.formeFin > 0 && t >= b.formeFin) { b.formeFin = -1; b.r0 /= REGLES.forme_finale.taille; b.r /= REGLES.forme_finale.taille; E(bs, { quoi: "formeFin", place: b.place, x: b.x, y: b.y }); }
+    if (a(b, "neige") && b.neiges < REGLES.neige.fois && t >= S(REGLES.neige.tous) * (b.neiges + 1)) { const k = RAYON * REGLES.neige.taille; b.neiges++; b.r0 += k; b.r += k; const g = V(b, "neige", "pv"); b.pvmax += g; b.pv += g; }
+    if (a(b, "intouchable") && b.pouvoir && permanent(b) && t >= S(REGLES.intouchable.permanent) && t >= b.intouchable + S(REGLES.intouchable.permanent - REGLES.intouchable.repos)) protegerUnMoment(bs, b);
     if (a(b, "regen")) soigner(bs, b, V(b, "regen", "pvs") * PAS * b.dt * (nv(b, "regen") === 3 && t - b.dernierCoup > S(REGLES.regen.calme) ? REGLES.regen.calmeMult : 1));
     if (b.bulle && !b.bulle.la && t >= b.bulle.prochain) { b.bulle.la = true; E(bs, { quoi: "bulleForme", place: b.place }); }
   }
@@ -1969,18 +2117,27 @@
     if (b.chargeFin > b.t) d += P(b, V(b, "taureau", "bonus"));
     if (b.vidangeFin > b.t) d += P(b, REGLES.ballon.bonus);
     if (nv(b, "lourde") >= 2) d += REGLES.lourde.bonus;
+    if (!b.clone && !cible.clone) {
+      if (a(b, "coup_de_jus") && (permanent(b) || !b.pouvoir)) d += V(b, "coup_de_jus", "choc");
+      if (a(b, "elan")) { d += Math.min(V(b, "elan", "max"), V(b, "elan", "parSec") * (b.t - b.dernierChoc) * PAS); b.dernierChoc = b.t; }
+    }
     if (a(b, "premier_sang") && !cible.clone) {
       const k = cible.place, dern = b.touches[k];
       if (dern == null || (nv(b, "premier_sang") === 3 && b.t - dern >= S(REGLES.premier_sang.frais))) { d += V(b, "premier_sang", "bonus"); E(bs, { quoi: "premierSang", place: b.place, cible: k }); }
       b.touches[k] = b.t;
     }
+    if (!b.clone && !cible.clone && a(b, "trois_chocs") && ++b.nbChocs % REGLES.trois_chocs.tous === 0) d += (DEGATS * elan(b) + d) * (V(b, "trois_chocs", "mult") - 1);
     return d;
   }
   function apresChoc(bs, b, w, nx, ny) {   // effets du choc de b sur w (nx, ny : de b vers w)
+    if (!b.clone && !w.clone) {   // compteurs gardés pour toute la partie
+      if (a(b, "acier") && vivant(b)) { const k = V(b, "acier", "pv"), n0 = total(b, "acier"); compter(b, "acier"); const g = Math.floor(k * (n0 + 1)) - Math.floor(k * n0); b.pvmax += g; b.pv += g; }
+      if (a(b, "quete")) { compter(b, "quete"); if (total(b, "quete") === REGLES.quete.but) E(bs, { quoi: "quete", place: b.place, x: b.x, y: b.y }); }
+    }
     if (!vivant(w) || w.clone) return;
     const prop = b.clone ? bs[b.proprio] : b;
     if (b.pouvoir === "parasite" || (b.clone && false)) {
-      if (b.pret) { b.pret = false; b.charge = 0; b.nbDecl++; accrocherParasite(bs, b, w); echos(bs, b); }
+      if (b.pret) { b.pret = false; b.charge = 0; declenche(bs, b); accrocherParasite(bs, b, w); echos(bs, b); }
     }
     if (nv(prop, "parasite") === 3) {   // contagion : une bille qui porte nos parasites en donne à ceux qu'elle touche
       // (géré dans chocs() : w porteur → b)
@@ -1988,6 +2145,8 @@
     if (b.pouvoir === "eclair" && nv(b, "eclair") === 3 && pret(bs, `foudre:${b.place}`, S(REGLES.eclair.foudreTous) * b.lent)) { E(bs, { quoi: "foudre", place: b.place, cible: w.place, x: w.x, y: w.y }); blesser(bs, w, P(b, REGLES.eclair.foudre), { de: b, type: "laser", carte: "eclair" }); }
     if (a(b, "glu")) { if (!a(w, "stabilisateur")) w.ralentis.push({ f: V(b, "glu", "ralenti"), fin: w.t + S(V(b, "glu", "duree")) }); if (nv(b, "glu") === 3 && !a(w, "stabilisateur")) w.colleFin = Math.max(w.colleFin, w.t + S(REGLES.glu.colle)); E(bs, { quoi: "glu", place: b.place, cible: w.place, x: (b.x + w.x) / 2, y: (b.y + w.y) / 2 }); }
     if (a(b, "lourde")) { pousser(w, nx * V(b, "lourde", "pousse"), ny * V(b, "lourde", "pousse")); if (nv(b, "lourde") === 3) w.ecrase = { fin: w.t + S(0.5), de: prop, degats: REGLES.lourde.mur, carte: "lourde" }; }
+    if (!b.clone && a(b, "retrecisseur")) w.faible = Math.max(w.faible, Math.min(V(b, "retrecisseur", "max"), w.faible + V(b, "retrecisseur", "pas")));
+    if (!b.clone && a(b, "coup_de_jus") && b.pouvoir && !permanent(b)) { if (b.pouvoir === "ballon") b.gonfle = Math.min(1, b.gonfle + 0.05 * V(b, "coup_de_jus", "avance")); else if (!b.pret) b.charge = Math.min(1, b.charge + S(V(b, "coup_de_jus", "avance")) / periode(b)); }
     if (nv(b, "epines") === 3) saigner(bs, w, prop, REGLES.epines.dps, REGLES.epines.saigne, "epines");
   }
   function chocs(bs) {
@@ -2057,9 +2216,11 @@
     objets(bs);
     for (const b of bs) if (vivant(b) && b.dt > 0) durees(bs, b);
     chocs(bs);
+    for (const b of bs) if (b.renait) renaitre(bs, b);
     departager(bs);
     return bs.ev;
   }
+  const compte = (bs) => bs.map((b) => Object.fromEntries(COMPTES.filter((c) => b.compte[c] > 0).map((c) => [c, b.compte[c]])));   // à renvoyer au serveur : ce que chacun a gagné pendant ce combat
   const termine = (bs) => bs.filter(vivant).length <= 1;
   // Classement d'une manche : la position de chaque place (0 = 1ᵉʳ). Éliminées au même instant = même position.
   const finDe = (b) => (vivant(b) ? Infinity : b.mortN ?? -1);
@@ -2097,11 +2258,11 @@
     const bs = creer(p);
     let n = 0;
     while (n < 240 * maxSec && !termine(bs)) { pas(bs); n++; }
-    return { pv: bs.map((b) => Math.max(0, b.pv)), secondes: n * PAS, gagnant: bs.filter(vivant).length === 1 ? bs.find(vivant).place : -1, stats: bs.stats };
+    return { copies: bs.map((b) => b.copie || null), pv: bs.map((b) => Math.max(0, b.pv)), secondes: n * PAS, gagnant: bs.filter(vivant).length === 1 ? bs.find(vivant).place : -1, stats: bs.stats };
   }
 
   const SIM = { PAS, TAILLE, MILIEU, RAYON, VITESSE, DEGATS, PV_DEPART, pvDepart, rythmeDe, ARRET, S, M, REGLES, POUVOIRS, SANS_TAILLE,
-    creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, long, SUBITE, segmentFil, arcMiroir, dansMiroir, simuler, facteurTemps, unite, changerNiveaux, majPendule, tailleEpee, chaine, rayonCellule };
+    creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, rayonDepart, compte, long, SUBITE, segmentFil, arcMiroir, dansMiroir, simuler, facteurTemps, unite, changerNiveaux, majPendule, tailleEpee, chaine, rayonCellule };
   if (typeof window !== "undefined") (window.BVB = window.BVB || {}).sim = SIM;
   if (typeof module !== "undefined" && module.exports) module.exports = SIM;
 })();

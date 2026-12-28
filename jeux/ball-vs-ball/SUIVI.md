@@ -193,6 +193,23 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - À régler demain, mesuré contre le même pouvoir sans passif (niveau 1, avant → après) : Turbo 60 → 88 %, Rebond explosif 62 → 94 %, Géante 56 → 82 %, Mini 34 → 35 %.
 - Petits bonus de dégâts de niveau 3 de Turbo, Mini et Rebond explosif retirés (doublon). Réglages : `ELAN` et `CARRURE` dans simulation.js.
 
+# 11 passifs qui grandissent ou changent d'une manche à l'autre (28 décembre, choisis par l'utilisateur)
+- Refusés : Kilométrage, Cicatrices, Trophées, Dévoreur. Gardés : Entraînement, Cœur d'acier, Rancune, Collectionneur, Transmutation (Argent) ; Croissance, Moissonneur, Quête (Or) ; Évolution, Métamorphose, Boîte de Pandore (Prismatique). Total : 59 passifs.
+- Le serveur garde un compteur par joueur (`cumuls`), que le combat lit au départ (`grandir`) et renvoie à la fin (`SIM.compte`, action `fin`). `bvb_transformer` change les cartes au début du combat, une fois par manche. Migration 93 (elle ajoute aussi les 23 autres passifs) ; testée sur 3 parties complètes annulées.
+- Proposés seulement en Classique, manches 1 et 2, pour ceux qui ont besoin de temps (`bvb_interdits`) ; tout est proposé en mode test.
+- Chiffres changés par rapport à la proposition, car un combat compte environ 9 chocs : Cœur d'acier 1 PV par choc (au lieu de 1 pour 5), Quête 20 chocs (au lieu de 30), Moissonneur 1,5 % par coup, 60 % au plus (au lieu de 0,5 %). La Boîte de Pandore se transforme aussi elle-même.
+- Mesuré contre le même pouvoir sans passif, manches 1, 3 et 5 : Entraînement 66, 77, 82 % ; Rancune 46, 72, 78 ; Cœur d'acier 73, 90, 97 ; Croissance 80, 90, 97 ; Moissonneur 60, 78, 85 ; Quête 46, 85, 87 ; Collectionneur 69 (seul). Cœur d'acier et Croissance sont sans doute trop forts à la fin.
+- Au début du combat, ce qui a changé pour soi s'écrit 3 s en haut du terrain (`annoncesDebut`).
+
+# 23 nouveaux passifs (28 décembre, choisis par l'utilisateur)
+- On retombait trop souvent sur les mêmes : on passe de 25 à 48 passifs. Refusés par l'utilisateur : Satellites, Vengeance, Deuxième pouvoir.
+- Argent : Départ canon, Bien réveillé, Achèvement, Tueur de géants, Opportuniste, Sursaut, Plan d'évasion, Repousseur, Mur douillet, Déjà prêt. Or : Puissance, Jamais deux sans trois, Coup de jus, Brise-armure, Rétrécisseur, Boule de neige, Élan, Pacte de sang, Douleur différée. Prismatique : Forme finale, Poupée russe, Intouchable, Copieur.
+- **Poupée russe** : elle revient avec 15 PV, sans pouvoir ni passif (demandé), et ce qu'elle avait posé disparaît. Elle renaît à la fin du pas (`renaitre`), jamais au milieu d'un coup.
+- Choix faits seul : un pouvoir permanent (épée, batte, Pendule, Œil, chaînes) n'a pas de recharge, donc Déjà prêt, Coup de jus et Intouchable lui donnent autre chose, écrit sur la carte ; Intouchable marche au plus une fois toutes les 5 s ; Copieur prend un passif Argent si personne n'en a.
+- **Règle demandée : un passif n'a de dessin que si on en a absolument besoin** (`PASSIFS_VISIBLES`). Visibles : Forme finale (aucun dessin sur la bille, demandé : elle grossit et « FORME FINALE » s'écrit une fois), Poupée russe (la bille éclate et devient petite), Dernier souffle et Intouchable (halo blanc pendant l'invincibilité), Bouclier bulle. Invisibles : Écho, Crescendo, Démesure, Prolongation (sablier retiré) et Copieur, qui écrit juste au début ce qu'il a copié. Les passifs ne donnent plus non plus la lueur des niveaux 2 et 3.
+- Mesuré, niveau 1, contre le même pouvoir sans passif (les anciens passifs sont vers 80 %) : trop faibles Repousseur 49 %, Copieur 53 % (l'adversaire avait un passif de son côté), Opportuniste 57 %, Pacte 63 %, Déjà prêt 63 % ; les plus forts Boule de neige 89 %, Élan 88 %.
+- Base : migration 93.
+
 # Chiffre des PV plus gros (28 décembre, comparatif montré, version 2)
 - La pastille du bas monte un peu sur la photo (`cy` dans boule.js), et le chiffre est environ 50 % plus gros (`POLICE_PV`).
 
