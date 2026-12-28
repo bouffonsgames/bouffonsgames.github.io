@@ -1334,7 +1334,7 @@
         ctx.fillStyle = "#fffbe8"; ctx.beginPath(); ctx.arc(px, py, rr * (0.55 + 0.08 * Math.sin(temps * 30)), 0, 6.283); ctx.fill();
         ctx.restore();
       } else {
-        const reste = (f.fin - b.t) * PAS, ecoule = REGLES.ange.tir - reste, k = Math.min(1, ecoule / 0.08, reste / 0.2) * SIM.T(b);
+        const reste = (f.fin - b.t) * PAS, ecoule = V(b, "ange", "tir") - reste, k = Math.min(1, ecoule / 0.08, reste / 0.2) * SIM.T(b);
         if (bout) dessinerRayon(b.x + dx * (b.r + 10), b.y + dy * (b.r + 10), bout[0], bout[1], k, RAYON_OR);
         else for (const sg of f.segs || []) dessinerRayon(sg.x1, sg.y1, sg.x2, sg.y2, k, sg.proprio !== b.place ? RAYON_RENVOI : RAYON_OR);
       }
@@ -1595,7 +1595,7 @@
     }
     if (a(b, "regen") && R() < 2.5 * dt) fx.croix?.(b.x + (R() - 0.5) * b.r * 1.4, b.y + (R() - 0.2) * b.r, "#5dff8f");   // Régénération : petites croix vertes qui montent
   }
-  // Champ de force : une bulle élastique (champ.js) ; allumée 3 s toutes les 6 s, visible mais éteinte entre deux.
+  // Champ de force : une bulle élastique (champ.js), toujours allumée.
   const dessinerChamp = (s, b, i, temps, murs) => BVB.champ?.dessiner(ctx, s.champs[i], b, b.r * V(b, "champ", "taille") * SIM.T(b), b.champFin > b.t, s.bs, temps, murs);
   // Miroir : un quart de miroir qui tourne (tout le tour pendant l'actif)
   function dessinerMiroir(b, temps) {
@@ -1917,7 +1917,7 @@
     b.chargeFin = a1("taureau") ? cycle(3, 0.7) : -1;
     b.blastFin = a1("blast") ? cycle(4.5, 2) : -1;
     if (a1("blast")) for (let k = 0; k < V(b, "blast", "rayons"); k++) { const an = angleBlast(b, k), ox = cx + Math.cos(an) * (R + 20), oy = cy + Math.sin(an) * (R + 20); b["segs" + k] = [{ x1: ox, y1: oy, x2: cx + Math.cos(an) * VT, y2: cy + Math.sin(an) * VT, proprio: pl }]; }
-    b.champFin = a1("champ") ? cycle(4, V(b, "champ", "allume") * 0.6) : -1;
+    b.champFin = a1("champ") ? b.t + 10 : -1;   // toujours allumé
     if (id === "epee") b.epeeA += REGLES.epee.tour * dt;
     if (id === "batte") b.batteA += REGLES.batte.tour * dt;
     if (id === "prisonnier") { b.vitrine = true; b.chaineA += REGLES.prisonnier.tour * dt; }

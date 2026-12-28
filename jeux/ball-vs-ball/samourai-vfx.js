@@ -309,7 +309,7 @@
       if (a.type === "leve" && u > 0.09 && this.montre[5]) { const v = borne((u - 0.09) / 0.1); for (let s = -1; s <= 1; s += 2) { const q = an + s * x, d = r * (0.6 + 0.36 * v); etoile(ctx, Math.cos(q) * d, Math.sin(q) * d, 24 * Math.sin(v * Math.PI), 0.4, BLANC, 1); } }   // un éclat remonte chaque lame
     }
     dessinerTornade(ctx, a, b) {   // vortex de coupes : quatre croissants décalés, chacun sur son plan incliné
-      const D = this.portee(b, BVB.sim.REGLES.samourai.tornadePortee), f = a.tor, p = b.place % 4;
+      const D = this.portee(b, BVB.sim.V(b, "samourai", "tornadePortee")), f = a.tor, p = b.place % 4;
       if (this.montre[1]) for (let i = 0; i < 4; i++) {
         const r = D * [1, 0.86, 0.95, 0.78][i] * (0.75 + 0.25 * f), h = a.phi * [1, 1.13, 0.94, 1.22][i] + i * 1.571, o = [1.75, 1.35, 1.55, 1.15][i] + 0.35 * Math.sin(this.temps * 6 + i * 2); ctx.save(); ctx.rotate(i * 0.785 + this.temps * 0.9); ctx.scale(1, [0.98, 0.84, 0.92, 0.78][i]); const q = h - (i * 0.785 + this.temps * 0.9); croissant(ctx, r, q - o, q, [34, 22, 27, 16][i], p, f * [1, 0.72, 0.85, 0.6][i]); ctx.restore();
       }

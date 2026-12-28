@@ -193,6 +193,16 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - À régler demain, mesuré contre le même pouvoir sans passif (niveau 1, avant → après) : Turbo 60 → 88 %, Rebond explosif 62 → 94 %, Géante 56 → 82 %, Mini 34 → 35 %.
 - Petits bonus de dégâts de niveau 3 de Turbo, Mini et Rebond explosif retirés (doublon). Réglages : `ELAN` et `CARRURE` dans simulation.js.
 
+# Grand équilibrage du 1 contre 1 (28 décembre, 20 h 12, demandé et validé par l'utilisateur)
+
+Ses règles : chaque pouvoir entre 45 et 55 % de victoires contre ceux de son rang (au même niveau, sans passif), jamais plus de 85 % dans un duel, et **Argent niveau 3 = Or niveau 2 = Prismatique niveau 1**. Passifs : entre 40 et 60 % en vraie partie. Mesuré : pouvoirs 45 à 55 %, pire duel 84 %, passifs 41 à 61 % (sur 11 000 combats de parties en 5 manches).
+- **Les chiffres de `REGLES` sont les vrais** : les coefficients `force` et `forceNiv` ont disparu pour les pouvoirs du jeu (ils restent acceptés, et servent encore aux pouvoirs retirés).
+- **Champ de force** : toujours allumé (idée de l'utilisateur). **Spiderman** : chaque mur touché fait un fil, chaque fil fait ses propres dégâts (idée de l'utilisateur) ; 6 fils au maximum, 8 aux niveaux 2 et 3.
+- **Miroir** : miroir complet plus court, le toucher fait plus mal ; un Ballon qui se vide passe à moitié. **Batte** : 60 % des missiles passent à travers.
+- **Passifs** : Lourde et Glu donnent des dégâts, Stabilisateur et Sang-froid de la résistance, Mini des PV ; Opportuniste marche aussi pendant 2 s après un coup de ton pouvoir ; Écho fait baisser les dégâts du pouvoir.
+- **Effet de remplacement** quand un passif ne sert à rien avec un pouvoir (Recharge, Crescendo, Écho, Démesure, Prolongation) : le pouvoir fait plus de dégâts (voir `P` dans `simulation.js`).
+- **Reste à faire** : 3 et 4 joueurs ; les combats de la manche 5 sont trop courts (27 s pour un objectif de 30 à 40 s).
+
 # Aimant, le 60ᵉ passif (28 décembre, 11 h 44, choisi par l'utilisateur)
 - Or : la bille tourne doucement vers l'ennemi le plus proche (50 % de chocs en plus). Sans bonus, il gagnait 46 % (un choc blesse autant les deux) : ajouté seul, +1 dégât par choc. Total : 25 Argent, 23 Or, 12 Prismatiques. Migration 94.
 
