@@ -171,6 +171,7 @@ Object.assign(window.BVB, {
     croissance: { type: 1, rang: 1, nom: "Croissance", emoji: "🌱", desc: "À chaque manche, celle en cours comprise, tu deviens 6 % plus grosse et tu gagnes 8 PV.", niv2: "7 % et 9 PV par manche.", niv3: "8 % et 10 PV par manche." },
     moisson: { type: 1, rang: 1, nom: "Moissonneur", emoji: "🌾", desc: "Chaque coup de ton pouvoir le rend 1,5 % plus fort, pour toute la partie (jusqu'à +60 %).", niv2: "1,8 % par coup, jusqu'à +70 %.", niv3: "2,1 % par coup, jusqu'à +80 %." },
     quete: { type: 1, rang: 1, nom: "Quête", emoji: "🗺️", desc: "Fais 20 chocs dans la partie. Ensuite, tes chocs font 50 % de dégâts en plus jusqu'à la fin.", niv2: "65 % de dégâts en plus.", niv3: "80 % de dégâts en plus." },
+    aimant: { type: 1, rang: 1, nom: "Aimant", emoji: "🧲", desc: "Ta bille tourne doucement vers l'ennemi le plus proche : tu le touches plus souvent. Et tes chocs font +1 dégât.", niv2: "Elle tourne plus vite, et tes chocs font +1,2 dégât.", niv3: "Elle tourne encore plus vite, et tes chocs font +1,4 dégât." },
     // ---------------------------------------------------------------- Passifs Prismatiques
     echo: { type: 1, rang: 2, nom: "Écho", emoji: "👥", desc: "Ton pouvoir se déclenche une 2ᵉ fois, 0,5 s après la première.", niv2: "2 échos : ton pouvoir se déclenche 3 fois.", niv3: "3 échos, et chacun vise un ennemi différent si possible." },
     dernier_souffle: { type: 1, rang: 2, nom: "Dernier souffle", emoji: "🕊️", desc: "Une fois par manche, tu restes à 1 PV au lieu de mourir, et tu es invincible 3 s.",

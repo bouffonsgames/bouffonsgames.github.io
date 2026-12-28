@@ -193,6 +193,14 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - À régler demain, mesuré contre le même pouvoir sans passif (niveau 1, avant → après) : Turbo 60 → 88 %, Rebond explosif 62 → 94 %, Géante 56 → 82 %, Mini 34 → 35 %.
 - Petits bonus de dégâts de niveau 3 de Turbo, Mini et Rebond explosif retirés (doublon). Réglages : `ELAN` et `CARRURE` dans simulation.js.
 
+# Aimant, le 60ᵉ passif (28 décembre, 11 h 44, choisi par l'utilisateur)
+- Or : la bille tourne doucement vers l'ennemi le plus proche (50 % de chocs en plus). Sans bonus, il gagnait 46 % (un choc blesse autant les deux) : ajouté seul, +1 dégât par choc. Total : 25 Argent, 23 Or, 12 Prismatiques. Migration 94.
+
+# Plus tard, en option : quêtes et BO7 (28 décembre, 11 h 41, décidé avec l'utilisateur)
+- Pour l'instant, on équilibre seulement le mode Classique : 1 pouvoir + 2 passifs à la manche 1, BO5. D'abord le 1 contre 1, ensuite 3 et 4 joueurs (PV, vitesse de recharge, et au besoin un chiffre à part pour quelques cartes).
+- **Quêtes** : à la manche 1, la quête remplacerait le 2ᵉ passif. Un objectif sur toute la partie, sans niveau, visible par tous, et un gros bonus une fois réussie, faisable vers la manche 3 ; des quêtes aussi pour celui qui perd. Exemples : Bélier (chocs), Artilleur (dégâts du pouvoir), Survivant, Revanche, Encaisseur, 2 passifs du même rang, pouvoir amélioré une fois.
+- **BO7** : seulement à 2 joueurs, pour éviter les 3 à 0 ; manche 6 un passif, manche 7 une amélioration.
+
 # 11 passifs qui grandissent ou changent d'une manche à l'autre (28 décembre, choisis par l'utilisateur)
 - Refusés : Kilométrage, Cicatrices, Trophées, Dévoreur. Gardés : Entraînement, Cœur d'acier, Rancune, Collectionneur, Transmutation (Argent) ; Croissance, Moissonneur, Quête (Or) ; Évolution, Métamorphose, Boîte de Pandore (Prismatique). Total : 59 passifs.
 - Le serveur garde un compteur par joueur (`cumuls`), que le combat lit au départ (`grandir`) et renvoie à la fin (`SIM.compte`, action `fin`). `bvb_transformer` change les cartes au début du combat, une fois par manche. Migration 93 (elle ajoute aussi les 23 autres passifs) ; testée sur 3 parties complètes annulées.

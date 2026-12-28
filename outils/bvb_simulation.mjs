@@ -30,7 +30,7 @@ const RANGS_PASSIFS = [
     "depart_canon", "reveil", "achevement", "tueur_geants", "opportuniste", "sursaut", "evasion", "repousseur", "mur_douillet", "deja_pret",
     "entrainement", "acier", "rancune", "collection"],
   ["vampire", "carapace", "rage", "geante", "rebond", "riposte", "critique", "recharge", "insaisissable", "bulle",
-    "puissance", "trois_chocs", "coup_de_jus", "brise_armure", "retrecisseur", "neige", "elan", "pacte", "douleur", "croissance", "moisson", "quete"],
+    "puissance", "trois_chocs", "coup_de_jus", "brise_armure", "retrecisseur", "neige", "elan", "pacte", "douleur", "croissance", "moisson", "quete", "aimant"],
   ["echo", "dernier_souffle", "demesure", "crescendo", "prolonge", "forme_finale", "poupee", "intouchable", "copieur"],   // Transmutation, Évolution, Métamorphose et Pandore : ce sont les cartes obtenues qu'on simule
 ];
 const TOUS_POUVOIRS = RANGS_POUVOIRS.flat();

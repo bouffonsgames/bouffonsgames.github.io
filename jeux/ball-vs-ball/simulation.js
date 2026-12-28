@@ -180,6 +180,7 @@
     elan: { parSec: [0.6, 0.75, 0.9], max: [8, 10, 12] },
     pacte: { pv: [-20, -18, -16], bonus: [0.25, 0.28, 0.32] },
     douleur: { part: 0.5, retard: 3, efface: [0, 0.15, 0.3] },   // efface : la part des dégâts retardés qui disparaît
+    aimant: { virage: [0.7, 0.9, 1.1], bonus: [1, 1.2, 1.4] },   // radians par seconde : elle tourne doucement vers l'ennemi le plus proche
     // Prismatiques :
     forme_finale: { sous: 40, duree: [8, 10, 12], taille: 1.3, vitesse: 1.3, reduction: [0.15, 0.2, 0.25] },   // la taille réduit déjà les dégâts reçus de 18 %
     poupee: { pv: [15, 19, 23], taille: 0.7, repit: 1 },
@@ -640,6 +641,7 @@
       tourner(b, b.vidangeRot * PAS * b.dt);
     }
     if (bs.crans > 1 && !b.clone) { const c = proche(bs, b); if (c) virerVers(b, c.x, c.y, SUBITE.attire * (bs.crans - 1)); }   // mort subite
+    if (!b.clone && a(b, "aimant")) { const c = proche(bs, b); if (c) virerVers(b, c.x, c.y, V(b, "aimant", "virage")); }
     if (b.tornadeFin > t) { const c = proche(bs, b); if (c) virerVers(b, c.x, c.y, 3); }
     normaliser(bs, b);
     b.x += (b.vx + b.kx) * PAS * b.dt; b.y += (b.vy + b.ky) * PAS * b.dt;
@@ -2113,6 +2115,7 @@
   function bonusChoc(bs, b, cible) {
     let d = 0;
     if (a(b, "epines")) d += V(b, "epines", "bonus");
+    if (a(b, "aimant") && !b.clone) d += V(b, "aimant", "bonus");   // sans ce bonus il ne sert à rien : un choc blesse autant les deux billes
     if (b.attireFin > b.t) d += P(b, V(b, "trou_noir", "bonus"));
     if (b.chargeFin > b.t) d += P(b, V(b, "taureau", "bonus"));
     if (b.vidangeFin > b.t) d += P(b, REGLES.ballon.bonus);
