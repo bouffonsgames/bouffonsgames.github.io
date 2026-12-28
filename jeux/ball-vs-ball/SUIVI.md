@@ -3,6 +3,13 @@
 Liste « fait / reste à faire », pour reprendre sans rien oublier si le travail est coupé.
 
 
+# Grande carte à 3 et 4 joueurs (29 décembre, demandé)
+
+- Côté du terrain : 640 à 2 joueurs (inchangé), 800 à 3 (+25 %), 960 à 4 (+50 %) : `SIM.tailleArene(n)`. Le serveur ne connaît toujours que 640 : les départs sont agrandis par `SIM.creer` et réduits avant l'envoi (`ECH`). `partie.taille` force une taille (démos et vitrine : 640).
+- Côté dessin, `cadrer(p)` pose le terrain affiché ; les PV et les textes grossissent avec le terrain.
+- Mesuré : durée médiane 25 s → 36 s à 3, 25 s → 48 s à 4 (42 % au-dessus de 50 s). 1 contre 1 strictement identique.
+- Reste à faire : équilibrage à 3 et 4 joueurs (PV à 4 à baisser), mise en ligne du second équilibrage 1 contre 1 (prêt, attend l'accord).
+
 # État des lieux des designs (25 décembre, 23 h 15, rempli par l'utilisateur)
 
 Même réponse pour les 3 niveaux de chaque pouvoir.

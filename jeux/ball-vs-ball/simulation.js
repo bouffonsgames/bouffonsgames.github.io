@@ -5,7 +5,7 @@
 // Aussi chargée par Node pour les simulations d'équilibrage (outils/bvb_simulation.mjs).
 (function () {
   "use strict";
-  const PAS = 1 / 240, TAILLE = 640, MILIEU = 320, RAYON = 48, VITESSE = 420, DEGATS = 5, PV_DEPART = 100;
+  const PAS = 1 / 240, RAYON = 48, VITESSE = 420, DEGATS = 5, PV_DEPART = 100;
   // PV de départ selon le nombre de billes : on prend plus de coups à plusieurs.
   // Rythme des pouvoirs selon le nombre de billes : à plusieurs, ils se rechargent plus lentement (sinon on ne suit plus rien).
   const rythmeDe = (n) => (n >= 4 ? 1.5 : n === 3 ? 1.25 : 1);
@@ -13,6 +13,10 @@
   const TOUS_DOT = 2;
   // Mini temps d'arrêt sur les gros coups : tout le combat se fige (pareil sur tous les écrans). seuil : dégâts du coup ; repos : attente entre deux arrêts.
   const ARRET = { seuil: 9, duree: 0.06, mort: 0.14, repos: 0.9 };
+  // Côté du terrain selon le nombre de joueurs : autant de place par bille qu'en 1 contre 1. Les départs du serveur sont donnés pour 640, et agrandis ici.
+  const tailleArene = (n) => (n >= 4 ? 960 : n === 3 ? 800 : 640);
+  let TAILLE = 640, MILIEU = 320;   // le terrain du combat en cours de calcul (posé par creer et pas)
+  const poserArene = (t) => { TAILLE = t; MILIEU = t / 2; };
   const pvDepart = (n) => (n >= 4 ? 150 : n === 3 ? 125 : PV_DEPART);
   const ATTENTE_CHOC = 72;   // pas de simulation (0,3 s) entre deux chocs qui blessent, pour la même paire
   const PI = 3.141592653589793, DEMI_PI = 1.5707963267948966, TOUR = 6.283185307179586;
@@ -300,7 +304,8 @@
   }
   const PV_SAC = 999;
   function creer(p) {
-    const n = p.joueurs.length, bs = [];
+    const n = p.joueurs.length, bs = [], taille = p.taille || tailleArene(n), k = taille / 640; poserArene(taille); bs.taille = taille;
+    if (k !== 1) p = { ...p, joueurs: p.joueurs.map((j) => (j.depart ? { ...j, depart: { ...j.depart, x: j.depart.x * k, y: j.depart.y * k } } : j)) };
     for (let place = 0; place < n; place++) {
       const j = p.joueurs.find((x) => x.place === place) || {}, d = j.depart || {};
       bs.push(nouvelleBille(place, j.cartes || [], j.niveaux || [], +d.x, +d.y, +d.dx, +d.dy, n));
@@ -2217,7 +2222,7 @@
 
   // ------------------------------------------------------------------ Un pas de simulation
   function pas(bs) {
-    bs.ev = [];
+    bs.ev = []; if (TAILLE !== (bs.taille || 640)) poserArene(bs.taille || 640);
     if (bs.arret > 0) { bs.arret--; return bs.ev; }   // temps d'arrêt : rien ne bouge
     bs.n++;
     if (bs.subite && bs.n >= S(SUBITE.debut) && (bs.n - S(SUBITE.debut)) % S(SUBITE.tous) === 0) { bs.crans++; E(bs, { quoi: "subite", cran: bs.crans, place: -1 }); }
@@ -2282,7 +2287,7 @@
     return { copies: bs.map((b) => b.copie || null), pv: bs.map((b) => Math.max(0, b.pv)), secondes: n * PAS, gagnant: bs.filter(vivant).length === 1 ? bs.find(vivant).place : -1, stats: bs.stats };
   }
 
-  const SIM = { PAS, TAILLE, MILIEU, RAYON, VITESSE, DEGATS, PV_DEPART, pvDepart, rythmeDe, ARRET, S, M, REGLES, POUVOIRS, SANS_TAILLE,
+  const SIM = { PAS, get TAILLE() { return TAILLE; }, tailleArene, poserArene, RAYON, VITESSE, DEGATS, PV_DEPART, pvDepart, rythmeDe, ARRET, S, M, REGLES, POUVOIRS, SANS_TAILLE,
     creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, rayonDepart, compte, long, SUBITE, segmentFil, arcMiroir, dansMiroir, simuler, facteurTemps, unite, changerNiveaux, majPendule, tailleEpee, chaine, rayonCellule };
   if (typeof window !== "undefined") (window.BVB = window.BVB || {}).sim = SIM;
   if (typeof module !== "undefined" && module.exports) module.exports = SIM;

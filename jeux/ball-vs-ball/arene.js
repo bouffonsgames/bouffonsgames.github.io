@@ -1,5 +1,5 @@
 // Ball vs Ball : rendu de l'arène, par thèmes de map (affichage seulement).
-// La simulation garde seule la physique : terrain carré de 640, murs aux bords. Ici on ne fait que dessiner.
+// La simulation garde seule la physique : terrain carré (640, 800 ou 960 selon le nombre de joueurs), murs aux bords. Ici on ne fait que dessiner.
 // Le mur d'un thème (son « cadre ») est dessiné AUTOUR du terrain : une bille rebondit au pied du mur, comme avant.
 //
 // BVB.mapThemes[id]   un thème = palette + cadre (épaisseur du mur hors terrain, en unités) + couches statiques

@@ -4,7 +4,7 @@
 // 3. Combat : le serveur donne une heure de départ ; chaque écran rejoue exactement la même simulation (simulation.js).
 //    Le premier écran qui voit la fin l'envoie au serveur.
 (() => {
-  const TAILLE = 640, MILIEU = TAILLE / 2;
+  let TAILLE = 640, MILIEU = 320, ECH = 1;   // le terrain affiché : 640 à 2 joueurs, plus grand à 3 et 4 (voir cadrer) ; ECH : agrandissement par rapport à 640, la taille connue du serveur
   const RAYON = 48, ANNEAU = 6;   // ANNEAU : épaisseur du contour de couleur
   const COULEURS = [
     { nom: "Rouge", bille: "#ee2638", fond: "#ff4d5e", bord: "#d6283f", zone: "rgba(255,77,94,.16)", lueur: "rgba(255,77,94,.6)" },
@@ -14,14 +14,19 @@
   ];
   // Zones de départ (comme le serveur, bvb_zone) : 2 = moitiés, 3 = bandes verticales, 4 = carrés.
   function zone(place, n) {
-    if (n === 4) { const c = place % 2, l = Math.floor(place / 2); return { x0: c * 320, x1: (c + 1) * 320, y0: l * 320, y1: (l + 1) * 320 }; }
+    if (n === 4) { const c = place % 2, l = Math.floor(place / 2); return { x0: c * MILIEU, x1: (c + 1) * MILIEU, y0: l * MILIEU, y1: (l + 1) * MILIEU }; }
     const w = TAILLE / (n === 3 ? 3 : 2);
     return { x0: place * w, x1: (place + 1) * w, y0: 0, y1: TAILLE };
   }
   const nbJoueurs = (p) => p.joueurs.length;
   // Rendu de l'arène (arene.js) : thème de la map, cache statique, réactions des murs. Les camps colorent les liserés.
-  const arene = BVB.arenaRenderer ? BVB.arenaRenderer.creer({ taille: TAILLE, marge: 12, theme: "test",
-    camps: (n) => Array.from({ length: Math.max(2, n) }, (_, i) => ({ couleur: COULEURS[i].fond, zone: zone(i, Math.max(2, n)) })) }) : null;
+  const arenes = {}; let arene = null;
+  function cadrer(p) {   // à appeler avant de dessiner ou de lire un doigt : le terrain de cette partie
+    const t = p ? p.taille || BVB.sim.tailleArene(nbJoueurs(p)) : 640; TAILLE = t; MILIEU = t / 2; ECH = t / 640; BVB.grand = ECH; BVB.sim.poserArene(t);
+    arene = arenes[t] ||= BVB.arenaRenderer ? BVB.arenaRenderer.creer({ taille: t, marge: 12, theme: "test",
+      camps: (n) => Array.from({ length: Math.max(2, n) }, (_, i) => ({ couleur: COULEURS[i].fond, zone: zone(i, Math.max(2, n)) })) }) : null;
+  }
+  cadrer(null);
   const places = (p) => Array.from({ length: nbJoueurs(p) }, (_, i) => i);
 
   const jeu = BG.partieCommune({
@@ -160,6 +165,7 @@
     return sim;
   }
   function avancerSim(p, maintenant) {
+    cadrer(p);
     const s = preparerSim(p);
     const cible = Math.floor(Math.max(0, maintenant - new Date(p.debut).getTime()) / 1000 / PAS);
     while (s.n < cible && !s.fini) {
@@ -498,11 +504,12 @@
   let canvas = canvasJeu, ctx = ctxJeu;   // la démo du draft dessine sur sa propre toile avec les mêmes fonctions
   let visee = null;      // { x, y, tx, ty } pendant l'appui
   let monDepart = null;  // départ envoyé (en attendant la réponse)
-  const zoneDe = (place) => { const z = zone(place, nbJoueurs(jeu.partie)); return { x0: z.x0 + RAYON, x1: z.x1 - RAYON, y0: z.y0 + RAYON, y1: z.y1 - RAYON }; };
+  const zoneDe = (place) => { cadrer(jeu.partie); const z = zone(place, nbJoueurs(jeu.partie)); return { x0: z.x0 + RAYON, x1: z.x1 - RAYON, y0: z.y0 + RAYON, y1: z.y1 - RAYON }; };
   // Le mur de la map est dessiné autour du terrain : la vue fait TAILLE + 2 × cadre, le terrain reste en 0…TAILLE.
   const cadreVue = () => (arene ? arene.cadre : 0);
   const teinte = (nom, defaut) => arene?.theme.palette[nom] || defaut;   // couleurs posées sur le sol, selon la map
   function pointCanvas(e) {
+    cadrer(jeu.partie);
     const r = canvas.getBoundingClientRect(), C = cadreVue(), vue = TAILLE + 2 * C;
     return { x: (e.clientX - r.left) / r.width * vue - C, y: (e.clientY - r.top) / r.height * vue - C };
   }
@@ -524,7 +531,7 @@
     const v = visee; visee = null;
     const dx = v.x - v.tx, dy = v.y - v.ty;
     if (Math.sqrt(dx * dx + dy * dy) < 24) { alerte = "Garde le doigt appuyé et tire vers l'arrière pour viser."; return; }
-    monDepart = { x: v.x, y: v.y, a: Math.atan2(dy, dx) };
+    monDepart = { x: v.x / ECH, y: v.y / ECH, a: Math.atan2(dy, dx) };   // le serveur ne connaît que le terrain de 640
     try { jeu.recevoir(await jeu.appel("placer", monDepart)); }
     catch (err) { monDepart = null; $("#erreur-jeu").textContent = err.message; }
   }
@@ -682,7 +689,8 @@
   }
   const nomAdv = (p, k) => (reglagesAdv(p).length > 1 ? `Adversaire ${k + 1}` : "Adversaire");
   const tirerDeparts = (p) => { const n = reglagesAdv(p).length + 1; return Array.from({ length: n }, (_, k) => departHasard(k, n)); };
-  function departHasard(place, n) {   // comme le serveur : un point de sa zone et une direction au hasard
+  function departHasard(place, n) {   // comme le serveur : un point de sa zone et une direction au hasard (dans un terrain de 640)
+    cadrer({ joueurs: { length: n }, taille: 640 });
     const z = zone(place, n), an = Math.random() * Math.PI * 2, d = (a0, b0) => a0 + RAYON + Math.random() * (b0 - a0 - 2 * RAYON);
     return { x: Math.round(d(z.x0, z.x1)), y: Math.round(d(z.y0, z.y1)), dx: Math.cos(an), dy: Math.sin(an) };
   }
@@ -1027,11 +1035,11 @@
     else if (b.pouvoir === "chrono" && BVB.chrono?.pret()) M.ombres(ctx, b.x, b.y, b.r, coul, BVB.chrono.chapeau, b, temps);
     else if (b.pouvoir === "samourai" && BVB.samourai?.pret()) M.ombres(ctx, b.x, b.y, b.r, coul, BVB.samourai.coiffe, b, temps, nv(b, "samourai"));
   }
-  const POLICE_PV = [21.5, 21, 19].map((t) => `900 ${t}px 'Bricolage Grotesque', system-ui, sans-serif`), MILIEU_PV = 36.9;   // PV à 1, 2 et 3 chiffres : ils remplissent presque la pastille
+  const POLICE_PV = Object.fromEntries([[640, 1], [800, 1.16], [960, 1.32]].map(([t, k]) => [t, [21.5, 21, 19].map((x) => `900 ${x * k}px 'Bricolage Grotesque', system-ui, sans-serif`)])), MILIEU_PV = { 640: 36.9, 800: 35.4, 960: 33.6 };   // PV à 1, 2 et 3 chiffres : ils remplissent presque la pastille
   function ecrirePV(pv, couleur, b, gene) {   // dans le repère de la bille ; gene : petite plaque sous le chiffre quand un accessoire passe derrière
     const corde = b?.pouvoir === "samourai";   // la corde du Samouraï passe juste au-dessus des PV
-    ctx.font = corde ? "900 19px 'Bricolage Grotesque', system-ui, sans-serif" : POLICE_PV[Math.min(3, String(pv).length) - 1]; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
-    const m = ctx.measureText(String(pv)), milieu = corde ? 38.6 : MILIEU_PV;
+    const T0 = POLICE_PV[TAILLE] ? TAILLE : 640; ctx.font = corde ? POLICE_PV[T0][2] : POLICE_PV[T0][Math.min(3, String(pv).length) - 1]; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    const m = ctx.measureText(String(pv)), milieu = corde ? 38.6 : MILIEU_PV[T0];
     if (gene > 0) { const l = m.width + 9; ctx.save(); ctx.globalAlpha *= gene; ctx.fillStyle = BVB.marbre.tons(couleur).k(0.66); ctx.beginPath(); ctx.roundRect(-l / 2, milieu - 9.6, l, 19.2, 9.6); ctx.fill(); ctx.restore(); }
     BVB.marbre.texte(ctx, String(pv), 0, milieu + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2, couleur, 0.7);
   }
@@ -1072,7 +1080,7 @@
 
   const fondCache = {};
   function fondArene(px) {   // décor de l'arène, dessiné une seule fois (un peu plus grand pour les secousses)
-    if (fondCache[px]) return fondCache[px];
+    const cle = px + ":" + TAILLE; if (fondCache[cle]) return fondCache[cle];
     const c = document.createElement("canvas"), k = px / TAILLE; c.width = c.height = Math.round((TAILLE + 24) * k);
     const g = c.getContext("2d"); g.scale(k, k); g.translate(12, 12);
     const d = g.createLinearGradient(0, 0, 0, TAILLE); d.addColorStop(0, "#1b2758"); d.addColorStop(1, "#10173a");
@@ -1085,7 +1093,7 @@
     g.fillStyle = v; g.fillRect(-12, -12, TAILLE + 24, TAILLE + 24);
     g.strokeStyle = "rgba(120,160,255,.35)"; g.lineWidth = 3; g.strokeRect(1.5, 1.5, TAILLE - 3, TAILLE - 3);
     g.strokeStyle = "rgba(120,160,255,.12)"; g.lineWidth = 10; g.strokeRect(5, 5, TAILLE - 10, TAILLE - 10);
-    fondCache[px] = c;
+    fondCache[cle] = c;
     return c;
   }
   // Une bille de la partie : options de dessin (apparition du Téléporteur, translucide après une esquive, clignote avant l'Explosion finale…)
@@ -1104,6 +1112,7 @@
     sam?.poser(bs); try { dessinerImage(p, t, sDemo); } finally { sam?.rendre(bs); }
   }
   function dessinerImage(p, t, sDemo) {
+    cadrer(p);
     const dpr = window.devicePixelRatio || 1, cote = canvas.clientWidth || TAILLE;
     if (canvas.width !== Math.round(cote * dpr)) canvas.width = canvas.height = Math.round(cote * dpr);
     const C = cadreVue(), k = canvas.width / (TAILLE + 2 * C);
@@ -1143,7 +1152,7 @@
       ctx.stroke(); ctx.setLineDash([]);
       // Ma boule : pendant la visée, ou une fois choisie. Celle de l'adversaire reste secrète jusqu'au combat.
       const d = visee ? { x: visee.x, y: visee.y, a: Math.atan2(visee.y - visee.ty, visee.x - visee.tx), tire: Math.hypot(visee.x - visee.tx, visee.y - visee.ty) }
-        : (m.depart || monDepart) ? { ...(m.depart || monDepart), tire: 99 } : null;
+        : (m.depart || monDepart) ? { ...(m.depart || monDepart), x: (m.depart || monDepart).x * ECH, y: (m.depart || monDepart).y * ECH, tire: 99 } : null;
       if (d && m.place != null) {
         if (visee) { ctx.strokeStyle = teinte("visee", "rgba(255,255,255,.35)"); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(visee.x, visee.y); ctx.lineTo(visee.tx, visee.ty); ctx.stroke(); }
         if (d.tire >= 24) fleche(+d.x, +d.y, +d.a, COULEURS[m.place].fond);
@@ -1904,6 +1913,7 @@
     else if (vu && (choix || mes.length < 3) && !mes.includes(vu)) { cartes = [...mes, vu]; niveaux = [...niveaux, p?.mode_test ? niveauTest : 1]; }
     const cle = `${m.id}:${cartes.join(",")}:${niveaux.join(",")}`;
     if (!vitrine || vitrine.cle !== cle) vitrine = creerVitrine(m, cartes, niveaux, cle);
+    cadrer({ taille: 640 });   // la vitrine est réglée pour le petit terrain
     const v = vitrine, fx = v.fx, b = v.b, pl = v.pl, R = v.R, cx = VC, cy = VC, R0 = Math.random;
     v.t += dt; b.t = v.t / PAS; v.bs.n = Math.floor(b.t);
     const a1 = (id) => a(b, id), id = b.pouvoir;
@@ -2067,7 +2077,7 @@
   function creerDemoCarte(id, niv = 1) {
     const j = jeu.partie ? moi() : {}, me = { ...(jeu.moi || {}), ...j }, c = BVB.CARTES[id];
     const cartes = c?.type === 1 && POUVOIR_DEMO[id] ? [POUVOIR_DEMO[id], id] : [id], niveaux = cartes.map((x) => (x === id ? niv : 1));
-    const p = { statut: "combat", debut: new Date(0).toISOString(), joueurs: [
+    const p = { statut: "combat", taille: 640, debut: new Date(0).toISOString(), joueurs: [
       { id: me.id || "toi", pseudo: me.pseudo || "Toi", avatar: me.avatar, place: 0, cartes, niveaux, depart: { x: 170, y: 430, dx: 0.8, dy: -0.6 } },
       { id: "c1", pseudo: "Cible", test: true, place: 1, cartes: [], depart: { x: 470, y: 200, dx: -0.55, dy: 0.83 } },
       { id: "c2", pseudo: "Cible", test: true, place: 2, cartes: [], depart: { x: 480, y: 500, dx: -0.7, dy: -0.7 } },
@@ -2083,7 +2093,7 @@
     const cv = $("#bvb-modale-canvas");
     if (!demoCarte || !cv) return;
     if (demoCarte.t > 10) demoCarte = creerDemoCarte(demoCarte.id, demoCarte.niv);   // rejoue en boucle
-    const s = demoCarte;
+    const s = demoCarte; cadrer(s.p);
     s.t += dt;
     const cible = Math.floor(s.t / PAS);
     while (s.n < cible) {

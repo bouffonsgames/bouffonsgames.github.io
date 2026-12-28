@@ -559,7 +559,7 @@
         ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle";
         for (const x of textes) {
           const age = x.max - x.vie, pop = age < 0.12 ? 1.7 - age / 0.12 * 0.7 : 1, f = Math.min(1, x.vie * 3);
-          ctx.globalAlpha = f; ctx.font = `900 ${Math.round(x.taille * pop)}px 'Bricolage Grotesque', system-ui, sans-serif`;
+          ctx.globalAlpha = f; ctx.font = `900 ${Math.round(x.taille * pop * (1 + 0.7 * ((BVB.grand || 1) - 1)))}px 'Bricolage Grotesque', system-ui, sans-serif`;
           // pas de bordure : le texte seul, avec une ombre légère dessous pour rester lisible sur les zones claires
           ctx.globalAlpha = f * 0.32; ctx.fillStyle = "#070b22"; ctx.fillText(x.txt, x.x + 0.6, x.y + 1.8);
           ctx.globalAlpha = f; ctx.fillStyle = x.couleur; ctx.fillText(x.txt, x.x, x.y);
