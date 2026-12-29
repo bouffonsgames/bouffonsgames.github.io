@@ -9,6 +9,7 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - Mesures : vue 704 × 704, terrain 640 × 640 à partir de (32, 32), murs de 32. Dans les PNG : 128 de mur, 2560 de terrain.
 - Pour activer la nouvelle map : `maps/arena_final.png`, puis `decor: { image: "maps/arena_final.png" }` dans le thème `test` (arene.js). `dessus` : calque de mur par-dessus les effets. `jouable` : recaler une image décalée. La physique ne lit jamais l'image.
 - **Map du jeu : « Ardoise »** (choisie par l'utilisateur le 29 décembre parmi 20 couleurs), thème `ardoise`, image `maps/ardoise.webp` (dessin Gemini rendu symétrique). Tant que l'image n'est pas chargée, la map en code s'affiche dans les mêmes tons. L'ancienne map bleue reste dans le thème `test`.
+- Map « Temple de jade » (thème `temple`, `maps/temple-640/800/960.webp`, une image par taille) : **seulement au choix dans la simulation** (bouton 🗺️, `p.local`), retenue sur l'appareil. Les vraies parties gardent Ardoise (demandé). Pas de lumières de camps sur cette map. Pour ajouter une map : un thème + son nom dans `MAPS`.
 - `decor.coin` (20 par défaut) : partie des coins qui ne s'étire pas à 3 et 4 joueurs.
 - Les 19 autres couleurs sont gardées de côté pour d'autres maps.
 

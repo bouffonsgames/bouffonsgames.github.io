@@ -21,9 +21,12 @@
   const nbJoueurs = (p) => p.joueurs.length;
   // Rendu de l'arène (arene.js) : thème de la map, cache statique, réactions des murs. Les camps colorent les liserés.
   const arenes = {}; let arene = null;
+  const MAPS = ["ardoise", "temple"], CLE_MAP = "bvb-map-simulation"; let mapSim = MAPS[0];   // la map au choix, dans la simulation seulement ; les vraies parties gardent la première
+  try { const lue = localStorage.getItem(CLE_MAP); if (MAPS.includes(lue)) mapSim = lue; } catch { /* stockage bloqué */ }
   function cadrer(p) {   // à appeler avant de dessiner ou de lire un doigt : le terrain de cette partie
     const t = p ? p.taille || BVB.sim.tailleArene(nbJoueurs(p)) : 640; TAILLE = t; MILIEU = t / 2; ECH = t / 640; BVB.grand = ECH; BVB.sim.poserArene(t);
-    arene = arenes[t] ||= BVB.arenaRenderer ? BVB.arenaRenderer.creer({ taille: t, marge: 12, theme: "ardoise",
+    const map = p?.local ? mapSim : MAPS[0];
+    arene = arenes[map + t] ||= BVB.arenaRenderer ? BVB.arenaRenderer.creer({ taille: t, marge: 12, theme: map,
       camps: (n) => Array.from({ length: Math.max(2, n) }, (_, i) => ({ couleur: COULEURS[i].fond, zone: zone(i, Math.max(2, n)) })) }) : null;
   }
   cadrer(null);
@@ -568,9 +571,15 @@
     const hote = p.hote === jeu.moi.id, el = $("#bvb-outils");
     el.hidden = !(p.mode_test && hote);
     jeu.poser("#bvb-outils", el.hidden ? "" : `<button type="button" class="bvb-outil" data-outil="salon">← Menu</button>` +
-      (essai(p) && !p.local && (p.statut === "placement" || p.statut === "combat") ? `<button type="button" class="bvb-outil" data-outil="retour">🃏 Changer de cartes</button>` : ""));
+      (essai(p) && !p.local && (p.statut === "placement" || p.statut === "combat") ? `<button type="button" class="bvb-outil" data-outil="retour">🃏 Changer de cartes</button>` : "") +
+      (p.local ? `<button type="button" class="bvb-outil" data-outil="map" aria-label="Changer de map">🗺️ Map : ${esc(BVB.mapThemes[mapSim].nom)}</button>` : ""));
   }
   async function outil(action) {
+    if (action === "map") {   // simulation : map suivante, sans toucher au combat en cours
+      mapSim = MAPS[(MAPS.indexOf(mapSim) + 1) % MAPS.length]; BVB.son("choix");
+      try { localStorage.setItem(CLE_MAP, mapSim); } catch { /* stockage bloqué */ }
+      return renduOutils(jeu.partie);
+    }
     if (ouvriers.length) arreterBilan();
     if (jeu.partie?.local) { jeu.partie = sim = null; BVB.horloge = null; duo.relance = 0; return jeu.montrer("accueil"); }   // quitter la simulation
     if (envoiChoix) return;

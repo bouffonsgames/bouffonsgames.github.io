@@ -22,6 +22,7 @@
   const themes = {};
   // Map en image : déclarer dans le thème  decor: { image: "maps/arena_final.png", dessus: "maps/arena_walls_overlay.png" (facultatif),
   //   jouable: { x, y, w, h } (facultatif : le terrain dans l'image, en pixels, si elle n'est pas calée comme l'export), lumieres: false (facultatif) }.
+  //   image peut aussi être une fonction (taille) => chemin : une image par taille de terrain (640, 800, 960), sans rien étirer.
   // Tant que l'image n'est pas chargée (ou si elle manque), la map dessinée en code reste affichée. La physique ne lit jamais l'image.
   // Une seule image sert à toutes les tailles de terrain : le sol est agrandi, le mur garde son épaisseur, donc les bords tombent toujours juste.
   function theme(id, def) { themes[id] = { id, cadre: 0, ...def }; return themes[id]; }
@@ -334,13 +335,20 @@
       rebordBord: "#12161d", rebordClair: "#66779a", rebordSombre: "#465469", faceHaut: ["#2c3543", "#212833"], faceBas: ["#4a586e", "#3e4a5d"], faceGauche: ["#3e4a5d", "#323c4c"], faceDroite: ["#323c4c", "#28303d"], facetteCoin: "#364153",
       arete: "rgba(190,210,240,.42)", joint: "rgba(8,11,16,.7)", fente: "#12161d", rayures: "rgba(190,210,240,.3)", rainure: "#0c0f14", agrafe: "rgba(159,182,216,.5)", plaqueClair: "#66779a", plaqueSombre: "#465469", logement: "#10141a" } });
 
+  // Temple de jade (29 décembre) : dessin maison repeint par Gemini. Pour l'instant, seulement au choix dans la simulation. Pas de lumières de camps (demandé).
+  theme("temple", { ...themes.ardoise, nom: "Temple de jade",
+    decor: { image: (taille) => `maps/temple-${taille}.webp`, lumieres: false },
+    palette: { ...themes.ardoise.palette, dehors: "#0c1a20", solHaut: "#1b3a44", solBas: "#132b35",
+      rebordBord: "#0c2524", rebordClair: "#3a8a78", rebordSombre: "#235f55", faceHaut: ["#1d4f49", "#163d3a"], faceBas: ["#2c6f64", "#235a52"], faceGauche: ["#286458", "#1f5049"], faceDroite: ["#1f5049", "#183f3b"], facetteCoin: "#22574f",
+      plaqueClair: "#c8433a", plaqueSombre: "#8a2028", texteSol: "rgba(232,244,238,.8)" } });
+
   // ------------------------------------------------------------------ le renderer
   function creer({ taille = 640, marge = 12, theme: id = "test", camps = () => [] } = {}) {
     let th = themes[id] || themes.test;
     const cache = new Map(), images = {}, IMPACTS = 12, DUREE = 0.45;
 
     function chargerImages() {
-      const D = th.decor, liste = { ...th.images }; if (D?.image) liste.decor = D.image; if (D?.dessus) liste.dessus = D.dessus;
+      const D = th.decor, liste = { ...th.images }; if (D?.image) liste.decor = typeof D.image === "function" ? D.image(taille) : D.image; if (D?.dessus) liste.dessus = D.dessus;
       for (const [nom, src] of Object.entries(liste)) {
         if (images[nom] !== undefined) continue;
         images[nom] = null;
@@ -350,7 +358,7 @@
     // Pose une image de map par morceaux, calés au pixel près sur le terrain : les coins (mur + decor.coin unités de sol) gardent leur taille,
     // le milieu s'étire avec le terrain. sol = false : le mur seulement.
     function poserImage(g, im, k, o, sol) {
-      const C = th.cadre, L = im.naturalWidth || im.width, H = im.naturalHeight || im.height, q = C / (640 + 2 * C), b = th.decor.coin ?? 20;
+      const C = th.cadre, L = im.naturalWidth || im.width, H = im.naturalHeight || im.height, q = C / ((typeof th.decor.image === "function" ? taille : 640) + 2 * C), b = th.decor.coin ?? 20;
       const j = th.decor.jouable || { x: L * q, y: H * q, w: L * (1 - 2 * q), h: H * (1 - 2 * q) }, bx = j.w * b / 640, by = j.h * b / 640;
       const sx = [0, j.x, j.x + bx, j.x + j.w - bx, j.x + j.w, L], sy = [0, j.y, j.y + by, j.y + j.h - by, j.y + j.h, H];
       const d = [o - C, o, o + b, o + taille - b, o + taille, o + taille + C].map((v) => Math.round(v * k)), dedans = (i) => i > 0 && i < 4;
