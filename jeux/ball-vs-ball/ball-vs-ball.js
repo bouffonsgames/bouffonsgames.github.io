@@ -21,7 +21,7 @@
   const nbJoueurs = (p) => p.joueurs.length;
   // Rendu de l'arène (arene.js) : thème de la map, cache statique, réactions des murs. Les camps colorent les liserés.
   const arenes = {}; let arene = null;
-  const MAPS = ["ardoise", "temple", "foret"], CLE_MAP = "bvb-map-simulation"; let mapSim = MAPS[0];   // la map au choix, dans la simulation seulement ; les vraies parties gardent la première
+  const MAPS = ["ardoise", "temple", "desert"], CLE_MAP = "bvb-map-simulation"; let mapSim = MAPS[0];   // la map au choix, dans la simulation seulement ; les vraies parties gardent la première
   try { const lue = localStorage.getItem(CLE_MAP); if (MAPS.includes(lue)) mapSim = lue; } catch { /* stockage bloqué */ }
   function cadrer(p) {   // à appeler avant de dessiner ou de lire un doigt : le terrain de cette partie
     const t = p ? p.taille || BVB.sim.tailleArene(nbJoueurs(p)) : 640; TAILLE = t; MILIEU = t / 2; ECH = t / 640; BVB.grand = ECH; BVB.sim.poserArene(t);

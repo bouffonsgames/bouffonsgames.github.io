@@ -342,13 +342,13 @@
       rebordBord: "#0c2524", rebordClair: "#3a8a78", rebordSombre: "#235f55", faceHaut: ["#1d4f49", "#163d3a"], faceBas: ["#2c6f64", "#235a52"], faceGauche: ["#286458", "#1f5049"], faceDroite: ["#1f5049", "#183f3b"], facetteCoin: "#22574f",
       plaqueClair: "#c8433a", plaqueSombre: "#8a2028", texteSol: "rgba(232,244,238,.8)" } });
 
-  // Forêt (29 décembre) : images de Gemini recomposées par outils/bvb_map_foret.py : chaque objet montre sa face tournée vers le centre.
-  // Même plan que les autres maps : bord de 32, même pièce aux 4 coins, un ornement au milieu de chaque côté, un motif rond au centre. Seulement dans la simulation.
-  theme("foret", { ...themes.ardoise, nom: "Forêt",
-    decor: { image: (taille) => `maps/foret-${taille}.webp?v=3`, lumieres: false },
-    palette: { ...themes.ardoise.palette, dehors: "#1c3018", solHaut: "#4c7c34", solBas: "#3a6a30",
-      rebordBord: "#24351c", rebordClair: "#8a6a45", rebordSombre: "#5f4630", faceHaut: ["#4a3524", "#3a2a1d"], faceBas: ["#6d5038", "#5a412d"], faceGauche: ["#5f4630", "#4c3726"], faceDroite: ["#4c3726", "#3d2c1f"], facetteCoin: "#553e2b",
-      texteSol: "rgba(245,250,235,.85)" } });
+  // Désert (29 décembre) : dessin de Gemini choisi par l'utilisateur, remis par outils/bvb_map_desert.py sur le plan commun à toutes les maps
+  // (bord de 32, même pièce aux 4 coins, un ornement au milieu de chaque côté, un motif rond au centre). Seulement au choix dans la simulation.
+  theme("desert", { ...themes.ardoise, nom: "Désert",
+    decor: { image: (taille) => `maps/desert-${taille}.webp`, lumieres: false },
+    palette: { ...themes.ardoise.palette, dehors: "#4a3320", solHaut: "#a98650", solBas: "#8f6e40",
+      rebordBord: "#5a3d22", rebordClair: "#e0b873", rebordSombre: "#b98f52", faceHaut: ["#8a6238", "#74502c"], faceBas: ["#c79a5a", "#ab8049"], faceGauche: ["#a87d46", "#8f6838"], faceDroite: ["#a87d46", "#8f6838"], facetteCoin: "#9a7040",
+      plaqueClair: "#e8c587", plaqueSombre: "#a87d46", texteSol: "rgba(255,248,232,.9)" } });
 
   // ------------------------------------------------------------------ le renderer
   function creer({ taille = 640, marge = 12, theme: id = "test", camps = () => [] } = {}) {
