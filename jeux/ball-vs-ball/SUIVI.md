@@ -571,3 +571,12 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 - **Écran VS** (`ouvrirVS`, `fermerVS`, `majVS`, styles `.bvb-vs`) : au passage au placement, 5 s (3 s au départ, trop court pour lire : demandé), une fois par manche. Choc à 0,8 s, pseudos à 1 s, cartes retournées ensuite ; manche 2 et plus, seule la nouveauté (`nouveautes`) se retourne, en dernier. Pas d'écran si on recharge, si on arrive en retard, après une égalité, en simulation ni en mode test. Animations réduites : tout s'affiche d'un coup.
 - Le serveur ajoute 5 s au placement quand un écran VS le précède (35 s, `supabase/97`).
 - Vérifié : 4 parties simulées avec deux comptes (Classique à 2, à 3, Rapide, classé), 224 contrôles, aucune fuite. Pas encore essayé sur un vrai iPhone.
+
+# Bots du classé (29 décembre, demandé)
+- **Honnêtes (demandé)** : mêmes offres, rerolls et PV qu'un joueur, jamais d'avantage. Ils ne connaissent que le pouvoir adverse, à partir de la manche 2. Seule la qualité des décisions change avec l'Elo.
+- Un seul cerveau, dans le serveur (`supabase/98` : les notes, `supabase/99` : réglage et branchements). Chaque carte a une note (seule, avec le pouvoir, avec les autres passifs, contre le pouvoir adverse), apprise sur 158 000 combats. `bvb_bot_justesse(elo)` règle les erreurs : négatif vers 500 (préfère les mauvaises cartes), 0 vers 970 (hasard), 20 à 2000 (presque aucune erreur).
+- Placement au hasard : mesuré, un bon départ ne rapporte rien sans connaître celui de l'autre.
+- Échelle de l'Elo élargie : 1200 points au lieu de 400 dans la formule, 60 points en jeu. Vérifié sur 25 000 parties : 1500 contre 1000 = 70 % (prévu 72), 2000 contre 1000 = 85 % (prévu 87).
+- Bot à ± 75 points du joueur, entre 530 et 2000, avec un nom selon son niveau. « Nouvelle partie classée » passe par `bvb_classe('lancer')`, `rejouer` est refusé en classé.
+- **Après un gros rééquilibrage, refaire les notes** : `outils/bvb-bots/LISEZMOI.md`.
+- À faire : faire vérifier le vainqueur par le serveur.

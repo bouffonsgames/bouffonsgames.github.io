@@ -1,0 +1,2 @@
+const{jouer}=require("./partie.js"),fs=require("fs"),[,,g,sec,f]=process.argv;const N=[-4,-1.5,-.7,0,.5,1,1.8,3,6,20],r={};const fin=Date.now()+sec*1000;let i=0;
+while(Date.now()<fin){const a=Math.floor(Math.random()*10);let b=Math.max(0,Math.min(9,a+Math.round((Math.random()-.5)*8)));if(a===b)continue;const x=jouer(+g*1e8+i++*7919,{s:N[a]},{s:N[b]});const k=a<b?a+","+b:b+","+a,w=(x.g===0)===(a<b);(r[k]||=[0,0])[w?0:1]++;if(i%50===0)fs.writeFileSync(f,JSON.stringify(r))}fs.writeFileSync(f,JSON.stringify(r))

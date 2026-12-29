@@ -415,3 +415,7 @@ span.bvb-mode-test { display: inline-block; padding: 8px 14px; border-radius: 99
   .bvb-vs[data-n="3"] .vs-puce, .bvb-vs[data-n="4"] .vs-puce { width: 38px; height: 38px; } .bvb-vs[data-n="3"] .vs-puce .face b, .bvb-vs[data-n="4"] .vs-puce .face b { font-size: 18px; }
   .bvb-vs[data-n="4"] .vs-carte, .bvb-vs[data-n="3"] .vs-carte { width: 42px; } .bvb-vs[data-n="4"] .vs-carte small, .bvb-vs[data-n="3"] .vs-carte small { display: none; }
 }
+
+/* Classé : l'Elo à côté du pseudo, dans le score */
+.bvb-elo-j { font-size: .8em; font-weight: 800; opacity: .75; font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) { .bvb-score-nom .bvb-elo-j { display: block; line-height: 1; } }

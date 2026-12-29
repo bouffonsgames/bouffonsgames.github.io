@@ -108,6 +108,14 @@
     try { jeu.suivre(await rpcClasse("lancer")); BVB.son("choix"); } catch (err) { $("#erreur-classe").textContent = err.message; }
     b.disabled = false;
   });
+  // « Nouvelle partie classée » : toujours par le serveur du classé, qui tire un bot proche de notre nouvel Elo.
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest?.("#rejouer"); if (!b || !jeu.partie?.classee) return;
+    e.preventDefault(); e.stopImmediatePropagation(); if (b.disabled) return;
+    b.disabled = true; $("#erreur-fin").textContent = "";
+    try { jeu.suivre(await rpcClasse("lancer")); BVB.son("choix"); } catch (err) { $("#erreur-fin").textContent = err.message; }
+    b.disabled = false;
+  }, true);
   // Fin d'une partie classée : on laisse la partie et on revient à son Elo.
   $("#retour-classe")?.addEventListener("click", async (e) => {
     const b = e.currentTarget; b.disabled = true;
@@ -607,11 +615,12 @@
   const vuDe = (p, j) => (!secret(p) || j.id === jeu.moi?.id ? j : { ...j, ...(p.statut === "draft" ? { cartes: [], niveaux: [] } : cartesAvant(j)) });
   const prises = (j) => (Number.isInteger(j.avance) ? j.avance : (j.cartes || []).length);   // draft : combien de cartes il a déjà
   // Score de la partie, toujours visible en Classique : « Manche 3 · Batzizi 2 – 1 Adam ».
+  const eloDe = (p, j) => (p.classee && Number.isFinite(+j.elo) && j.elo != null ? ` <small class="bvb-elo-j">${+j.elo}</small>` : "");   // partie classée : l'Elo de chacun au début de la partie
   function renduScore(p) {
     const el = $("#bvb-score"); if (!el) return;
     el.hidden = !classique(p);
     if (!classique(p)) return;
-    const js = places(p).map((pl) => joueurPlace(p, pl)), nom = (j) => `<span class="bvb-score-nom">${esc(j.pseudo || "?")}</span>`;
+    const js = places(p).map((pl) => joueurPlace(p, pl)), nom = (j) => `<span class="bvb-score-nom">${esc(j.pseudo || "?")}${eloDe(p, j)}</span>`;
     const milieu = duel(p) && js.length === 2
       ? `<span class="bvb-score-j">${pastille(js[0], 0)}${nom(js[0])}</span><b class="bvb-score-chiffres">${scoreDe(js[0])}<i>–</i>${scoreDe(js[1])}</b><span class="bvb-score-j d">${nom(js[1])}${pastille(js[1], 1)}</span>`
       : js.map((j) => `<span class="bvb-score-j">${pastille(j, j.place)}${nom(j)}<b>${scoreDe(j)}</b></span>`).join("");
@@ -2186,7 +2195,7 @@
     const camps = js.map((j) => {
       const niv = (j.cartes || []).map((c, i) => Math.max(1, Math.min(3, +(j.niveaux || [])[i] || 1))), neufs = premiere ? [] : nouveautes(j).map((d) => d.carte);
       const ordre = (j.cartes || []).map((id, i) => ({ id, niv: niv[i], rang: neufs.indexOf(id) })).sort((x, y) => (x.rang < 0) === (y.rang < 0) ? x.rang - y.rang : x.rang < 0 ? -1 : 1);   // la nouveauté en dernier
-      return { j, ordre, html: `<section class="vs-camp" style="--c:${COULEURS[j.place]?.fond || "#888"}"><div class="vs-bille"><canvas></canvas></div><b class="vs-nom">${esc(j.pseudo || "?")}${n > 2 && classique(p) ? ` <em>${scoreDe(j)} pt${scoreDe(j) > 1 ? "s" : ""}</em>` : ""}</b><div class="vs-cartes">${ordre.map((c) => puceVS(c.id, c.niv, c.rang >= 0)).join("")}</div></section>` };
+      return { j, ordre, html: `<section class="vs-camp" style="--c:${COULEURS[j.place]?.fond || "#888"}"><div class="vs-bille"><canvas></canvas></div><b class="vs-nom">${esc(j.pseudo || "?")}${n > 2 && classique(p) ? ` <em>${scoreDe(j)} pt${scoreDe(j) > 1 ? "s" : ""}</em>` : p.classee && j.elo != null ? ` <em>${+j.elo}</em>` : ""}</b><div class="vs-cartes">${ordre.map((c) => puceVS(c.id, c.niv, c.rang >= 0)).join("")}</div></section>` };
     });
     el.innerHTML = `<div class="vs-fond"${image ? ` style="background-image:url('${image}')"` : ""}></div>` +
       `<div class="vs-camps">${camps.map((c) => c.html).join("")}</div>` +

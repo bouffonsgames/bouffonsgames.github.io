@@ -1,0 +1,3 @@
+// node produire.js graine secondes fichier : combats entre bots de tous niveaux, pour affiner les valeurs
+const{jouer}=require("./partie.js"),fs=require("fs"),[,,g,sec,f]=process.argv;const fin=Date.now()+sec*1000;let i=0,t=[];const N=()=>{const x=Math.random();return x<.15?{hasard:true}:{flou:x<.5?0:x<.75?.4:.9,reroll:Math.random()<.7,contre:Math.random()<.7}};
+while(Date.now()<fin){jouer(+g*1e7+i++*7919,N(),N(),{note:o=>t.push(JSON.stringify(o))});if(t.length>200){fs.appendFileSync(f,t.join("\n")+"\n");t=[]}}
