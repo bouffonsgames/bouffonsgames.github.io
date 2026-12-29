@@ -84,7 +84,13 @@
     b.disabled = false;
   });
   // ------------------------------------------------------------ Classé (supabase/95) : mon Elo, et une partie contre un bot. L'Elo est compté par le serveur à la fin de la partie.
-  let classe = null;   // { elo, parties, victoires, en_cours }
+  let classe = null, classement = null;   // classe : { elo, parties, victoires, en_cours } ; classement : { total, joueurs }
+  // Rangs du classé : on commence à 1000, en Bronze. min : l'Elo d'entrée.
+  const RANGS_ELO = [{ nom: "Bronze", min: 0, c: ["#f0b48a", "#cc8052", "#96532f"] }, { nom: "Argent", min: 1100, c: ["#f3f7ff", "#b9c6dc", "#8090ad"] }, { nom: "Or", min: 1300, c: ["#fff0a8", "#f5b93f", "#c17d1b"] },
+    { nom: "Diamant", min: 1550, c: ["#e2fbff", "#7fd6f5", "#3f94d6"] }, { nom: "Maître", min: 1800, c: ["#ffd3f3", "#c07bf0", "#7a3fc4"] }];
+  const rangElo = (elo) => { let i = 0; while (i < RANGS_ELO.length - 1 && elo >= RANGS_ELO[i + 1].min) i++; return i; };
+  // Écusson d'un rang : deux faces, une lumière à gauche et une étoile.
+  const ecusson = (i) => { const [a, b, c] = RANGS_ELO[i].c; return `<svg class="bvb-ecusson" viewBox="0 0 100 112" aria-hidden="true"><path fill="${c}" d="M50 2 94 18v42c0 24-18 40-44 50C24 100 6 84 6 60V18Z"/><path fill="${b}" d="M50 12v86C29 89 15 77 15 59V25Z"/><path fill="${b}" opacity=".62" d="M50 12v86c21-9 35-21 35-39V25Z"/><path fill="${a}" d="m50 27 8.6 17.8 19.6 2.7-14.3 13.6 3.5 19.4L50 71.200l-17.400 9.300 3.500-19.400-14.300-13.600 19.600-2.700Z"/><path fill="#fff" opacity=".45" d="M50 27v44.200L32.600 80.500l3.500-19.400-14.300-13.600 19.600-2.700Z"/></svg>`; };
   async function rpcClasse(action) {
     if (!jeu.moi) { BG.ouvrirPseudo(); throw new Error("Choisis d'abord ton pseudo."); }
     const { data, error } = await BG.sb.rpc("bvb_classe", { action });
@@ -94,11 +100,17 @@
   function renduClasse() {
     const c = classe, d = c ? c.parties - c.victoires : 0;
     jeu.poser("#bvb-elo", `<small>Ton Elo</small><b>${c ? c.elo : "…"}</b><span>${!c ? "" : !c.parties ? "Aucune partie classée" : `${c.victoires} victoire${c.victoires > 1 ? "s" : ""} · ${d} défaite${d > 1 ? "s" : ""}`}</span>`);
+    const i = c ? rangElo(c.elo) : 0, r = RANGS_ELO[i], suite = RANGS_ELO[i + 1], part = !c ? 0 : !suite ? 100 : Math.max(3, Math.min(100, (c.elo - (i ? r.min : 800)) / (suite.min - (i ? r.min : 800)) * 100));   // Bronze : la barre part de 800
+    jeu.poser("#bvb-rang", !c ? "" : `${ecusson(i)}<b>${r.nom}</b><div class="bvb-rang-barre" style="--p:${part.toFixed(1)}%;--c:${r.c[1]}"><i></i></div><small>${suite ? `Encore ${suite.min - c.elo} points pour ${suite.nom}` : "Le plus haut rang"}</small>`);
+    const l = classement?.joueurs, ligne = (j) => { const k = rangElo(j.elo); return `<li class="${j.moi ? "moi" : ""}"><span class="place">${j.place <= 3 ? ["🥇", "🥈", "🥉"][j.place - 1] : j.place}</span>${j.avatar ? `<span class="bvb-pp"><img src="${esc(j.avatar)}" alt="" loading="lazy"></span>` : `<span class="bvb-pp"><b>${esc((j.pseudo || "?")[0].toUpperCase())}</b></span>`}<span class="nom"><b>${esc(j.pseudo)}</b><small><i>${RANGS_ELO[k].nom} · </i>${j.victoires} V · ${j.parties - j.victoires} D</small></span>${ecusson(k)}<b class="elo">${j.elo}</b></li>`; };
+    jeu.poser("#bvb-classement", `<h2>Classement</h2>` + (!l ? `<p>Chargement…</p>` : !l.length ? `<p>Personne n'a encore fini de partie classée. À toi de prendre la première place !</p>` : `<ol>${l.map(ligne).join("")}</ol>`) +
+      `<div class="bvb-rangs">${RANGS_ELO.map((x, k) => `<span class="${c && k === i ? "actif" : ""}">${ecusson(k)}<b>${x.nom}</b><small>${k ? "dès " + x.min : "départ"}</small></span>`).join("")}</div>`);
     $("#lancer-classe").textContent = c?.en_cours ? "Reprendre ma partie" : "Affronter un bot";
   }
   async function ouvrirClasse() {
     if (!jeu.moi) return BG.ouvrirPseudo();
     $("#erreur-classe").textContent = ""; renduClasse(); jeu.montrer("classe");
+    BG.sb.rpc("bvb_classement").then(({ data, error }) => { if (!error && data) { classement = data; renduClasse(); } }, () => {});
     try { classe = await rpcClasse("etat"); renduClasse(); } catch (err) { $("#erreur-classe").textContent = err.message; }
   }
   $("#ouvrir-classe")?.addEventListener("click", ouvrirClasse);
@@ -124,7 +136,7 @@
   });
   function renduFinClasse(p) {
     const el = $("#fin-elo"), e = p.classee && p.elo; el.hidden = !e; $("#retour-classe").hidden = !p.classee;
-    if (e) jeu.poser(el, `<small>Ton Elo</small><b>${e.apres}</b><span class="${e.gain < 0 ? "perdu" : "gagne"}">${e.gain < 0 ? "−" : "+"}${Math.abs(e.gain)}</span>`);
+    if (e) jeu.poser(el, `<small>Ton Elo</small><b>${e.apres}</b><span class="${e.gain < 0 ? "perdu" : "gagne"}">${e.gain < 0 ? "−" : "+"}${Math.abs(e.gain)}</span>${ecusson(rangElo(e.apres))}${rangElo(e.apres) !== rangElo(e.avant) ? `<em>${rangElo(e.apres) > rangElo(e.avant) ? "Tu passes en" : "Tu redescends en"} ${RANGS_ELO[rangElo(e.apres)].nom}${rangElo(e.apres) > rangElo(e.avant) ? " !" : ""}</em>` : ""}`);
     if (!$("#rejouer").disabled) $("#rejouer").textContent = p.classee ? "Nouvelle partie classée" : "Revanche";
   }
   function renduSalon(p) {

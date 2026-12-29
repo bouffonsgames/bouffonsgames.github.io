@@ -580,3 +580,8 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 - Bot à ± 75 points du joueur, entre 530 et 2000, avec un nom selon son niveau. « Nouvelle partie classée » passe par `bvb_classe('lancer')`, `rejouer` est refusé en classé.
 - **Après un gros rééquilibrage, refaire les notes** : `outils/bvb-bots/LISEZMOI.md`.
 - À faire : faire vérifier le vainqueur par le serveur.
+
+# Rangs et classement du classé (29 décembre, demandé)
+- `RANGS_ELO` (ball-vs-ball.js) : Bronze (départ), Argent 1100, Or 1300, Diamant 1550, Maître 1800. Écusson dessiné par `ecusson(i)`. Le rang se lit toujours dans l'Elo : rien n'est enregistré.
+- Choix fait seul : on commence à 1000, en Bronze, pour avoir quelque chose à gravir ; Maître demande de battre souvent des bots qui font très peu d'erreurs.
+- Classement : `bvb_classement()` (`supabase/100`), les 50 meilleurs et sa propre ligne si on est plus bas. Seulement les joueurs qui ont fini au moins une partie classée, jamais les bots.
