@@ -164,6 +164,22 @@
     try { await lancerClasse(); } catch (err) { $("#erreur-fin").textContent = err.message; }
     b.disabled = false;
   }, true);
+  // Quitter pendant une partie classée : tout de suite, sans attendre les 45 s. On peut relancer une recherche dans la foulée.
+  const fermerAbandon = () => { $("#bvb-abandon").hidden = true; };
+  $("#quitter-partie")?.addEventListener("click", () => {
+    const p = jeu.partie; if (!p?.classee) return;
+    $("#abandon-info").textContent = p.joueurs.some((j) => j.test) && (p.manche || 1) < 2 ? "C'est la manche 1 contre un bot : tu ne perds pas d'Elo." : "Elle comptera comme une défaite, et tu perdras de l'Elo.";
+    $("#erreur-abandon").textContent = ""; $("#bvb-abandon").hidden = false; $('[data-abandon="non"]').focus();
+  });
+  $("#bvb-abandon")?.addEventListener("click", async (e) => {
+    const choix = e.target.id === "bvb-abandon" ? "non" : e.target.closest("[data-abandon]")?.dataset.abandon; if (!choix) return;
+    if (choix === "non" || !jeu.partie?.classee) return fermerAbandon();
+    const l = [...$("#bvb-abandon").querySelectorAll("button")]; l.forEach((b) => (b.disabled = true));
+    try { await jeu.appel("quitter"); fermerAbandon(); jeu.quitterVue(); await ouvrirClasse(); if (choix === "jouer") await lancerClasse(); }
+    catch (err) { $($("#bvb-abandon").hidden ? "#erreur-classe" : "#erreur-abandon").textContent = err.message; }
+    l.forEach((b) => (b.disabled = false));
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") fermerAbandon(); });
   // Partie classée en cours : la page dit au serveur qu'on est là. Sans nouvelles pendant 45 s, on a quitté (supabase/103).
   let presence = { id: null, t: 0 };
   setInterval(() => {
@@ -724,6 +740,7 @@
     envoiChoix = false;
   }
   function renduJeu(p) {
+    $("#quitter-partie").hidden = !p.classee;
     renduOutils(p);
     const draft = p.statut === "draft", choix = p.statut === "choix";
     $("#bvb-draft").hidden = !(draft || choix);
@@ -2462,6 +2479,7 @@
 
   // ------------------------------------------------------------ Fin
   function renduFin(p) {
+    fermerAbandon();
     renduFinClasse(p);
     jeu.poser("#bvb-outils-fin", p.mode_test && p.hote === jeu.moi.id ? `<button type="button" class="bvb-outil" data-outil="salon">← Menu</button>${essai(p) ? `<button type="button" class="bvb-outil" data-outil="retour">🃏 Changer de cartes</button>` : ""}` : "");
     const etiquette = $("#fin-etiquette");
