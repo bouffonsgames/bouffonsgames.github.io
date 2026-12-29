@@ -97,7 +97,7 @@
     const l = classement?.joueurs, ligne = (j) => { const k = rangElo(j.elo); return `<li class="${j.moi ? "moi" : ""}"><span class="place">${j.place <= 3 ? ["🥇", "🥈", "🥉"][j.place - 1] : j.place}</span>${j.avatar ? `<span class="bvb-pp"><img src="${esc(j.avatar)}" alt="" loading="lazy"></span>` : `<span class="bvb-pp"><b>${esc((j.pseudo || "?")[0].toUpperCase())}</b></span>`}<span class="nom"><b>${esc(j.pseudo)}</b><small><i>${RANGS_ELO[k].nom} · </i>${j.victoires} V · ${j.parties - j.victoires} D</small></span>${ecusson(k)}<b class="elo">${j.elo}</b></li>`; };
     jeu.poser("#bvb-classement", `<h2>Classement</h2>` + (!l ? `<p>Chargement…</p>` : !l.length ? `<p>Personne n'a encore fini de partie classée. À toi de prendre la première place !</p>` : `<ol>${l.map(ligne).join("")}</ol>`) +
       `<div class="bvb-rangs">${RANGS_ELO.map((x, k) => `<span class="${c && k === i ? "actif" : ""}">${ecusson(k)}<b>${x.nom}</b><small>${k ? "dès " + x.min : "départ"}</small></span>`).join("")}</div>`);
-    $("#lancer-classe").textContent = c?.en_cours ? "Reprendre ma partie" : "Affronter un bot";
+    $("#lancer-classe").textContent = c?.en_cours ? "Reprendre ma partie" : "Jouer";
   }
   async function ouvrirClasse() {
     if (!jeu.moi) return BG.ouvrirPseudo();
@@ -107,19 +107,76 @@
   }
   $("#ouvrir-classe")?.addEventListener("click", ouvrirClasse);
   $("#quitter-classe")?.addEventListener("click", () => jeu.montrer("accueil"));
+  // Recherche de partie : une petite fenêtre. On demande au serveur toutes les 2 s s'il y a quelqu'un ; à tout moment, on peut prendre un bot.
+  let recherche = null;   // { debut, minuteur, occupe }
+  const fermerRecherche = () => { if (!recherche) return; clearInterval(recherche.minuteur); recherche = null; $("#bvb-recherche").hidden = true; };
+  async function lancerClasse() {   // reprend la partie en cours, sinon ouvre la recherche
+    if (recherche) return;
+    const c = await rpcClasse("etat"); classe = c;
+    if (c.en_cours) { jeu.suivre(await rpcClasse("lancer")); BVB.son("choix"); return; }
+    const s = recherche = { debut: Date.now(), dernier: 0, occupe: false }, j = jeu.moi, m = $("#bvb-recherche");
+    $("#recherche-titre").textContent = "Recherche d'un adversaire"; $("#recherche-erreur").textContent = ""; $("#recherche-bot").disabled = $("#recherche-annuler").disabled = false; m.classList.remove("trouve");
+    jeu.poser("#recherche-moi", `<span class="bvb-pp">${j.avatar ? `<img src="${esc(j.avatar)}" alt="">` : `<b>${esc((j.pseudo || "?")[0].toUpperCase())}</b>`}</span><b>${esc(j.pseudo)}</b><small>${RANGS_ELO[rangElo(c.elo)].nom} · ${c.elo}</small>`);
+    jeu.poser("#recherche-autre", `<span class="bvb-pp vide"><b>?</b></span><b>…</b><small>&nbsp;</small>`);
+    m.hidden = false; $("#recherche-bot").focus();
+    const tour = async () => {
+      if (recherche !== s) return;
+      const sec = Math.floor((Date.now() - s.debut) / 1000); if (!s.trouve) $("#recherche-temps").textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+      if (s.occupe || Date.now() - s.dernier < 1900) return;
+      s.occupe = true; s.dernier = Date.now();
+      try {
+        const p = await rpcClasse("chercher"); if ($("#recherche-erreur").textContent) $("#recherche-erreur").textContent = "";
+        if (p?.id) return trouve(s, p);
+      } catch (err) { if (recherche === s) $("#recherche-erreur").textContent = err.message; }
+      s.occupe = false;
+    };
+    s.minuteur = setInterval(tour, 250); tour();
+  }
+  // Un adversaire est là : on le montre un instant, puis la partie s'ouvre. La partie existe déjà : elle s'ouvre même si on vient de fermer la fenêtre.
+  function trouve(s, p) {
+    if (recherche !== s) { fermerRecherche(); return jeu.suivre(p); }
+    s.trouve = true; s.occupe = true; BVB.son("choix");
+    const a = p.joueurs.find((j) => j.id !== jeu.moi.id) || {};
+    $("#recherche-titre").textContent = "Adversaire trouvé !"; $("#recherche-temps").textContent = ""; $("#recherche-bot").disabled = $("#recherche-annuler").disabled = true; $("#bvb-recherche").classList.add("trouve");
+    jeu.poser("#recherche-autre", `<span class="bvb-pp">${a.avatar ? `<img src="${esc(a.avatar)}" alt="">` : `<b>${esc((a.pseudo || "?")[0].toUpperCase())}</b>`}</span><b>${esc(a.pseudo || "?")}</b><small>${a.elo != null ? `${RANGS_ELO[rangElo(+a.elo)].nom} · ${+a.elo}` : ""}</small>`);
+    setTimeout(() => { fermerRecherche(); jeu.suivre(p); }, 1500);
+  }
+  $("#recherche-bot")?.addEventListener("click", async () => {
+    const s = recherche; if (!s || s.trouve) return; s.occupe = true; $("#recherche-bot").disabled = $("#recherche-annuler").disabled = true;
+    try { const p = await rpcClasse("lancer"); if (p.joueurs.some((j) => j.bot)) { fermerRecherche(); jeu.suivre(p); BVB.son("choix"); } else trouve(s, p); }   // un vrai joueur vient de nous trouver : c'est lui qu'on joue
+    catch (err) { s.occupe = false; $("#recherche-erreur").textContent = err.message; $("#recherche-bot").disabled = $("#recherche-annuler").disabled = false; }
+  });
+  async function annulerRecherche() {
+    const s = recherche; if (!s || s.trouve) return; fermerRecherche();
+    try { const c = await rpcClasse("annuler"); classe = c; if (c.en_cours && !jeu.partie) jeu.suivre(await rpcClasse("lancer")); else renduClasse(); } catch { /* sans nouvelles de nous, le serveur nous retire de la file en quelques secondes */ }
+  }
+  $("#recherche-annuler")?.addEventListener("click", annulerRecherche);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && recherche) annulerRecherche(); });
   $("#lancer-classe")?.addEventListener("click", async (e) => {
     const b = e.currentTarget; b.disabled = true; $("#erreur-classe").textContent = "";
-    try { jeu.suivre(await rpcClasse("lancer")); BVB.son("choix"); } catch (err) { $("#erreur-classe").textContent = err.message; }
+    try { await lancerClasse(); } catch (err) { $("#erreur-classe").textContent = err.message; }
     b.disabled = false;
   });
-  // « Nouvelle partie classée » : toujours par le serveur du classé, qui tire un bot proche de notre nouvel Elo.
+  // « Nouvelle partie classée » : la même recherche, depuis l'écran de fin.
   document.addEventListener("click", async (e) => {
     const b = e.target.closest?.("#rejouer"); if (!b || !jeu.partie?.classee) return;
     e.preventDefault(); e.stopImmediatePropagation(); if (b.disabled) return;
     b.disabled = true; $("#erreur-fin").textContent = "";
-    try { jeu.suivre(await rpcClasse("lancer")); BVB.son("choix"); } catch (err) { $("#erreur-fin").textContent = err.message; }
+    try { await lancerClasse(); } catch (err) { $("#erreur-fin").textContent = err.message; }
     b.disabled = false;
   }, true);
+  // Fin d'un combat classé : le serveur refait le combat et annonce le vainqueur (supabase/functions/bvb-verifier). On insiste tant que le combat n'est pas validé.
+  async function verifierCombat(p) {
+    for (let essai = 0; jeu.partie?.id === p.id && jeu.partie.numero === p.numero && jeu.partie.statut === "combat"; essai++) {
+      let attente = Math.min(8000, 1000 * 2 ** essai);
+      try {
+        const { data, error } = await BG.sb.functions.invoke("bvb-verifier", { body: { code: p.code } });
+        if (!error && data?.partie) return jeu.recevoir(data.partie);
+        if (!error && data?.attendre) attente = Math.min(8000, data.attendre + 200);
+      } catch { /* nouvel essai */ }
+      await new Promise((ok) => setTimeout(ok, attente));
+    }
+  }
   // Fin d'une partie classée : on laisse la partie et on revient à son Elo.
   $("#retour-classe")?.addEventListener("click", async (e) => {
     const b = e.currentTarget; b.disabled = true;
@@ -127,7 +184,7 @@
     b.disabled = false;
   });
   function renduFinClasse(p) {
-    const el = $("#fin-elo"), e = p.classee && p.elo; el.hidden = !e; $("#retour-classe").hidden = !p.classee;
+    const el = $("#fin-elo"), e = p.classee && (p.elo?.joueurs ? p.elo.joueurs[jeu.moi?.id] : p.elo); el.hidden = !e; $("#retour-classe").hidden = !p.classee;
     if (e) jeu.poser(el, `<small>Ton Elo</small><b>${e.apres}</b><span class="${e.gain < 0 ? "perdu" : "gagne"}">${e.gain < 0 ? "−" : "+"}${Math.abs(e.gain)}</span>${ecusson(rangElo(e.apres))}${rangElo(e.apres) !== rangElo(e.avant) ? `<em>${rangElo(e.apres) > rangElo(e.avant) ? "Tu passes en" : "Tu redescends en"} ${RANGS_ELO[rangElo(e.apres)].nom}${rangElo(e.apres) > rangElo(e.avant) ? " !" : ""}</em>` : ""}`);
     if (!$("#rejouer").disabled) $("#rejouer").textContent = p.classee ? "Nouvelle partie classée" : "Revanche";
   }
@@ -546,7 +603,9 @@
     const gagnant = vivants.length === 1 ? vivants[0].place : -1;   // jamais 0 vivant : la simulation départage (departager)
     const classement = SIM.classement(s.bs);   // à 3 joueurs ou plus, les points dépendent de l'ordre des éliminations
     // Laisse le temps de voir le dernier choc avant l'écran suivant.
+    const partie = jeu.partie;
     setTimeout(async () => {
+      if (partie.classee) return verifierCombat(partie);
       try { jeu.recevoir(await jeu.appel("fin", { gagnant, pv, duree: Math.round(s.n * PAS), classement, cumuls: SIM.compte(s.bs), numero: s.numero })); } catch { /* un autre écran l'a déjà envoyé */ }
     }, 1600);
   }
@@ -1091,7 +1150,7 @@
     const m = moi();
     if (p.statut === "placement") {
       const reste = Math.max(0, Math.ceil((new Date(p.fin_phase).getTime() - t) / 1000));
-      const attente = p.joueurs.filter((j) => j.id !== m.id && !j.depart).map((j) => esc(j.pseudo));
+      const attente = p.joueurs.filter((j) => j.id !== m.id && !j.depart && !j.place_fait).map((j) => esc(j.pseudo));
       const n = nbJoueurs(p);
       const nomZone = n === 4 ? ["en haut à gauche", "en haut à droite", "en bas à gauche", "en bas à droite"][m.place] : n === 3 ? ["à gauche", "au milieu", "à droite"][m.place] : ["à gauche", "à droite"][m.place];
       const txt = m.place == null ? "Les joueurs choisissent leur départ…"
@@ -1243,7 +1302,7 @@
         ctx.fillStyle = teinte("texteSol", "rgba(255,255,255,.65)"); ctx.font = "800 17px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.textAlign = "center";
         ctx.fillText(`${joueurPlace(p, place).pseudo || "?"}`, cx, z.y0 + 54);
         const j = joueurPlace(p, place);
-        if (place !== m.place && j.depart) { ctx.fillStyle = teinte("texteSolFort", "#fff"); ctx.font = "800 22px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.fillText("✅ Prêt", cx, cy); }
+        if (place !== m.place && (j.depart || j.place_fait)) { ctx.fillStyle = teinte("texteSolFort", "#fff"); ctx.font = "800 22px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.fillText("✅ Prêt", cx, cy); }
       });
       ctx.strokeStyle = teinte("separation", "rgba(255,255,255,.5)"); ctx.lineWidth = 4; ctx.setLineDash([16, 12]); ctx.beginPath();
       if (n === 4) { ctx.moveTo(MILIEU, 10); ctx.lineTo(MILIEU, TAILLE - 10); ctx.moveTo(10, MILIEU); ctx.lineTo(TAILLE - 10, MILIEU); }
@@ -2410,7 +2469,7 @@
       const j = joueurPlace(p, place);
       return `<div class="bvb-siege${j.id === p.gagnant ? " gagnant" : ""}" data-place="${place}">${pastille(j, place)}<b>${esc(j.pseudo || "?")}</b><small>${pv[place] ?? 0} PV</small>${petitesCartes(j.cartes, j.niveaux)}</div>`;
     }).join(`<span class="vs">VS</span>`));
-    $("#rejouer").style.display = p.hote === jeu.moi.id && m.place != null ? "" : "none";
+    $("#rejouer").style.display = (p.hote === jeu.moi.id || p.classee) && m.place != null ? "" : "none";
   }
 
   // Fin d'une partie Classique : le vainqueur de la partie, le score, et les manches une par une.
@@ -2437,7 +2496,7 @@
       const j = joueurPlace(p, h.gagnant);
       return `<span class="bvb-fin-manche" title="Manche ${h.manche} : ${esc(j.pseudo || "?")}"><small>M${h.manche}</small>${pastille(j, h.gagnant)}</span>`;
     }).join("")}</div>`);
-    $("#rejouer").style.display = p.hote === jeu.moi.id && m.place != null ? "" : "none";
+    $("#rejouer").style.display = (p.hote === jeu.moi.id || p.classee) && m.place != null ? "" : "none";
   }
 
   // Tests hors ligne : BG.ballVsBall.apercu(joueur, partie) ; BG.ballVsBall.simuler(partie) = résultat du combat (voir aussi outils/bvb_simulation.mjs).

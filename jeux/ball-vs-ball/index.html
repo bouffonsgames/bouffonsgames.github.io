@@ -14,7 +14,7 @@
 <script>try{var t=localStorage.getItem("bg_theme");if(/^(dark|minuit|neon|arcade|foret|volcan)$/.test(t)){var d=document.documentElement;d.dataset.theme="dark";d.dataset.sombre="";var c=localStorage.getItem("bg_sombre_css:"+location.pathname);if(c){var s=document.createElement("style");s.id="bg-sombre";s.textContent=c;document.head.appendChild(s)}}}catch(e){}</script>
 <link rel="stylesheet" href="../../css/chaine.css?v=202612040135">
 <link rel="stylesheet" href="../../css/jeux-commun.css?v=bs-1">
-<link rel="stylesheet" href="ball-vs-ball.css?v=44">
+<link rel="stylesheet" href="ball-vs-ball.css?v=45">
 </head>
 <body data-compte-requis data-ambiance="ball-vs-ball">
 
@@ -62,8 +62,8 @@
       <div class="etiquette noire"><i></i>Classé · 1 contre 1</div>
       <div class="bvb-elo" id="bvb-elo" aria-live="polite"></div>
       <div class="bvb-rang" id="bvb-rang"></div>
-      <p class="sous-titre" id="classe-info">Affronte un bot de ton niveau en Classique : premier à 3 manches. Plus ton Elo monte, mieux il joue. Si tu fermes la page, tu pourras reprendre ta partie ici.</p>
-      <button class="bouton plein grand" id="lancer-classe">Affronter un bot</button>
+      <p class="sous-titre" id="classe-info">Affronte un joueur de ton niveau en Classique : premier à 3 manches. Personne en ligne ? Joue contre un bot, réglé sur ton Elo. Si tu fermes la page, tu pourras reprendre ta partie ici.</p>
+      <button class="bouton plein grand" id="lancer-classe">Jouer</button>
       <button type="button" class="bouton lien" id="quitter-classe">← Retour au menu</button>
       <div class="erreur" id="erreur-classe"></div>
     </div>
@@ -131,6 +131,17 @@
       <div class="erreur" id="erreur-fin"></div>
     </div>
   </section>
+  <!-- Classé : recherche d'un adversaire -->
+  <div class="bvb-modale bvb-recherche" id="bvb-recherche" hidden>
+    <div class="bvb-modale-boite" role="dialog" aria-modal="true" aria-labelledby="recherche-titre">
+      <h2 id="recherche-titre" aria-live="polite">Recherche d'un adversaire</h2>
+      <div class="recherche-temps" id="recherche-temps">0:00</div>
+      <div class="recherche-duel"><div id="recherche-moi"></div><span class="vs">VS</span><div id="recherche-autre"></div></div>
+      <button type="button" class="bouton plein grand" id="recherche-bot">🤖 Jouer contre un bot</button>
+      <button type="button" class="bouton lien" id="recherche-annuler">Annuler</button>
+      <div class="erreur" id="recherche-erreur"></div>
+    </div>
+  </div>
 </main>
 
 <div class="fenetre" id="fenetre-pseudo">
@@ -180,6 +191,6 @@
 <script src="boule.js?v=18"></script>
 <script src="samourai.js?v=11"></script>
 <script src="samourai-vfx.js?v=3"></script>
-<script src="ball-vs-ball.js?v=154"></script>
+<script src="ball-vs-ball.js?v=155"></script>
 </body>
 </html>
