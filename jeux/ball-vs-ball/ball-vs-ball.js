@@ -2165,8 +2165,8 @@
       fx.dessinerTextes(ctx);
     } finally { canvas = canvasJeu; ctx = ctxJeu; }
   }
-  // ------------------------------------------------------------ Écran VS : au début de chaque manche, les billes se cognent puis les cartes se révèlent (3 s, une seule fois).
-  const VS = { fin: 3000, choc: 800, noms: 1000, cartes: 1150, dernier: 2250, fondu: 260 }, vsVus = new Set();
+  // ------------------------------------------------------------ Écran VS : au début de chaque manche, les billes se cognent puis les cartes se révèlent (5 s, une seule fois).
+  const VS = { fin: 5000, choc: 800, noms: 1000, cartes: 1150, dernier: 2250, fondu: 260 }, vsVus = new Set();
   let vs = null;
   const calme = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Seulement si on vient de voir la fin des choix : page rechargée, retard, égalité rejouée, simulation et mode test n'ont pas d'écran.
