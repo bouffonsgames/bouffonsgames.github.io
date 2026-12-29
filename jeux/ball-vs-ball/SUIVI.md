@@ -585,3 +585,10 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 - `RANGS_ELO` (ball-vs-ball.js) : Bronze (départ), Argent 1100, Or 1300, Diamant 1550, Maître 1800. Écusson dessiné par `ecusson(i)`. Le rang se lit toujours dans l'Elo : rien n'est enregistré.
 - Choix fait seul : on commence à 1000, en Bronze, pour avoir quelque chose à gravir ; Maître demande de battre souvent des bots qui font très peu d'erreurs.
 - Classement : `bvb_classement()` (`supabase/100`), les 50 meilleurs et sa propre ligne si on est plus bas. Seulement les joueurs qui ont fini au moins une partie classée, jamais les bots.
+
+# Sortie pour tous (29 décembre, demandé)
+- Le jeu est ouvert à tous les comptes : `bvb_acces` répond toujours oui (`supabase/101`), la carte de l'accueil est normale et la page n'a plus d'écran de maintenance.
+- **Mode test et pouvoirs Prismatiques imposés : supprimés** pour tout le monde (boutons retirés, actions refusées par le serveur). Les anciens salons en mode test redeviennent normaux au lancement.
+- **Simulation : seulement sur le compte de l'utilisateur** (colonne `tirage`, `bvb_tirage_permis`, `demanderSimulation`). Le bouton reste caché pour les autres. Tout est calculé dans le navigateur : ce n'est pas un secret, juste un outil masqué.
+- Les billes test restent dans les salons, pour s'entraîner sans classé.
+- À faire en priorité maintenant que le jeu est public : faire vérifier le vainqueur du classé par le serveur.
