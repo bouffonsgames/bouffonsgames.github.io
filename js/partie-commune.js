@@ -15,7 +15,7 @@
       moi: null, partie: null, $, echapper, initiale,
       maintenant: () => Date.now() + decalage,
       pseudo: (id) => jeu.partie?.joueurs.find((j) => j.id === id)?.pseudo || "?",
-      montrer,
+      montrer, suivre, quitterVue,
       appel, recevoir,
       // Écrit un bloc HTML seulement s'il a changé (évite de relancer les animations et de perdre le focus).
       poser(sel, html) { const el = typeof sel === "string" ? $(sel) : sel; if (el && el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; } return el; },

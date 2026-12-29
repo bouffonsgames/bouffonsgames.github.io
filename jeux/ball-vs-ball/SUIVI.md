@@ -557,3 +557,9 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 - **Écho** : 1 / 1 / 2 échos, −18 % de dégâts au niveau 1 seulement, recharge 25 % plus longue (`lent`) ; un pouvoir qui dure est prolongé de 90 % (`suite`).
 - `PLUSIEURS` ne contient plus de passifs : Aimant, Rebond, Turbo et Pacte n'ont plus de bonus à 3 et 4 joueurs. Chaos +10 % à 4 joueurs.
 - À surveiller : Repousseur faible (47 % dans ses meilleurs combos), Aimant et Glu très faibles à 4 joueurs, Stabilisateur contre Chronomancien 84 %, Rebond contre Bombe 85 %, Sang-froid contre Parasite 77 %.
+
+# Mode classé (29 décembre)
+- Bouton « 🏅 Classé » sur l'accueil : l'Elo du joueur (pas de rang pour l'instant), ses victoires et défaites, et une partie en Classique (premier à 3) contre un bot. Vue `vue-classe`, code « Classé » dans ball-vs-ball.js.
+- Serveur : `supabase/95_ball_vs_ball_classe.sql` (appliquée sous le nom `ball_vs_ball_classe`). Table `bvb_elo`, colonnes `classee` et `elo` de `bvb_parties`, fonction `bvb_classe('etat' | 'lancer')`. `ball_vs_ball` n'a pas changé : l'Elo est compté par un déclencheur quand la partie passe à « finie », ou quand elle est supprimée en cours (défaite).
+- Départ à 1000, 32 points en jeu, le bot vaut 1000. Une seule partie classée à la fois : on reprend celle en cours.
+- **À faire** : de vrais bots avec un Elo chacun (aujourd'hui il choisit tout au hasard) ; faire vérifier le vainqueur par le serveur (c'est encore l'écran du joueur qui annonce le résultat).

@@ -63,7 +63,7 @@
     : `<span class="bvb-pp" style="--c:${COULEURS[place]?.fond || "#888"}"><b>${jeton(j)}</b></span>`;
 
   // Sans photo : l'initiale ; 🎯 pour une bille test ; l'emoji de son pouvoir pour l'adversaire du simulateur.
-  const jeton = (j) => j?.adverse && !j.sac ? BVB.CARTES[(j.cartes || [])[0]]?.emoji || "🤖" : j?.test ? "🎯" : esc((j?.pseudo || "?")[0].toUpperCase());
+  const jeton = (j) => j?.adverse && !j.sac ? BVB.CARTES[(j.cartes || [])[0]]?.emoji || "🤖" : j?.bot ? "🤖" : j?.test ? "🎯" : esc((j?.pseudo || "?")[0].toUpperCase());
 
   // ------------------------------------------------------------ Salon
   // Pouvoirs Prismatiques pour tous : réglage de l'hôte, réservé à un compte. Le serveur vérifie aussi (supabase/86).
@@ -72,7 +72,7 @@
     if (tiragePermis != null || !BG.sb) return; tiragePermis = false;
     BG.sb.rpc("bvb_tirage_permis").then(({ data, error }) => { if (error) tiragePermis = null; else if (data === true) { tiragePermis = true; if (jeu.partie) jeu.rendu(); } }, () => { tiragePermis = null; });
   }
-  const boutonTirage = (p, classe) => !tiragePermis || p.mode_test || p.hote !== jeu.moi.id ? "" :
+  const boutonTirage = (p, classe) => !tiragePermis || p.mode_test || p.classee || p.hote !== jeu.moi.id ? "" :
     `<button type="button" class="${classe} bvb-prisma${p.rang_force === 2 ? " actif" : ""}" data-tirage="${p.rang_force === 2 ? "" : 2}" aria-pressed="${p.rang_force === 2}" title="Au tour des pouvoirs, tous les joueurs reçoivent des Prismatiques. Les passifs restent au hasard.">💎 Pouvoirs Prismatiques : ${p.rang_force === 2 ? "activé" : "désactivé"}</button>`;
   document.addEventListener("click", async (e) => {
     const b = e.target.closest?.("[data-tirage]"); if (!b) return;
@@ -80,6 +80,42 @@
     try { jeu.recevoir(await jeu.appel("tirage", { rang: b.dataset.tirage ? +b.dataset.tirage : null })); BVB.son("choix"); } catch (x) { if (err) err.textContent = x.message; }
     b.disabled = false;
   });
+  // ------------------------------------------------------------ Classé (supabase/95) : mon Elo, et une partie contre un bot. L'Elo est compté par le serveur à la fin de la partie.
+  let classe = null;   // { elo, parties, victoires, en_cours }
+  async function rpcClasse(action) {
+    if (!jeu.moi) { BG.ouvrirPseudo(); throw new Error("Choisis d'abord ton pseudo."); }
+    const { data, error } = await BG.sb.rpc("bvb_classe", { action });
+    if (error) throw new Error(error.message || "Connexion au serveur impossible. Réessaie.");
+    return data;
+  }
+  function renduClasse() {
+    const c = classe, d = c ? c.parties - c.victoires : 0;
+    jeu.poser("#bvb-elo", `<small>Ton Elo</small><b>${c ? c.elo : "…"}</b><span>${!c ? "" : !c.parties ? "Aucune partie classée" : `${c.victoires} victoire${c.victoires > 1 ? "s" : ""} · ${d} défaite${d > 1 ? "s" : ""}`}</span>`);
+    $("#lancer-classe").textContent = c?.en_cours ? "Reprendre ma partie" : "Affronter un bot";
+  }
+  async function ouvrirClasse() {
+    if (!jeu.moi) return BG.ouvrirPseudo();
+    $("#erreur-classe").textContent = ""; renduClasse(); jeu.montrer("classe");
+    try { classe = await rpcClasse("etat"); renduClasse(); } catch (err) { $("#erreur-classe").textContent = err.message; }
+  }
+  $("#ouvrir-classe")?.addEventListener("click", ouvrirClasse);
+  $("#quitter-classe")?.addEventListener("click", () => jeu.montrer("accueil"));
+  $("#lancer-classe")?.addEventListener("click", async (e) => {
+    const b = e.currentTarget; b.disabled = true; $("#erreur-classe").textContent = "";
+    try { jeu.suivre(await rpcClasse("lancer")); BVB.son("choix"); } catch (err) { $("#erreur-classe").textContent = err.message; }
+    b.disabled = false;
+  });
+  // Fin d'une partie classée : on laisse la partie et on revient à son Elo.
+  $("#retour-classe")?.addEventListener("click", async (e) => {
+    const b = e.currentTarget; b.disabled = true;
+    try { await jeu.appel("quitter"); jeu.quitterVue(); await ouvrirClasse(); } catch (err) { $("#erreur-fin").textContent = err.message; }
+    b.disabled = false;
+  });
+  function renduFinClasse(p) {
+    const el = $("#fin-elo"), e = p.classee && p.elo; el.hidden = !e; $("#retour-classe").hidden = !p.classee;
+    if (e) jeu.poser(el, `<small>Ton Elo</small><b>${e.apres}</b><span class="${e.gain < 0 ? "perdu" : "gagne"}">${e.gain < 0 ? "−" : "+"}${Math.abs(e.gain)}</span>`);
+    if (!$("#rejouer").disabled) $("#rejouer").textContent = p.classee ? "Nouvelle partie classée" : "Revanche";
+  }
   function renduSalon(p) {
     demanderTirage();
     const hote = p.hote === jeu.moi.id;
@@ -562,7 +598,7 @@
       ? `<span class="bvb-score-j">${pastille(js[0], 0)}${nom(js[0])}</span><b class="bvb-score-chiffres">${scoreDe(js[0])}<i>–</i>${scoreDe(js[1])}</b><span class="bvb-score-j d">${nom(js[1])}${pastille(js[1], 1)}</span>`
       : js.map((j) => `<span class="bvb-score-j">${pastille(j, j.place)}${nom(j)}<b>${scoreDe(j)}</b></span>`).join("");
     const m = Math.min(5, p.manche || 1);
-    jeu.poser("#bvb-score", `<span class="bvb-score-manche"><b>Manche ${m}${duel(p) ? "" : "<small> / 5</small>"}</b><small>${NOMS_ROLES[roleManche(m)]}</small></span>` +
+    jeu.poser("#bvb-score", `<span class="bvb-score-manche"><b>${p.classee ? "🏅 " : ""}Manche ${m}${duel(p) ? "" : "<small> / 5</small>"}</b><small>${NOMS_ROLES[roleManche(m)]}</small></span>` +
       `<span class="bvb-score-milieu${duel(p) ? " duel" : ""}">${milieu}</span><span class="bvb-score-format">${duel(p) ? "Premier à 3" : "Points"}</span>`);
   }
   // Mode test : barre d'outils au-dessus du jeu (retour au menu, retour au choix des cartes).
@@ -2256,7 +2292,7 @@
 
   // ------------------------------------------------------------ Fin
   function renduFin(p) {
-    demanderTirage();
+    demanderTirage(); renduFinClasse(p);
     jeu.poser("#bvb-outils-fin", p.mode_test && p.hote === jeu.moi.id ? `<button type="button" class="bvb-outil" data-outil="salon">← Menu</button>${essai(p) ? `<button type="button" class="bvb-outil" data-outil="retour">🃏 Changer de cartes</button>` : ""}` : boutonTirage(p, "bvb-outil"));
     const etiquette = $("#fin-etiquette");
     if (etiquette) etiquette.lastChild.textContent = classique(p) ? "Partie terminée" : "Combat terminé";

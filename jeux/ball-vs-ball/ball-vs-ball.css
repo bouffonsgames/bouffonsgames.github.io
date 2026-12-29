@@ -345,3 +345,14 @@ span.bvb-mode-test { display: inline-block; padding: 8px 14px; border-radius: 99
 .bvb-bilan-cote small { font-size: 13px; font-weight: 600; }
 .bvb-bilan-barre { display: flex; gap: 3px; height: 14px; margin: 12px 0 0; border-radius: 999px; overflow: hidden; }
 .bvb-bilan-note { width: 100%; margin: 10px 0 0; font-size: 14px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Classé : l'Elo du joueur */
+.bvb-elo { display: grid; justify-items: center; gap: 2px; margin: 20px auto 14px; }
+.bvb-elo small, .bvb-elo-fin small { font-size: 14px; font-weight: 800; opacity: .7; }
+.bvb-elo b { font-size: clamp(64px, 16vw, 96px); line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; }
+.bvb-elo span { min-height: 22px; font-size: 15px; font-weight: 700; opacity: .8; }
+.bvb-elo-fin { display: inline-flex; align-items: center; gap: 12px; margin: 4px auto 18px; padding: 10px 20px; border-radius: 999px; background: #f1eff9; color: #2a2540; }
+.bvb-elo-fin[hidden] { display: none; }
+.bvb-elo-fin b { font-size: 28px; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; }
+.bvb-elo-fin span { padding: 4px 12px; border-radius: 999px; font-size: 16px; font-weight: 900; color: #0f2a1d; background: #3ee08f; }
+.bvb-elo-fin span.perdu { color: #fff; background: #c92a43; }
