@@ -19,6 +19,8 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - Pour activer la nouvelle map : `maps/arena_final.png`, puis `decor: { image: "maps/arena_final.png" }` dans le thème `test` (arene.js). `dessus` : calque de mur par-dessus les effets. `jouable` : recaler une image décalée. La physique ne lit jamais l'image.
 - **Map du jeu : « Ardoise »** (choisie par l'utilisateur le 29 décembre parmi 20 couleurs), thème `ardoise`, image `maps/ardoise.webp` (dessin Gemini rendu symétrique). Tant que l'image n'est pas chargée, la map en code s'affiche dans les mêmes tons. L'ancienne map bleue reste dans le thème `test`.
 - Map « Temple de jade » (thème `temple`, `maps/temple-640/736/832.webp`, une image par taille) : **seulement au choix dans la simulation** (bouton 🗺️, `p.local`), retenue sur l'appareil. Les vraies parties gardent Ardoise (demandé). Pas de lumières de camps sur cette map. Pour ajouter une map : un thème + son nom dans `MAPS`.
+- Map « Forêt » (thème `foret`, `maps/foret-640/736/832.webp`) : **seulement au choix dans la simulation**. Bords organiques, un objet différent par côté (tronc, rochers, rondins et rivière, racines), voulu par l'utilisateur ; la physique garde ses bords droits. Cadre de 64 au lieu de 32 (billes 8 % plus petites à l'écran). Image de Gemini adaptée par `outils/bvb_map_foret.py`.
+- Objectif de l'utilisateur : 10 maps, dont une en hexagone (à faire en dernier : la physique et les pouvoirs qui utilisent les murs changent).
 - `decor.coin` (20 par défaut) : partie des coins qui ne s'étire pas à 3 et 4 joueurs.
 - Les 19 autres couleurs sont gardées de côté pour d'autres maps.
 
