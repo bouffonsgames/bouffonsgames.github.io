@@ -345,7 +345,7 @@
   // Désert (29 décembre) : dessin de Gemini choisi par l'utilisateur, remis par outils/bvb_map_desert.py sur le plan commun à toutes les maps
   // (bord de 32, même pièce aux 4 coins, un ornement au milieu de chaque côté, un motif rond au centre). Seulement au choix dans la simulation.
   theme("desert", { ...themes.ardoise, nom: "Désert",
-    decor: { image: (taille) => `maps/desert-${taille}.webp`, lumieres: false },
+    decor: { image: (taille) => `maps/desert-${taille}.webp?v=2`, lumieres: false },
     palette: { ...themes.ardoise.palette, dehors: "#4a3320", solHaut: "#a98650", solBas: "#8f6e40",
       rebordBord: "#5a3d22", rebordClair: "#e0b873", rebordSombre: "#b98f52", faceHaut: ["#8a6238", "#74502c"], faceBas: ["#c79a5a", "#ab8049"], faceGauche: ["#a87d46", "#8f6838"], faceDroite: ["#a87d46", "#8f6838"], facetteCoin: "#9a7040",
       plaqueClair: "#e8c587", plaqueSombre: "#a87d46", texteSol: "rgba(255,248,232,.9)" } });

@@ -308,6 +308,8 @@ span.bvb-mode-test { display: inline-block; padding: 8px 14px; border-radius: 99
 .bvb-outils[hidden] { display: none; }
 .bvb-outil { min-height: 40px; padding: 8px 16px; border: 0; border-radius: 999px; background: #f1eff9; color: #2a2540; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
 .bvb-outil:hover { background: #e6e2fa; }
+.bvb-choix-map { display: inline-flex; align-items: center; gap: 8px; padding: 4px 4px 4px 16px; }
+.bvb-choix-map select { min-height: 32px; padding: 4px 10px; border: 0; border-radius: 999px; background: #fff; color: #2a2540; font: inherit; font-size: 16px; cursor: pointer; }   /* 16 px : sinon l'iPhone zoome */
 .bvb-outil.lancer { background: #3ee08f !important; color: #0f2a1d !important; }
 .bvb-outil.lancer:hover { background: #57eca2 !important; }
 .bvb-test-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 14px; }

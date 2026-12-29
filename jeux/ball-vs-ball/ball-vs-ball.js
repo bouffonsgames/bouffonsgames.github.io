@@ -572,14 +572,14 @@
     el.hidden = !(p.mode_test && hote);
     jeu.poser("#bvb-outils", el.hidden ? "" : `<button type="button" class="bvb-outil" data-outil="salon">← Menu</button>` +
       (essai(p) && !p.local && (p.statut === "placement" || p.statut === "combat") ? `<button type="button" class="bvb-outil" data-outil="retour">🃏 Changer de cartes</button>` : "") +
-      (p.local ? `<button type="button" class="bvb-outil" data-outil="map" aria-label="Changer de map">🗺️ Map : ${esc(BVB.mapThemes[mapSim].nom)}</button>` : ""));
+      (p.local ? `<label class="bvb-outil bvb-choix-map">🗺️ Map <select data-map>${MAPS.map((id) => `<option value="${id}"${id === mapSim ? " selected" : ""}>${esc(BVB.mapThemes[id].nom)}</option>`).join("")}</select></label>` : ""));
   }
+  document.addEventListener("change", (e) => {   // simulation : la map choisie dans la liste, sans toucher au combat en cours
+    const l = e.target.closest?.("[data-map]"); if (!l || !MAPS.includes(l.value)) return;
+    mapSim = l.value; BVB.son("choix"); redessiner = true;
+    try { localStorage.setItem(CLE_MAP, mapSim); } catch { /* stockage bloqué */ }
+  });
   async function outil(action) {
-    if (action === "map") {   // simulation : map suivante, sans toucher au combat en cours
-      mapSim = MAPS[(MAPS.indexOf(mapSim) + 1) % MAPS.length]; BVB.son("choix");
-      try { localStorage.setItem(CLE_MAP, mapSim); } catch { /* stockage bloqué */ }
-      return renduOutils(jeu.partie);
-    }
     if (ouvriers.length) arreterBilan();
     if (jeu.partie?.local) { jeu.partie = sim = null; BVB.horloge = null; duo.relance = 0; return jeu.montrer("accueil"); }   // quitter la simulation
     if (envoiChoix) return;
