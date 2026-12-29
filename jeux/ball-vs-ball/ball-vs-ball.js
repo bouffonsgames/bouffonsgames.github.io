@@ -36,7 +36,10 @@
     rpc: "ball_vs_ball", table: "bvb_parties", minJoueurs: 2, salonJoueursPerso: true, optionsLancer: { bonus: true },   // bonus : en Classique, le vainqueur d'une manche améliore un passif de plus
     rendu: { salon: renduSalon, jeu: renduJeu, fin: renduFin },
     tic,
-    avantRendu: (p) => adapterDuel(p),
+    avantRendu: (p, avant) => { adapterDuel(p); if (montrerVS(p, avant)) ouvrirVS(p); },
+    // Pendant le draft et le choix, le serveur envoie à tous une partie sans les choix (supabase/96) : on lui demande la nôtre.
+    partiel: (p) => p.joueurs.some((j) => j.id === jeu.moi?.id && j.cache),
+    completer: async (p) => { const { data, error } = await BG.sb.rpc("bvb_voir", { p_code: p.code }); if (error) throw error; return data; },
   });
   const { $, echapper: esc } = jeu;
   const moi = () => jeu.partie?.joueurs.find((j) => j.id === jeu.moi?.id) || {};
@@ -588,6 +591,21 @@
     }).join(""));
     if (el) el.dataset.n = nbJoueurs(p);
   }
+  // ------------------------------------------------------------ Choix secrets : pendant le draft et le choix, on ne montre d'un adversaire que son avancement.
+  // Ce qu'il a choisi pour cette manche (son choix, puis le bonus du vainqueur).
+  const nouveautes = (j) => { const l = [j.etape === "bonus" ? null : j.dernier_choix, j.premier_choix || (j.etape === "bonus" ? j.dernier_choix : null)].filter(Boolean).reverse(); return l.length === 2 && JSON.stringify(l[0]) === JSON.stringify(l[1]) ? [l[0]] : l; };
+  // Ses cartes à la manche d'avant : on défait ses choix, du dernier au premier.
+  function cartesAvant(j) {
+    const cartes = [...(j.cartes || [])], niveaux = cartes.map((c, i) => Math.max(1, Math.min(3, +(j.niveaux || [])[i] || 1)));
+    if (!j.cache) for (const d of nouveautes(j).reverse()) {
+      const i = cartes.lastIndexOf(d.carte); if (i < 0) continue;
+      if (d.type === "amelioration") niveaux[i] = Math.max(1, niveaux[i] - 1); else { cartes.splice(i, 1); niveaux.splice(i, 1); }
+    }
+    return { cartes, niveaux };
+  }
+  const secret = (p) => !p.mode_test && !p.local && (p.statut === "draft" || p.statut === "choix");
+  const vuDe = (p, j) => (!secret(p) || j.id === jeu.moi?.id ? j : { ...j, ...(p.statut === "draft" ? { cartes: [], niveaux: [] } : cartesAvant(j)) });
+  const prises = (j) => (Number.isInteger(j.avance) ? j.avance : (j.cartes || []).length);   // draft : combien de cartes il a déjà
   // Score de la partie, toujours visible en Classique : « Manche 3 · Batzizi 2 – 1 Adam ».
   function renduScore(p) {
     const el = $("#bvb-score"); if (!el) return;
@@ -639,8 +657,9 @@
     if (choix) renduChoix(p);
     if (draft || choix || p.statut === "placement") {   // nouvelle manche (ou revanche) : barres remises à neuf
       sim = null;
-      const pv = places(p).map((place) => { const j = joueurPlace(p, place); return j.sac ? 999 : billeSeule(j.cartes || [], j.niveaux || []).pvmax; });
-      majBarres(p, pv, pv);
+      const vu = secret(p) ? { ...p, joueurs: p.joueurs.map((j) => vuDe(p, j)) } : p;   // jamais les vraies cartes des adversaires : ni leurs logos, ni les PV qui les trahissent
+      const pv = places(vu).map((place) => { const j = joueurPlace(vu, place); return j.sac ? 999 : billeSeule(j.cartes || [], j.niveaux || []).pvmax + BVB.sim.pvDepart(nbJoueurs(p)) - BVB.sim.pvDepart(1); });
+      majBarres(vu, pv, pv);
     }
     if (p.statut === "placement" && moi().depart) monDepart = null;
     if (p.statut !== "placement") { visee = null; monDepart = null; }
@@ -862,7 +881,7 @@
   function renduDraft(p) {
     const m = moi(), mes = m.cartes || [], tour = mes.length, rang = rangTour(p, tour, m.offre);
     if (m.place != null && tour !== dernierTour) { dernierTour = tour; selection = survol = null; if (tour < 3) BVB.son(p.mode_test || rang == null ? "carte" : rang === 2 ? "rangPrisma" : rang ? "rangOr" : "rangArgent"); }
-    const autres = p.joueurs.filter((j) => j.id !== m.id).map((j) => `<span>${pastille(j, j.place)} ${esc(j.pseudo)} · ${j.sac ? "cible sans pouvoir" : j.adverse ? (j.cartes || []).map((id) => `${BVB.CARTES[id].emoji} ${esc(BVB.CARTES[id].nom)}`).join(", ") : j.pret || (j.cartes || []).length >= 3 ? "✅" : `${(j.cartes || []).length}/3`}</span>`).join("");
+    const autres = p.joueurs.filter((j) => j.id !== m.id).map((j) => `<span>${pastille(j, j.place)} ${esc(j.pseudo)} · ${j.sac ? "cible sans pouvoir" : j.adverse ? (j.cartes || []).map((id) => `${BVB.CARTES[id].emoji} ${esc(BVB.CARTES[id].nom)}`).join(", ") : j.pret || prises(j) >= 3 ? "✅ prêt" : `${prises(j)}/3`}</span>`).join("");
     structureCartes();
     jeu.poser("#bvb-resultat", "");
     // Mode test : on choisit aussi le niveau de la carte (1 à 3).
@@ -948,7 +967,7 @@
         `<button type="button" class="bouton plein" id="bvb-valider" hidden>Valider</button>`;
     }
     jeu.poser("#bvb-draft-haut", haut);
-    jeu.poser("#bvb-draft-autres", p.joueurs.filter((j) => j.id !== m.id).map((j) => `<span>${pastille(j, j.place)} ${esc(j.pseudo)} · ${j.choix_fait ? "✅" : j.etape === "bonus" ? "🏆 bonus…" : "⏳"}</span>`).join(""));
+    jeu.poser("#bvb-draft-autres", p.joueurs.filter((j) => j.id !== m.id).map((j) => `<span>${pastille(j, j.place)} ${esc(j.pseudo)} · ${j.choix_fait ? "✅ prêt" : "⏳ choisit…"}</span>`).join(""));
     majSelection();
   }
   const DETAIL = `<div class="bvb-detail" aria-live="polite"></div>`;   // sur téléphone : les cartes sont petites, celle qu'on touche s'affiche en grand ici
@@ -2146,6 +2165,80 @@
       fx.dessinerTextes(ctx);
     } finally { canvas = canvasJeu; ctx = ctxJeu; }
   }
+  // ------------------------------------------------------------ Écran VS : au début de chaque manche, les billes se cognent puis les cartes se révèlent (3 s, une seule fois).
+  const VS = { fin: 3000, choc: 800, noms: 1000, cartes: 1150, dernier: 2250, fondu: 260 }, vsVus = new Set();
+  let vs = null;
+  const calme = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Seulement si on vient de voir la fin des choix : page rechargée, retard, égalité rejouée, simulation et mode test n'ont pas d'écran.
+  function montrerVS(p, avant) {
+    if (p.statut !== "placement" || p.local || p.mode_test || !avant || avant.id !== p.id || moi().place == null) return false;
+    if (avant.statut !== "draft" && avant.statut !== "choix" && !(classique(p) && avant.manche !== p.manche)) return false;
+    const cle = `${p.id}:${p.numero}`, t = jeu.maintenant();
+    if (vsVus.has(cle) || document.hidden || new Date(p.fin_phase).getTime() - t < 28000 || t - new Date(p.maj_le ?? t).getTime() > 1500) return false;
+    vsVus.add(cle); return true;
+  }
+  const puceVS = (id, niv, neuf) => { const c = BVB.CARTES[id]; return !c ? "" : `<span class="vs-carte${neuf ? " neuf" : ""}"><span class="vs-puce"><i class="dos"></i><i class="face rang-${c.rang ?? 0}"><b>${c.emoji}</b><span class="vs-etoiles">${ETOILE.repeat(niv)}</span></i></span><small>${esc(c.nom)}</small></span>`; };
+  function ouvrirVS(p) {
+    fermerVS(true);
+    const js = [moi(), ...places(p).map((pl) => joueurPlace(p, pl)).filter((j) => j.id !== jeu.moi.id)], n = js.length, premiere = !classique(p) || (p.manche || 1) <= 1;
+    const deco = BVB.mapThemes?.[MAPS[0]]?.decor?.image, image = typeof deco === "function" ? deco(640) : deco;
+    const el = document.createElement("div"); el.className = "bvb-vs"; el.dataset.n = n; el.setAttribute("role", "button"); el.tabIndex = 0; el.setAttribute("aria-label", "Écran de début de manche. Touche pour passer.");
+    const camps = js.map((j) => {
+      const niv = (j.cartes || []).map((c, i) => Math.max(1, Math.min(3, +(j.niveaux || [])[i] || 1))), neufs = premiere ? [] : nouveautes(j).map((d) => d.carte);
+      const ordre = (j.cartes || []).map((id, i) => ({ id, niv: niv[i], rang: neufs.indexOf(id) })).sort((x, y) => (x.rang < 0) === (y.rang < 0) ? x.rang - y.rang : x.rang < 0 ? -1 : 1);   // la nouveauté en dernier
+      return { j, ordre, html: `<section class="vs-camp" style="--c:${COULEURS[j.place]?.fond || "#888"}"><div class="vs-bille"><canvas></canvas></div><b class="vs-nom">${esc(j.pseudo || "?")}${n > 2 && classique(p) ? ` <em>${scoreDe(j)} pt${scoreDe(j) > 1 ? "s" : ""}</em>` : ""}</b><div class="vs-cartes">${ordre.map((c) => puceVS(c.id, c.niv, c.rang >= 0)).join("")}</div></section>` };
+    });
+    el.innerHTML = `<div class="vs-fond"${image ? ` style="background-image:url('${image}')"` : ""}></div>` +
+      `<div class="vs-camps">${camps.map((c) => c.html).join("")}</div>` +
+      (classique(p) ? `<div class="vs-tete">${p.classee ? "🏅 " : ""}Manche ${Math.min(5, p.manche || 1)}${duel(p) && n === 2 ? `<b>${scoreDe(js[0])} – ${scoreDe(js[1])}</b>` : ""}</div>` : "") +
+      `<div class="vs-centre"><i></i><b>VS</b></div><div class="vs-passer">Touche pour passer</div>`;
+    document.body.appendChild(el);
+    const sections = [...el.querySelectorAll(".vs-camp")];
+    vs = { el, id: p.id, t: 0, minuteurs: [], billes: camps.map(({ j }, i) => { const cv = sections[i].querySelector("canvas"), niv = (j.cartes || []).map((c, k) => +(j.niveaux || [])[k] || 1), v = creerVitrine(j, j.cartes || [], niv, "vs"); v.muet = true; const taille = Math.max(0.88, Math.min(1.45, 60 / v.R)); cv.style.transform = `scale(${taille.toFixed(3)})`; return { v, cv, j, taille }; }) };   // les billes ont à peu près la même taille, quelle que soit leur tenue
+    const s = vs, plus = (ms, f) => s.minuteurs.push(setTimeout(() => { if (vs === s) f(); }, ms));
+    el.addEventListener("click", () => fermerVS()); s.touche = (e) => { if (e.key === "Escape" || ((e.key === "Enter" || e.key === " ") && document.activeElement === el)) { e.preventDefault(); fermerVS(); } }; document.addEventListener("keydown", s.touche);
+    el.focus({ preventScroll: true });
+    plus(VS.fin - VS.fondu, () => fermerVS());
+    if (calme() || !el.animate) { el.classList.add("calme"); return; }
+    // Les billes arrivent, se touchent au milieu, puis reculent à leur place.
+    const cadre = el.getBoundingClientRect(), mx = cadre.width / 2, my = n === 2 ? null : cadre.height / 2, anime = (e, k, o) => e.animate(k, { fill: "both", ...o }), v3 = (x, y, e = "") => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) ${e}`;
+    s.billes.forEach(({ v, cv, taille }) => {
+      const b = cv.parentElement, r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = mx - cx, dy = (my ?? cy) - cy, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+      const rayon = r.width * v.R * taille / VT * (n === 2 ? 1 : 1.4), tx = dx - ux * rayon, ty = dy - uy * rayon, loin = n === 2 ? cadre.width * 0.25 + r.width * 0.5 : d + r.width * 0.5;
+      anime(b, [{ transform: v3(-ux * loin, -uy * loin), easing: "cubic-bezier(.3,.15,.75,.75)" }, { transform: v3(tx, ty), offset: 0.55, easing: "cubic-bezier(.15,.7,.3,1)" }, { transform: v3(-ux * 10, -uy * 10), offset: 0.85, easing: "ease-out" }, { transform: v3(0, 0) }], { duration: VS.choc / 0.55 });
+    });
+    const centre = el.querySelector(".vs-centre");
+    anime(centre.querySelector("i"), [{ transform: "scale(.2)", opacity: 0.55 }, { transform: "scale(1)", opacity: 0 }], { delay: VS.choc, duration: 520, easing: "cubic-bezier(.15,.7,.3,1)", fill: "forwards" });
+    anime(centre.querySelector("b"), [{ transform: "scale(.4)", opacity: 0 }, { transform: "scale(1.12)", opacity: 1, offset: 0.55 }, { transform: "scale(1)", opacity: 1 }], { delay: VS.choc, duration: 320, easing: "ease-out" });
+    plus(VS.choc, () => BVB.son("choc", 1));
+    // Pseudos, puis les cartes : même rang des deux côtés en même temps. Manche 2 et plus : seules les nouveautés se retournent.
+    const visibles = sections.map((x) => [...x.querySelectorAll(".vs-carte")]), aRetourner = visibles.map((l) => (premiere ? l : l.filter((x) => x.classList.contains("neuf")))), max = Math.max(1, ...aRetourner.map((l) => l.length));
+    const debut = premiere ? VS.cartes : 1500, pas = Math.min(premiere ? 380 : 420, (VS.dernier - debut) / Math.max(1, max - 1));
+    sections.forEach((x, i) => {
+      anime(x.querySelector(".vs-nom"), [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { delay: VS.noms - 60, duration: 220, easing: "ease-out" });
+      visibles[i].forEach((c) => {
+        const k = aRetourner[i].indexOf(c);
+        anime(c, [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { delay: VS.noms, duration: 220, easing: "ease-out" });
+        if (k < 0) return;
+        const quand = debut + k * pas;
+        anime(c.querySelector(".vs-puce"), [{ transform: "rotateY(180deg)" }, { transform: "rotateY(0) scale(1.1)", offset: 0.75 }, { transform: "rotateY(0) scale(1)" }], { delay: quand, duration: 340, easing: "ease-out" });
+        anime(c.querySelector("small"), [{ opacity: 0 }, { opacity: 1 }], { delay: quand + 170, duration: 160 });
+      });
+    });
+    for (let k = 0; k < max; k++) plus(debut + k * pas + 60, () => BVB.son(premiere ? "carte" : "choix", 0.7));
+  }
+  function fermerVS(net = false) {
+    const s = vs; if (!s) return; vs = null;
+    s.minuteurs.forEach(clearTimeout); document.removeEventListener("keydown", s.touche);
+    if (net || calme() || !s.el.animate) return s.el.remove();
+    s.el.style.pointerEvents = "none"; s.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: VS.fondu, fill: "forwards", easing: "ease-in" }).onfinish = () => s.el.remove(); setTimeout(() => s.el.remove(), VS.fondu + 200);
+  }
+  function majVS(dt) {
+    if (jeu.partie?.id !== vs.id || jeu.partie.statut !== "placement") return fermerVS(true);
+    const net = vs.el.classList.contains("calme"); if (net && vs.t > 0.6) return;   // animations réduites : les billes ne bougent pas
+    vs.t += dt; for (const { v, cv, j } of vs.billes) animerVitrine(v, cv, j, net ? 0 : dt);
+  }
+
   // Images des cartes : la bille du joueur avec le pouvoir, fixe (une photo de la vitrine à un bon moment). Une seule par image affichée,
   // et refaite deux ou trois fois au début, le temps que les dessins et la photo du joueur soient chargés.
   const POSE = { bombe: 1.5, eclair: 0.66, feu: 0.05, glace: 0.05, puante: 0.9, blast: 0.05 }, POSE_BASE = 0.5,   // le moment de la photo, en secondes
@@ -2212,6 +2305,7 @@
   function boucle(now) {
     let dt = Math.min(0.05, (now - dernier) / 1000); dernier = now;
     try {
+      if (vs) majVS(dt);
       majDemoCarte(dt); majMinis(now);
       const p = jeu.partie;
       if (p && (p.statut === "draft" || p.statut === "choix")) {

@@ -49,6 +49,11 @@
     function recevoir(nouvelle) {
       if (!nouvelle || !nouvelle.id) return;
       if (jeu.partie && nouvelle.id === jeu.partie.id && nouvelle.version < jeu.partie.version) return;
+      // Partie reçue sans nos informations secrètes (la même pour tout le monde) : on demande la nôtre au serveur. En cas d'échec, la relecture suivante réessaie.
+      if (cfg.partiel?.(nouvelle)) {
+        if (jeu.partie?.id !== nouvelle.id || jeu.partie.version < nouvelle.version) cfg.completer(nouvelle).then((p) => { if (jeu.partie?.id === nouvelle.id && p && !cfg.partiel(p)) recevoir(p); }).catch(() => {});
+        return;
+      }
       auMoins(nouvelle);
       const avant = jeu.partie;
       jeu.partie = nouvelle;
