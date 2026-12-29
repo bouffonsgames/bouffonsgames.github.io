@@ -50,46 +50,70 @@ trou=np.zeros(N.shape[:2],np.uint8)
 for p in CHAMP+[SOUCHE]: cv2.fillPoly(trou,[(np.array(p)*Z).astype(np.int32)],255)
 trou=cv2.dilate(trou,np.ones((13,13))); n8=(N*255).astype(np.uint8); pet=cv2.inpaint(cv2.resize(n8,None,fx=1/3,fy=1/3,interpolation=cv2.INTER_AREA),cv2.resize(trou,None,fx=1/3,fy=1/3),6,cv2.INPAINT_TELEA)
 N=np.where(cv2.GaussianBlur(trou,(0,0),3)[...,None]>90,cv2.resize(pet,(N.shape[1],N.shape[0]),interpolation=cv2.INTER_CUBIC).astype(np.float32)/255,N)
-C=64
-def carte(T,px=2048,seed=4):
-    rnd=random.Random(seed); V=T+2*C; q=px/V; e=T/640; u=(np.arange(px)+.5)/q
-    mx=np.interp(u,[0,C,C+T,V],[18,110,902,1006])*Z; my=np.interp(u,[0,C,C+T,V],[16,118,911,1010])*Z; gx,gy=np.meshgrid(mx,my)
-    o=cv2.remap(N.astype(np.float32),gx.astype(np.float32),gy.astype(np.float32),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REFLECT).clip(0,1)
-    Ux,Uy=np.meshgrid(u,u)
-    # sous-bois sombre derrière les rochers de droite et la rivière en bas
-    fond=np.array([.07,.20,.12])*(1+.25*np.sin(Ux/9)*np.sin(Uy/13))[...,None]; w=np.clip((Ux-(C+T-3))/7,0,1)*np.clip((Uy-58)/10,0,1); o=o*(1-w[...,None])+fond*w[...,None]
-    ry=np.interp(u,[C+T+14,V],[958,1022])*Z; rx=np.interp(u,[0,V],[150,1010])*Z; gx,gy=np.meshgrid(rx,ry); eau=cv2.remap(B.astype(np.float32),gx.astype(np.float32),gy.astype(np.float32),cv2.INTER_CUBIC); eau=eau*np.array([.85,1.02,1.08])
-    herbe=np.array([.10,.24,.12])*(1+.3*np.sin(Ux/8)*np.sin(Uy/5))[...,None]; w=np.clip((Uy-(C+T-3))/7,0,1)*np.clip((Ux-(150*e))/40,0,1); w2=np.clip((Uy-(C+T+20+3*np.sin(Ux/17)+2*np.sin(Ux/7)))/4,0,1)[...,None]
-    o=o*(1-w[...,None])+(herbe*(1-w2)+eau*w2)*w[...,None]
+TRONC=[(196,4),(212,0),(300,0),(330,20),(440,38),(575,42),(640,2),(670,6),(650,34),(700,55),(768,58),(757,76),(752,122),(700,122),(612,110),(650,142),(664,152),(650,163),(612,144),(604,172),(590,140),(562,110),(470,112),(352,106),(262,102),(248,128),(238,132),(232,112),(204,130),(214,104),(190,80),(224,62),(188,50),(224,34)]
+tronc=morceau(N,TRONC,.5)
+# ---------------------------------------------------------------- MODÈLE COMMUN À TOUTES LES MAPS (demandé le 29 décembre)
+# bord de 32 sur les 4 côtés, la même pièce aux 4 coins, un ornement au milieu de chaque côté, un motif rond au centre du sol.
+C=32; COIN=50; MILIEU=112; ROND=118
+def carte(T,px=None,seed=4):
+    rnd=random.Random(seed); V=T+2*C; px=px or round(V*2.909); q=px/V; e=T/640; u=(np.arange(px)+.5)/q; Ux,Uy=np.meshgrid(u,u)
+    tri=lambda v,a,b:a+np.abs((v-a)%(2*(b-a))-(b-a))   # aller-retour dans une bande de l'image, pour ne rien étirer
+    lit=lambda im,x,y:cv2.remap(im.astype(np.float32),np.broadcast_to(x,Ux.shape).astype(np.float32)*Z,np.broadcast_to(y,Ux.shape).astype(np.float32)*Z,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REFLECT).clip(0,1)
+    # sol : l'herbe de l'image, sans les objets des bords
+    o=lit(N,np.interp(Ux,[C-8,C+T+8],[132,893]),np.interp(Uy,[C-8,C+T+8],[186,905]))
+    # dessous des murs : feuillage à gauche, terre et mousse sombres ailleurs, eau au ras du bord en bas
+    sombre=np.array([.07,.19,.11])*(1+.25*np.sin(Ux/6)*np.sin(Uy/8))[...,None]
+    def bande(c,w): 
+        nonlocal o; o=o*(1-w[...,None])+c*w[...,None]
+    bande(sombre,np.clip((C+2-Uy)/3,0,1)); bande(sombre,np.clip((Ux-C-T+2)/3,0,1)); bande(sombre,np.clip((Uy-C-T+2)/3,0,1))
+    bande(lit(N,np.interp(Ux,[0,C],[26,104]),tri(Uy*2.5+210,215,905)),np.clip((C-1-Ux)/3,0,1))
+    eau=lit(B,tri(Ux*2.2,330,900),np.interp(Uy,[C+T+12,V],[962,1012]))*np.array([.85,1.02,1.08]); bande(eau,np.clip((Uy-(C+T+15+2*np.sin(Ux/15)+1.5*np.sin(Ux/6)))/3,0,1)*(Ux>C+4))
+    # motif rond du sol, comme la cible d'Ardoise et le lotus du Temple : terre battue claire, puis cercles de pierres plates
+    r=np.hypot(Ux-V/2,Uy-V/2)+1.6*np.sin(np.arctan2(Uy-V/2,Ux-V/2)*9)+1.2*np.sin(np.arctan2(Uy-V/2,Ux-V/2)*17+1); terre=o.mean(2,keepdims=True)*np.array([1.22,1.12,.55])
+    bande(terre,.42*np.clip((ROND+7-r)/5,0,1)*np.clip((r-ROND+9)/5,0,1)); bande(o*1.13,np.clip((ROND-10-r)/6,0,1)*.8); bande(terre,.42*np.clip((46-r)/4,0,1))
     im=Image.fromarray((o.clip(0,1)*255).astype(np.uint8)).convert('RGBA')
-    def pose(s,x,y,ech,ang,miroir=False,omb=(-3,4),fonce=1.):   # x, y : centre, en unités ; ech : unités par pixel de l'image source
+    def pose(s,x,y,ech,ang,miroir=False,omb=(-2,3),fonce=1.,force=.6,op=1.):
         s=s.transpose(Image.FLIP_LEFT_RIGHT) if miroir else s; k=ech*q/Z; s=s.resize((max(1,round(s.width*k)),max(1,round(s.height*k))),Image.LANCZOS).rotate(ang,Image.BICUBIC,expand=True)
-        if fonce!=1: r,g,b,a=s.split(); s=Image.merge('RGBA',[c.point(lambda v:int(v*fonce)) for c in (r,g,b)]+[a])
-        X,Y=round(x*q-s.width/2),round(y*q-s.height/2); b=int(14*q/2.67); a=Image.new('L',(s.width+4*b,s.height+4*b)); a.paste(s.getchannel('A'),(2*b,2*b)); a=a.filter(ImageFilter.GaussianBlur(b*.5)).point(lambda v:int(v*.55))
+        r_,g,b_,a=s.split(); s=Image.merge('RGBA',[c.point(lambda v:int(v*fonce)) for c in (r_,g,b_)]+[a.point(lambda v:int(v*op))])
+        X,Y=round(x*q-s.width/2),round(y*q-s.height/2); b=int(4.5*q); a=Image.new('L',(s.width+4*b,s.height+4*b)); a.paste(s.getchannel('A'),(2*b,2*b)); a=a.filter(ImageFilter.GaussianBlur(b*.5)).point(lambda v:int(v*force))
         c=Image.new('RGBA',im.size); c.paste(Image.new('RGBA',a.size,(8,22,16,255)),(X-2*b+round(omb[0]*q),Y-2*b+round(omb[1]*q)),a); im.alpha_composite(c); c=Image.new('RGBA',im.size); c.paste(s,(X,Y),s); im.alpha_composite(c)
-        return s.width/q,s.height/q
-    dim=lambda s,ech:(s.width/Z*ech,s.height/Z*ech)   # largeur (le long du mur), profondeur
-    def rangee(ordre,debut,fin,cote):
-        ech=[(i,k) for i,k in ordre]; tot=sum(dim(R[i],k)[0] for i,k in ech); f=(fin-debut)/(tot*.93); pos=debut
-        for j,(i,k) in enumerate(ech):
-            l,p=dim(R[i],k*f); c=pos+l*.93/2; pos+=l*.93; d=p/2-rnd.uniform(0,5)-1; a=rnd.uniform(-5,5)
-            if cote=="d": pose(R[i],C+T+d,c,k*f,-90+a,j%2==1,(-4,3))
-            if cote=="b": pose(R[i],c,C+T+d,k*f,180+a,j%2==1,(-2,-4))
-    # droite : une rangée au fond, puis la rangée du bord, faces tournées vers la gauche
-    n=max(6,round(7*e))
-    for j in range(n+1): pose(R[[1,5,3,0,8][j%5]],V-8+rnd.uniform(-4,6),50+(V-90)*j/n,.62,-90,j%2==0,fonce=.72)
-    suite=[(3,.6),(2,.82),(0,.56),(6,1.0),(5,.6),(4,.86),(8,.74),(7,.76),(2,.8),(3,.55),(4,.8),(0,.55)]; rangee(suite[:round(9*e)],78,C+T-14,"d")
-    # bas : pierres basses, faces tournées vers le haut, et deux rondins
-    b=[(6,.66),(8,.44),(4,.52),(6,.6),(2,.5),(7,.44),(8,.42),(6,.62),(2,.48),(4,.5),(7,.42),(6,.6),(8,.4)]; rangee(b[:round(10*e)],132,C+T-6,"b")
-    pose(RONDINS[0],V*.36,C+T+16,.95,10,omb=(-2,-4)); pose(RONDINS[1],V*.655,C+T+18,.88,-12,omb=(-2,-4))
-    for x,k,i in ((.27,.5,6),(.50,.6,2),(.79,.55,6)): pose(R[i],V*x,V-7,k,160,omb=(0,-3))
-    pose(R[7],V-30,V-32,.95,-135,omb=(-4,-4)); pose(R[6],V-68,V-20,.8,170,omb=(-2,-4))
-    # gauche : quelques pierres et les champignons, tournés vers la droite
-    pose(R[2],50,C+T*.155,.55,90,omb=(4,3)); pose(R[4],47,C+T*.80,.6,90,omb=(4,3)); pose(R[6],52,C+T*.88,.7,90,True,omb=(4,3)); pose(R[8],50,C+T*.945,.42,92,omb=(4,3))
-    [pose(champ[i],x,C+T*y,k,a,omb=(3,4)) for i,x,y,k,a in ((0,26,.868,1.0,60),(1,34,.915,.95,60),(2,28,.335,.95,60),(3,42,.36,.6,30),(3,28,.205,.95,60),(1,22,.235,.6,40))]
-    # coin haut gauche : la souche regarde le centre
-    pose(souche,49,47,.72,45,omb=(4,4))
-    o=np.asarray(im.convert('RGB')).astype(np.float32)/255; dist=np.minimum.reduce([Ux-C,C+T-Ux,Uy-C,C+T-Uy]); o*=(1.04-.13*np.clip(np.hypot(Ux-V*.42,Uy-V*.38)/V,0,1)**1.3)[...,None]
+    H=lambda s:s.height/Z; L=lambda s:s.width/Z
+    # pierres plates des deux cercles : petites et peu contrastées, on doit voir les billes avant
+    for ray,n,t in ((ROND,26,15),(46,11,12)):
+        for j in range(n): an=2*np.pi*j/n+rnd.uniform(-.04,.04); s=R[(j*5)%9]; pose(s,V/2+ray*np.cos(an),V/2+ray*np.sin(an),rnd.uniform(.85,1.12)*t/max(H(s),L(s)),rnd.uniform(0,360),fonce=.92,force=.35,op=.8,omb=(1,1))
+    # une rangée de pierres de profondeur d, le long d'un côté, entre deux points
+    def rangee(debut,fin,d,cote,k0=0):
+        l=[];tot=0;j=k0
+        while tot<fin-debut-12: i=(0,2,4,3,7,6,8,5,2,1)[j%10]; k=d*rnd.uniform(.9,1.1)/H(R[i]); l.append((i,k)); tot+=L(R[i])*k*.9; j+=1
+        f=(fin-debut)/tot; pos=debut
+        for j,(i,k) in enumerate(l):
+            c=pos+L(R[i])*k*.9*f/2; pos+=L(R[i])*k*.9*f; p=d/2+rnd.uniform(-1.5,1.5); a=rnd.uniform(-6,6)
+            if cote=="d": pose(R[i],C+T+p-1,c,k*min(f,1.12),-90+a,j%2==1,(-3,2))
+            if cote=="b": pose(R[i],c,C+T+p-1,k*min(f,1.12),180+a,j%2==1,(-1,-3))
+    A0,A1,M0,M1=COIN-4,V-COIN+4,V/2-MILIEU/2+6,V/2+MILIEU/2-6
+    # haut : deux troncs couchés, de part et d'autre du milieu
+    lt=(M0-A0+34)/L(tronc)
+    for x,m in (((A0+M0)/2,False),((M1+A1)/2,True)):
+        s=tronc.resize((tronc.width,round(tronc.height*min(1.5,.50/lt)))) ; pose(s,x,C-29+H(s)*lt/2*.36,lt,0,m,(2,4))
+    # droite : rochers ; bas : pierres et rondins au bord de l'eau ; gauche : haie, rondins et pierres
+    rangee(A0,M0,33,"d"); rangee(M1,A1,33,"d",4)
+    rangee(A0,M0,20,"b",2); rangee(M1,A1,20,"b",6)
+    for x,i,a in (((A0+M0)/2,0,11),((M1+A1)/2,1,-13)): pose(RONDINS[i],x,C+T+8.5,.52,a,omb=(-1,-3))
+    for y,i,m in ((.17,2,False),(.36,7,True),(.66,4,False),(.86,2,True)): pose(R[i],C-11,C+T*y,24/H(R[i]),90,m,(3,2))
+    # milieu de chaque côté : le même ornement (souche plate moussue entre deux pierres, et ses champignons rouges)
+    def ornement(x,y,ang):
+        w=lambda a,b:(x+a*np.cos(np.radians(ang))+b*np.sin(np.radians(ang)),y-a*np.sin(np.radians(ang))+b*np.cos(np.radians(ang)))   # a : le long du mur, b : vers le centre
+        om=(2*np.sin(np.radians(ang)),2.5*np.cos(np.radians(ang))+.5)
+        for a,i,t in ((-42,7,32),(42,7,32),(-22,2,28),(22,2,28)): pose(R[i],*w(a,1),t/H(R[i]),ang,a>0,om)
+        pose(R[3],*w(0,0),37/H(R[3]),ang,False,om)
+        for a,b,c,t in ((0,-3,0,23),(-17,3,0,17),(17,3,0,17),(-31,-3,1,11),(31,-3,1,11)): pose(champ[c],*w(a,b),t/L(champ[c]),ang+rnd.uniform(-15,15),a>0,om)
+    m=C/2; ornement(V/2,m,0); ornement(V-m,V/2,-90); ornement(V/2,V-m,180); ornement(m,V/2,90)
+    # coins : la même souche, tournée vers le centre
+    for x,y,a in ((0,0,45),(1,0,-45),(1,1,-135),(0,1,135)): pose(souche,x*V+(1-2*x)*27,y*V+(1-2*y)*27,.40,a,x!=y,(2-4*x,2-4*y))
+    # ombre au pied des murs, lumière en haut à gauche
+    o=np.asarray(im.convert('RGB')).astype(np.float32)/255; dist=np.minimum.reduce([Ux-C,C+T-Ux,Uy-C,C+T-Uy])
+    pied=np.exp(-(np.clip(dist-1,0,None)/9)**2)*np.clip((dist+7)/3,0,1); o*=1-.24*pied[...,None]
+    o*=(1.03-.12*np.clip(np.hypot(Ux-V*.42,Uy-V*.38)/V,0,1)**1.3)[...,None]
     return Image.fromarray((o.clip(0,1)*255).astype(np.uint8))
 if __name__=="__main__":
-    for T in (640,736,832): carte(T,round((T+2*C)*2.67)).save(f"jeux/ball-vs-ball/maps/foret-{T}.webp",quality=88,method=6)
+    for T in (640,736,832): carte(T).save(f"jeux/ball-vs-ball/maps/foret-{T}.webp",quality=88,method=6)

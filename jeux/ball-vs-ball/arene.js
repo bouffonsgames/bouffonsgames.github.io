@@ -343,9 +343,9 @@
       plaqueClair: "#c8433a", plaqueSombre: "#8a2028", texteSol: "rgba(232,244,238,.8)" } });
 
   // Forêt (29 décembre) : images de Gemini recomposées par outils/bvb_map_foret.py : chaque objet montre sa face tournée vers le centre.
-  // Bords irréguliers (tronc, rochers, rivière, racines) dans un cadre plus large ; la physique garde ses bords droits. Seulement dans la simulation.
-  theme("foret", { ...themes.ardoise, nom: "Forêt", cadre: 64,
-    decor: { image: (taille) => `maps/foret-${taille}.webp?v=2`, lumieres: false },
+  // Même plan que les autres maps : bord de 32, même pièce aux 4 coins, un ornement au milieu de chaque côté, un motif rond au centre. Seulement dans la simulation.
+  theme("foret", { ...themes.ardoise, nom: "Forêt",
+    decor: { image: (taille) => `maps/foret-${taille}.webp?v=3`, lumieres: false },
     palette: { ...themes.ardoise.palette, dehors: "#1c3018", solHaut: "#4c7c34", solBas: "#3a6a30",
       rebordBord: "#24351c", rebordClair: "#8a6a45", rebordSombre: "#5f4630", faceHaut: ["#4a3524", "#3a2a1d"], faceBas: ["#6d5038", "#5a412d"], faceGauche: ["#5f4630", "#4c3726"], faceDroite: ["#4c3726", "#3d2c1f"], facetteCoin: "#553e2b",
       texteSol: "rgba(245,250,235,.85)" } });
