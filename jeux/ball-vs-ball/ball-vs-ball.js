@@ -1497,7 +1497,7 @@
   // Blast (blast.js) : le rayon passe sous les billes, pour que la photo et les PV restent nets ; ses impacts et le blaster, au-dessus.
   const oRayon = { x1: 0, y1: 0, x2: 0, y2: 0, temps: 0, k: 1, echelle: 1, theme: "blast", bouche: 0, fin: false }, oImpact = { x: 0, y: 0, nx: 1, ny: 0, temps: 0, k: 1, echelle: 1, theme: "blast", taille: 1, graine: 0 }, oBlaster = { x: 0, y: 0, r: 48, angle: 0, place: 0, charge: 0, tir: 0, reste: 1, temps: 0, theme: "blast", couleur: "", niv: 1 };
   const memeCamp = (u, w) => (u.proprio ?? u.place) === (w.proprio ?? w.place);
-  const forceBlast = (b) => { const reste = (b.blastFin - b.t) * PAS, e = REGLES.blast.duree * SIM.long(b) - reste; return reste <= 0 ? 0 : Math.min(borne01(e / 0.08) * (1 + 0.45 * Math.max(0, 1 - e / 0.28)), borne01(reste / 0.2)); };   // il claque à l'allumage, puis se referme
+  const forceBlast = (b) => { const reste = (b.blastFin - b.t) * PAS, e = V(b, "blast", "duree") * SIM.long(b) - reste; return reste <= 0 ? 0 : Math.min(borne01(e / 0.08) * (1 + 0.45 * Math.max(0, 1 - e / 0.28)), borne01(reste / 0.2)); };   // il claque à l'allumage, puis se referme
   function dessinerRayonsBlast(b, temps) {
     const k = forceBlast(b); if (k <= 0 || !BVB.blast) return; oRayon.temps = temps; oRayon.k = k; oRayon.echelle = SIM.T(b) * (nv(b, "blast") === 3 ? 0.84 : 1);   // niveau 3 : deux rayons, un peu plus fins pour garder l'arène lisible
     for (let i = 0; i < V(b, "blast", "rayons"); i++) { const l = b["segs" + i] || []; for (let j = 0; j < l.length; j++) { const g = l[j]; oRayon.x1 = g.x1; oRayon.y1 = g.y1; oRayon.x2 = g.x2; oRayon.y2 = g.y2; oRayon.theme = g.proprio !== b.place ? "renvoi" : "blast"; oRayon.bouche = j ? 0 : BVB.blast.reglages.bouche[nv(b, "blast")] * b.r / 48 - b.r - 22; oRayon.fin = j === l.length - 1; BVB.blast.rayon(ctx, oRayon); } }
@@ -1519,7 +1519,7 @@
     }
   }
   function dessinerEmetteur(b, place, k = 0, temps = 0) {   // dans le repère de la bille : il s'écrase et disparaît avec elle
-    const f = forceBlast(b); oBlaster.couleur = COULEURS[place].bille; oBlaster.niv = nv(b, "blast"); oBlaster.angle = angleBlast(b, k); oBlaster.place = place; oBlaster.charge = progres(b) ?? 0; oBlaster.tir = Math.min(1, f); oBlaster.reste = (b.blastFin - b.t) * PAS / REGLES.blast.duree; oBlaster.temps = temps; BVB.blast?.[oBlaster.niv === 3 ? "vaisseau" : "blaster"](ctx, oBlaster);
+    const f = forceBlast(b); oBlaster.couleur = COULEURS[place].bille; oBlaster.niv = nv(b, "blast"); oBlaster.angle = angleBlast(b, k); oBlaster.place = place; oBlaster.charge = progres(b) ?? 0; oBlaster.tir = Math.min(1, f); oBlaster.reste = (b.blastFin - b.t) * PAS / V(b, "blast", "duree"); oBlaster.temps = temps; BVB.blast?.[oBlaster.niv === 3 ? "vaisseau" : "blaster"](ctx, oBlaster);
   }
   function dessinerGele(b) {   // boule prise dans la glace
     const reste = (b.gelFin - b.t) * PAS, k = Math.min(1, reste / 0.2);
@@ -1939,8 +1939,8 @@
     b.blastFin = a1("blast") ? cycle(4.5, 2) : -1;
     if (a1("blast")) for (let k = 0; k < V(b, "blast", "rayons"); k++) { const an = angleBlast(b, k), ox = cx + Math.cos(an) * (R + 20), oy = cy + Math.sin(an) * (R + 20); b["segs" + k] = [{ x1: ox, y1: oy, x2: cx + Math.cos(an) * VT, y2: cy + Math.sin(an) * VT, proprio: pl }]; }
     b.champFin = a1("champ") ? b.t + 10 : -1;   // toujours allumé
-    if (id === "epee") b.epeeA += REGLES.epee.tour * dt;
-    if (id === "batte") b.batteA += REGLES.batte.tour * dt;
+    if (id === "epee") b.epeeA += V(b, "epee", "tour") * dt;
+    if (id === "batte") b.batteA += V(b, "batte", "tour") * dt;
     if (id === "prisonnier") { b.vitrine = true; b.chaineA += REGLES.prisonnier.tour * dt; }
     if (id === "miroir") { b.miroirA += REGLES.miroir.rotation * dt; b.miroirFin = cycle(4, 1.2); }
     if (id === "teleporteur") b.telePrepa = cycle(3, 0.6);

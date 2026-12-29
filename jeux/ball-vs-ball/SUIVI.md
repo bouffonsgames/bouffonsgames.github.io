@@ -18,7 +18,7 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - Côté du terrain : 640 à 2 joueurs (inchangé), 736 à 3 (+15 %), 832 à 4 (+30 %), réduit le 29 décembre au matin (c'était +25 % et +50 %) : `SIM.tailleArene(n)`. Le serveur ne connaît toujours que 640 : les départs sont agrandis par `SIM.creer` et réduits avant l'envoi (`ECH`). `partie.taille` force une taille (démos et vitrine : 640).
 - Côté dessin, `cadrer(p)` pose le terrain affiché ; les textes de dégâts grossissent un peu avec le terrain. Les PV, eux, ne dépendent que de la taille de la bille et ne dépassent jamais (demandé).
 - Mesuré avec +15 % / +30 % (11 000 combats) : durée médiane 32 s à 3 joueurs, 39 s à 4 (18 % au-dessus de 50 s). 1 contre 1 strictement identique.
-- Reste à faire : équilibrage à 3 et 4 joueurs, mise en ligne du second équilibrage 1 contre 1 (prêt, attend l'accord).
+- Reste à faire : équilibrage à 3 et 4 joueurs (à refaire sur les nouveaux chiffres du 1 contre 1).
 
 # État des lieux des designs (25 décembre, 23 h 15, rempli par l'utilisateur)
 
@@ -209,6 +209,14 @@ Même réponse pour les 3 niveaux de chaque pouvoir.
 - **Carrure** : une bille plus grosse prend moins de dégâts de toute sorte (Géante −15, −18, −20 %), une plus petite en prend plus (Mini +10, +12, +14 %). Le Ballon gonflé ne compte pas.
 - À régler demain, mesuré contre le même pouvoir sans passif (niveau 1, avant → après) : Turbo 60 → 88 %, Rebond explosif 62 → 94 %, Géante 56 → 82 %, Mini 34 → 35 %.
 - Petits bonus de dégâts de niveau 3 de Turbo, Mini et Rebond explosif retirés (doublon). Réglages : `ELAN` et `CARRURE` dans simulation.js.
+
+# Second équilibrage du 1 contre 1 (29 décembre, 9 h, validé par l'utilisateur)
+
+- Règles demandées : chaque pouvoir et passif entre 40 et 60 % de victoires ; un duel jamais au-dessus de 85 % ; Argent niveau 3 = Or niveau 2 = Prismatique niveau 1 ; les dégâts d'un pouvoir ne baissent jamais d'un niveau à l'autre.
+- Chaque pouvoir a ses propres dégâts de choc, de 2 à 6 (`REGLES[id].choc`, `chocDe`).
+- Bombe : vise là où l'ennemi va passer (12, 15, 15 dégâts). Chrono : cadran le plus proche de l'ennemi entre 2 essais.
+- Mesuré avant la mise en ligne : pouvoirs de 42 à 59 %, passifs de 41 à 58 % (Prolongation baissée ensuite, à remesurer) ; durée médiane 40 s en manche 1, 30 s en manche 5.
+- À surveiller : Ballon 61 % en BO5 avec passifs ; Glace contre Feu au niveau 3, 86 %.
 
 # Grand équilibrage du 1 contre 1 (28 décembre, 20 h 12, demandé et validé par l'utilisateur)
 
