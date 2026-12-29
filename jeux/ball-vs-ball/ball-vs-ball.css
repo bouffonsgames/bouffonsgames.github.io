@@ -466,3 +466,4 @@ span.bvb-mode-test { display: inline-block; padding: 8px 14px; border-radius: 99
 .bvb-recherche.trouve #recherche-autre { animation: bvb-arrivee .35s cubic-bezier(.2,1.3,.4,1); }
 @keyframes bvb-cherche { from { transform: scale(.92); opacity: .55; } to { transform: scale(1.04); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .recherche-duel .bvb-pp.vide, .bvb-recherche.trouve #recherche-autre { animation: none; } }
+.classe-quittee { margin: 0 auto 14px; padding: 10px 14px; border-radius: 14px; background: #fff1d6; color: #5a3a05; font-size: 15px; font-weight: 700; } .classe-quittee:empty { display: none; }

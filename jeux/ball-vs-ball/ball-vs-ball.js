@@ -97,7 +97,7 @@
     const l = classement?.joueurs, ligne = (j) => { const k = rangElo(j.elo); return `<li class="${j.moi ? "moi" : ""}"><span class="place">${j.place <= 3 ? ["🥇", "🥈", "🥉"][j.place - 1] : j.place}</span>${j.avatar ? `<span class="bvb-pp"><img src="${esc(j.avatar)}" alt="" loading="lazy"></span>` : `<span class="bvb-pp"><b>${esc((j.pseudo || "?")[0].toUpperCase())}</b></span>`}<span class="nom"><b>${esc(j.pseudo)}</b><small><i>${RANGS_ELO[k].nom} · </i>${j.victoires} V · ${j.parties - j.victoires} D</small></span>${ecusson(k)}<b class="elo">${j.elo}</b></li>`; };
     jeu.poser("#bvb-classement", `<h2>Classement</h2>` + (!l ? `<p>Chargement…</p>` : !l.length ? `<p>Personne n'a encore fini de partie classée. À toi de prendre la première place !</p>` : `<ol>${l.map(ligne).join("")}</ol>`) +
       `<div class="bvb-rangs">${RANGS_ELO.map((x, k) => `<span class="${c && k === i ? "actif" : ""}">${ecusson(k)}<b>${x.nom}</b><small>${k ? "dès " + x.min : "départ"}</small></span>`).join("")}</div>`);
-    $("#lancer-classe").textContent = c?.en_cours ? "Reprendre ma partie" : "Jouer";
+    $("#classe-quittee").textContent = !c?.en_cours ? "" : c.compte ? "Tu as quitté ta partie : elle compte comme une défaite." : "Tu as quitté ta partie pendant la manche 1 contre un bot : elle ne compte pas.";
   }
   async function ouvrirClasse() {
     if (!jeu.moi) return BG.ouvrirPseudo();
@@ -110,11 +110,10 @@
   // Recherche de partie : une petite fenêtre. On demande au serveur toutes les 2 s s'il y a quelqu'un ; à tout moment, on peut prendre un bot.
   let recherche = null;   // { debut, minuteur, occupe }
   const fermerRecherche = () => { if (!recherche) return; clearInterval(recherche.minuteur); recherche = null; $("#bvb-recherche").hidden = true; };
-  async function lancerClasse() {   // reprend la partie en cours, sinon ouvre la recherche
+  async function lancerClasse() {   // ouvre la recherche ; une partie quittée est abandonnée par le serveur
     if (recherche) return;
     const c = await rpcClasse("etat"); classe = c;
-    if (c.en_cours) { jeu.suivre(await rpcClasse("lancer")); BVB.son("choix"); return; }
-    const s = recherche = { debut: Date.now(), dernier: 0, occupe: false }, j = jeu.moi, m = $("#bvb-recherche");
+    const s = recherche = { avant: c.en_cours, debut: Date.now(), dernier: 0, occupe: false }, j = jeu.moi, m = $("#bvb-recherche");
     $("#recherche-titre").textContent = "Recherche d'un adversaire"; $("#recherche-erreur").textContent = ""; $("#recherche-bot").disabled = $("#recherche-annuler").disabled = false; m.classList.remove("trouve");
     jeu.poser("#recherche-moi", `<span class="bvb-pp">${j.avatar ? `<img src="${esc(j.avatar)}" alt="">` : `<b>${esc((j.pseudo || "?")[0].toUpperCase())}</b>`}</span><b>${esc(j.pseudo)}</b><small>${RANGS_ELO[rangElo(c.elo)].nom} · ${c.elo}</small>`);
     jeu.poser("#recherche-autre", `<span class="bvb-pp vide"><b>?</b></span><b>…</b><small>&nbsp;</small>`);
@@ -148,7 +147,7 @@
   });
   async function annulerRecherche() {
     const s = recherche; if (!s || s.trouve) return; fermerRecherche();
-    try { const c = await rpcClasse("annuler"); classe = c; if (c.en_cours && !jeu.partie) jeu.suivre(await rpcClasse("lancer")); else renduClasse(); } catch { /* sans nouvelles de nous, le serveur nous retire de la file en quelques secondes */ }
+    try { const c = await rpcClasse("annuler"); classe = c; if (c.en_cours && c.en_cours !== s.avant && !jeu.partie) jeu.suivre(await rpcClasse("lancer")); else renduClasse(); } catch { /* sans nouvelles de nous, le serveur nous retire de la file en quelques secondes */ }
   }
   $("#recherche-annuler")?.addEventListener("click", annulerRecherche);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && recherche) annulerRecherche(); });
@@ -165,6 +164,13 @@
     try { await lancerClasse(); } catch (err) { $("#erreur-fin").textContent = err.message; }
     b.disabled = false;
   }, true);
+  // Partie classée en cours : la page dit au serveur qu'on est là. Sans nouvelles pendant 45 s, on a quitté (supabase/103).
+  let presence = { id: null, t: 0 };
+  setInterval(() => {
+    const p = jeu.partie; if (!p?.classee || p.statut === "finie" || p.statut === "salon") return;
+    if (presence.id === p.id && Date.now() - presence.t < 10000) return;
+    presence = { id: p.id, t: Date.now() }; rpcClasse("present").catch(() => { if (presence.id === p.id) presence.t = Date.now() - 7000; });
+  }, 1000);
   // Fin d'un combat classé : le serveur refait le combat et annonce le vainqueur (supabase/functions/bvb-verifier). On insiste tant que le combat n'est pas validé.
   async function verifierCombat(p) {
     for (let essai = 0; jeu.partie?.id === p.id && jeu.partie.numero === p.numero && jeu.partie.statut === "combat"; essai++) {
