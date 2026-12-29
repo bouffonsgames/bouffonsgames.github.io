@@ -614,13 +614,22 @@
   }
   // ------------------------------------------------------------ Draft : 3 tours, 1 carte parmi 3 à chaque tour
   // Carte du draft ou de la bibliothèque. niv : niveau affiché (2 ou 3 : on montre aussi ce qui change).
-  const carteHTML = (id, attrs = "", niv = 1, extra = "") => {
+  // Dessin choisi par l'utilisateur (29 décembre) : la couleur dit le rang, les étoiles disent le niveau, l'image dit le type
+  // (la vraie bille du joueur pour un pouvoir, dessinée par majMinis ; un symbole dans un rond pour un passif).
+  const ETOILE = (() => {
+    const p = Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 24 : 46, an = i * Math.PI / 5; return [50 + r * Math.sin(an), 52 - r * Math.cos(an)].map((v) => v.toFixed(1)).join(" "); });
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><path class="e4" d="M${p.join("L")}Z"/>${p.map((q, i) => `<path class="e${[1, 2, 1, 3, 2, 3, 3, 2, 1, 0][i]}" d="M50 52L${q}L${p[(i + 1) % 10]}Z"/>`).join("")}</svg>`;
+  })();
+  const ZOOM = { epee: 108, batte: 112, tourelle: 108, trou_noir: 108, chaos: 112, prisonnier: 125, ange: 120, roi: 112, feu: 118, glace: 118, champ: 112, blast: 125, bombe: 118, chrono: 125, toile: 125, samourai: 125, miroir: 135, pics: 135, oeil: 130 };   // pouvoirs qui prennent de la place (145 sinon)
+  const carteHTML = (id, attrs = "", niv = 1, extra = "", balise = "button") => {
     const c = BVB.CARTES[id]; if (!c) return "";
     const ty = BVB.TYPES[c.type], rg = c.rang != null ? BVB.RANGS[c.rang] : null, enCours = BVB.EN_COURS?.has(id);
     const plus = niv >= 2 && c.niv2 ? `<span class="bvb-carte-niv"><b>Niv 2</b> ${esc(c.niv2)}</span>${niv >= 3 && c.niv3 ? `<span class="bvb-carte-niv n3"><b>Niv 3</b> ${esc(c.niv3)}</span>` : ""}` : "";
-    return `<button type="button" class="bvb-carte${rg ? ` rang-${c.rang}` : ""}${enCours ? " en-cours" : ""}" style="--t:${ty.couleur}${rg ? `;--rg:${rg.couleur}` : ""}" ${attrs}>${rg ? `<span class="bvb-rang">${rg.nom}</span>` : ""}` +
-      `${enCours ? `<span class="bvb-chantier" title="Pas encore codée : elle n'a pas encore d'effet en combat">🚧 En construction</span>` : ""}${extra}<span class="bvb-carte-emoji">${c.emoji}</span>` +
-      `<span class="bvb-carte-type">${ty.nom}${niv >= 2 ? `<span class="bvb-carte-nivtxt"> · niveau ${niv}</span>` : ""}</span><b>${esc(c.nom)}</b><span class="bvb-carte-desc">${esc(c.desc)}</span>${plus}</button>`;
+    return `<${balise}${balise === "button" ? ` type="button"` : ""} class="bvb-carte rang-${c.rang ?? 0}${enCours ? " en-cours" : ""}" style="--t:${ty.couleur}${rg ? `;--rg:${rg.couleur}` : ""}" ${attrs}>` +
+      `<span class="bvb-etoiles n${niv}" role="img" aria-label="Niveau ${niv}">${ETOILE.repeat(niv)}</span>` +
+      `<span class="bvb-carte-art">${c.type === 0 ? `<canvas class="bvb-mini" data-mini="${id}" data-niv="${niv}" style="--z:${ZOOM[id] || 145}cqw" width="10" height="10" aria-hidden="true"></canvas>` : `<span class="bvb-carte-emoji">${c.emoji}</span>`}</span>` +
+      `<b class="bvb-carte-nom">${esc(c.nom)}</b><span class="bvb-carte-type">${ty.nom}${rg ? `<span class="bvb-carte-rg"> ${rg.nom}</span>` : ""}</span>${extra}` +
+      `${enCours ? `<span class="bvb-chantier" title="Pas encore codée : elle n'a pas encore d'effet en combat">🚧 En construction</span>` : ""}<span class="bvb-carte-desc">${esc(c.desc)}</span>${plus}</${balise}>`;
   };
   // ------------------------------------------------------------ Entraînement seul contre une cible : vitesse, pause, image par image, niveaux
   // Le combat suit alors un temps local (s.horloge, en secondes depuis le départ) au lieu de l'heure du serveur.
@@ -824,7 +833,7 @@
       ? `<h2>${m.pret ? "✅ Tu es prêt" : "Tes 3 cartes"}</h2>${actions}${m.pret ? `<p class="bvb-attente">En attente des autres joueurs…</p>` : ""}`
       : tour < 3
       ? `${classique(p) ? `<p class="bvb-manche-titre">Manche 1 · Le build</p>` : ""}${p.mode_test ? `<div class="bvb-bandeau test">🧪 Mode test · toutes les cartes</div>` : bandeauRang(rang)}<h2>Tour ${tour + 1} / 3 · Choisis ${BVB.TOURS[tour].choix}</h2>${actions}${choixNiveau}` +
-        `<div class="bvb-offre${p.mode_test ? " tout" : ""}">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`, p.mode_test ? niveauTest : 1)).join("")}</div>` +
+        `<div class="bvb-offre${p.mode_test ? " tout" : ""}">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`, p.mode_test ? niveauTest : 1)).join("")}</div>${DETAIL}` +
         `${boutonReroll(p, m)}<p class="bvb-draft-aide">Clique sur une carte pour voir ta bille avec, puis valide.</p><button type="button" class="bouton plein" id="bvb-valider" hidden>Valider</button>`
       : `<h2>✅ Tes 3 cartes sont prêtes</h2><p class="bvb-attente">En attente des autres joueurs…</p>`);
     jeu.poser("#bvb-draft-autres", simulable(p) ? `<div class="bvb-camps">${campHTML(p, 0)}</div>` : autres);
@@ -877,14 +886,14 @@
       haut = `<p class="bvb-manche-titre">🏆 Bonus du vainqueur</p><h2>Améliore un passif en plus</h2><p class="bvb-draft-aide sous">✅ ${resume(m.premier_choix)}. Tu as gagné la manche : un de tes passifs gagne un niveau de plus.</p>` +
         `<div class="bvb-offre amelio">${(m.cartes || []).map((id, i) => (i === 0 ? "" : nvx[i] >= 3
           ? carteHTML(id, `disabled aria-disabled="true"`, 3, `<span class="bvb-montee max">Niveau max</span>`)
-          : carteHTML(id, `data-choisir="${id}"`, nvx[i] + 1, `<span class="bvb-montee">Niv ${nvx[i]} → ${nvx[i] + 1}</span>`))).join("")}</div>` +
+          : carteHTML(id, `data-choisir="${id}"`, nvx[i] + 1, `<span class="bvb-montee">Niv ${nvx[i]} → ${nvx[i] + 1}</span>`))).join("")}</div>${DETAIL}` +
         `<button type="button" class="bouton plein" id="bvb-valider" hidden>Valider</button>`;
     } else if (role === "passif") {
       const choixNiveau = p.mode_test ? `<div class="bvb-niveaux" role="group" aria-label="Niveau de la carte">Niveau :${[1, 2, 3].map((v) =>
         `<button type="button" data-niveau="${v}" class="${v === niveauTest ? "actif" : ""}" aria-pressed="${v === niveauTest}">${v}</button>`).join("")}</div>` : "";
       haut = `${titre}${p.mode_test ? `<div class="bvb-bandeau test">🧪 Mode test · tous les passifs</div>` : bandeauRang(Number.isInteger(p.rang_choix) ? p.rang_choix : rangOffre(m.offre))}` +
         `<h2>Choisis un nouveau passif</h2>${choixNiveau}` +
-        `<div class="bvb-offre${p.mode_test ? " tout" : ""}">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`, p.mode_test ? niveauTest : 1)).join("")}</div>` +
+        `<div class="bvb-offre${p.mode_test ? " tout" : ""}">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`, p.mode_test ? niveauTest : 1)).join("")}</div>${DETAIL}` +
         `${boutonReroll(p, m)}${(+m.rerolls || 0) > 1 ? `<p class="bvb-bonus">🎲 Tu as perdu une manche : tu as un reroll de plus.</p>` : ""}` +
         `<button type="button" class="bouton plein" id="bvb-valider" hidden>Valider</button>`;
     } else {
@@ -892,7 +901,7 @@
       haut = `${titre}<h2>Améliore une carte</h2><p class="bvb-draft-aide sous">Ton pouvoir ou un de tes passifs gagne un niveau. Le pouvoir ne monte qu'aux manches 3 et 5.</p>` +
         `<div class="bvb-offre amelio">${(m.cartes || []).map((id, i) => nvx[i] >= 3
           ? carteHTML(id, `disabled aria-disabled="true"`, 3, `<span class="bvb-montee max">Niveau max</span>`)
-          : carteHTML(id, `data-choisir="${id}"`, nvx[i] + 1, `<span class="bvb-montee">Niv ${nvx[i]} → ${nvx[i] + 1}</span>`)).join("")}</div>` +
+          : carteHTML(id, `data-choisir="${id}"`, nvx[i] + 1, `<span class="bvb-montee">Niv ${nvx[i]} → ${nvx[i] + 1}</span>`)).join("")}</div>${DETAIL}` +
         `${(+m.bonus || 0) > 0 ? `<p class="bvb-bonus">🎲 Ton reroll bonus est gardé pour ton prochain choix de carte.</p>` : ""}` +
         `<button type="button" class="bouton plein" id="bvb-valider" hidden>Valider</button>`;
     }
@@ -900,11 +909,19 @@
     jeu.poser("#bvb-draft-autres", p.joueurs.filter((j) => j.id !== m.id).map((j) => `<span>${pastille(j, j.place)} ${esc(j.pseudo)} · ${j.choix_fait ? "✅" : j.etape === "bonus" ? "🏆 bonus…" : "⏳"}</span>`).join(""));
     majSelection();
   }
+  const DETAIL = `<div class="bvb-detail" aria-live="polite"></div>`;   // sur téléphone : les cartes sont petites, celle qu'on touche s'affiche en grand ici
+  function majDetail(p, amel) {
+    const el = document.querySelector("#bvb-draft-haut .bvb-detail"); if (!el) return;
+    const m = moi(), i = (m.cartes || []).indexOf(selection), niv = amel ? Math.min(3, (+(m.niveaux || [])[i] || 1) + 1) : p?.mode_test ? niveauTest : 1, cle = selection ? `${selection}:${niv}` : "";
+    if ((el.dataset.cle || "") === cle) return;
+    el.dataset.cle = cle; el.innerHTML = selection ? carteHTML(selection, "", niv, amel ? `<span class="bvb-montee">Niv ${niv - 1} → ${niv}</span>` : "", "div") : "";
+  }
   // Carte sélectionnée : surlignée, bouton « Valider », et la bille de l'aperçu la porte.
   function majSelection() {
     document.querySelectorAll(".bvb-offre [data-choisir]").forEach((b) => b.classList.toggle("choisie", b.dataset.choisir === selection));
     const v = $("#bvb-valider"), c = selection && BVB.CARTES[selection];
     const p = jeu.partie, amel = ameliore(p);
+    majDetail(p, amel);
     if (v) {
       v.hidden = !c;
       if (c && amel) { const m = moi(), i = (m.cartes || []).indexOf(selection); v.textContent = `Améliorer ${c.emoji} ${c.nom} au niveau ${Math.min(3, (+(m.niveaux || [])[i] || 1) + 1)}`; }
@@ -1924,8 +1941,12 @@
     else if (vu && (choix || mes.length < 3) && !mes.includes(vu)) { cartes = [...mes, vu]; niveaux = [...niveaux, p?.mode_test ? niveauTest : 1]; }
     const cle = `${m.id}:${cartes.join(",")}:${niveaux.join(",")}`;
     if (!vitrine || vitrine.cle !== cle) vitrine = creerVitrine(m, cartes, niveaux, cle);
+    animerVitrine(vitrine, cv, m, dt);
+  }
+  // Avance la vitrine v de dt et la dessine dans cv (dessin = false : seulement le temps qui passe).
+  function animerVitrine(v, cv, m, dt, dessin = true) {
     cadrer({ taille: 640 });   // la vitrine est réglée pour le petit terrain
-    const v = vitrine, fx = v.fx, b = v.b, pl = v.pl, R = v.R, cx = VC, cy = VC, R0 = Math.random;
+    const fx = v.fx, b = v.b, pl = v.pl, R = v.R, cx = VC, cy = VC, R0 = Math.random;
     v.t += dt; b.t = v.t / PAS; v.bs.n = Math.floor(b.t);
     const a1 = (id) => a(b, id), id = b.pouvoir;
     const chaque = (cle2, sec, f) => { v.minuteurs[cle2] ??= sec * 0.35; v.minuteurs[cle2] -= dt; if (v.minuteurs[cle2] <= 0) { v.minuteurs[cle2] = sec; f(); } };
@@ -2028,6 +2049,7 @@
     if (a1("glu")) chaque("glu", 2, () => { const an = R0() * 6.28; for (let k = 0; k < 8; k++) fx.point(cx + Math.cos(an) * R, cy + Math.sin(an) * R, Math.cos(an + (R0() - 0.5)) * 120, Math.sin(an + (R0() - 0.5)) * 120, 0.6, 3, "#8ce65a"); });
     fx.maj(dt, () => [cx, cy, R]); v.vfx?.update(dt);
     v.flashV = Math.max(0, (v.flashV || 0) - dt * 3);
+    if (!dessin) return;
     // --- dessin (fond transparent)
     const dpr = window.devicePixelRatio || 1, cote = cv.clientWidth || 280;
     if (cv.width !== Math.round(cote * dpr)) cv.width = cv.height = Math.round(cote * dpr);
@@ -2082,6 +2104,30 @@
       fx.dessinerTextes(ctx);
     } finally { canvas = canvasJeu; ctx = ctxJeu; }
   }
+  // Images des cartes : la bille du joueur avec le pouvoir, fixe (une photo de la vitrine à un bon moment). Une seule par image affichée,
+  // et refaite deux ou trois fois au début, le temps que les dessins et la photo du joueur soient chargés.
+  const POSE = { bombe: 1.5, eclair: 0.66, feu: 0.05, glace: 0.05, puante: 0.9, blast: 0.05 }, POSE_BASE = 0.5,   // le moment de la photo, en secondes
+     REPRISES = [0, 900, 3000, 8000];
+  let minisVus = 0;
+  function majMinis(now) {
+    if (now - minisVus < 60) return; minisVus = now;
+    const m = { place: 0, ...(jeu.moi || {}), ...(jeu.partie ? moi() : {}) }; m.place ??= 0;
+    const qui = `${m.place}:${m.avatar || ""}:${m.pseudo || ""}`;
+    for (const cv of document.querySelectorAll("canvas.bvb-mini")) {
+      const e = (cv.mini ||= { n: 0, t: 0 }), large = cv.clientWidth;
+      if (e.qui !== qui || e.large !== large) { e.qui = qui; e.large = large; e.n = 0; e.t = now; }
+      if (!large || e.n >= REPRISES.length || now - e.t < REPRISES[e.n]) continue;
+      const z = cv.getBoundingClientRect(); if (z.bottom < -200 || z.top > innerHeight + 200) continue;
+      e.n++;
+      const id = cv.dataset.mini, garde = vitrine;
+      try {
+        const v = vitrine = creerVitrine(m, [id], [+cv.dataset.niv || 1], "mini"); v.muet = true; if (id === "blast") v.b.blastA0 = -1.05;   // le Blast pointe toujours en haut à droite
+        for (let k = 0, n = Math.round((POSE[id] ?? POSE_BASE) * 30); k < n; k++) animerVitrine(v, cv, m, 1 / 30, false);
+        animerVitrine(v, cv, m, 1 / 60);
+      } finally { vitrine = garde; }
+      return;
+    }
+  }
   // Bibliothèque : vrai combat de démonstration en boucle, au niveau choisi.
   const POUVOIR_DEMO = { recharge: "missile", echo: "missile", crescendo: "missile", demesure: "blast", prolonge: "blast", deja_pret: "bombe", puissance: "blast", coup_de_jus: "missile", intouchable: "missile" };
   const PV_DEMO = { sursaut: 54, evasion: 29, repousseur: 64, forme_finale: 44, poupee: 8 };   // passifs qui ne se voient qu'avec peu de PV
@@ -2124,7 +2170,7 @@
   function boucle(now) {
     let dt = Math.min(0.05, (now - dernier) / 1000); dernier = now;
     try {
-      majDemoCarte(dt);
+      majDemoCarte(dt); majMinis(now);
       const p = jeu.partie;
       if (p && (p.statut === "draft" || p.statut === "choix")) {
         const t = jeu.maintenant();

@@ -3,6 +3,15 @@
 Liste « fait / reste à faire », pour reprendre sans rien oublier si le travail est coupé.
 
 
+# Nouveau dessin des cartes (29 décembre, demandé)
+
+- Base choisie par l'utilisateur : rectangle arrondi, liseré fin, lumière au centre, étoile sur le bord du haut. **La couleur dit le rang** (bleu acier, or, violet), **les étoiles disent le niveau** (1 à 3), **l'image dit le type**.
+- `carteHTML` (ball-vs-ball.js) sert au draft, aux améliorations et à la bibliothèque. Tout est réglé sur la largeur de la carte (`cqw`).
+- Pouvoirs : la vraie bille du joueur, dessinée par `majMinis` avec le moteur de la vitrine (`animerVitrine`). `ZOOM` : cadrage de chaque pouvoir ; `POSE` : moment de la photo. L'image est fixe, une seule est dessinée à la fois.
+- Passifs : l'emoji dans un rond, **en attendant** les 60 symboles à dessiner.
+- Téléphone : 3 petites cartes (image et nom), et celle qu'on touche s'affiche en grand dessous (`.bvb-detail`). En mode test, l'aperçu flotte toujours en bas à droite.
+- Prévu ensuite, une étape à la fois : 1. rayons doux derrière la bille aux niveaux 2 et 3 ; 2. un grand effet qui déborde du cadre au niveau 3 ; 3. reflet, étoiles qui brillent, particules.
+
 # Map en image (29 décembre, demandé)
 
 - `export-map.html` (non reliée au site) : exporte `map_debug_exact`, `map_floor_only`, `map_walls_mask` (blanc = jouable) et `map_a_redessiner` en 2816 × 2816 (×4), et permet d'essayer une image redessinée.

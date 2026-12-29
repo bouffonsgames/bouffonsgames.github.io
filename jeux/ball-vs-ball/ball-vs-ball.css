@@ -1,3 +1,4 @@
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url("../../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2"); }   /* nom des cartes */
 /* Ball vs Ball */
 .bvb { max-width: 720px; margin: 0 auto; padding: 18px 14px 50px; }
 
@@ -69,27 +70,36 @@
 .bvb-test { gap: 8px; flex-wrap: wrap; }
 @media (max-width: 520px) { .bvb-barres[data-n="3"] { grid-template-columns: 1fr; } .bvb-siege { min-width: 120px; flex: 0 1 40%; } .bvb-duel .vs { display: none; } }
 
-/* Cartes (draft et bibliothèque) */
-.bvb-carte { --t: #888; position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 16px 12px 14px;
-  border-radius: 18px; border: 0; background: #fff; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t) 45%, transparent), 0 8px 22px rgba(20,20,60,.08);
-  font: inherit; color: #1b1930; cursor: pointer; transition: transform .15s, box-shadow .15s; }
-.bvb-carte:not([disabled]):hover { transform: translateY(-4px); box-shadow: inset 0 0 0 3px var(--t), 0 14px 30px rgba(20,20,60,.15); }
-.bvb-carte[disabled] { cursor: default; }
-.bvb-carte-emoji { font-size: 38px; line-height: 1.1; }
-.bvb-carte-type { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--t); }
-.bvb-carte b { font-size: 16px; }
-.bvb-carte-desc { font-size: 13px; color: #5d5b70; line-height: 1.35; }
-.bvb-carte.vide { justify-content: center; min-height: 90px; background: #f3f2f9; box-shadow: inset 0 0 0 2px #e2e0ee; color: #a5a2c2; font-weight: 800; }
+/* Cartes (draft et bibliothèque), dessin choisi le 29 décembre : la couleur dit le rang, les étoiles disent le niveau.
+   Tout est réglé sur la largeur de la carte (cqw) : la même carte sert en petit et en grand. */
+.bvb-carte { --b0: #cdd9ec; --b1: #7787a8; --f0: #5d7097; --f1: #4a5b80; --f2: #2f3b5a; --lum: #93abd6; --e0: #fff; --e1: #dbe5f5; --e2: #a9b8d4; --e3: #8292b5; --e4: #4a5878; --hal: rgba(219,232,255,.55);
+  container-type: inline-size; position: relative; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; width: 100%; min-width: 0; padding: 0 0 16px; text-align: center; border: 0; border-radius: 18px; font: inherit; color: #fff; cursor: pointer;
+  background: radial-gradient(circle at 50% 30%, var(--lum), color-mix(in srgb, var(--lum) 55%, transparent) 26%, transparent 62%) padding-box, linear-gradient(var(--f0), var(--f1) 50%, var(--f2) 80%) padding-box, linear-gradient(var(--b0), var(--b1)) border-box;
+  border: 3px solid transparent; box-shadow: 0 8px 18px rgba(10,14,34,.32); transition: transform .15s, box-shadow .15s; }
+.bvb-carte.rang-1 { --b0: #d6a04a; --b1: #a3662c; --f0: #a5671c; --f1: #935618; --f2: #6f3f17; --lum: #d09024; --e0: #fff3a8; --e1: #ffdf7c; --e2: #f6b944; --e3: #dd8f2c; --e4: #8a4a12; --hal: rgba(255,216,115,.55); }
+.bvb-carte.rang-2 { --b0: #ffc6ee; --b1: #8fa8f5; --f0: #7d50bd; --f1: #643ea6; --f2: #3f2b80; --lum: #c48af0; --e0: #fff0fb; --e1: #f6c9f5; --e2: #c3a8ff; --e3: #8fb4ff; --e4: #5b3a9c; --hal: rgba(240,196,255,.55); }
+.bvb-carte:is(button):not([disabled]):hover { transform: translateY(-4px); box-shadow: 0 14px 26px rgba(10,14,34,.4); }
+.bvb-carte[disabled], div.bvb-carte { cursor: default; }
+.bvb-etoiles { position: absolute; z-index: 2; left: 0; right: 0; top: -7.5cqw; display: flex; justify-content: center; align-items: center; pointer-events: none; }
+.bvb-etoiles svg { width: 17cqw; height: 17cqw; flex: none; overflow: visible; border-radius: 50%; background: radial-gradient(closest-side, var(--hal), transparent); background-size: 100% 100%; }
+.bvb-etoiles.n1 svg { width: 19cqw; height: 19cqw; }
+.bvb-etoiles.n3 svg:nth-child(2) { width: 20cqw; height: 20cqw; margin-top: -3cqw; }
+.bvb-etoiles path { stroke-width: .6; stroke-linejoin: round; }
+.bvb-etoiles .e0 { fill: var(--e0); stroke: var(--e0); } .bvb-etoiles .e1 { fill: var(--e1); stroke: var(--e1); } .bvb-etoiles .e2 { fill: var(--e2); stroke: var(--e2); } .bvb-etoiles .e3 { fill: var(--e3); stroke: var(--e3); }
+.bvb-etoiles .e4 { fill: var(--e4); stroke: var(--e4); stroke-width: 9; }
+.bvb-carte-art { position: relative; display: grid; place-items: center; height: 96cqw; overflow: hidden; border-radius: 15px 15px 0 0; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+.bvb-mini { position: absolute; left: 50%; top: 52%; width: var(--z, 145cqw); height: var(--z, 145cqw); transform: translate(-50%, -50%); }
+.bvb-carte-emoji { display: grid; place-items: center; width: 56cqw; height: 56cqw; margin-top: 3cqw; border-radius: 50%; background: color-mix(in srgb, var(--e4) 45%, transparent); font-size: 31cqw; line-height: 1; }
+.bvb-carte .bvb-carte-nom { display: block; padding: 0 6px; font-family: "Barlow Condensed", "Bricolage Grotesque", system-ui, sans-serif; font-weight: 700; font-size: clamp(15px, 13cqw, 31px); line-height: 1.08; overflow-wrap: anywhere; color: #fff; text-shadow: 0 1px 3px rgba(20,8,20,.45); }
+.bvb-carte-type { display: block; margin-top: 3px; font-size: 13px; font-weight: 700; color: var(--e1); }
+.bvb-carte-rg { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* le rang se voit à la couleur : ce texte est pour les lecteurs d'écran */
+.bvb-carte-desc { display: block; margin-top: 7px; padding: 0 12px; font-size: 14px; line-height: 1.35; color: #fff; text-shadow: 0 1px 2px rgba(20,8,20,.4); }
+.bvb-detail { display: none; }
 
 .bvb-draft { text-align: center; }
 .bvb-draft[hidden] { display: none; }
 .bvb-draft h2 { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-size: clamp(22px, 4vw, 30px); margin: 6px 0 16px; }
-.bvb-offre { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 26px; }
-.bvb-offre .bvb-carte { min-height: 220px; }
-.bvb-mes-cartes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 auto 16px; max-width: 520px; }
-.bvb-mes-cartes .bvb-carte { padding: 10px 8px; transform: scale(.96); }
-.bvb-mes-cartes .bvb-carte-desc { display: none; }
-.bvb-mes-cartes .bvb-carte-emoji { font-size: 26px; }
+.bvb-offre { display: grid; grid-template-columns: repeat(3, minmax(0, 250px)); justify-content: center; gap: 30px 18px; margin: 26px 0; }
 .bvb-autres { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; color: #5d5b70; font-weight: 700; }
 .bvb-autres span { display: inline-flex; align-items: center; gap: 6px; }
 .bvb-autres .bvb-pp { width: 26px; height: 26px; font-size: 12px; box-shadow: 0 0 0 2px var(--c); }
@@ -103,9 +113,8 @@
 .bvb-biblio h2 { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-size: 28px; margin: 0 0 4px; }
 .bvb-biblio h3 { margin: 22px 0 10px; font-size: 15px; text-transform: uppercase; letter-spacing: .05em; }
 .bvb-biblio-aide { margin: 0; color: #6b6b75; }
-.bvb-biblio-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-@media (max-width: 760px) { .bvb-biblio-grille { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 520px) { .bvb-offre { grid-template-columns: 1fr; } .bvb-offre .bvb-carte { min-height: 0; } }
+.bvb-biblio-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 30px 16px; padding-top: 14px; }
+@media (max-width: 760px) { .bvb-biblio-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 12px; } }
 
 /* Bouton son, en haut à droite de l'arène */
 .bvb-son-ligne { width: min(100%, 640px); margin: 0 auto 8px; display: flex; justify-content: flex-end; }
@@ -123,7 +132,6 @@
 .bvb-offre .bvb-carte { animation: bvb-arrivee .45s cubic-bezier(.2,1.4,.4,1) backwards; }
 .bvb-offre .bvb-carte:nth-child(2) { animation-delay: .08s; }
 .bvb-offre .bvb-carte:nth-child(3) { animation-delay: .16s; }
-@keyframes bvb-brille { 0%, 100% { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t) 45%, transparent), 0 8px 22px rgba(20,20,60,.08); } 50% { box-shadow: inset 0 0 0 3px var(--t), 0 0 26px color-mix(in srgb, var(--t) 45%, transparent); } }
 .bvb-offre .bvb-carte:hover .bvb-carte-emoji { animation: bvb-saut .5s ease; }
 @keyframes bvb-saut { 40% { transform: translateY(-8px) scale(1.15) rotate(-6deg); } }
 
@@ -131,20 +139,31 @@
 .bvb-apercu { margin: 0 auto 10px; text-align: center; }
 .bvb-apercu canvas { display: block; width: 340px; height: 340px; margin: 0 auto; }
 .bvb-apercu figcaption { min-height: 20px; margin-top: 2px; font-size: 14px; font-weight: 800; color: #6b6b75; }
-.bvb-offre .bvb-carte.choisie { transform: translateY(-6px); box-shadow: inset 0 0 0 4px var(--t), 0 0 0 4px color-mix(in srgb, var(--t) 25%, transparent), 0 16px 34px rgba(20,20,60,.18); }
-.bvb-offre .bvb-carte.choisie::after { content: "✓"; position: absolute; top: 10px; right: 12px; width: 26px; height: 26px; border-radius: 50%; background: var(--t); color: #fff; font-weight: 900; line-height: 26px; }
+.bvb-offre .bvb-carte.choisie { transform: translateY(-6px); box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--b1), 0 16px 30px rgba(10,14,34,.4); }
+.bvb-offre .bvb-carte.choisie::after { content: "✓"; position: absolute; z-index: 3; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; background: #3ee08f; color: #0f2a1d; font-weight: 900; line-height: 26px; }
 .bvb-draft-aide { margin: -12px 0 10px; font-size: 14px; color: #6b6b75; }
 #bvb-valider { margin: 0 auto 6px; min-width: 240px; }
 #bvb-valider[hidden] { display: none; }
-@media (max-width: 640px) {   /* sur téléphone, la bille flotte en bas à droite pour rester visible pendant qu'on choisit */
-  .bvb-apercu { position: fixed; right: 6px; bottom: 6px; z-index: 30; margin: 0; }
-  .bvb-apercu canvas { width: 160px; height: 160px; }
-  .bvb-apercu figcaption { display: none; }
-  .bvb-draft { padding-bottom: 150px; }
+@media (max-width: 640px) {   /* sur téléphone : petites cartes (image et nom), et celle qu'on touche en grand juste en dessous */
+  .bvb-offre:not(.tout) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 10px; margin: 20px 0 14px; }
+  .bvb-offre:not(.tout) .bvb-carte { padding-bottom: 10px; border-radius: 13px; }
+  .bvb-offre:not(.tout) .bvb-carte-art { border-radius: 10px 10px 0 0; }
+  .bvb-offre:not(.tout) :is(.bvb-carte-desc, .bvb-carte-niv, .bvb-carte-type, .bvb-montee:not(.max)) { display: none; }
+  .bvb-offre:not(.tout) .bvb-carte.choisie { transform: none; box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--b1); }
+  .bvb-offre:not(.tout) .bvb-carte.choisie::after { top: auto; bottom: -9px; right: 50%; transform: translateX(50%); width: 22px; height: 22px; line-height: 22px; font-size: 13px; }
+  .bvb-offre:not(.tout) + .bvb-detail:not(:empty) { display: block; width: min(250px, 80%); margin: 30px auto 16px; }
+  .bvb-detail .bvb-carte { animation: bvb-apparait .25s ease; }
+  .bvb-apercu canvas { width: 230px; height: 230px; }
+  /* Mode test : toutes les cartes à la suite, donc la bille flotte en bas à droite pour rester visible */
+  .bvb-choix-zone:has(.bvb-offre.tout) .bvb-apercu { position: fixed; right: 6px; bottom: 6px; z-index: 30; margin: 0; }
+  .bvb-choix-zone:has(.bvb-offre.tout) .bvb-apercu canvas { width: 160px; height: 160px; }
+  .bvb-choix-zone:has(.bvb-offre.tout) .bvb-apercu figcaption { display: none; }
+  .bvb-choix-zone:has(.bvb-offre.tout) { padding-bottom: 150px; }
 }
 
 /* Bibliothèque : fenêtre d'aperçu d'une carte en combat */
 [data-bvb-biblio] .bvb-carte { cursor: pointer; }
+[data-bvb-biblio] .bvb-carte-desc { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; padding: 0; margin: 7px 12px 0; font-size: 13px; }   /* le texte entier est dans la fenêtre qui s'ouvre au clic */
 [data-bvb-biblio] .bvb-carte:hover { transform: translateY(-4px); }
 .bvb-modale { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(8,10,24,.78); animation: bvb-fondu .2s ease; }   /* pas de flou derrière : il faisait tomber l’animation à 30 images/s */
 .bvb-modale[hidden] { display: none; }
@@ -157,12 +176,7 @@
 .bvb-modale-type { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
 @keyframes bvb-fondu { from { opacity: 0; } }
 
-/* Rangs des pouvoirs : Argent, Or (et Prismatique plus tard) */
-.bvb-carte.rang-0, .bvb-carte.rang-1, .bvb-carte.rang-2 { box-shadow: inset 0 0 0 3px var(--rg), 0 8px 22px rgba(20,20,60,.08); }
-.bvb-carte.rang-0, .bvb-carte.rang-1, .bvb-carte.rang-2 { background-image: linear-gradient(160deg, color-mix(in srgb, var(--rg) 22%, transparent), transparent 60%); }
-.bvb-rang { position: absolute; top: 8px; left: 10px; padding: 2px 8px; border-radius: 999px; background: var(--rg); color: #1b1930; font-size: 10px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
-.bvb-carte.rang-1 .bvb-rang { background: linear-gradient(90deg, #ffe08a, #ffbe2e, #ffe08a); }
-.bvb-carte.rang-0 .bvb-rang { background: linear-gradient(90deg, #e6ebf5, #aeb8cc, #e6ebf5); }
+/* Rang du tour */
 .bvb-bandeau { display: inline-block; margin: 0 auto 4px; padding: 6px 18px; border-radius: 999px; font-weight: 900; font-size: 16px; color: #1b1930;
   background: linear-gradient(90deg, color-mix(in srgb, var(--rg) 55%, #fff), var(--rg), color-mix(in srgb, var(--rg) 55%, #fff)); box-shadow: 0 6px 20px color-mix(in srgb, var(--rg) 45%, transparent);
   animation: bvb-bandeau .6s cubic-bezier(.2,1.5,.4,1) backwards; }
@@ -176,33 +190,20 @@
 .bvb-prisma.actif { border: 2px solid #b26bff; background: linear-gradient(100deg, rgba(178,107,255,.24), rgba(63,169,255,.2), rgba(255,120,200,.22)); color: inherit; }
 span.bvb-mode-test { display: inline-block; padding: 8px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; }
 .bvb-bandeau.test { --rg: #3ee08f; background: linear-gradient(90deg, #b9f5d6, #3ee08f, #b9f5d6); }
-.bvb-offre.tout { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
-.bvb-offre.tout .bvb-carte { min-height: 0; padding: 22px 8px 10px; }
+.bvb-offre.tout { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 24px 12px; }
+.bvb-offre.tout .bvb-carte { padding-bottom: 10px; }
 .bvb-offre.tout .bvb-carte-desc { display: none; }   /* l'aperçu de la bille montre l'effet */
-.bvb-offre.tout .bvb-carte-emoji { font-size: 30px; }
-.bvb-offre.tout .bvb-carte b { font-size: 14px; }
 .bvb-offre.tout .bvb-carte:nth-child(n) { animation-delay: 0s; }
 
-/* Prismatique : cadre et étiquette arc-en-ciel qui bougent */
-.bvb-carte.rang-2 { box-shadow: 0 8px 26px rgba(255,106,213,.35); }
-.bvb-carte.rang-2::before { content: ""; position: absolute; inset: 0; padding: 3px; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(120deg, #ff6ad5, #ffd76a, #6fe3ff, #9b5cff, #ff6ad5); background-size: 300% 300%; animation: bvb-prisma 4s linear infinite;
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-.bvb-carte.rang-2 .bvb-rang { background: linear-gradient(90deg, #ff6ad5, #ffd76a, #6fe3ff, #9b5cff); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
 .bvb-bandeau.rang-2 { background: linear-gradient(90deg, #ff6ad5, #ffd76a, #6fe3ff, #9b5cff, #ff6ad5); background-size: 300% 100%; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.45); animation: bvb-bandeau .6s cubic-bezier(.2,1.5,.4,1) backwards, bvb-prisma 4s linear infinite; }
 @keyframes bvb-prisma { to { background-position: 300% 0; } }
 .bvb-biblio-rang.rang-2 { background: linear-gradient(90deg, #ff6ad5, #ffd76a, #6fe3ff, #9b5cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
 /* Chapitre 1 : cartes en construction, niveaux des cartes, choix du niveau en mode test */
-.bvb-carte.rang-0, .bvb-carte.rang-1, .bvb-carte.rang-2 { padding-top: 30px; }
-.bvb-carte.en-cours { padding-bottom: 30px; }
-.bvb-offre.tout .bvb-carte-nivtxt { display: none; }
 .bvb-chantier { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 2px 7px; border-radius: 999px; background: #1b1930; color: #ffd23d; font-size: 9px; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; }
 .bvb-carte.en-cours .bvb-carte-emoji { filter: saturate(.55); }
 .bvb-offre.tout .bvb-chantier { bottom: 6px; font-size: 8px; }
-.bvb-offre.tout .bvb-carte.en-cours { padding-bottom: 26px; }
-.bvb-carte-niv { display: block; margin-top: 2px; padding: 5px 8px; border-radius: 10px; background: color-mix(in srgb, var(--rg, #9b5cff) 16%, #fff); font-size: 12px; line-height: 1.3; color: #3d3a55; text-align: left; }
-.bvb-carte-niv b { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; margin-right: 3px; }
-.bvb-carte-niv.n3 { background: color-mix(in srgb, var(--rg, #9b5cff) 28%, #fff); }
+.bvb-carte-niv { display: block; margin: 8px 10px 0; padding: 6px 9px; border-radius: 10px; background: rgba(10,8,30,.3); font-size: 13px; line-height: 1.35; color: #fff; }
+.bvb-carte .bvb-carte-niv b { margin-right: 3px; font-size: 13px; color: var(--e1); }
 .bvb-offre.tout .bvb-carte-niv { display: none; }
 .bvb-niveaux { display: inline-flex; align-items: center; gap: 6px; margin: 0 auto 14px; padding: 5px 6px 5px 14px; border-radius: 999px; background: #f1eff9; font-weight: 800; font-size: 14px; }
 .bvb-niveaux button { min-width: 38px; height: 32px; border: 0; border-radius: 999px; background: #fff; font: inherit; font-weight: 900; cursor: pointer; box-shadow: inset 0 0 0 2px #dcd8ee; }
@@ -274,16 +275,13 @@ span.bvb-mode-test { display: inline-block; padding: 8px 14px; border-radius: 99
 @keyframes bvb-apparait { from { opacity: 0; transform: translateY(10px); } }
 .bvb-manche-titre { margin: 0 0 6px; font-size: 12.5px; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; color: #6b6b75; }
 .bvb-draft-aide.sous { margin: -8px 0 14px; }
-.bvb-offre.amelio { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-.bvb-offre.amelio .bvb-carte { min-height: 0; padding-top: 30px; }
+@media (min-width: 641px) { .bvb-offre.amelio { display: flex; flex-wrap: wrap; } .bvb-offre.amelio .bvb-carte { width: 200px; } }
 .bvb-offre.amelio .bvb-carte[disabled] { opacity: .5; }
-.bvb-offre.amelio .bvb-rang { display: none; }   /* le rang ne compte plus : on garde la place pour « Niv 1 → 2 » */
 .bvb-offre.amelio .bvb-carte-desc { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.bvb-offre.amelio .bvb-carte:has(.bvb-carte-niv.n3) .bvb-carte-niv:not(.n3) { display: none; }   /* vers le niveau 3 : seul le niveau 3 compte */
+:is(.bvb-offre.amelio, .bvb-detail) .bvb-carte:has(.bvb-carte-niv.n3) .bvb-carte-niv:not(.n3) { display: none; }   /* vers le niveau 3 : seul le niveau 3 compte */
 .bvb-offre.amelio .bvb-carte-niv { font-weight: 700; }
-.bvb-montee { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); padding: 2px 10px; border-radius: 999px; white-space: nowrap;
-  background: var(--t); color: #fff; font-size: 11.5px; font-weight: 900; }
-.bvb-montee.max { background: #9b98c4; }
+.bvb-montee { align-self: center; margin-top: 6px; padding: 2px 10px; border-radius: 999px; white-space: nowrap; background: var(--e1); color: #2a1c3a; font-size: 12.5px; font-weight: 900; }
+.bvb-montee.max { background: rgba(10,8,30,.4); color: #fff; }
 .bvb-reroll { display: inline-flex; align-items: center; gap: 6px; margin: -10px auto 18px; padding: 9px 18px; border: 0; border-radius: 999px; cursor: pointer;
   background: #f0eefb; color: #1F1A3D; font: inherit; font-weight: 800; box-shadow: inset 0 0 0 2px #d9d6ea; transition: transform .15s, background .15s; }
 .bvb-reroll:not([disabled]):hover { transform: translateY(-2px) rotate(-1deg); background: #e6e2fa; }
