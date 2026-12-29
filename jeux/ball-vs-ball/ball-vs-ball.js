@@ -621,6 +621,13 @@
     return `<svg viewBox="0 0 100 100" aria-hidden="true"><path class="e4" d="M${p.join("L")}Z"/>${p.map((q, i) => `<path class="e${[1, 2, 1, 3, 2, 3, 3, 2, 1, 0][i]}" d="M50 52L${q}L${p[(i + 1) % 10]}Z"/>`).join("")}</svg>`;
   })();
   const ZOOM = { epee: 108, batte: 112, tourelle: 108, trou_noir: 108, chaos: 112, prisonnier: 125, ange: 120, roi: 112, feu: 118, glace: 118, champ: 112, blast: 125, bombe: 118, chrono: 125, toile: 125, samourai: 125, miroir: 135, pics: 135, oeil: 130 };   // pouvoirs qui prennent de la place (145 sinon)
+  // À 3 et 4 joueurs, certains pouvoirs ont des dégâts réglés à part (PLUSIEURS dans simulation.js) : la carte le dit.
+  function mentionPlusieurs(id, niv) {
+    const n = jeu.partie ? nbJoueurs(jeu.partie) : 2, r = BVB.sim.PLUSIEURS[n]?.[id]; if (!r) return "";
+    if (!r.force) return `<span class="bvb-carte-niv bvb-carte-plusieurs"><b>À ${n} joueurs</b> ${r.chocs ? `tes chocs font encore ${String(r.chocs).replace(".", ",")} dégât${r.chocs >= 2 ? "s" : ""} de plus` : `${r.pv} PV de plus au départ`}</span>`;
+    const pc = Math.round((r.force[niv - 1] - 1) * 100), choc = r.choc?.[niv - 1], txt = [Math.abs(pc) >= 5 ? `dégâts du pouvoir ${pc > 0 ? "+" : "−"}${Math.abs(pc)} %` : "", choc != null && choc !== [].concat(BVB.sim.REGLES[id].choc).at(Math.min(niv, [].concat(BVB.sim.REGLES[id].choc).length) - 1) ? `chocs : ${String(choc).replace(".", ",")} dégâts` : ""].filter(Boolean).join(", ");
+    return txt && `<span class="bvb-carte-niv bvb-carte-plusieurs"><b>À ${n} joueurs</b> ${txt}</span>`;
+  }
   const carteHTML = (id, attrs = "", niv = 1, extra = "", balise = "button") => {
     const c = BVB.CARTES[id]; if (!c) return "";
     const ty = BVB.TYPES[c.type], rg = c.rang != null ? BVB.RANGS[c.rang] : null, enCours = BVB.EN_COURS?.has(id);
@@ -629,7 +636,7 @@
       `<span class="bvb-etoiles n${niv}" role="img" aria-label="Niveau ${niv}">${ETOILE.repeat(niv)}</span>` +
       `<span class="bvb-carte-art">${c.type === 0 ? `<canvas class="bvb-mini" data-mini="${id}" data-niv="${niv}" style="--z:${ZOOM[id] || 145}cqw" width="10" height="10" aria-hidden="true"></canvas>` : `<span class="bvb-carte-emoji">${c.emoji}</span>`}</span>` +
       `<b class="bvb-carte-nom">${esc(c.nom)}</b><span class="bvb-carte-type">${ty.nom}${rg ? `<span class="bvb-carte-rg"> ${rg.nom}</span>` : ""}</span>${extra}` +
-      `${enCours ? `<span class="bvb-chantier" title="Pas encore codée : elle n'a pas encore d'effet en combat">🚧 En construction</span>` : ""}<span class="bvb-carte-desc">${esc(c.desc)}</span>${plus}</${balise}>`;
+      `${enCours ? `<span class="bvb-chantier" title="Pas encore codée : elle n'a pas encore d'effet en combat">🚧 En construction</span>` : ""}<span class="bvb-carte-desc">${esc(c.desc)}</span>${plus}${mentionPlusieurs(id, niv)}</${balise}>`;
   };
   // ------------------------------------------------------------ Entraînement seul contre une cible : vitesse, pause, image par image, niveaux
   // Le combat suit alors un temps local (s.horloge, en secondes depuis le départ) au lieu de l'heure du serveur.

@@ -24,12 +24,20 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - `decor.coin` (20 par défaut) : partie des coins qui ne s'étire pas à 3 et 4 joueurs.
 - Les 19 autres couleurs sont gardées de côté pour d'autres maps.
 
+# Équilibrage à 3 et 4 joueurs (29 décembre, validé par l'utilisateur)
+
+- Tout est dans `PLUSIEURS` (simulation.js), une table pour 3 joueurs et une pour 4 : `force` (dégâts du pouvoir, par niveau), `choc`, `lent` (rythme de la recharge), et pour 4 passifs `chocs` ou `pv`. Le 1 contre 1 n'en a pas : strictement identique (480 combats comparés).
+- Cause du déséquilibre : la recharge ralentie à plusieurs ne punissait que les pouvoirs à recharge. Presque tous retrouvent leur rythme du 1 contre 1.
+- Règle : ne pas changer la façon de jouer d'un pouvoir ; les dégâts ne baissent jamais d'un niveau à l'autre.
+- Mesuré (10 000 combats) : pouvoirs de 29 à 38 % à 3 (moyenne 33), de 20 à 29 % à 4 (moyenne 25) ; durée médiane 32 s et 38 s.
+- Les cartes affichent « À n joueurs … » quand les chiffres changent (`mentionPlusieurs`).
+- **À revoir plus tard (idée de l'utilisateur)** : juger un passif sur ses bons combos, pas au hasard ; enlever les bonus qui n'ont rien à voir avec l'idée de la carte (PV de Mini ; à 3 et 4, chocs de Turbo, Rebond et Aimant, PV de Pacte). Ne rien changer pour l'instant : il teste.
+
 # Grande carte à 3 et 4 joueurs (29 décembre, demandé)
 
 - Côté du terrain : 640 à 2 joueurs (inchangé), 736 à 3 (+15 %), 832 à 4 (+30 %), réduit le 29 décembre au matin (c'était +25 % et +50 %) : `SIM.tailleArene(n)`. Le serveur ne connaît toujours que 640 : les départs sont agrandis par `SIM.creer` et réduits avant l'envoi (`ECH`). `partie.taille` force une taille (démos et vitrine : 640).
 - Côté dessin, `cadrer(p)` pose le terrain affiché ; les textes de dégâts grossissent un peu avec le terrain. Les PV, eux, ne dépendent que de la taille de la bille et ne dépassent jamais (demandé).
 - Mesuré avec +15 % / +30 % (11 000 combats) : durée médiane 32 s à 3 joueurs, 39 s à 4 (18 % au-dessus de 50 s). 1 contre 1 strictement identique.
-- Reste à faire : équilibrage à 3 et 4 joueurs (à refaire sur les nouveaux chiffres du 1 contre 1).
 
 # État des lieux des designs (25 décembre, 23 h 15, rempli par l'utilisateur)
 

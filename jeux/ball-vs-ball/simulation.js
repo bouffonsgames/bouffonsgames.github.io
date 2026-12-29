@@ -8,6 +8,75 @@
   const PAS = 1 / 240, RAYON = 48, VITESSE = 420, DEGATS = 5, PV_DEPART = 100;
   // PV de départ selon le nombre de billes : on prend plus de coups à plusieurs.
   // Rythme des pouvoirs selon le nombre de billes : à plusieurs, ils se rechargent plus lentement (sinon on ne suit plus rien).
+  // Réglages propres à 3 et 4 joueurs (le 1 contre 1 n'en a pas). Chaque pouvoir garde sa façon de jouer : seuls changent
+  // force : multiplicateur des dégâts du pouvoir, par niveau ; choc : ses dégâts de choc, seulement s'ils changent ;
+  // lent : rythme de sa recharge, par niveau ou pour tous (1 = comme en 1 contre 1 ; sans valeur : rythmeDe).
+  // Passifs : chocs, dégâts ajoutés aux chocs ; pv, PV ajoutés au départ.
+  const PLUSIEURS = {
+    3: {
+      feu: { lent: 1, force: [1, 1, 1] },
+      blast: { force: [0.9, 0.95, 1] },
+      champ: { force: [0.95, 1, 1.05] },
+      roi: { lent: 1, force: [1.1, 0.95, 1.15] },
+      glace: { lent: 1, force: [1.2, 1.15, 1.15] },
+      prisonnier: { lent: 1, force: [0.9, 0.95, 1.15] },
+      tourelle: { lent: [1, 1, 0.9], force: [1.1, 1.15, 1.3] },
+      ballon: { force: [0.9, 0.95, 0.9] },
+      chaos: { force: [1, 1, 1.05] },
+      oeil: { lent: [1, 1, 0.93], force: [1.2, 1.2, 1.3] },
+      puante: { lent: 1, force: [1, 1, 1] },
+      canon: { lent: 1, force: [1.1, 1.1, 1.1] },
+      epee: { force: [1, 1, 1] },
+      samourai: { lent: [1.25, 1, 1.2], force: [0.95, 1.25, 1.15] },
+      trou_noir: { lent: 1, force: [0.95, 0.9, 0.95] },
+      pics: { lent: 1, force: [1, 1, 1.4] },
+      bombe: { lent: 0.92, force: [1.25, 1.2, 1.2] },
+      miroir: { force: [0.75, 0.75, 0.85], choc: [4, 4, 4] },
+      eclair: { lent: 1, force: [1, 1, 1.25] },
+      toile: { force: [0.9, 0.95, 0.9] },
+      ange: { lent: [1.2, 1.2, 1.35], force: [0.9, 0.95, 0.85] },
+      chrono: { lent: 1, force: [1.2, 1, 1.25] },
+      parasite: { choc: [3.75, 4.75, 4.75], force: [1, 1, 1] },
+      batte: { force: [0.95, 0.9, 0.9] },
+      missile: { lent: [0.92, 0.92, 0.85], force: [1.25, 1.25, 1.4] },
+      aimant: { chocs: 1.5 },
+      rebond: { chocs: 0.5 },
+      turbo: { chocs: 1.25 },
+      pacte: { pv: 5 },
+    },
+    4: {
+      epee: { force: [1.05, 1.1, 1.1] },
+      chaos: { force: [1.05, 0.95, 1.1] },
+      tourelle: { lent: [1, 1, 0.85], force: [1.1, 1.15, 1.35] },
+      toile: { force: [0.7, 0.85, 0.95] },
+      samourai: { lent: [1.5, 1, 1.4], force: [1, 1.35, 1.25] },
+      missile: { lent: [0.9, 0.88, 0.82], force: [1.25, 1.3, 1.4] },
+      batte: { force: [0.95, 0.9, 0.9] },
+      chrono: { lent: 1, force: [1.2, 1, 1.35] },
+      blast: { force: [1, 1, 1.05] },
+      parasite: { choc: [4, 4.75, 4.75], force: [1, 1, 1] },
+      feu: { lent: 1, force: [1.05, 1.05, 1.05] },
+      champ: { force: [0.95, 1, 1.05] },
+      miroir: { force: [0.7, 0.7, 0.8], choc: [3.25, 3.25, 3.75] },
+      ange: { lent: [1.35, 1.2, 1.6], force: [0.8, 0.8, 0.75] },
+      oeil: { lent: [0.95, 0.87, 0.87], force: [1.25, 1.35, 1.35] },
+      puante: { lent: 1, force: [1, 1, 1] },
+      prisonnier: { lent: 1, force: [0.85, 0.9, 1.2] },
+      canon: { lent: 1, force: [1.05, 1.05, 1.25] },
+      bombe: { lent: [0.85, 0.88, 0.9], force: [1.35, 1.25, 1.25] },
+      ballon: { force: [1, 1, 1] },
+      pics: { lent: 1, force: [0.95, 1, 1.4] },
+      eclair: { lent: 1, force: [1, 0.85, 1.2] },
+      roi: { lent: [1, 1.2, 1], force: [0.95, 0.8, 1.15] },
+      glace: { lent: [0.9, 0.95, 0.95], force: [1.25, 1.15, 1.15] },
+      trou_noir: { lent: 1, force: [0.95, 0.9, 1] },
+      aimant: { chocs: 3 },
+      rebond: { chocs: 2.5 },
+      turbo: { chocs: 2 },
+      pacte: { pv: 12 },
+    },
+  };
+  const plusieurs = (b, id) => PLUSIEURS[b.nb]?.[id];
   const rythmeDe = (n) => (n >= 4 ? 1.5 : n === 3 ? 1.25 : 1);
   // Dégâts dans la durée (poison, brûlure, parasites, saignement, balle puante) : ils s'additionnent, et tombent d'un seul coup à cet intervalle, en secondes.
   const TOUS_DOT = 2;
@@ -222,7 +291,8 @@
   const SANS_DUREE = new Set(["bombe", "canon", "epee", "tourelle", "batte", "chaos", "toile", "missile", "roi", "champ"]);   // permanents ou instantanés : plus de dégâts à la place
   const long = (b) => { const k = vrai(b, "prolonge"); return k ? REGLES.prolonge.facteur[k - 1] : 1; };
   function V(b, id, cle) { const v = REGLES[id][cle], x = Array.isArray(v) ? v[Math.max(1, vrai(b, id)) - 1] : v; return DUREE_DE[id] === cle ? x * long(b) : x; }
-  const chocDe = (b) => { const id = b.enchaine ? b.enchaine.pouvoir : b.pouvoir; return id && REGLES[id]?.choc ? V(b, id, "choc") : DEGATS; };   // dégâts de base d'un choc : entre 2 et 6 selon le pouvoir (5 sans pouvoir)
+  const forcePlusieurs = (b, id) => plusieurs(b, id)?.force[Math.max(1, vrai(b, id)) - 1] ?? 1;
+  const chocDe = (b) => { const id = b.enchaine ? b.enchaine.pouvoir : b.pouvoir; return plusieurs(b, id)?.choc?.[Math.max(1, vrai(b, id)) - 1] ?? (id && REGLES[id]?.choc ? V(b, id, "choc") : DEGATS); };   // dégâts de base d'un choc : entre 2 et 6 selon le pouvoir (5 sans pouvoir)
   const V2 = (b, id, v) => (Array.isArray(v) ? v[Math.max(1, vrai(b, id)) - 1] : v);   // même chose pour une valeur rangée plus loin dans la règle
   const vivant = (b) => b.pv > 0;
   const ennemis = (u, w) => u.proprio !== w.proprio;   // (les équipes viendront au chapitre 3)
@@ -230,6 +300,7 @@
   function P(b, x) {   // dégâts du pouvoir : force réglée en simulation (par niveau), Démesure (pouvoirs sans taille), Crescendo niveau 3
     const id = b.enchaine ? b.enchaine.pouvoir : b.pouvoir, R = REGLES[id];
     let m = R ? (R.force ?? 1) * (R.forceNiv ? R.forceNiv[Math.max(1, vrai(b, id)) - 1] ?? 1 : 1) : 1;
+    const nbF = forcePlusieurs(b, id);
     if (vrai(b, "demesure") && SANS_TAILLE.has(id)) m += V(b, "demesure", "degats");
     if (SANS_DUREE.has(id) || (id === "prisonnier" && vrai(b, id) === 1)) m *= long(b);
     if (vrai(b, "crescendo") === 3 && b.nbDecl * REGLES.crescendo.pas[2] >= 1 - REGLES.crescendo.plancher[2] - 1e-9) m += REGLES.crescendo.bonus;
@@ -243,7 +314,7 @@
     if (vrai(b, "prolonge") && PEU_LONG.has(id)) m *= 1 + (long(b) - 1) * 0.6;
     if (vrai(b, "puissance")) m *= 1 + V(b, "puissance", "bonus");
     if (vrai(b, "deja_pret") && permanent(b) && b.t < S(V(b, "deja_pret", "permanent"))) m *= 1 + V(b, "deja_pret", "bonus");
-    return x * m;
+    return nbF * (x * m);
   }
   const DEMI_TAILLE = new Set(["blast", "toile", "ange", "missile", "canon", "roi", "trou_noir"]), SANS_ECHO = new Set(["oeil", "pics", "tourelle", "trou_noir", "samourai"]), PEU_LONG = new Set(["eclair", "ange", "samourai", "oeil"]);
   const sansRecharge = (b, id) => b.charge == null || id === "oeil" || id === "ballon";
@@ -283,7 +354,8 @@
   }
   function nouvelleBille(place, cartes, niveaux, x, y, dx, dy, nb) {
     const niv = {}; cartes.forEach((c, i) => { niv[c] = Math.max(1, Math.min(3, +niveaux[i] || 1)); });
-    const b = { lent: rythmeDe(nb), id: place, place, proprio: place, x, y, vx: 0, vy: 0, kx: 0, ky: 0, cartes, niv, t: 0, dt: 1,
+    const pv0 = cartes.find((c) => POUVOIRS.includes(c));
+    const b = { nb, lent: (Array.isArray(PLUSIEURS[nb]?.[pv0]?.lent) ? PLUSIEURS[nb][pv0].lent[niv[pv0] - 1] : PLUSIEURS[nb]?.[pv0]?.lent) ?? rythmeDe(nb), id: place, place, proprio: place, x, y, vx: 0, vy: 0, kx: 0, ky: 0, cartes, niv, t: 0, dt: 1,
       pouvoir: cartes.find((c) => POUVOIRS.includes(c)) || null,
       charge: 0.5, pret: false, pretBonus: 0, nbDecl: 0,
       poison: null, brulure: null, parasites: [], saigne: null, puantes: {}, morsures: {}, ralentis: [],
@@ -297,6 +369,7 @@
     if (a(b, "mini")) { v *= V(b, "mini", "vitesse"); pv += V(b, "mini", "pv"); }
     if (a(b, "gros_coeur")) pv += V(b, "gros_coeur", "pv");
     if (a(b, "pacte")) pv += V(b, "pacte", "pv");
+    b.chocNb = 0; for (const c of cartes) { const r = PLUSIEURS[nb]?.[c]; pv += r?.pv ?? 0; b.chocNb += r?.chocs ?? 0; }
     b.vitesse = v; b.pvmax = pv; b.pv = pv;
     b.vx = dx * v; b.vy = dy * v;
     if (a(b, "dernier_souffle")) b.souffles = V(b, "dernier_souffle", "fois");
@@ -2137,6 +2210,7 @@
   function bonusChoc(bs, b, cible) {
     let d = 0;
     if (a(b, "epines")) d += V(b, "epines", "bonus");
+    if (b.chocNb && !b.clone) d += b.chocNb;
     if (a(b, "aimant") && !b.clone) d += V(b, "aimant", "bonus");   // sans ce bonus il ne sert à rien : un choc blesse autant les deux billes
     if (b.attireFin > b.t) d += P(b, V(b, "trou_noir", "bonus"));
     if (b.chargeFin > b.t) d += P(b, V(b, "taureau", "bonus"));
@@ -2287,7 +2361,7 @@
     return { copies: bs.map((b) => b.copie || null), pv: bs.map((b) => Math.max(0, b.pv)), secondes: n * PAS, gagnant: bs.filter(vivant).length === 1 ? bs.find(vivant).place : -1, stats: bs.stats };
   }
 
-  const SIM = { chocDe, PAS, get TAILLE() { return TAILLE; }, tailleArene, poserArene, RAYON, VITESSE, DEGATS, PV_DEPART, pvDepart, rythmeDe, ARRET, S, M, REGLES, POUVOIRS, SANS_TAILLE,
+  const SIM = { chocDe, PLUSIEURS, PAS, get TAILLE() { return TAILLE; }, tailleArene, poserArene, RAYON, VITESSE, DEGATS, PV_DEPART, pvDepart, rythmeDe, ARRET, S, M, REGLES, POUVOIRS, SANS_TAILLE,
     creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, rayonDepart, compte, long, SUBITE, segmentFil, arcMiroir, dansMiroir, simuler, facteurTemps, unite, changerNiveaux, majPendule, tailleEpee, chaine, rayonCellule };
   if (typeof window !== "undefined") (window.BVB = window.BVB || {}).sim = SIM;
   if (typeof module !== "undefined" && module.exports) module.exports = SIM;
