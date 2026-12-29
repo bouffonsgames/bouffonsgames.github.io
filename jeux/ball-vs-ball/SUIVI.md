@@ -598,3 +598,4 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 - **Recherche** : « Jouer » ouvre une fenêtre ; la page appelle `bvb_classe('chercher')` toutes les 2 s (table `bvb_file`). Écart d'Elo accepté : 200, puis 40 de plus par seconde. Plus de nouvelles pendant 7 s : sorti de la file. « Jouer contre un bot » marche à tout moment.
 - **Elo pour les deux joueurs** : `bvb_noter_elo(joueurs, vainqueur)`, résultat dans `p.elo.joueurs[id]`. Quitter = défaite, et victoire pour l'autre.
 - **Départs secrets en classé** jusqu'au combat (`bvb_secrete`, `bvb_masquer`, `place_fait`) : sinon on pouvait calculer le combat d'avance et choisir un départ gagnant.
+- Corrigé : billes étirées et coupées (écran VS, aperçus) quand leur image devait faire exactement 300 pixels de large. Un canvas neuf fait 300 × 150 : toujours vérifier la largeur **et** la hauteur.

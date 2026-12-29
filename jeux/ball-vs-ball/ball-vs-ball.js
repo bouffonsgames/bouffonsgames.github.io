@@ -1272,7 +1272,7 @@
   function dessinerImage(p, t, sDemo) {
     cadrer(p);
     const dpr = window.devicePixelRatio || 1, cote = canvas.clientWidth || TAILLE;
-    if (canvas.width !== Math.round(cote * dpr)) canvas.width = canvas.height = Math.round(cote * dpr);
+    if (canvas.width !== Math.round(cote * dpr) || canvas.height !== canvas.width) canvas.width = canvas.height = Math.round(cote * dpr);
     const C = cadreVue(), k = canvas.width / (TAILLE + 2 * C);
     ctx.setTransform(k, 0, 0, k, C * k, C * k); BVB.marbre.ecran = k;
     const s = sDemo || (p.statut === "combat" ? sim : null);
@@ -2183,7 +2183,7 @@
     if (!dessin) return;
     // --- dessin (fond transparent)
     const dpr = window.devicePixelRatio || 1, cote = cv.clientWidth || 280;
-    if (cv.width !== Math.round(cote * dpr)) cv.width = cv.height = Math.round(cote * dpr);
+    if (cv.width !== Math.round(cote * dpr) || cv.height !== cv.width) cv.width = cv.height = Math.round(cote * dpr);
     const c2 = cv.getContext("2d"), k = cv.width / VT;
     canvas = cv; ctx = c2;
     try {
