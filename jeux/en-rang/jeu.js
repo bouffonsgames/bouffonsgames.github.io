@@ -1,11 +1,12 @@
-import { themes } from "./themes.js?v=libre-1";
-import { placer, score, enonce, entrainement, etape, peutEcrire, peutBouger } from "./moteur.js?v=libre-1";
-import { ambiance, mascotte, persos, son, feter } from "./effets.js";
+import { themes } from "./themes.js?v=podium-1";
+import { exemples, placer, score, enonce, entrainement, etape, peutEcrire, peutBouger } from "./moteur.js?v=podium-1";
+import { ambiance, mascotte, persos, son, feter } from "./effets.js?v=podium-1";
 
 const $ = s => document.querySelector(s);
 const texte = (s,t) => { const el=typeof s==="string"?$(s):s; if (el.textContent!==String(t)) el.textContent=t; };
 const visible = (s,oui) => $(s).hidden=!oui;
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const libelle = question => question.replace(/ \?$/, "\u202f?");
 const vertical = matchMedia("(max-width: 700px)");
 const piste = $("#plateau");
 const pions = new Map();
@@ -26,6 +27,33 @@ function erreur(m) {
 
 ambiance();
 
+// Une seule planche d’illustrations pour les 15 thèmes et le trophée du bilan.
+const icones = ["foot","lol","anime","rap","cine","food","gaming","series","son","sport","potes","voyage","web","ecole","chaos","trophee"];
+function picto(id) {
+  const i = icones.indexOf(id);
+  return `<i aria-hidden="true" class="picto" style="--col:${i % 4};--ligne:${Math.floor(i / 4)}"></i>`;
+}
+
+// Le thème visible dans le carrousel est aussi celui de la prochaine manche d’essai.
+function exempleAccueil(pas = 0) {
+  tour = (tour + pas + exemples.length) % exemples.length;
+  const [id,bas,,haut] = exemples[tour];
+  const { question, famille } = enonce(id);
+  $("#demo-question").innerHTML = picto(famille.id) + " " + esc(libelle(question));
+  $("#demo-haut").innerHTML = "<span>100</span> " + esc(haut);
+  $("#demo-bas").innerHTML = esc(bas) + " <span>0</span>";
+  $("#essai").title = "Essayer en solo · " + famille.nom;
+  if (pas) {
+    son("clic");
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      $("#apercu").animate([{opacity:0,translate:(pas*12)+"px 0"},{opacity:1,translate:"0 0"}],{duration:210,easing:"ease-out"});
+    }
+  }
+}
+$("#precedent").onclick = () => exempleAccueil(-1);
+$("#suivant").onclick = () => exempleAccueil(1);
+exempleAccueil();
+
 async function action(nomAction, options={}) {
   const p=partie();
   if (!p) return false;
@@ -43,7 +71,8 @@ async function action(nomAction, options={}) {
 
 function commencerEssai() {
   if (jeu?.partie) return;
-  essai=entrainement(tour++);
+  if (essai) exempleAccueil(1);
+  essai=entrainement(tour);
   document.querySelectorAll(".vue").forEach(v=>v.classList.toggle("active",v.id==="vue-jeu"));
   document.body.dataset.vue="jeu";
   rendre(essai.p);
@@ -51,10 +80,24 @@ function commencerEssai() {
 $("#essai").onclick=commencerEssai;
 $("#sortir-essai").onclick=()=>{
   clearTimeout(reponseEssai);
-  essai=null; tourVu=""; etapeVue="";
+  if (drag) annulerGlisse();
+  essai=null; tourVu=""; etapeVue=""; dernierResultat="";
   document.body.dataset.vue="accueil";
   $("#vue-jeu").classList.remove("active");$("#vue-accueil").classList.add("active");
-  $("#essai").focus();
+  $("#essai").focus({preventScroll:true});
+  window.scrollTo({top:0,behavior:"instant"});
+};
+
+// Prévisualisation locale, indépendante du prochain tirage du serveur.
+let echantillon = [], numeroExemple = 0;
+function exempleSalon() {
+  const [q] = echantillon[numeroExemple];
+  $("#exemple-info").innerHTML = `<b>${echantillon.length} questions</b><span>${esc(libelle(q))}</span>`;
+}
+$("#autre-exemple").onclick = () => {
+  numeroExemple = (numeroExemple + 1) % echantillon.length;
+  son("clic");
+  exempleSalon();
 };
 
 // Salon
@@ -73,10 +116,14 @@ function salon(p) {
   }).join("");
   $("#mix").disabled=!hote; $("#mix").setAttribute("aria-pressed",!selection.length);
   texte("#aide-themes",hote?"Choisis un ou plusieurs thèmes.":"L’hôte choisit les thèmes et le nombre de manches.");
-  $("#themes").innerHTML=themes.map(t=>`<button data-theme-id="${t.id}" aria-pressed="${selection.includes(t.id)}" ${hote?"":"disabled"}><span>${t.icone}</span>${t.nom}</button>`).join("");
-  const q=themes.find(t=>t.id===selection.at(-1))||themes[0];
-  const nb=themes.filter(t=>!selection.length || selection.includes(t.id)).reduce((s,t)=>s+t.questions.length,0);
-  $("#exemple").innerHTML=`<b>${nb} questions</b><span>${q.questions[0][0]}</span>`;
+  $("#themes").innerHTML=themes.map(t=>`<button data-theme-id="${t.id}" aria-pressed="${selection.includes(t.id)}" ${hote?"":"disabled"}>${picto(t.id)}${esc(t.nom)}</button>`).join("");
+  const categories=themes.filter(t=>!selection.length || selection.includes(t.id));
+  // Alterner les thèmes lorsqu’on en a choisi plusieurs.
+  const apercus=Array.from({length:Math.max(...categories.map(t=>t.questions.length))},
+    (_,n)=>categories.map(t=>t.questions[n]).filter(Boolean)).flat();
+  if (echantillon.length!==apercus.length || apercus.some((q,i)=>q!==echantillon[i])) numeroExemple=0;
+  echantillon=apercus;
+  exempleSalon();
   $("#manches").innerHTML=[1,3,5,7].map(n=>`<button aria-pressed="${r.manches===n}" data-cle="manches" data-valeur="${n}" ${hote?"":"disabled"}>${n}</button>`).join("");
   $("#serre").disabled=!hote; $("#serre").setAttribute("aria-pressed",r.serre); texte("#serre",r.serre?"Oui":"Non");
 }
@@ -119,14 +166,29 @@ async function lireNote(p) {
 }
 function montrerNote() {
   texte("#note",masque?"••":note??"…");
-  $("#secret").setAttribute("aria-label",masque?"Afficher ma note":"Masquer ma note");
+  $("#secret").setAttribute("aria-label",masque?"Afficher ma note":(note==null?"Chargement de la note":`Ma note, ${note} sur 100. Masquer ma note`));
+  $("#secret").setAttribute("aria-pressed",masque);
   $("#texte").disabled=$("#envoyer").disabled=note==null || !peutEcrire(partie(),moi());
 }
 $("#secret").onclick=()=>{masque=!masque;montrerNote();};
 
+// Une longue réponse réserve la même hauteur aux autres pour garder les socles alignés.
+// Mesurer uniquement après une modification de taille, jamais en suivant le doigt.
+const tailleIndices = new ResizeObserver(() => {
+  if (!piste.offsetWidth) return;
+  const bulles = [...piste.querySelectorAll(".indice")];
+  const marge = vertical.matches
+    ? Math.max(0, ...bulles.map(b=>b.offsetHeight + 15))
+    : Math.max(0, ...bulles.map(b=>6 - b.offsetTop));
+  piste.style.setProperty("--espace", marge+"px");
+});
+
 function construire(p) {
+  tailleIndices.disconnect();
+  piste.style.removeProperty("--espace");
   pions.clear(); piste.replaceChildren();
   piste.style.setProperty("--n",p.ordre.length);
+  $("#echelle").style.setProperty("--n",p.ordre.length);
   piste.dataset.taille=p.ordre.length;
   for (const j of p.joueurs) {
     const b=document.createElement("button");
@@ -136,6 +198,7 @@ function construire(p) {
       <span class="identite"><b>${esc(j.pseudo)}</b>${j.id===moi() && !essai?'<small>TOI</small>':""}<i></i></span>
       <span class="bulle" hidden></span>`;
     pions.set(j.id,b); piste.append(b);
+    tailleIndices.observe(b.querySelector(".indice"));
   }
 }
 function placerPions(ordre) {
@@ -146,6 +209,7 @@ function placerPions(ordre) {
     b.setAttribute("aria-posinset",i+1);b.setAttribute("aria-setsize",ordre.length);
   });
   const a=ordre.indexOf(selection);
+  texte("#cible",a>=0?nom(partie(),selection):"");
   $("#avant").disabled=a<=0;$("#apres").disabled=a<0 || a>=nbPlaces-1;
 }
 // Une indication éphémère au passage sur une autre place. Une seule écriture à la fin du geste.
@@ -179,6 +243,7 @@ function rendrePions(p) {
   p.ordre.forEach((id,i)=>{
     const b=pions.get(id), indice=p.indices[id];
     b.classList.remove("survol");
+    b.querySelector(".indice").classList.toggle("longue",indice?.length>17);
     b.classList.toggle("pret",p.prets.includes(id));
     b.classList.toggle("attente",!indice && !fin);
     const mobile=peutBouger(p,moi(),id), aVenir=id!==actif && p.file_indices?.includes(id);
@@ -189,7 +254,7 @@ function rendrePions(p) {
     b.disabled=!mobile;
     if (mobile) b.setAttribute("aria-pressed",String(selection===id));
     else b.removeAttribute("aria-pressed");
-    texte(b.querySelector(".indice"),indice||(id===actif?"✎ …":aVenir || (!fin && !p.file_indices)?"…":"Sans indice"));
+    texte(b.querySelector(".indice"),indice||(id===actif?(id===moi()?"À toi !":"Écrit…"):aVenir || (!fin && !p.file_indices)?"…":"Sans indice"));
     const mention=fin?p.resultat.notes[id]+" sur 100":id===moi()?"toi, seuls les autres te classent":mobile?"déplacer":id===actif?"écrit":"";
     b.setAttribute("aria-label",[(i<nbPlaces?"Place "+(i+1):"En attente"),nom(p,id),indice,mention].filter(Boolean).join(", "));
     if (fin) {
@@ -214,9 +279,9 @@ function rendre(p) {
     $("#texte").value=""; $("#message").value=""; $("#chat").hidden=true;
     $("#ouvrir-chat i").hidden=true; texte("#erreur-jeu",""); montrerNote();
     construire(p); son("depart");
-    texte("#famille",famille.icone+"  "+famille.nom);
-    texte("#question",question);
-    $("#haut").innerHTML="<b>100</b> "+haut;$("#bas").innerHTML=bas+" <b>0</b>";
+    $("#famille").innerHTML=picto(famille.id)+" "+esc(famille.nom);
+    texte("#question",libelle(question));
+    $("#haut").innerHTML="<b>100</b> "+esc(haut);$("#bas").innerHTML=esc(bas)+" <b>0</b>";
     if (!document.querySelector("dialog[open]")) window.scrollTo({top:0,behavior:"instant"});
   }
   if (essai) $("#vue-jeu").dataset.statut=p.statut;
@@ -240,14 +305,14 @@ function rendre(p) {
     if (essai && actif && !saisie) {
       reponseEssai=setTimeout(()=>{
         if (essai && etapeVue===etapeActuelle) action("partenaire");
-      },nbPlaces===1?950:2200);
+      },nbPlaces===1?700:1050);
     }
   }
   visible("#sortir-essai",!!essai);
-  texte("#manche",essai?"Entraînement":`Manche ${p.manche} / ${p.reglages.manches}`);
+  texte("#manche",essai?"Solo":`Manche ${p.manche} / ${p.reglages.manches}`);
   const {points,total}=score(p);
   texte("#score",essai?"":`${points} / ${total} pts`);
-  texte("#phase",fin?"Résultat":final?"Final":actif?"Mot "+(position+1)+"/"+p.ordre.length:"Indices");
+  texte("#phase",fin?"Résultat":final?"Classement":actif?"Indice "+(position+1)+"/"+p.ordre.length:"Indices");
   if (!fin) lireNote(p);
   rendrePions(p);
   const ok=p.prets.includes(moi()), manipulation=peutBouger(p,moi(),selection);
@@ -256,13 +321,14 @@ function rendre(p) {
   visible("#deplacer .fleches",manipulation);
   visible("#attente",!fin && !saisie && !final);
   visible("#valider",final);
+  visible("#cible",final && manipulation);
   visible("#ouvrir-chat",final && !essai);
   if (fin) {
     drag=null;piste.classList.remove("glisse");
     const nb=p.resultat.justes.length, parfait=nb===p.joueurs.length;
     texte("#verdict",parfait?"Ordre parfait !":`${nb} / ${p.ordre.length} à la bonne place`);
     texte("#correction",parfait?"Tout le monde marque un point !":"Bon ordre · "+p.resultat.solution.map(id=>nom(p,id)).join(" › "));
-    texte("#suite",essai?"Autre essai":p.manche===p.reglages.manches?"Voir le bilan":"Manche suivante");
+    texte("#suite",essai?"Thème suivant":p.manche===p.reglages.manches?"Voir le bilan":"Manche suivante");
     visible("#suite",p.hote===moi());
     if (dernierResultat!==tourVu) {
       dernierResultat=tourVu;
@@ -277,14 +343,14 @@ function rendre(p) {
     const aBouge=derniereValidation && !ok && derniereValidation!==p.ordre.join() && !nouvelle;
     derniereValidation=ok?p.ordre.join():"";
     let consigne;
-    if (saisie) consigne="À toi ! Donne une réponse à la hauteur de ta note.";
+    if (saisie) consigne="À toi de jouer ! Donne un exemple qui colle à ta note.";
     else if (final) {
       consigne=aBouge?"L’ordre a changé. Valide de nouveau.":ok?"Validé ! En attente des autres…":
-        "Ajustez le classement. Chacun peut déplacer les autres.";
+        "Glisse les autres du 100 vers le 0, puis valide.";
       if (!essai) discussion(p);
     } else {
       texte("#attente",actif?nom(p,actif)+" écrit…":"En attente des autres…");
-      consigne=manipulation?"Déplace les autres qui ont répondu, en les glissant ou avec les flèches.":
+      consigne=manipulation?"Tu peux déjà classer les réponses avec les flèches ou en les faisant glisser.":
         p.file_indices?.[1]===moi()?"Tu écris juste après. Prépare ton indice !":
         nbPlaces===1?"Le classement commence au deuxième indice.":"Chacun son tour. Seuls les autres te classent.";
     }
@@ -300,12 +366,12 @@ function fin(p) {
   if (dernierResultat==="fin"+p.serie) return;
   dernierResultat="fin"+p.serie; dernierSalon="";
   const {points,total,gagne,objectif}=score(p);
-  texte("#titre-fin",gagne?"Victoire collective !":"Encore un effort !");
+  $("#titre-fin").innerHTML=gagne?picto("trophee")+" Victoire collective !":"Encore un effort !";
   texte("#total",`${points} ${points>1?"places correctes":"place correcte"} sur ${total} · Objectif ${objectif}`);
   $("#celebration").innerHTML=p.joueurs.map(j=>mascotte(j.perso)).join("");
   $("#bilan").innerHTML=p.bilan.map((m,i)=>{
-    const t=enonce(m.question).famille;
-    return `<div><span>${t.icone} ${i+1} · ${t.nom}</span><b>${m.justes.length} / ${p.joueurs.length}</b></div>`;
+    const {famille,question}=enonce(m.question);
+    return `<div><span>${picto(famille.id)} ${i+1} · ${esc(libelle(question))}</span><b>${m.justes.length} / ${p.joueurs.length}</b></div>`;
   }).join("");
   texte("#suite-fin",p.hote===moi()?"":"L’hôte peut relancer une partie.");
   if (gagne) { son("fin"); feter(); }
@@ -410,7 +476,7 @@ function pas(d) {
   if (!drag && peutBouger(partie(),moi(),selection)) deplacer(Number(pions.get(selection).style.getPropertyValue("--rang"))+d);
 }
 $("#avant").onclick=()=>pas(-1); $("#apres").onclick=()=>pas(1);
-function fleches(){$("#texte").placeholder=vertical.matches?"Ton indice…":"Ton indice, sans donner ta note…";texte("#avant",vertical.matches?"↑":"←");texte("#apres",vertical.matches?"↓":"→");if(enCours(partie())) rendre(partie());}
+function fleches(){piste.style.removeProperty("--espace");$("#texte").placeholder=vertical.matches?"Ton indice…":"Ton indice, sans donner ta note…";texte("#avant",vertical.matches?"↑":"←");texte("#apres",vertical.matches?"↓":"→");if(enCours(partie())) rendre(partie());}
 fleches();vertical.addEventListener("change",fleches);
 document.addEventListener("keydown",e=>{
   if (e.key==="Escape") $("#chat").hidden=true;

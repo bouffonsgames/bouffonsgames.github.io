@@ -1,13 +1,6 @@
-export const persos = ["Soleil", "Glaçon", "Pistache", "Prune", "Azur", "Pêche", "Bonbon", "Kiwi"];
+export const persos = ["Mandarine", "Fraise", "Poire", "Prune", "Myrtille", "Pêche", "Framboise", "Citron vert"];
 export function mascotte(i) {
-  return `<span aria-hidden="true" class="mascotte m${Number(i)}">
-    <i class="ombre"></i><i class="pied gauche"></i><i class="pied droit"></i>
-    <i class="corps"><i class="visage">
-      <i class="joue gauche"></i><i class="joue droit"></i>
-      <i class="oeil gauche"></i><i class="oeil droit"></i><i class="bouche"></i>
-    </i></i>
-    <i class="main gauche"></i><i class="main droit"></i>
-  </span>`;
+  return `<span aria-hidden="true" class="mascotte m${Number(i)}"></span>`;
 }
 
 const $ = s => document.querySelector(s);
@@ -78,7 +71,4 @@ export function ambiance() {
   icones();
   $("#aide").onclick=()=>$("#regles").showModal();
   $("#compris").onclick=$("#regles .fermeture").onclick=()=>$("#regles").close();
-  $("#mascottes").innerHTML=[3,0,1,2].map((x,i)=>`<div class="vedette" style="--delai:-${i*0.7}s">${mascotte(x)}<i class="socle"></i></div>`).join("");
-  $(".paillettes").innerHTML=Array.from({length:20},(_,i)=>
-    `<i style="left:${(i*39)%100}%;top:${(i*17)%90}%;--angle:${i*73}deg;--delai:-${i/3}s"></i>`).join("");
 }

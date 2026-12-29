@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { themes } from "../jeux/en-rang/themes.js";
-import { enonce, placer, score, entrainement, etape, peutBouger, peutEcrire } from "../jeux/en-rang/moteur.js";
+import { exemples, enonce, placer, score, entrainement, etape, peutBouger, peutEcrire } from "../jeux/en-rang/moteur.js";
 
 const source = path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 
@@ -42,7 +42,7 @@ test("Tous les dépôts de 3 à 8 joueurs conservent l'ordre relatif des autres"
 });
 
 test("Essais sans réseau, sans notes partagées avant validation",()=>{
-  for(let i=0;i<4;i++){
+  for(let i=0;i<exemples.length;i++){
     const d=entrainement(i);
     assert.equal(d.p.resultat,null);
     assert.equal(d.p.statut,"indices");
@@ -71,11 +71,13 @@ test("Essais sans réseau, sans notes partagées avant validation",()=>{
     const avant=[...d.p.ordre];
     d.agir("bouger",{cible:"moi",place:0});
     assert.deepEqual(d.p.ordre,avant);
-    const notes={a:12,b:53,c:90};
-    for (const cible of ["a","b","c"]) {
+    // Déduire l’ordre des indices fictifs sans lire le tirage avant la révélation.
+    const notes=Object.fromEntries(["a","b","c"].map(id=>[id,50*(exemples[i].slice(1).indexOf(d.p.indices[id]))]));
+    assert.deepEqual(Object.values(notes).sort((a,b)=>a-b), [0,50,100]);
+    for (const cible of ["a","b","c"].sort((x,y)=>notes[x]-notes[y])) {
       if (notes[cible]>d.note) d.agir("bouger",{cible,place:0});
     }
-    for (const cible of ["c","b","a"]) {
+    for (const cible of ["a","b","c"].sort((x,y)=>notes[y]-notes[x])) {
       if (notes[cible]<d.note) d.agir("bouger",{cible,place:3});
     }
     assert.equal(d.p.resultat,null);
@@ -137,15 +139,17 @@ test("Seul l’auteur écrit, les autres classent, le pion personnel reste verro
   }
 });
 
-test("Exemples courts et première question du thème À table",()=>{
-  assert.equal(enonce("food:0").question,"Ton fast-food préféré ?");
-  assert.equal(enonce("food:0").bas,"Rien");
-  assert.equal(enonce("lol:0").question,"Tu joues qui au top ?");
-  const d=entrainement(0);
-  assert.equal(d.p.question,"food:0");
-  d.agir("indice",{texte:"Rien"});
-  assert.equal(d.p.indices.moi,"Rien");
-  assert.equal(etape(d.p).actif,"a");
+test("Un essai jouable par thème et un premier tour de foot",()=>{
+  assert.equal(enonce("foot:0").question,"Un attaquant à son prime ?");
+  assert.deepEqual(exemples[0],["foot:0","Mitroglou","Morata","Messi"]);
+  assert.deepEqual(new Set(exemples.map(([cle])=>enonce(cle).famille.id)),new Set(themes.map(t=>t.id)));
+  for (const [i, [cle,...mots]] of exemples.entries()) {
+    assert.equal(new Set(mots).size,3);
+    assert.ok(mots.every(m=>m.length && m.length<=20));
+    assert.equal(entrainement(i).p.question,cle);
+  }
+  assert.equal(entrainement(exemples.length).p.question,"foot:0");
+  assert.doesNotMatch(themes.flatMap(t=>t.questions.map(([q])=>q)).join(" "),/préféré|meilleur (?:joueur|film|jeu)\b/i);
 });
 
 test("Le salon et le jeu n’affichent plus de limite de temps",()=>{

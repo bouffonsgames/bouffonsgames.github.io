@@ -1,4 +1,4 @@
-import { themes } from "./themes.js?v=libre-1";
+import { themes } from "./themes.js?v=podium-1";
 
 export function enonce(cle) {
   const [id, n] = cle.split(":");
@@ -41,20 +41,36 @@ export function score(p) {
   return { points, total, objectif, gagne: points >= objectif };
 }
 
-// Petit tutoriel autonome. Les trois partenaires sont fictifs, les résultats ne sont pas publiés.
-const exemples = [
-  ["food:0", ["Rien", "Subway", "BK"]],
-  ["foot:0", ["Mon voisin", "Le capitaine", "Le meilleur buteur"]],
-  ["cine:0", ["Une pub", "Un film sympa", "Mon film d’enfance"]],
-  ["potes:0", ["Chacun sur son téléphone", "Un bowling", "Une fête sur la plage"]],
+// Repères illustratifs pour l’accueil et les coéquipiers fictifs. Jamais de réponse imposée en ligne.
+// [clé de la question, exemple à 0, exemple au milieu, exemple à 100]
+export const exemples = [
+  ["foot:0", "Mitroglou", "Morata", "Messi"],
+  ["food:0", "Rien", "Subway", "Burger King"],
+  ["anime:0", "Un figurant", "Un ninja", "Un dieu"],
+  ["rap:0", "Moi en freestyle", "Un pote qui rappe", "Booba"],
+  ["lol:0", "Yuumi", "Garen", "Kassadin"],
+  ["cine:0", "Un téléfilm de Noël", "Une comédie", "Interstellar"],
+  ["gaming:0", "Le solitaire", "Un quiz", "Mario Kart"],
+  ["potes:0", "Un déménagement", "Un bowling", "Un parc privatisé"],
+  ["sport:0", "Moi au city", "Un pro de Pro B", "Jordan"],
+  ["series:0", "Plus belle la vie", "Lupin", "Breaking Bad"],
+  ["son:0", "Mon réveil", "Un son à la radio", "Danza Kuduro"],
+  ["web:0", "Réglages", "La galerie", "TikTok"],
+  ["voyage:0", "Une ville fantôme", "Lille", "Barcelone"],
+  ["ecole:0", "Maths", "Histoire", "EPS"],
+  ["chaos:0", "Parler aux cailloux", "Voir dans le noir", "Se téléporter"],
 ];
+
+// Les rôles tournent afin que les réponses n’arrivent pas toujours dans le bon ordre.
 export function entrainement(tour) {
-  const [question, indices] = exemples[tour % exemples.length];
+  const [question, ...indices] = exemples[tour % exemples.length];
   const note = [72, 32, 96, 6][tour % 4];
-  const notes = { moi: note, a: 12, b: 53, c: 90 };
+  const trio = [[1,2,0],[2,0,1],[0,2,1],[1,0,2]][tour % 4];
+  const [a,b,c] = trio.map(i => [0,50,100][i]);
+  const notes = { moi: note, a, b, c };
   const p = {
     id: "local", serie: "essai-" + tour, hote: "moi", manche: 1, question,
-    joueurs: ["Toi", "Lou", "Sam", "Noé"].map((pseudo, perso) => ({ pseudo, perso, id: ["moi", "a", "b", "c"][perso] })),
+    joueurs: ["Toi", "Lou", "Sam", "Noé"].map((pseudo, perso) => ({ pseudo, perso: [0,4,1,2][perso], id: ["moi", "a", "b", "c"][perso] })),
     ordre: ["moi","a","b","c"], file_indices: ["moi","a","b","c"],
     statut: "indices", indices: {},
     messages: [], prets: [], bilan: [], reglages: { manches: 1 }, resultat: null,
@@ -72,7 +88,7 @@ export function entrainement(tour) {
     agir(action, o={}) {
       const { actif, nbPlaces } = etape(p);
       if (action === "indice" && peutEcrire(p,"moi") && o.texte?.trim()) repondre(o.texte.trim());
-      if (action === "partenaire" && actif && actif !== "moi") repondre(indices[3 - p.file_indices.length]);
+      if (action === "partenaire" && actif && actif !== "moi") repondre(indices[trio[3 - p.file_indices.length]]);
       if (action === "bouger" && peutBouger(p,"moi",o.cible) && o.place < nbPlaces) {
         p.ordre = placer(p.ordre, o.cible, o.place);
       }
