@@ -624,7 +624,6 @@
   // À 3 et 4 joueurs, certains pouvoirs ont des dégâts réglés à part (PLUSIEURS dans simulation.js) : la carte le dit.
   function mentionPlusieurs(id, niv) {
     const n = jeu.partie ? nbJoueurs(jeu.partie) : 2, r = BVB.sim.PLUSIEURS[n]?.[id]; if (!r) return "";
-    if (!r.force) return `<span class="bvb-carte-niv bvb-carte-plusieurs"><b>À ${n} joueurs</b> ${r.chocs ? `tes chocs font encore ${String(r.chocs).replace(".", ",")} dégât${r.chocs >= 2 ? "s" : ""} de plus` : `${r.pv} PV de plus au départ`}</span>`;
     const pc = Math.round((r.force[niv - 1] - 1) * 100), choc = r.choc?.[niv - 1], txt = [Math.abs(pc) >= 5 ? `dégâts du pouvoir ${pc > 0 ? "+" : "−"}${Math.abs(pc)} %` : "", choc != null && choc !== [].concat(BVB.sim.REGLES[id].choc).at(Math.min(niv, [].concat(BVB.sim.REGLES[id].choc).length) - 1) ? `chocs : ${String(choc).replace(".", ",")} dégâts` : ""].filter(Boolean).join(", ");
     return txt && `<span class="bvb-carte-niv bvb-carte-plusieurs"><b>À ${n} joueurs</b> ${txt}</span>`;
   }

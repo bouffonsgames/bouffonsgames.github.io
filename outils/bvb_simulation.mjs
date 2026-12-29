@@ -270,7 +270,7 @@ const ECHELLES = {
   explosion: (f) => ({ "explosion.degats": tab(BASE.explosion.degats, (x) => x * f) }),
   insaisissable: (f) => ({ "insaisissable.chance": tab(BASE.insaisissable.chance, (x) => Math.min(0.6, x * f)) }),
   dernier_souffle: (f) => ({ "dernier_souffle.duree": tab(BASE.dernier_souffle.duree, (x) => x * f) }),
-  demesure: (f) => ({ "demesure.taille": tab(BASE.demesure.taille, (x) => 1 + (x - 1) * f), "demesure.degats": tab(BASE.demesure.degats, (x) => x * f) }),
+  demesure: (f) => ({ "demesure.taille": tab(BASE.demesure.taille, (x) => 1 + (x - 1) * f) }),
   crescendo: (f) => ({ "crescendo.pas": tab(BASE.crescendo.pas, (x) => x * f) }),
   prolonge: (f) => ({ "prolonge.facteur": tab(BASE.prolonge.facteur, (x) => 1 + (x - 1) * f) }),
   bulle: (f) => ({ "bulle.periode": tab(BASE.bulle.periode, (x) => x / f) }),

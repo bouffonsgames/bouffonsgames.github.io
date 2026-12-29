@@ -549,3 +549,11 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 27. **Trou noir** : la force d'aspiration ne change pas avec l'équilibrage, seuls les dégâts changent.
 28. **Passifs** : les chiffres ont été arrondis et réglés à la main, puis par dichotomie pour les niveaux. Au niveau 3, Épines et Lourde gardent le chiffre du niveau 2, et leur bonus (saignement, dégâts au mur) reste petit.
 29. **Équilibrage par carte** : chaque pouvoir a une force (`force` et `forceNiv` dans `simulation.js`) qui multiplie tous ses dégâts et ses soins. Les textes des cartes donnent les vrais chiffres après réglage, arrondis.
+
+# Passifs refaits (29 décembre, avis de l'utilisateur passif par passif)
+- Un passif est jugé sur ses **bons combos** (55 à 66 %), pas avec un pouvoir au hasard. Jamais de bonus sans rapport avec l'idée de la carte : trop faible, on renforce l'idée.
+- **Aucun effet sur un pouvoir permanent** (plus de dégâts à la place) : Écho, Recharge rapide, Crescendo, Prolongation, Intouchable, Déjà prêt, Coup de jus. Démesure ne fait rien s'il n'y a rien à agrandir.
+- **Glu** : l'ennemi reste accroché à la bille (`coller`, `suivreColle`, `w.colle`), puis il est ralenti ; pas recollé pendant 1,5 s. **Stabilisateur** : `tient` (poussées) et `glisse` (ralentis, gel, temps), immunisé aux poussées seulement au niveau 3. **Repousseur** : pousse et ralentit, zone plus grande à chaque niveau, sans dégâts. **Sang-froid** : durée −25 / −50 / −75 %, plus d'immunité au poison.
+- **Écho** : 1 / 1 / 2 échos, −18 % de dégâts au niveau 1 seulement, recharge 25 % plus longue (`lent`) ; un pouvoir qui dure est prolongé de 90 % (`suite`).
+- `PLUSIEURS` ne contient plus de passifs : Aimant, Rebond, Turbo et Pacte n'ont plus de bonus à 3 et 4 joueurs. Chaos +10 % à 4 joueurs.
+- À surveiller : Repousseur faible (47 % dans ses meilleurs combos), Aimant et Glu très faibles à 4 joueurs, Stabilisateur contre Chronomancien 84 %, Rebond contre Bombe 85 %, Sang-froid contre Parasite 77 %.
