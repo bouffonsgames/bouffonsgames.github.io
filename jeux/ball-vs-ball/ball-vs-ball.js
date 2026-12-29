@@ -1044,11 +1044,12 @@
     else if (b.pouvoir === "chrono" && BVB.chrono?.pret()) M.ombres(ctx, b.x, b.y, b.r, coul, BVB.chrono.chapeau, b, temps);
     else if (b.pouvoir === "samourai" && BVB.samourai?.pret()) M.ombres(ctx, b.x, b.y, b.r, coul, BVB.samourai.coiffe, b, temps, nv(b, "samourai"));
   }
-  const POLICE_PV = Object.fromEntries([[640, 1], [800, 1.16], [960, 1.32]].map(([t, k]) => [t, [21.5, 21, 19].map((x) => `900 ${x * k}px 'Bricolage Grotesque', system-ui, sans-serif`)])), MILIEU_PV = { 640: 36.9, 800: 35.4, 960: 33.6 };   // PV à 1, 2 et 3 chiffres : ils remplissent presque la pastille
+  // PV à 1, 2 et 3 chiffres : ils remplissent presque la pastille. Leur taille ne dépend que de la bille (jamais de la map) et ils restent toujours dedans.
+  const police = (x) => `900 ${x}px 'Bricolage Grotesque', system-ui, sans-serif`, POLICE_PV = [21.5, 21, 19].map(police), POLICE_PV_CORDE = [19, 19, 17].map(police), MILIEU_PV = 36.9;
   function ecrirePV(pv, couleur, b, gene) {   // dans le repère de la bille ; gene : petite plaque sous le chiffre quand un accessoire passe derrière
     const corde = b?.pouvoir === "samourai";   // la corde du Samouraï passe juste au-dessus des PV
-    const T0 = POLICE_PV[TAILLE] ? TAILLE : 640; ctx.font = corde ? POLICE_PV[T0][2] : POLICE_PV[T0][Math.min(3, String(pv).length) - 1]; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
-    const m = ctx.measureText(String(pv)), milieu = corde ? 38.6 : MILIEU_PV[T0];
+    ctx.font = (corde ? POLICE_PV_CORDE : POLICE_PV)[Math.min(3, String(pv).length) - 1]; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    const m = ctx.measureText(String(pv)), milieu = corde ? 38.6 : MILIEU_PV;
     if (gene > 0) { const l = m.width + 9; ctx.save(); ctx.globalAlpha *= gene; ctx.fillStyle = BVB.marbre.tons(couleur).k(0.66); ctx.beginPath(); ctx.roundRect(-l / 2, milieu - 9.6, l, 19.2, 9.6); ctx.fill(); ctx.restore(); }
     BVB.marbre.texte(ctx, String(pv), 0, milieu + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2, couleur, 0.7);
   }

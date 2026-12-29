@@ -14,7 +14,7 @@
   // Mini temps d'arrêt sur les gros coups : tout le combat se fige (pareil sur tous les écrans). seuil : dégâts du coup ; repos : attente entre deux arrêts.
   const ARRET = { seuil: 9, duree: 0.06, mort: 0.14, repos: 0.9 };
   // Côté du terrain selon le nombre de joueurs : autant de place par bille qu'en 1 contre 1. Les départs du serveur sont donnés pour 640, et agrandis ici.
-  const tailleArene = (n) => (n >= 4 ? 960 : n === 3 ? 800 : 640);
+  const tailleArene = (n) => (n >= 4 ? 832 : n === 3 ? 736 : 640);
   let TAILLE = 640, MILIEU = 320;   // le terrain du combat en cours de calcul (posé par creer et pas)
   const poserArene = (t) => { TAILLE = t; MILIEU = t / 2; };
   const pvDepart = (n) => (n >= 4 ? 150 : n === 3 ? 125 : PV_DEPART);

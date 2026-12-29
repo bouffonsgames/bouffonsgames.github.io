@@ -9,16 +9,16 @@ Liste « fait / reste à faire », pour reprendre sans rien oublier si le travai
 - Mesures : vue 704 × 704, terrain 640 × 640 à partir de (32, 32), murs de 32. Dans les PNG : 128 de mur, 2560 de terrain.
 - Pour activer la nouvelle map : `maps/arena_final.png`, puis `decor: { image: "maps/arena_final.png" }` dans le thème `test` (arene.js). `dessus` : calque de mur par-dessus les effets. `jouable` : recaler une image décalée. La physique ne lit jamais l'image.
 - **Map du jeu : « Ardoise »** (choisie par l'utilisateur le 29 décembre parmi 20 couleurs), thème `ardoise`, image `maps/ardoise.webp` (dessin Gemini rendu symétrique). Tant que l'image n'est pas chargée, la map en code s'affiche dans les mêmes tons. L'ancienne map bleue reste dans le thème `test`.
-- Map « Temple de jade » (thème `temple`, `maps/temple-640/800/960.webp`, une image par taille) : **seulement au choix dans la simulation** (bouton 🗺️, `p.local`), retenue sur l'appareil. Les vraies parties gardent Ardoise (demandé). Pas de lumières de camps sur cette map. Pour ajouter une map : un thème + son nom dans `MAPS`.
+- Map « Temple de jade » (thème `temple`, `maps/temple-640/736/832.webp`, une image par taille) : **seulement au choix dans la simulation** (bouton 🗺️, `p.local`), retenue sur l'appareil. Les vraies parties gardent Ardoise (demandé). Pas de lumières de camps sur cette map. Pour ajouter une map : un thème + son nom dans `MAPS`.
 - `decor.coin` (20 par défaut) : partie des coins qui ne s'étire pas à 3 et 4 joueurs.
 - Les 19 autres couleurs sont gardées de côté pour d'autres maps.
 
 # Grande carte à 3 et 4 joueurs (29 décembre, demandé)
 
-- Côté du terrain : 640 à 2 joueurs (inchangé), 800 à 3 (+25 %), 960 à 4 (+50 %) : `SIM.tailleArene(n)`. Le serveur ne connaît toujours que 640 : les départs sont agrandis par `SIM.creer` et réduits avant l'envoi (`ECH`). `partie.taille` force une taille (démos et vitrine : 640).
-- Côté dessin, `cadrer(p)` pose le terrain affiché ; les PV et les textes grossissent avec le terrain.
-- Mesuré : durée médiane 25 s → 36 s à 3, 25 s → 48 s à 4 (42 % au-dessus de 50 s). 1 contre 1 strictement identique.
-- Reste à faire : équilibrage à 3 et 4 joueurs (PV à 4 à baisser), mise en ligne du second équilibrage 1 contre 1 (prêt, attend l'accord).
+- Côté du terrain : 640 à 2 joueurs (inchangé), 736 à 3 (+15 %), 832 à 4 (+30 %), réduit le 29 décembre au matin (c'était +25 % et +50 %) : `SIM.tailleArene(n)`. Le serveur ne connaît toujours que 640 : les départs sont agrandis par `SIM.creer` et réduits avant l'envoi (`ECH`). `partie.taille` force une taille (démos et vitrine : 640).
+- Côté dessin, `cadrer(p)` pose le terrain affiché ; les textes de dégâts grossissent un peu avec le terrain. Les PV, eux, ne dépendent que de la taille de la bille et ne dépassent jamais (demandé).
+- Mesuré avec +15 % / +30 % (11 000 combats) : durée médiane 32 s à 3 joueurs, 39 s à 4 (18 % au-dessus de 50 s). 1 contre 1 strictement identique.
+- Reste à faire : équilibrage à 3 et 4 joueurs, mise en ligne du second équilibrage 1 contre 1 (prêt, attend l'accord).
 
 # État des lieux des designs (25 décembre, 23 h 15, rempli par l'utilisateur)
 

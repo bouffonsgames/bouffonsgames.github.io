@@ -1,5 +1,5 @@
 // Ball vs Ball : rendu de l'arène, par thèmes de map (affichage seulement).
-// La simulation garde seule la physique : terrain carré (640, 800 ou 960 selon le nombre de joueurs), murs aux bords. Ici on ne fait que dessiner.
+// La simulation garde seule la physique : terrain carré (640, 736 ou 832 selon le nombre de joueurs), murs aux bords. Ici on ne fait que dessiner.
 // Le mur d'un thème (son « cadre ») est dessiné AUTOUR du terrain : une bille rebondit au pied du mur, comme avant.
 //
 // BVB.mapThemes[id]   un thème = palette + cadre (épaisseur du mur hors terrain, en unités) + couches statiques
@@ -22,7 +22,7 @@
   const themes = {};
   // Map en image : déclarer dans le thème  decor: { image: "maps/arena_final.png", dessus: "maps/arena_walls_overlay.png" (facultatif),
   //   jouable: { x, y, w, h } (facultatif : le terrain dans l'image, en pixels, si elle n'est pas calée comme l'export), lumieres: false (facultatif) }.
-  //   image peut aussi être une fonction (taille) => chemin : une image par taille de terrain (640, 800, 960), sans rien étirer.
+  //   image peut aussi être une fonction (taille) => chemin : une image par taille de terrain (640, 736, 832), sans rien étirer.
   // Tant que l'image n'est pas chargée (ou si elle manque), la map dessinée en code reste affichée. La physique ne lit jamais l'image.
   // Une seule image sert à toutes les tailles de terrain : le sol est agrandi, le mur garde son épaisseur, donc les bords tombent toujours juste.
   function theme(id, def) { themes[id] = { id, cadre: 0, ...def }; return themes[id]; }
