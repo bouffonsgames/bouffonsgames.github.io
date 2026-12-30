@@ -601,3 +601,7 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 - Corrigé : billes étirées et coupées (écran VS, aperçus) quand leur image devait faire exactement 300 pixels de large. Un canvas neuf fait 300 × 150 : toujours vérifier la largeur **et** la hauteur.
 - **Quitter une partie classée (demandé)** : plus de « Reprendre ». Contre un vrai joueur : défaite. Contre un bot : rien pendant la manche 1, défaite à partir de la manche 2. La page envoie `bvb_classe('present')` toutes les 10 s (table `bvb_presence`) ; après 45 s sans nouvelles, ou si on relance une recherche, `bvb_classe_quitter` abandonne la partie (`supabase/103`). Recharger la page ramène dans la partie grâce au code dans l'adresse.
 - Bouton « Quitter » pendant une partie classée (à côté du son) : quitte tout de suite, avec le choix de relancer une recherche. Sinon, « Jouer » ferme aussi l'ancienne partie sans attendre les 45 s.
+
+# Chronomancien : dessins de Gemini (30 décembre, demandé)
+- Refait pièce par pièce. **Chapeau : fait** (`outils/bvb_chrono_gemini.py chapeau image.png` : découpe, 4 couleurs, même place). À venir : clé, roue dentée, cadran, aiguilles, zone au sol.
+- Ne plus relancer `outils/bvb_chrono_pieces.py` : il remettrait les anciens dessins.

@@ -1,12 +1,12 @@
 // Ball vs Ball : le Chronomancien, un vieil horloger qui pose des cadrans au sol. Affichage seulement ; règles dans simulation.js (REGLES.chrono, majCadrans, majMinuit).
 // Niveau 1 : haut-de-forme à montre ; niveau 2 : une clé de remontoir en plus ; niveau 3 : une grande roue dentée derrière la bille.
-// Images peintes par outils/bvb_chrono_pieces.py, dans sprites/chrono/ ; rien n'est alloué pendant le rendu.
+// Images dans sprites/chrono/ : chapeau de Gemini (outils/bvb_chrono_gemini.py), le reste peint par outils/bvb_chrono_pieces.py ; rien n'est alloué pendant le rendu.
 // BVB.chrono.cadran(ctx, q, b, tour, remonte, disparait)   un cadran au sol (sous les billes) ; durées en pas de simulation
 // BVB.chrono.derriere(ctx, b, etat, niv, temps, remonte)   clé et roue, derrière la bille ; etat = BVB.chrono.etat()
 // BVB.chrono.aura(ctx, b, rayon, temps, niv)              plus dense à chaque niveau : la zone de temps ralenti autour de lui, au sol ; peinte une seule fois par couleur, puis seulement tournée
 // BVB.chrono.chapeau(ctx, b, temps)                        le chapeau, sur la bille
 (() => {
-  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, DOSSIER = "sprites/chrono/", VERSION = 1;
+  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, DOSSIER = "sprites/chrono/", VERSION = 2;
   const lis = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), pas = (sec) => sec * 240;
   const I = { chapeau: [], cadran: [], cle: null, engrenage: null, grande: null, petite: null }; let reste = 12, lance = false;
   const image = (nom, f) => { const i = new Image(); i.onload = () => { f(i); reste--; }; i.src = `${DOSSIER}${nom}.webp?v=${VERSION}`; };
