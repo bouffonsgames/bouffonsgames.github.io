@@ -1,3 +1,4 @@
+import { installerMobile, vitesseBord, decalagePourVoir, hauteursCartes } from "./mobile.js?v=poche-1";
 import { themes } from "./themes.js?v=podium-1";
 import { exemples, placer, score, enonce, entrainement, etape, peutEcrire, peutBouger } from "./moteur.js?v=podium-1";
 import { ambiance, mascotte, persos, son, feter } from "./effets.js?v=podium-1";
@@ -7,8 +8,8 @@ const texte = (s,t) => { const el=typeof s==="string"?$(s):s; if (el.textContent
 const visible = (s,oui) => $(s).hidden=!oui;
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const libelle = question => question.replace(/ \?$/, "\u202f?");
-const vertical = matchMedia("(max-width: 700px)");
-const piste = $("#plateau");
+const vertical = matchMedia("(max-width: 700px), (max-width: 1000px) and (max-height: 500px)");
+const piste = $("#plateau"), fenetrePiste = $("#defilement");
 const pions = new Map();
 let jeu, essai=null, tour=0, tourVu="", etapeVue="", dernierSalon="", dernierResultat="";
 let note=null, masque=false, lecture=false, dateEssai=0, erreurTimer, dernierMessage="", derniereValidation="";
@@ -53,6 +54,7 @@ function exempleAccueil(pas = 0) {
 $("#precedent").onclick = () => exempleAccueil(-1);
 $("#suivant").onclick = () => exempleAccueil(1);
 exempleAccueil();
+const panneauSalon=installerMobile(vertical,exempleAccueil,()=>partie()?.code);
 
 async function action(nomAction, options={}) {
   const p=partie();
@@ -107,7 +109,17 @@ function salon(p) {
   if (enAttente) $("#lancer").disabled=true;
   const idSalon=JSON.stringify([p.id,p.joueurs,r,hote]);
   if (idSalon===dernierSalon) return;
+  if(!dernierSalon) {
+    panneauSalon("joueurs");
+    $(".changer").open=vertical.matches && window.innerHeight>=715 && p.joueurs.length<=4;
+    $("#equipe").scrollTop=$("#panneau-themes").scrollTop=0;
+  }
   dernierSalon=idSalon;
+  const nbThemes=selection.length || themes.length;
+  texte("#nb-joueurs",p.joueurs.length);
+  texte("#nb-themes",nbThemes);
+  texte("#resume-choix",nbThemes+" thème"+(nbThemes>1?"s":"")+" · "+r.manches+" manche"+(r.manches>1?"s":""));
+  $("#salon-joueurs").classList.toggle("petit-groupe",p.joueurs.length<=4);
   $("#salon-joueurs").innerHTML=p.joueurs.map(j=>`<div class="membre" data-joueur="${j.id}">${mascotte(j.perso)}
     <span class="nom-joueur">${esc(j.pseudo)}</span><small>${j.id===moi()?"Toi":""}${j.id===p.hote?(j.id===moi()?" · Hôte":"Hôte"):""}</small></div>`).join("");
   $("#choix-perso").innerHTML=persos.map((s,i)=>{
@@ -172,19 +184,57 @@ function montrerNote() {
 }
 $("#secret").onclick=()=>{masque=!masque;montrerNote();};
 
-// Une longue réponse réserve la même hauteur aux autres pour garder les socles alignés.
-// Mesurer uniquement après une modification de taille, jamais en suivant le doigt.
+// Les socles sont alignés sur PC. En colonne, chaque carte reçoit sa propre hauteur.
+// Le geste de glissement réutilise ces mesures, sans mesurer le texte à chaque mouvement.
+let ordreAffiche=[], casesMobiles=[];
+const hauteurs=new Map();
+function repartir(ordre) {
+  let top=0;
+  casesMobiles=ordre.map(id=>{
+    const h=hauteurs.get(id), b=pions.get(id);
+    b.style.setProperty("--debut",top+"px");
+    const ligne={id,top,h};
+    top+=h;
+    return ligne;
+  });
+}
 const tailleIndices = new ResizeObserver(() => {
-  if (!piste.offsetWidth) return;
-  const bulles = [...piste.querySelectorAll(".indice")];
-  const marge = vertical.matches
-    ? Math.max(0, ...bulles.map(b=>b.offsetHeight + 15))
-    : Math.max(0, ...bulles.map(b=>6 - b.offsetTop));
-  piste.style.setProperty("--espace", marge+"px");
+  if (!piste.offsetWidth || !ordreAffiche.length) return;
+  if (!vertical.matches) {
+    const bulles = [...piste.querySelectorAll(".indice")];
+    piste.style.setProperty("--espace",Math.max(0,...bulles.map(b=>6-b.offsetTop))+"px");
+    return;
+  }
+  const dispo=fenetrePiste.clientHeight;
+  const mini=ordreAffiche.map(id=>{
+    const b=pions.get(id);
+    return Math.max(46,b.querySelector(".indice").offsetHeight + b.querySelector(".identite").offsetHeight + 15);
+  });
+  const mesures=hauteursCartes(mini,dispo);
+  const total=mesures.reduce((a,b)=>a+b,0);
+  ordreAffiche.forEach((id,i)=>{
+    hauteurs.set(id,mesures[i]);
+    pions.get(id).style.setProperty("--hauteur",mesures[i]+"px");
+  });
+  piste.style.setProperty("--total",total+"px");
+  fenetrePiste.classList.toggle("deborde",total>dispo);
+  repartir(ordreAffiche);
 });
+
+function cadrer(place) {
+  if(!vertical.matches || drag) return;
+  const ligne=casesMobiles[place];
+  if(!ligne || !fenetrePiste.clientHeight) return;
+  const top=decalagePourVoir(ligne.top,ligne.h,fenetrePiste.clientHeight,fenetrePiste.scrollTop);
+  if(Math.abs(top-fenetrePiste.scrollTop)>.5) fenetrePiste.scrollTop=top;
+}
 
 function construire(p) {
   tailleIndices.disconnect();
+  hauteurs.clear(); ordreAffiche=[]; casesMobiles=[];
+  piste.style.removeProperty("--total");
+  tailleIndices.observe(fenetrePiste);
+  fenetrePiste.scrollTop=0;
   piste.style.removeProperty("--espace");
   pions.clear(); piste.replaceChildren();
   piste.style.setProperty("--n",p.ordre.length);
@@ -196,12 +246,15 @@ function construire(p) {
     b.innerHTML=`<span class="numero"></span><span class="indice"></span>
       <span class="figurine">${mascotte(j.perso)}<i class="socle"></i><span class="place"></span></span>
       <span class="identite"><b>${esc(j.pseudo)}</b>${j.id===moi() && !essai?'<small>TOI</small>':""}<i></i></span>
-      <span class="bulle" hidden></span>`;
+      <span class="prise mobile" aria-hidden="true"></span><span class="bulle" hidden></span>`;
     pions.set(j.id,b); piste.append(b);
     tailleIndices.observe(b.querySelector(".indice"));
+    tailleIndices.observe(b.querySelector(".identite"));
   }
 }
 function placerPions(ordre) {
+  ordreAffiche=[...ordre];
+  if(vertical.matches && ordre.every(id=>hauteurs.has(id))) repartir(ordre);
   const {nbPlaces}=etape(partie());
   ordre.forEach((id,i)=>{
     const b=pions.get(id);
@@ -233,6 +286,7 @@ function apercu({new:d}) {
   if (b.dernierSurvol && b.dernierSurvol>=d.date) return;
   b.dernierSurvol=d.date;
   b.style.setProperty("--vise",d.place);
+  if (vertical.matches && casesMobiles[d.place]) b.style.setProperty("--vise-y",casesMobiles[d.place].top+"px");
   b.classList.toggle("survol",p.ordre[d.place]!==d.id);
   clearTimeout(b.retour); b.retour=setTimeout(()=>b.classList.remove("survol"),1300);
 }
@@ -279,7 +333,7 @@ function rendre(p) {
     $("#texte").value=""; $("#message").value=""; $("#chat").hidden=true;
     $("#ouvrir-chat i").hidden=true; texte("#erreur-jeu",""); montrerNote();
     construire(p); son("depart");
-    $("#famille").innerHTML=picto(famille.id)+" "+esc(famille.nom);
+    $("#famille").innerHTML=picto(famille.id)+" <span>"+esc(famille.nom)+"</span>";
     texte("#question",libelle(question));
     $("#haut").innerHTML="<b>100</b> "+esc(haut);$("#bas").innerHTML=esc(bas)+" <b>0</b>";
     if (!document.querySelector("dialog[open]")) window.scrollTo({top:0,behavior:"instant"});
@@ -288,7 +342,8 @@ function rendre(p) {
   const {actif,position,nbPlaces}=etape(p);
   const final=p.statut==="placement", saisie=peutEcrire(p,moi());
   const etapeActuelle=[tourVu,p.statut,actif].join(":");
-  if (etapeVue!==etapeActuelle) {
+  const changement=etapeVue!==etapeActuelle;
+  if (changement) {
     // Une réponse ne coupe ni un déplacement en cours ni le texte du joueur suivant.
     if (drag && !peutBouger(p,moi(),drag.cible)) annulerGlisse();
     if (fin || nouvelle) mouvement=destination=null;
@@ -315,6 +370,14 @@ function rendre(p) {
   texte("#phase",fin?"Résultat":final?"Classement":actif?"Indice "+(position+1)+"/"+p.ordre.length:"Indices");
   if (!fin) lireNote(p);
   rendrePions(p);
+  if (vertical.matches && changement) {
+    // Une arrivée ou une validation distante ne doit pas faire perdre la ligne qu’on lit.
+    requestAnimationFrame(()=>{
+      if (etapeVue!==etapeActuelle || !partie() || drag) return;
+      if(fin || nouvelle || final) fenetrePiste.scrollTop=0;
+      else if(actif) cadrer(partie().ordre.indexOf(actif));
+    });
+  }
   const ok=p.prets.includes(moi()), manipulation=peutBouger(p,moi(),selection);
   visible("#commandes",!fin);visible("#solution",fin);
   visible("#indice",saisie);visible("#deplacer",!fin && !saisie);
@@ -343,14 +406,14 @@ function rendre(p) {
     const aBouge=derniereValidation && !ok && derniereValidation!==p.ordre.join() && !nouvelle;
     derniereValidation=ok?p.ordre.join():"";
     let consigne;
-    if (saisie) consigne="À toi de jouer ! Donne un exemple qui colle à ta note.";
+    if (saisie) consigne=vertical.matches?"Donne un indice qui colle à ta note.":"À toi de jouer ! Donne un exemple qui colle à ta note.";
     else if (final) {
       consigne=aBouge?"L’ordre a changé. Valide de nouveau.":ok?"Validé ! En attente des autres…":
-        "Glisse les autres du 100 vers le 0, puis valide.";
+        vertical.matches?"Glisse les cartes ou utilise les flèches.":"Glisse les autres du 100 vers le 0, puis valide.";
       if (!essai) discussion(p);
     } else {
       texte("#attente",actif?nom(p,actif)+" écrit…":"En attente des autres…");
-      consigne=manipulation?"Tu peux déjà classer les réponses avec les flèches ou en les faisant glisser.":
+      consigne=manipulation?(vertical.matches?"Tu peux déjà classer les indices.":"Tu peux déjà classer les réponses avec les flèches ou en les faisant glisser."):
         p.file_indices?.[1]===moi()?"Tu écris juste après. Prépare ton indice !":
         nbPlaces===1?"Le classement commence au deuxième indice.":"Chacun son tour. Seuls les autres te classent.";
     }
@@ -365,6 +428,7 @@ function tic(p) {
 function fin(p) {
   if (dernierResultat==="fin"+p.serie) return;
   dernierResultat="fin"+p.serie; dernierSalon="";
+  if(vertical.matches) window.scrollTo({top:0,behavior:"instant"});
   const {points,total,gagne,objectif}=score(p);
   $("#titre-fin").innerHTML=gagne?picto("trophee")+" Victoire collective !":"Encore un effort !";
   texte("#total",`${points} ${points>1?"places correctes":"place correcte"} sur ${total} · Objectif ${objectif}`);
@@ -386,6 +450,7 @@ async function deplacer(place,cible=selection) {
   if (place===ancien && !mouvement) { placerPions(p.ordre);return; }
   son(place<ancien?"monter":"descendre");
   destination={place,cible}; placerPions(placer(p.ordre,cible,place));
+  cadrer(place);
   if (mouvement) return;
   $("#valider").disabled=true;
   const k=tourVu;
@@ -410,17 +475,26 @@ function choisir(id) {
 }
 function casePointee(e) {
   const r=piste.getBoundingClientRect(), n=partie().ordre.length;
-  const f=vertical.matches?(e.clientY-r.top)/r.height:(e.clientX-r.left)/r.width;
-  return Math.max(0,Math.min(etape(partie()).nbPlaces-1,Math.floor(f*n)));
+  const derniere=etape(partie()).nbPlaces-1;
+  if(vertical.matches && drag.lignes.length) {
+    const index=drag.lignes.findIndex(c=>e.clientY-r.top<c.top+c.h);
+    return index<0?derniere:Math.min(index,derniere);
+  }
+  const f=(e.clientX-r.left)/r.width;
+  return Math.max(0,Math.min(derniere,Math.floor(f*n)));
 }
 piste.addEventListener("pointerdown",e=>{
   const b=e.target.closest(".pion"), cible=b?.dataset.id;
   if (drag || e.button!==0 || !e.isPrimary || !peutBouger(partie(),moi(),cible)) return;
+  // S’il faut faire défiler la liste, le texte reste disponible pour le défilement natif.
+  if (e.pointerType==="touch" && vertical.matches && fenetrePiste.classList.contains("deborde") &&
+      !e.target.closest(".prise,.figurine")) return;
   for (const pion of pions.values()) pion.classList.remove("survol");
   choisir(cible);
   b.setPointerCapture(e.pointerId);
   $("#valider").disabled=true;
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,b,cible,place:partie().ordre.indexOf(cible),debut:false};
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,b,cible,place:partie().ordre.indexOf(cible),
+        lignes:casesMobiles,ancre:e.clientY-b.getBoundingClientRect().top,debut:false};
 });
 piste.addEventListener("pointermove",e=>{
   if (!drag || drag.id!==e.pointerId) return;
@@ -434,13 +508,12 @@ piste.addEventListener("pointermove",e=>{
 function defiler() {
   if (!drag || !enCours(partie()) || !vertical.matches) return;
   drag.animation=null;
-  const y=drag.yActuel, r=piste.getBoundingClientRect();
-  const bas=Math.min(window.innerHeight,$("#commandes").getBoundingClientRect().top);
-  const delta=y<49 && r.top<0 ? -9 : y>bas-34 && r.bottom>bas ? 9 : 0;
+  const y=drag.yActuel, r=fenetrePiste.getBoundingClientRect();
+  const delta=vitesseBord(y,r.top,r.bottom);
   if (!delta) return;
-  const avant=window.scrollY;
-  window.scrollBy({top:delta,behavior:"instant"});
-  if (avant===window.scrollY) return;
+  const avant=fenetrePiste.scrollTop;
+  fenetrePiste.scrollTop+=delta;
+  if (avant===fenetrePiste.scrollTop) return;
   suivreDoigt({clientY:y});
   drag.animation=requestAnimationFrame(defiler);
 }
@@ -450,8 +523,9 @@ function suivreDoigt(e) {
     signaler(place);son("clic");drag.place=place;placerPions(placer(partie().ordre,drag.cible,place));
   }
   const r=piste.getBoundingClientRect();const n=partie().ordre.length;
-  const d=vertical.matches?e.clientY-r.top-r.height/(2*n):e.clientX-r.left-r.width/(2*n);
-  const max=(vertical.matches?r.height:r.width)*(etape(partie()).nbPlaces-1)/n;
+  const d=vertical.matches?e.clientY-r.top-drag.ancre:e.clientX-r.left-r.width/(2*n);
+  const nb=etape(partie()).nbPlaces;
+  const max=vertical.matches?casesMobiles.slice(0,nb).reduce((sum,c)=>sum+c.h,0)-(hauteurs.get(drag.cible)||0):r.width*(nb-1)/n;
   drag.b.style.setProperty("--suivi",Math.max(0,Math.min(max,d))+"px");
 }
 function annulerGlisse() {
@@ -470,13 +544,13 @@ function lacher(e) {
 }
 for (const evenement of ["pointerup","pointercancel","lostpointercapture"]) piste.addEventListener(evenement,lacher);
 piste.addEventListener("click",e=>{
-  if (!e.detail) choisir(e.target.closest(".pion")?.dataset.id);
+  if (!e.detail || (vertical.matches && fenetrePiste.classList.contains("deborde"))) choisir(e.target.closest(".pion")?.dataset.id);
 });
 function pas(d) {
   if (!drag && peutBouger(partie(),moi(),selection)) deplacer(Number(pions.get(selection).style.getPropertyValue("--rang"))+d);
 }
 $("#avant").onclick=()=>pas(-1); $("#apres").onclick=()=>pas(1);
-function fleches(){piste.style.removeProperty("--espace");$("#texte").placeholder=vertical.matches?"Ton indice…":"Ton indice, sans donner ta note…";texte("#avant",vertical.matches?"↑":"←");texte("#apres",vertical.matches?"↓":"→");if(enCours(partie())) rendre(partie());}
+function fleches(){if (drag) annulerGlisse();piste.style.removeProperty("--espace");$("#texte").placeholder=vertical.matches?"Ton indice…":"Ton indice, sans donner ta note…";texte("#avant",vertical.matches?"↑":"←");texte("#apres",vertical.matches?"↓":"→");if(enCours(partie())) rendre(partie());}
 fleches();vertical.addEventListener("change",fleches);
 document.addEventListener("keydown",e=>{
   if (e.key==="Escape") $("#chat").hidden=true;
@@ -537,7 +611,7 @@ if (window.BG?.sb && BG.partieCommune) {
   jeu=BG.partieCommune({
     rpc:"en_rang", table:"er_parties", sujetPrive:"en-rang", direct:{er_apercu:apercu}, minJoueurs:3, salonJoueursPerso:true,
     rendu:{salon,jeu:rendre,fin},tic,
-    avantRendu(p){essai=null;if (p.statut==="salon") tourVu="";}
+    avantRendu(p,avant){essai=null;if (p.statut==="salon") {tourVu="";if(avant?.id!==p.id) dernierSalon="";}}
   });
   if (new URLSearchParams(location.search).has("code")) BG.pret.then(()=>{if(!BG.joueur) BG.ouvrirPseudo();});
 } else {

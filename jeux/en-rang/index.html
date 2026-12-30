@@ -2,7 +2,8 @@
 <html lang="fr" data-theme-jeu="en-rang">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#301289">
 <meta name="color-scheme" content="only light">
 <title>En rang ! · Bouffons Games</title>
 <link rel="preload" href="../../fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -14,7 +15,8 @@
 <meta name="description" content="Un nombre secret, un indice et des amis à mettre dans l’ordre. Un jeu coopératif pour 3 à 8 joueurs.">
 <link rel="preload" href="podium.webp" as="image" fetchpriority="high">
 <link rel="preload" href="themes.webp" as="image">
-<link rel="stylesheet" href="style.css?v=podium-1">
+<link rel="stylesheet" href="style.css?v=poche-1">
+<link rel="stylesheet" href="mobile.css?v=poche-1">
 </head>
 <body data-ambiance="en-rang">
 <header>
@@ -63,7 +65,7 @@
       <button id="creer" class="action large">Créer un salon</button>
       <div class="separe">ou avec un code</div>
       <form id="form-rejoindre" autocomplete="off">
-        <input id="champ-code" aria-label="Code du salon" placeholder="CODE" required minlength="4" maxlength="4" spellcheck="false" autocapitalize="characters">
+        <input id="champ-code" aria-label="Code du salon" placeholder="CODE" autocorrect="off" enterkeyhint="go" required minlength="4" maxlength="4" spellcheck="false" autocapitalize="characters">
         <button class="action bleu">Rejoindre <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button>
       </form>
       <div role="alert" class="alerte" id="erreur-accueil"></div>
@@ -71,18 +73,32 @@
     </div>
   </section>
 
-  <section class="vue" id="vue-salon">
+  <section class="vue" id="vue-salon" data-panneau="joueurs">
     <div class="coque equi">
+      <div class="salon-intro">
       <div class="salon-entete"><h1>Ton salon</h1><div><small>CODE DU SALON</small><strong id="salon-code"></strong></div></div>
-      <button id="copier-lien" class="lien-er">Copier le lien d'invitation</button>
+        <div class="invitation">
+          <button id="copier-lien" class="lien-er">Copier le lien d'invitation</button>
+          <button id="partager" class="petit mobile" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M6 11H4v10h16V11h-2"/></svg> Partager</button>
+        </div>
+      </div>
+      <div class="onglets mobile" role="group" aria-label="Dans le salon">
+        <button id="onglet-joueurs" aria-pressed="true" aria-controls="equipe">Joueurs <b id="nb-joueurs"></b></button>
+        <button id="onglet-themes" aria-pressed="false" aria-controls="panneau-themes">Thèmes <b id="nb-themes"></b></button>
+      </div>
+      <div id="equipe">
       <div id="salon-joueurs"></div>
       <details class="changer"><summary>Choisir ma mascotte</summary><div id="choix-perso"></div></details>
-      <div class="depart"><button class="action large" id="lancer">Lancer la partie</button><span id="salon-info"></span></div>
-      <div class="alerte" role="alert" id="erreur-salon"></div>
-      <button id="quitter" class="petit">Quitter le salon</button>
-      <div id="invites"><div id="inviter-amis"></div></div>
+        <div id="invites"><div id="inviter-amis"></div></div>
+      </div>
+      <div class="depart">
+        <div class="alerte" role="alert" id="erreur-salon"></div>
+        <div class="infos-salon"><span id="salon-info"></span><span class="mobile" id="resume-choix"></span></div>
+        <button class="action large" id="lancer">Lancer la partie</button>
+        <button id="quitter" class="petit">Quitter le salon</button>
+      </div>
     </div>
-    <div class="coque reglages">
+    <div class="coque reglages" id="panneau-themes">
       <div class="entre"><h2>Les thèmes</h2><button class="petit" id="mix">Tout mélanger</button></div>
       <p id="aide-themes"></p>
       <div id="themes"></div>
@@ -96,7 +112,7 @@
 
   <section class="vue" id="vue-jeu">
     <div id="etat">
-      <div class="etape"><button class="petit" id="sortir-essai" hidden>× Quitter l’essai</button><span id="manche"></span><span id="score"></span></div>
+      <div class="etape"><button class="petit" id="sortir-essai" hidden>× Quitter<span> l’essai</span></button><span id="manche"></span><span id="score"></span></div>
       <div id="phase" role="status"></div>
     </div>
     <div class="question">
@@ -105,7 +121,7 @@
     </div>
     <div class="scene-jeu">
       <div id="echelle"><span id="haut"></span><i></i><span id="bas"></span></div>
-      <div id="plateau" role="group" aria-label="Classement des joueurs"></div>
+      <div id="defilement"><div id="plateau" role="group" aria-label="Classement des joueurs"></div></div>
       <div id="ordre-lecteur" class="sr" aria-live="polite"></div>
     </div>
     <div id="consigne" aria-live="polite"></div>
@@ -114,7 +130,7 @@
         <small>Ma note <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2.4"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></small><span><b id="note">…</b><em>/100</em></span>
       </button>
       <div id="pupitre">
-        <form id="indice" autocomplete="off" hidden><input disabled id="texte" maxlength="44" enterkeyhint="send" placeholder="Ton indice, sans donner ta note…" aria-label="Ton indice" required><button class="action" id="envoyer">Envoyer</button></form>
+        <form id="indice" autocomplete="off" hidden><input disabled id="texte" autocorrect="off" maxlength="44" enterkeyhint="send" placeholder="Ton indice, sans donner ta note…" aria-label="Ton indice" required><button class="action" id="envoyer">Envoyer</button></form>
         <div id="deplacer" hidden>
           <div class="fleches"><button id="avant" aria-label="Avancer d’une place">←</button><button id="apres" aria-label="Reculer d’une place">→</button></div>
           <b id="cible" hidden></b>
@@ -127,7 +143,7 @@
         <div class="entre"><b>Discussion</b><button class="fermeture" aria-label="Fermer la discussion">×</button></div>
         <div id="messages" role="log"></div>
         <div id="reactions"></div>
-        <form id="dire" autocomplete="off"><input maxlength="44" placeholder="Ton message…" aria-label="Ton message" required id="message"><button class="action bleu" aria-label="Envoyer le message">➤</button></form>
+        <form id="dire" autocomplete="off"><input maxlength="44" placeholder="Ton message…" aria-label="Ton message" required id="message" enterkeyhint="send"><button class="action bleu" aria-label="Envoyer le message">➤</button></form>
       </aside>
     </div>
     <div class="reponse" id="solution" hidden>
@@ -157,7 +173,7 @@
     <ol>
       <li><b>Garde ta note secrète.</b> Tu reçois un nombre de 0 à 100. Touche ta note pour la cacher ou la revoir.</li>
       <li><b>Donne un indice.</b> À ton tour, donne un nom ou un exemple qui colle à ta note. Pour un 50, vise le milieu. Pas de chrono !</li>
-      <li><b>Classe tes potes.</b> Fais glisser leurs mascottes ou sélectionne-les et utilise les flèches. Le 100 va à gauche sur PC, en haut sur mobile. Les autres te placent.</li>
+      <li><b>Classe tes potes.</b> Fais glisser leurs mascottes ou sélectionne-les et utilise les flèches. Sur téléphone, tu peux aussi glisser la poignée à droite. Le 100 va à gauche sur PC, en haut sur mobile. Les autres te placent.</li>
       <li><b>Validez ensemble.</b> Un déplacement annule les votes. Quand tout le monde valide, les notes sont révélées.</li>
     </ol>
     <p>Chaque bonne place rapporte un point au groupe. Visez 60 % de bonnes places sur toute la partie pour gagner.</p>
@@ -170,7 +186,7 @@
     <button type="button" class="fermer" id="fermer-pseudo" aria-label="Fermer">×</button>
     <h2>Choisis ton pseudo</h2>
     <p>Lié à cet appareil, modifiable dans ton profil.</p>
-    <input id="champ-pseudo" maxlength="20" placeholder="Ton pseudo" required>
+    <input id="champ-pseudo" enterkeyhint="done" autocorrect="off" maxlength="20" placeholder="Ton pseudo" required>
     <div class="erreur" id="erreur-pseudo"></div>
     <button type="submit" id="valider-pseudo">C'est parti</button>
   </form>
@@ -183,6 +199,6 @@
 <script src="../../js/perso.js?v=degrades-1"></script>
 <script src="../../js/amis.js?v=er-1"></script>
 <script src="../../js/partie-commune.js?v=er-1"></script>
-<script type="module" src="jeu.js?v=podium-1"></script>
+<script type="module" src="jeu.js?v=poche-1"></script>
 </body>
 </html>

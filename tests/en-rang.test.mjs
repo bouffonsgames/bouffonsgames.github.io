@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 import { themes } from "../jeux/en-rang/themes.js";
 import { exemples, enonce, placer, score, entrainement, etape, peutBouger, peutEcrire } from "../jeux/en-rang/moteur.js";
 
+import { hauteursCartes, decalagePourVoir, vitesseBord, pasDuBalayage } from "../jeux/en-rang/mobile.js";
+
 const source = path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 
 test("200 questions complètes et uniques, index identiques au tirage SQL",()=>{
@@ -103,7 +105,7 @@ test("Les identifiants sont uniques et les contrôles du jeu existent",()=>{
   const page=source("jeux/en-rang/index.html");
   const ids=[...page.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
   assert.equal(ids.length,new Set(ids).size);
-  for(const file of ["jeu.js","effets.js"]){
+  for(const file of ["jeu.js","effets.js","mobile.js"]){
     for(const [,id] of source("jeux/en-rang/"+file).matchAll(/(?:\$|texte|visible|envoyer)\("#([a-z][a-z-]+)(?:"| )/g)){
       assert.ok(ids.includes(id),id);
     }
@@ -158,4 +160,50 @@ test("Le salon et le jeu n’affichent plus de limite de temps",()=>{
   assert.match(html,/0 à 100/);
   const jeu=source("jeux/en-rang/jeu.js");
   assert.doesNotMatch(jeu,/fin_phase|Temps écoulé|!data\?\.note|!note\b/);
+});
+
+test("Mobile · un balayage horizontal change de thème, un tap ou un défilement ne le change pas",()=>{
+  for (const w of [180,240,350,460]) {
+    assert.equal(pasDuBalayage(5,2,w),0);
+    assert.equal(pasDuBalayage(-100,150,w),0);
+    assert.equal(pasDuBalayage(-95,8,w),1);
+    assert.equal(pasDuBalayage(90,-10,w),-1);
+  }
+});
+
+test("Mobile · les grandes réponses disposent de la hauteur nécessaire sans étirer les autres",()=>{
+  assert.deepEqual(hauteursCartes([48,48,90,48],240),[50,50,90,50]);
+  assert.deepEqual(hauteursCartes([50,50,50,50,50,50,67,50],420),[50,50,50,50,51,51,67,51]);
+  for(let n=3;n<=8;n++) {
+    const mini=Array.from({length:n},(_,i)=>[48,60,74,51,52][i%5]);
+    const total=mini.reduce((a,b)=>a+b,0);
+    for(let disponible=100;disponible<950;disponible+=13){
+      const h=hauteursCartes(mini,disponible);
+      assert.equal(h.length,n);
+      assert.ok(h.every((val,i)=>Number.isInteger(val) && val>=mini[i]));
+      assert.equal(h.reduce((a,b)=>a+b,0),Math.max(total,Math.min(disponible,n*125)));
+    }
+  }
+});
+
+test("Mobile · suivre un joueur jusqu’au bord de l’écran avec le doigt ou les flèches",()=>{
+  assert.equal(vitesseBord(180,100,360),0);
+  assert.ok(vitesseBord(110,100,360)<0);
+  assert.ok(vitesseBord(355,100,360)>0);
+  assert.equal(vitesseBord(500,100,360),12);
+  assert.equal(decalagePourVoir(400,61,320,0),141);
+  assert.equal(decalagePourVoir(245,55,320,141),141);
+  assert.equal(decalagePourVoir(0,51,320,141),0);
+});
+
+test("Mobile · les volets du salon partagent le même sélecteur de thèmes et le même départ",()=>{
+  const html=source("jeux/en-rang/index.html");
+  assert.match(html,/id="onglet-themes"[^>]*aria-controls="panneau-themes"/);
+  assert.match(html,/id="onglet-joueurs"[^>]*aria-controls="equipe"/);
+  assert.match(html,/id="defilement"><div id="plateau"/);
+  assert.match(html,/viewport-fit=cover/);
+  assert.doesNotMatch(html,/user-scalable=no|maximum-scale=1/);
+  for (const id of ["lancer","themes","valider","secret","indice","solution"]) {
+    assert.equal(html.split('id="'+id+'"').length,2);
+  }
 });

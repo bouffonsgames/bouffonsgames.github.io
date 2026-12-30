@@ -1,0 +1,524 @@
+/* Même seuil que le plateau vertical dans jeu.js. Les variables de couleur viennent du jeu. */
+@media(max-width:700px), (max-width:1000px) and (max-height:500px) {
+  html[data-theme-jeu="en-rang"]{scrollbar-gutter:auto}
+  html[data-theme-jeu="en-rang"] body[data-ambiance]{
+    --haut-ecran:env(safe-area-inset-top,0px);
+    --bas-ecran:env(safe-area-inset-bottom,0px);
+    --gauche:max(12px,env(safe-area-inset-left,0px));
+    --droite:max(12px,env(safe-area-inset-right,0px));
+    min-height:100dvh;
+  }
+  body[data-ambiance="en-rang"]>header{padding:calc(6px + var(--haut-ecran)) var(--droite) 6px var(--gauche)}
+  header .logo-nom{display:none}
+  header nav{gap:6px}
+  header .nav-onglets{padding:2px}
+  header .nav-onglets a{padding:8px 11px}
+  header .nav-onglets a:not([aria-current="page"])>span:not(.pastille-nb){display:none}
+  header nav .connexion{padding:10px 12px;font-size:13px}
+  header .badge .pseudo{display:none}
+  header .badge{padding:3px}
+  #er{padding:60px var(--droite) calc(26px + var(--bas-ecran)) var(--gauche)}
+  #er .outils{top:9px;right:var(--droite);gap:7px}
+  #er .outils button,#er .fermeture{width:40px;height:40px;font-size:20px}
+  #er .outils button::after{content:"";position:absolute;inset:-4px}
+  #er .outils button{position:relative}
+  #er .outils svg{width:20px;height:20px}
+  #er .coque{padding:18px 15px;border-radius:26px}
+  #er .action{padding:10px 13px;min-height:46px;font-size:17px;border-radius:15px;gap:7px}
+  #er .action.large{min-height:51px;font-size:21px}
+  #er .petit{min-height:42px}
+  #er #regles{padding:18px 16px;max-height:calc(95dvh - var(--haut-ecran) - var(--bas-ecran));overscroll-behavior:contain}
+  #regles ol{font-size:14px}
+  #er #regles p{font-size:13px}
+  #er #regles h2{font-size:24px}
+  #er .alerte:not(:empty){font-size:13px;padding:6px 9px;margin-top:8px}
+  #er .vue{min-width:0;width:100%;margin-inline:auto}
+  #er #vue-accueil,#er #vue-salon,#er #vue-fin{max-width:490px}
+  .piste{top:39%;bottom:-35%;border-top-width:3px}
+  .faisceaux{opacity:.88}
+  #pluie i{will-change:translate,rotate}
+  #champ-pseudo,#er input{font-size:16px;scroll-margin-block:24px}
+
+  /* Les trois entrées restent groupées sous l'exemple que l'on peut balayer. */
+  #er #vue-accueil{grid-template-columns:100%;gap:7px;justify-items:center;padding:0;animation:none}
+  .affiche{width:min(90vw,calc(100svh - 540px - var(--haut-ecran) - var(--bas-ecran)),385px);min-width:min(214px,70vw);margin:0 auto}
+  #er .titre{font-size:18cqw;line-height:1;margin-bottom:3.5cqw}
+  .podium{filter:drop-shadow(0 7px 5px #1a086288)}
+  #er .accueil{width:100%;padding:16px 15px 12px;position:static}
+  #er .accueil h2{font-size:clamp(25px,7vw,32px)}
+  #er .accueil p{margin:6px auto 13px;line-height:1.35;font-size:14px;max-width:40ch}
+  #er .pastilles{position:absolute;left:var(--gauche);top:9px;align-items:center;height:40px;gap:5px;margin:0}
+  :where([data-theme-jeu]) #er .pastilles span{padding:7px 8px;gap:4px;font-size:12px;background:#260e6b80;color:#fff;border:1px solid #bfadff73}
+  #er .pastilles svg{height:15px;width:15px}
+  #er .demos{padding:8px 4px 10px;gap:4px;margin-bottom:15px;border-radius:19px;min-height:87px}
+  #er .demos button{height:45px;width:32px;position:relative}
+  #er .demos button::after{content:"";position:absolute;inset:-5px -6px}
+  #er #apercu{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;min-width:0}
+  #demo-question{font-size:clamp(15px,4.2vw,18px);line-height:1.12}
+  #demo-question .picto{width:1.55em;vertical-align:-.37em}
+  .comparaison{gap:5px;margin-top:8px}
+  .comparaison b{font-size:14px;gap:4px;text-wrap:pretty;letter-spacing:-.02em}
+  .comparaison span{font-size:12px;padding:5px 6px;border-radius:9px}
+  #er #creer{font-size:22px;letter-spacing:-.02em}
+  .separe{font-size:13px;margin:15px 0 8px}
+  #er #champ-code{font-size:19px;padding:10px 6px}
+  #er #form-rejoindre .action{padding-inline:7px}
+  #er #essai{min-height:44px;width:100%;font-size:16px;margin-top:15px;background:var(--lilas);box-shadow:0 3px var(--trait),inset 0 2px var(--papier);text-decoration:none;border:1px solid var(--trait)}
+  #er #essai:active{box-shadow:0 1px var(--trait)}
+
+  /* Le salon utilise deux volets, avec le même code et le même bouton de départ. */
+  html[data-theme-jeu] body[data-ambiance]:is([data-vue=salon],[data-vue=jeu]){
+    height:100vh;height:var(--zone-visible,100dvh);min-height:0;
+  }
+  body[data-vue=salon] #er,body[data-vue=jeu] #er{
+    flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch;
+    padding-block:8px calc(17px + var(--bas-ecran));
+  }
+  #er #vue-salon{
+    margin-block:0;display:grid;align-items:stretch;gap:10px;
+    grid-template-columns:100%;grid-template-rows:auto auto minmax(0,1fr) auto;
+  }
+  #er .equi{display:contents}
+  #er .salon-intro{grid-row:1;display:grid;align-items:center;gap:4px;text-align:left}
+  #er .salon-entete{justify-content:flex-start;gap:10px;padding-right:140px;min-height:43px}
+  :where([data-theme-jeu]) #er .salon-entete h1{color:#fff;font-size:22px;letter-spacing:-.035em;text-shadow:0 3px #260b72}
+  #er .salon-entete small{display:none}
+  #er .salon-entete>div{padding:7px 11px;border-radius:12px}
+  #er #salon-code{font-size:22px;letter-spacing:2px}
+  #er .invitation{display:flex;align-items:center;gap:8px}
+  #er .invitation #partager{white-space:nowrap;flex-shrink:0}
+  :where([data-theme-jeu]) #er .invitation button{
+    display:flex;align-items:center;justify-content:center;flex:auto;padding:7px;gap:6px;
+    min-height:40px;font-size:15px;border:1px solid #c8b9ff85;color:white;
+    background:linear-gradient(#b99aff44,#6648f64d);border-radius:13px;box-shadow:0 3px #2c126b99;
+    text-decoration:none;overflow-wrap:anywhere;line-height:1.12;
+  }
+  #er #copier-lien::before{content:"";flex:none;width:10px;height:13px;border:2px solid currentColor;border-radius:3px;box-shadow:-4px 4px 0 -2px #5030b0,-4px 4px 0 0 currentColor;margin:-3px 4px 0 5px}
+  :where([data-theme-jeu]) #er .onglets{
+    grid-row:2;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;
+    border-radius:18px;background:#210b72a6;box-shadow:inset 0 2px 6px #16044199,0 1px #ffffff42;
+  }
+  :where([data-theme-jeu]) #er .onglets button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;color:#eeeaff;font-size:16px;border-radius:14px}
+  :where([data-theme-jeu]) #er .onglets b{background:#ffffff24;font-size:13px;min-width:23px;border-radius:10px;padding:4px 5px}
+  :where([data-theme-jeu]) #er .onglets [aria-pressed=true]{color:#3f2398;background:linear-gradient(white,#eee7ff);box-shadow:0 3px #b19cf0}
+  :where([data-theme-jeu]) #er .onglets [aria-pressed=true] b{color:#fff;background:#6641e5}
+  #er #equipe,#er .reglages{
+    display:block;grid-row:3;grid-column:1;overflow:auto;overscroll-behavior:contain;
+    min-height:0;min-width:0;color:var(--encre);background:var(--panneau);padding:13px 11px 16px;
+    border:2px solid var(--bord);border-radius:22px;box-shadow:0 4px var(--relief),0 7px #271069;
+    scrollbar-width:thin;scrollbar-color:var(--relief) transparent;animation:rideau .22s ease-out;
+  }
+  #er #vue-salon[data-panneau=themes] #equipe,#er #vue-salon[data-panneau=joueurs] .reglages{display:none}
+  #er #salon-joueurs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 7px}
+  #er .membre{padding:7px 5px;grid-template-columns:clamp(36px,11vw,56px) minmax(0,1fr);gap:0 5px;border:1px solid var(--trait);box-shadow:0 3px var(--trait)}
+  #er .membre .mascotte{width:100%;filter:drop-shadow(0 3px 1px #362a8026)}
+  #er .membre .nom-joueur{font-size:14px}
+  #er #choix-perso{gap:7px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  #er #choix-perso button{background:var(--lilas);width:100%;border:1px solid var(--trait);padding:4px}
+  #er #choix-perso button[aria-pressed=true]{border:2px solid #6c36ec;background:#ddfff5;box-shadow:0 3px #5023ae}
+  #er #choix-perso button:disabled:not([aria-pressed=true]){opacity:.42;filter:saturate(.6)}
+  #er #choix-perso .mascotte{width:95%}
+  #er .membre small{font-size:11px}
+  #er .changer{margin:14px 0 0}
+  #er .changer summary{min-height:44px;padding:12px;border-radius:14px;background:var(--lilas)}
+  #er .changer[open] summary{background:none}
+  #er #choix-perso button{min-height:55px}
+  #invites{max-height:none;overflow:visible}
+  #invites:has(#inviter-amis:empty){margin:0}
+  #er #inviter-amis .ami-bouton{min-height:40px}
+  #er .reglages h2{font-size:22px}
+  #er #mix{padding:8px 12px;font-size:14px}
+  #er #aide-themes{margin:8px 0 12px;font-size:13px}
+  #er #themes{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 7px;padding-right:2px}
+  #er #themes button{min-height:72px;padding:5px 2px;font-size:13px;border-radius:14px}
+  #er #themes button .picto{width:32px}
+  #er #regles-salon [data-cle]{min-width:40px;min-height:43px;padding:6px;font-size:15px}
+  #er #regles-salon b{font-size:14px}
+  #er #exemple{font-size:13px;margin:9px 0}
+  #er #exemple-info{gap:6px}
+  #er .depart{grid-row:4;display:grid;width:100%;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 10px}
+  #er .infos-salon{order:0;grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;font:750 13px/1.2 var(--police-titre);text-shadow:0 2px 2px #2c1079}
+  :where([data-theme-jeu]) #er :is(#salon-info,#resume-choix){margin:2px 0;display:inline;color:#fff;font-size:inherit}
+  #er #quitter{order:1;height:46px;padding:8px 12px;font-size:14px}
+  #er #lancer{order:2;min-height:46px;font-size:19px;padding:9px 7px}
+  #er #erreur-salon{order:-1;grid-column:1/-1}
+  #er .depart:has(#lancer[style*="none"]) #quitter{grid-column:1/-1}
+  #er .bilan a{padding:11px;margin-top:10px}
+  #bilan div{padding:10px;font-size:14px}
+
+  /* En manche, seule la liste des joueurs défile. Les actions ne passent jamais devant une carte. */
+  body[data-vue=jeu] #er .outils{top:8px;right:var(--droite);gap:6px}
+  body[data-vue=jeu] .piste{top:78%}
+  body[data-vue=jeu] .faisceaux{opacity:.52}
+  #er #vue-jeu{min-height:0;max-width:570px;justify-content:flex-start;gap:8px;position:relative}
+  #er #etat{position:static;width:100%;padding-right:134px;justify-content:flex-start;gap:6px;min-height:40px}
+  #er .etape,#er #phase{white-space:nowrap;gap:5px;font-size:13px;padding:8px 10px;letter-spacing:-.25px}
+  #er #sortir-essai{font-size:14px}
+  #sortir-essai:not([hidden])+#manche,#sortir-essai span,#score{display:none}
+  #er .etape:has(#sortir-essai:not([hidden])){padding:0}
+  #er #sortir-essai{padding:8px 11px;min-height:36px}
+  #er .question{margin:5px auto 0;max-width:100%}
+  #er #famille{font-size:15px;line-height:1.04;padding:5px 13px 5px 9px}
+  #er #question{font-size:clamp(22px,6.45vw,32px);line-height:1.06;margin:8px 0 3px;text-shadow:0 3px #280e69,0 5px 10px #370777}
+  #er .scene-jeu{display:flex;flex-direction:column;flex:1;min-height:0;width:100%;gap:5px}
+  #er #echelle{margin:0;width:100%;gap:8px}
+  #er #echelle span{gap:5px;font-size:13px;letter-spacing:-.1px;padding:4px 7px;max-width:48%;border-radius:16px;overflow-wrap:anywhere}
+  #er #echelle b{font-size:13px;padding:4px 6px}
+  #er #echelle #haut:after{content:"↑";font-size:16px;color:#00775a}
+  #er #echelle #bas:before{content:"↓";font-size:16px;color:#cc2857}
+  :where([data-theme-jeu]) #er #echelle i{background:linear-gradient(90deg,#61f4d0,#f1dfff,#ff87ae);height:4px}
+  #er #echelle i:after{display:none}
+  #er #defilement{
+    display:flex;flex-direction:column;flex:1;min-height:0;width:100%;
+    overflow:auto;overscroll-behavior:contain;overflow-anchor:none;scrollbar-width:thin;
+    scrollbar-color:#f6eeffb0 #20095050;border-radius:20px;
+  }
+  #er #plateau{
+    --ligne:clamp(46px,calc(100cqh / var(--n)),min(21vw,100px));
+    width:100%;height:100%;max-height:calc(var(--n) * 125px);
+    min-height:var(--total,0px);
+    margin:auto;flex:none;container-type:size;
+  }
+  #er .pion{
+    width:100%;height:var(--hauteur,calc(100% / var(--n)));transform:translate3d(0,var(--debut,calc(100% * var(--rang))),0);
+    display:grid;grid-template-columns:calc(var(--ligne) + 10px) minmax(0,1fr) 44px;
+    grid-template-rows:minmax(0,1fr) auto auto minmax(0,1fr);column-gap:5px;row-gap:0;
+    padding:1px 5px 3px 4px;justify-items:start;text-align:left;
+    border-radius:20px;transition:transform .28s cubic-bezier(.2,.8,.25,1.08);
+  }
+  :where([data-theme-jeu]) #er .pion::before{
+    content:"";position:absolute;inset:5px 3px 7px 12px;z-index:-1;
+    border:2px solid #fff;border-radius:clamp(13px,calc(var(--ligne) * .23),22px);
+    background:linear-gradient(113deg,#ede3ff,#fff 48%,#faf8ff);
+    box-shadow:0 4px #b89aee,0 6px #331074a3,inset 0 1px 0 #fff;
+    transition:background-color .15s,box-shadow .15s;
+  }
+  :where([data-theme-jeu]) #er .pion.soi::before{
+    background:linear-gradient(105deg,#ffdf71,#fff3bd 45%,#fff5ce);
+    border-color:#ffdf56;box-shadow:0 4px #ef9b17,0 6px #421571,inset 0 2px #fff9bb;
+  }
+  :where([data-theme-jeu]) #er .pion.en-file::before{
+    background:#e9ddffcc;border-color:#f3eaff88;box-shadow:0 3px #8f6cd9,0 5px #27146e80;
+  }
+  :where([data-theme-jeu]) #er .pion.choisi::before{
+    background:linear-gradient(108deg,#7ef4dc,#e3fff8 52%,#cdfff3);
+    border-color:#3aefcf;box-shadow:0 4px #139b9e,0 6px #2b0d7b,inset 0 2px #ffffffcc;
+  }
+  :where([data-theme-jeu]) #er .pion.courant::before{
+    border-color:#ffe368;background:linear-gradient(115deg,#ffd55c,#fff5c3 55%,#fffce6);
+    box-shadow:0 4px #ed8b28,0 6px #391565,inset 0 2px #fff9be;
+  }
+  #er #plateau.glisse .traine{transform:translate3d(0,var(--suivi),0) scale(.98);filter:drop-shadow(0 6px 5px #1a085382)}
+  #er #plateau .pion.survol{transform:translate3d(4%,var(--vise-y,calc(100% * var(--vise))),0) scale(.93)}
+  #er .pion .figurine{
+    grid-column:1;grid-row:1/-1;width:100%;height:100%;container-type:normal;
+    justify-content:center;align-items:flex-end;
+  }
+  #er .figurine .socle{display:none}
+  #er .figurine .mascotte{width:min(calc(var(--ligne) - 5px),calc(var(--hauteur,100px) - 5px));margin:0;filter:drop-shadow(0 2px 2px #27116d38)}
+  #er .place{left:0;bottom:15%;transform:translateX(-8%);min-width:24px;height:24px;font-size:13px;box-shadow:0 2px 1px #30187856}
+  :where([data-theme-jeu]) #er #plateau .pion .identite{
+    grid-row:2;grid-column:2;align-self:end;width:100%;max-width:100%;min-width:0;
+    justify-content:flex-start;gap:5px;box-shadow:none;padding:0;margin:0;
+    color:#68578b;background:none;font-size:clamp(12px,3.55vw,15px);line-height:1.14;
+  }
+  /* Le duo pseudo / réponse est centré même si le texte occupe plusieurs lignes. */
+  :where([data-theme-jeu]) #er #plateau .pion .indice{
+    grid-row:3;grid-column:2;padding:0 0 1px;
+    width:100%;max-width:100%;min-width:0;text-align:left;border-radius:0;
+    font-size:clamp(16px,4.7vw,21px);line-height:1.1;font-weight:800;
+    letter-spacing:-.02em;color:#25124e;background:none;box-shadow:none;
+  }
+  #er #plateau .pion .indice:after{display:none}
+  #er #plateau .pion .indice.longue{font-size:clamp(14px,3.8vw,16px);line-height:1.08}
+  #er #plateau .pion.en-file .indice{letter-spacing:3px;opacity:.76}
+  :where([data-theme-jeu]) #er #plateau .pion.soi .identite{color:#713808}
+  #er .identite small{font-size:9px;padding:2px 5px;background:#603100}
+  :where([data-theme-jeu]) #er .pion.pret .identite i::after{display:grid;place-items:center;background:#077d5a;color:#fff;width:15px;height:15px;border-radius:50%;font-size:11px}
+  #er .pion .bulle{right:4%;bottom:55%;font-size:14px;max-width:85%}
+  #er #plateau.revele .place{display:none}
+  #er #plateau.revele .pion{grid-template-columns:calc(var(--ligne) + 4px) minmax(0,1fr) 65px}
+  :where([data-theme-jeu]) #er #plateau.revele .pion .numero{
+    position:static;grid-column:3;grid-row:1/-1;justify-self:center;align-self:center;
+    padding:6px 7px;font-size:clamp(14px,4vw,16px);letter-spacing:-.04em;border-radius:12px;
+    min-width:48px;box-shadow:0 3px #871034;border-width:1px;color:#fff;
+  }
+  :where([data-theme-jeu]) #er #plateau.revele .pion.juste .numero{box-shadow:0 3px #045640}
+  #er .pion.deplacable .prise{
+    display:grid;place-items:center;grid-row:1/-1;grid-column:3;
+    width:100%;height:100%;color:#9486b4;
+  }
+  #er .prise::before{content:"";width:16px;height:24px;background:radial-gradient(circle,currentColor 2px,transparent 2.5px) 0 0/8px 8px}
+  #er .pion.choisi .prise{color:#087868}
+  #er #defilement.deborde .deplacable{touch-action:pan-y pinch-zoom}
+  #er .pion.deplacable :is(.prise,.figurine){touch-action:none;pointer-events:auto}
+  #er #plateau:not(.revele) .pion:is(.attente,.soi):not(.deplacable){grid-template-columns:calc(var(--ligne) + 10px) minmax(0,1fr) 12px}
+  #er #consigne{margin:0;font:750 15px/1.2 var(--police-titre);text-wrap:balance}
+  #er #commandes,#er #solution{
+    flex:none;position:relative;gap:7px;bottom:auto;
+    padding:8px 8px 9px;border-width:2px;border-radius:21px;
+    box-shadow:0 4px var(--relief),0 7px #260b66,0 13px 20px #2305616b;
+  }
+  #er #secret{min-width:61px;padding:5px 4px;border-radius:13px}
+  #secret small{font-size:10px;letter-spacing:.015em}
+  #secret svg{width:11px;height:11px}
+  #secret b{font-size:25px}
+  #secret em,#er #cible{display:none}
+  #er .fleches button,#er #ouvrir-chat{width:45px;height:45px;border-radius:13px;font-size:25px;flex-shrink:0}
+  #er #ouvrir-chat svg{width:23px}
+  #deplacer,.fleches,#indice{gap:6px}
+  #er #texte{padding:9px 10px;width:40px;border-radius:12px}
+  #er #texte::placeholder{font-size:15px}
+  #er #commandes .action{padding:9px 10px;min-height:45px;font-size:16px;border-radius:12px}
+  #er #attente{font-size:15px;gap:8px;padding:3px}
+  #attente:before{width:7px;height:7px;box-shadow:0 0 0 3px #ebdaff}
+  #er #solution{padding:11px 12px 14px;flex-direction:column;text-align:center;gap:9px}
+  #er #verdict{font-size:22px}
+  #er #correction{margin:4px 0 0;font-size:13px;line-height:1.25;max-height:4.1em;overflow:auto}
+  #er #suite{width:100%;min-height:44px}
+  #er #chat{padding:12px;width:100%;border-radius:21px;font-size:17px;max-height:calc(var(--zone-visible,100dvh) - 175px - var(--haut-ecran) - var(--bas-ecran));overflow:auto;overscroll-behavior:contain}
+  #er #chat .fermeture{width:40px;height:40px}
+  #er #messages{max-height:18dvh;min-height:45px}
+  #er #reactions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) repeat(2,auto)}
+  #er #reactions button{min-width:0;height:41px;padding:5px;font-size:14px}
+  #er #dire .action{min-width:45px;padding-inline:9px}
+  #er #erreur-jeu:not(:empty){bottom:calc(93px + var(--bas-ecran));max-width:93vw;text-align:center}
+}
+
+@media(max-width:379px){
+  header nav .connexion{padding:10px;font-size:12px}
+  header .nav-onglets a{padding:8px 9px}
+  #er .pastilles span{padding:6px;font-size:11px}
+  #er .pastilles{gap:4px}
+  #er .pastilles span:first-child svg{display:none}
+  #er .invitation button{font-size:14px}
+  #er #reactions{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #er #reactions button:nth-last-child(-n+2){grid-column:span 2}
+  #er .outils{gap:5px}
+  #er .comparaison b{font-size:13px}
+  #er #salon-code{font-size:18px}
+  #er .salon-entete h1{font-size:19px}
+  #er #lancer{font-size:16px}
+  #er #quitter{padding:7px 8px;font-size:13px}
+  #er #regles-salon [data-cle]{min-width:36px}
+  #er #themes button{font-size:12px;overflow-wrap:anywhere}
+  #er #etat{gap:4px;padding-right:130px}
+  #er .etape,#er #phase,#er #sortir-essai{font-size:12px;padding:7px}
+  #er .etape:has(#sortir-essai:not([hidden])){padding:0}
+  #er #echelle span{font-size:12px;padding:4px;gap:4px}
+  #er #commandes{gap:5px;padding:6px}
+  #er #secret{min-width:51px}
+  #secret svg{display:none}
+  #er #commandes .action{padding:7px 6px;font-size:14px}
+  #deplacer,.fleches,#indice{gap:4px}
+  #er #ouvrir-chat,#er .fleches button{width:42px}
+  #er #consigne{font-size:14px}
+}
+@media(max-width:355px){
+  header .nav-onglets a[aria-current] span{display:none}
+  #er .pastilles svg{display:none}
+  #er .pastilles span{font-size:10px;padding-inline:5px}
+  #er #copier-lien::before{display:none}
+  #er #partager svg{width:16px}
+  #er .invitation button{font-size:13px}
+  #er #etat,#er .outils{gap:4px}
+  #er #etat{padding-right:122px}
+  #er .etape,#er #phase,#er #sortir-essai{font-size:11px;padding:6px}
+  #er .etape:has(#sortir-essai:not([hidden])){padding:0}
+  #er .outils button{width:37px;height:37px}
+  #er .salon-entete{gap:5px;padding-right:120px}
+  #er .salon-entete h1{font-size:17px}
+  #er .salon-entete>div{padding-inline:7px}
+  #er .infos-salon{font-size:12px}
+  #er #equipe,#er .reglages{padding-inline:8px}
+  #er .membre .nom-joueur{font-size:13px}
+  #er #regles-salon [data-cle]{min-width:32px}
+  #er #commandes .action{font-size:13px;padding:7px 4px}
+  #er #ouvrir-chat,#er .fleches button{width:38px}
+  #er #secret{min-width:46px}
+  #er #commandes{gap:4px;padding-inline:4px}
+  #er #plateau .pion .indice{font-size:15px}
+  #er #plateau .pion .indice.longue{font-size:13px}
+}
+/* Hauteur réduite, y compris les écrans où les barres du navigateur restent visibles. */
+@media(max-width:700px) and (max-height:787px){
+  #er .accueil{padding:13px 12px 10px}
+  #er .accueil h2{font-size:25px}
+  #er .accueil p{margin:5px auto 10px;font-size:13px}
+  #er #essai{margin-top:13px}
+  #er .demos{min-height:77px;padding-block:6px 8px;margin-bottom:12px}
+  #er #creer{min-height:46px;font-size:20px}
+  #er #form-rejoindre .action{min-height:44px}
+  #er .separe{margin:14px 0 7px}
+  .affiche{width:min(85vw,calc(100svh - 500px - var(--haut-ecran) - var(--bas-ecran)));min-width:165px}
+  #er #vue-jeu{gap:6px}
+  #er .question{margin:0}
+  #er #question{margin:5px 0 2px}
+  #er #famille{font-size:13px}
+  
+  #er #solution{gap:6px;padding:8px 10px 12px}
+  #er #verdict{font-size:19px}
+}
+@media(max-width:700px) and (max-height:710px){
+  #er #vue-jeu{gap:5px}
+  #er .question{display:flex;align-items:center;gap:7px;justify-content:center;max-width:100%}
+  #er #question{font-size:clamp(20px,5.9vw,25px);margin:2px 0 3px}
+  #er #famille{box-shadow:none;padding:0;background:none;font-size:21px}
+  #er #famille span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #er #echelle span{padding-block:3px}
+  #er .scene-jeu{gap:2px}
+  #er #plateau .pion .indice{font-size:16px}
+  #er #plateau .pion .indice.longue{font-size:13px}
+  #er #plateau .pion .identite{font-size:12px}
+  #er #plateau .pion .numero{font-size:14px}
+  #er #consigne{font-size:14px}
+  #er #solution{gap:5px}
+  #er #correction{margin-top:2px}
+}
+@media(max-width:700px) and (max-height:650px){
+  #er{padding-top:55px;padding-bottom:calc(20px + var(--bas-ecran))}
+  #er #vue-accueil{gap:6px}
+  #er #vue-accueil .affiche{width:min(89vw,calc(100svh - 301px),360px);min-width:211px;display:flex;align-items:center}
+  #er #vue-accueil .titre{width:47%;font-size:14cqw;line-height:.96;white-space:normal;margin:0;-webkit-text-stroke:1.55cqw #220a62}
+  #er #vue-accueil .titre em{display:block;margin-left:0}
+  #er #vue-accueil .podium{width:53%}
+  #er .accueil{padding:11px 10px 8px}
+  #er .accueil h2{display:none}
+  #er .accueil p{line-height:1.25;margin:1px auto 8px;font-size:13px}
+  #er .demos{min-height:70px;margin-bottom:10px}
+  #er .demos .comparaison{margin-top:6px}
+  #er #creer{min-height:45px}
+  #er #essai{min-height:41px;margin-top:12px}
+  #er .separe{margin:11px 0 5px}
+}
+/* Le téléphone couché conserve le sens du classement, du haut vers le bas. */
+@media(min-width:555px) and (max-width:1000px) and (max-height:500px){
+  #er{padding:8px var(--droite) calc(19px + var(--bas-ecran)) var(--gauche)}
+  body[data-ambiance="en-rang"]>header{padding-block:calc(var(--haut-ecran) + 2px) 2px}
+  header .logo-nom{display:block;white-space:nowrap;font-size:17px}
+  #er #vue-accueil{display:grid;grid-template-columns:1fr minmax(290px,49%);gap:10px;max-width:860px}
+  #er:has(#vue-accueil.active) .outils{left:var(--gauche);right:auto;top:7px;gap:7px}
+  #er #vue-accueil .affiche{display:block;width:min(95%,calc(100svh - 150px));min-width:140px;padding-top:42px}
+  #er #vue-accueil .titre{width:100%;margin-bottom:3cqw;font-size:17.5cqw;line-height:1.05;white-space:nowrap}
+  #er #vue-accueil .titre em{display:inline-block}
+  #er #vue-accueil .podium{width:100%}
+  #er .accueil{padding:12px 12px 9px;border-radius:20px}
+  #er .accueil h2{font-size:23px;margin-bottom:8px;display:block}
+  #er .accueil :is(p,.pastilles){display:none}
+  #er #creer{min-height:43px;font-size:19px}
+  #er .demos{margin-bottom:11px;min-height:65px;padding-block:4px 7px}
+  #demo-question{font-size:15px}
+  #er .demos .comparaison{margin-top:6px}
+  #er .comparaison b{font-size:13px}
+  #er .separe{margin:12px 0 5px}
+  #er #essai{min-height:40px;margin-top:11px}
+  #er #form-rejoindre .action{min-height:42px}
+  #er #vue-jeu,#er #vue-salon{max-width:960px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.2fr);column-gap:14px;row-gap:5px}
+  #er #vue-jeu{grid-template-rows:auto minmax(0,1fr) auto auto}
+  #er #etat{grid-column:1;grid-row:1;padding-right:0;gap:5px}
+  #er #vue-jeu .question{grid-column:1;grid-row:2;align-self:center;display:block;max-width:100%;margin:auto}
+  #er #famille{font-size:14px}
+  #er #question{font-size:clamp(20px,3.3vw,27px);margin:7px auto 0}
+  #er #consigne{grid-row:3;grid-column:1;font-size:14px;line-height:1.15}
+  #er #commandes,#er #solution{grid-column:1;grid-row:4}
+  #er #solution{padding:7px 9px 11px;gap:6px}
+  #er #verdict{font-size:18px}
+  #er #correction{font-size:12px;max-height:2.6em}
+  #er #suite{min-height:38px;font-size:16px}
+  #er .scene-jeu{grid-column:2;grid-row:1/-1;height:100%;align-self:stretch}
+  #er #echelle{min-height:40px}
+  #er #echelle span{font-size:12px;padding:4px 6px;gap:4px}
+  #er #plateau{--ligne:clamp(46px,calc(100cqh / var(--n)),75px)}
+  #er #plateau .pion .indice{font-size:16px}
+  #er #plateau .pion .indice.longue{font-size:13px}
+  #er #plateau .pion .identite{font-size:12px}
+  #er #vue-salon{grid-template-rows:auto auto 1fr}
+  #er #vue-salon .salon-intro{grid-row:1;grid-column:1}
+  #er #vue-salon .salon-entete{padding-right:0}
+  #er #vue-salon .salon-entete h1{font-size:20px}
+  #er #vue-salon .onglets{grid-row:2;grid-column:1}
+  #er #vue-salon .depart{grid-row:3;grid-column:1;align-self:end}
+  #er #vue-salon :is(#equipe,.reglages){grid-column:2;grid-row:1/-1}
+  body:is([data-vue=salon],[data-vue=jeu]) #er .outils{top:8px;left:calc(var(--gauche) + (100% - var(--droite) - var(--gauche) - 14px) * .46667 - 133px);right:auto}
+  body:is([data-vue=salon],[data-vue=jeu]) #er .outils button{width:36px;height:36px}
+  #er #phase{display:none}
+  #er #commandes{padding:6px;gap:5px}
+  #er #commandes .action{font-size:14px;padding:8px 5px}
+  #er #secret{min-width:50px}
+  #secret svg{display:none}
+  #er #ouvrir-chat,#er .fleches button{width:40px}
+  #er #chat{max-height:calc(100dvh - 53px - var(--bas-ecran) - var(--haut-ecran));bottom:0}
+  #er #messages{max-height:18dvh}
+}
+
+@media(min-width:555px) and (max-width:730px) and (max-height:500px){
+  #er .salon-entete h1{display:none}
+  #er #salon-code{font-size:20px}
+  #er #vue-salon .depart{gap:4px 6px}
+  #er #lancer{font-size:15px;padding-inline:5px}
+  #er #quitter{font-size:12px;padding:5px}
+  #er #commandes:has(#ouvrir-chat:not([hidden])) #deplacer{flex-wrap:wrap;row-gap:7px}
+  #er #commandes:has(#ouvrir-chat:not([hidden])) .fleches{justify-content:center;flex-basis:100%}
+  #er #commandes:has(#ouvrir-chat:not([hidden])) .fleches button{flex:1;min-width:40px;height:36px}
+  #er #commandes:has(#ouvrir-chat:not([hidden])) #valider{min-height:36px;flex-basis:100%}
+  #er .invitation button{font-size:13px}
+  #er #copier-lien::before{display:none}
+  #er #reactions{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #er #reactions button:nth-last-child(-n+2){grid-column:span 2}
+  #er #etat .etape{font-size:12px}
+  #er #consigne{font-size:13px}
+  #er #commandes .action{font-size:13px}
+  #er #themes button{font-size:12px}
+  #er #vue-salon #regles-salon [data-cle]{min-width:32px}
+}
+@media(min-width:555px) and (max-width:1000px) and (max-height:360px) {
+  #er .accueil h2,#er .separe{display:none}
+  #er #form-rejoindre{margin-top:11px}
+  #er #vue-jeu{gap:4px 12px}
+  #er #question{font-size:19px;margin:0}
+  #er #famille{display:none}
+  #er .infos-salon{font-size:12px}
+  #er #consigne{font-size:13px}
+  #er .depart{gap:3px}
+  #er .onglets button{min-height:36px;font-size:14px}
+}
+@media(max-width:700px), (max-width:1000px) and (max-height:500px){
+  html[data-theme-jeu] body[data-ambiance].avec-clavier[data-vue=jeu]{
+    position:fixed;inset:var(--decalage-clavier) 0 auto;width:100%;--bas-ecran:0px;
+  }
+}
+@media(max-width:700px) and (max-height:510px), (max-width:1000px) and (max-height:285px){
+  body[data-vue=jeu]:has(:is(#texte,#message):focus)>header,
+  body[data-vue=jeu]:has(:is(#texte,#message):focus) #er .outils,
+  body[data-vue=jeu]:has(:is(#texte,#message):focus) #etat,
+  body[data-vue=jeu]:has(:is(#texte,#message):focus) #consigne{display:none}
+  body[data-vue=jeu]:has(:is(#texte,#message):focus) #er{padding-top:calc(7px + var(--haut-ecran));padding-bottom:12px}
+}
+body[data-vue=jeu].avec-clavier>header,
+body[data-vue=jeu].avec-clavier #er .outils,
+body[data-vue=jeu].avec-clavier #etat,
+body[data-vue=jeu].avec-clavier #consigne{display:none}
+body[data-vue=jeu].avec-clavier #er{padding-top:calc(7px + var(--haut-ecran));padding-bottom:12px}
+body[data-vue=jeu].avec-clavier #chat{max-height:calc(var(--zone-visible) - 25px - var(--haut-ecran));bottom:0}
+#er #chat:focus-within #dire{position:sticky;bottom:0;background:var(--papier);padding:3px 0 6px}
+@media(prefers-reduced-motion:reduce){
+  #er #equipe,#er .reglages{animation:none}
+}
+@media (max-width:700px) and (min-height:715px) {
+  #er #salon-joueurs.petit-groupe .membre{display:flex;flex-direction:column;justify-content:center;min-height:clamp(90px,13dvh,123px);gap:2px}
+  #er #salon-joueurs.petit-groupe .mascotte{width:clamp(49px,7.3dvh,73px)}
+  #er #salon-joueurs.petit-groupe .nom-joueur{font-size:16px;max-width:95%}
+  #er #salon-joueurs.petit-groupe small{font-size:12px}
+}
+@media (max-width:700px) and (max-height:875px) {
+  #er #vue-jeu:has(#plateau:is([data-taille="7"],[data-taille="8"])) .question{display:flex;align-items:center;gap:6px;margin:0}
+  #er #vue-jeu:has(#plateau:is([data-taille="7"],[data-taille="8"])) #famille{padding:0;background:none;box-shadow:none;font-size:20px}
+  #er #vue-jeu:has(#plateau:is([data-taille="7"],[data-taille="8"])) #famille span{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
+  #er #vue-jeu:has(#plateau:is([data-taille="7"],[data-taille="8"])) #question{margin-block:2px}
+}
+@media (max-width:700px) and (max-height:725px) {
+  #er #vue-jeu:has(#plateau:is([data-taille="7"],[data-taille="8"])){gap:3px}
+  #er #plateau:is([data-taille="7"],[data-taille="8"]) .pion .indice{font-size:15px;line-height:1.04}
+  #er #plateau:is([data-taille="7"],[data-taille="8"]) .pion .indice.longue{font-size:13px}
+  #er #plateau:is([data-taille="7"],[data-taille="8"]) .pion:before{inset-block:3px 6px}
+}

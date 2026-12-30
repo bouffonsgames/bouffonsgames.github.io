@@ -139,6 +139,14 @@ body[data-vue=salon] .piste{top:82%}
 .socle:before,.socle:after{content:"";position:absolute;inset:0;border-radius:inherit}
 :where([data-theme-jeu]) .socle:before{bottom:22%;background:linear-gradient(90deg,#15bceb,#acf9ff 25%,#40deff 65%,#00b9e8);border-bottom:1px solid #b86a18}
 :where([data-theme-jeu]) .socle:after{inset:-14% 0 35%;background:radial-gradient(ellipse at 48% 32%,#eacdc8 2%,#fffdf3 51%,transparent 55%),linear-gradient(90deg,#e1e9fa,#fffcff 25%,#f3edec 70%,#becbed);border-top:2px solid white}
+#er .mobile{display:none}
+#er .equi{display:flex;flex-direction:column}
+#equipe,#defilement{display:contents}
+#invites{order:2}
+.depart{display:flex;flex-direction:column;align-items:center}
+.infos-salon{order:1}
+#erreur-salon{order:2}
+#quitter{order:3}
 /* Salon */
 #vue-salon{display:grid;grid-template-columns:0.94fr 1.65fr;gap:26px;margin:auto;width:min(1130px,100%);align-items:start}
 #er .equi,#er .reglages{padding:clamp(20px,2vw,30px)}
@@ -214,9 +222,6 @@ body[data-vue=jeu] .outils{top:15px;right:3.5vw}
 .pion.soi .socle{filter:drop-shadow(0 0 6px #fff3a0)}
 :where([data-theme-jeu]) .pion.soi .place,:where([data-theme-jeu]) .pion.soi .identite{background:#ffdf4a;color:#202351}
 .pion:enabled:hover .mascotte,.glisse .traine .mascotte{translate:0 -6%;scale:1.07}
-#plateau.glisse .traine .pied.gauche{animation:marche .17s infinite alternate}
-#plateau.glisse .traine .pied.droit{animation:marche .17s -.17s infinite alternate-reverse}
-@keyframes marche{to{translate:0 -50%}}
 :where([data-theme-jeu]) .identite{position:relative;display:flex;max-width:96%;align-items:center;justify-content:center;gap:5px;background:#36167e;color:white;box-shadow:0 4px 0 #2b0d638f;font-size:clamp(15px,1.43vw,21px);line-height:1.15;padding:6px 14px;border-radius:20px;margin-top:6px}
 .identite b{min-width:0;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 :where([data-theme-jeu]) .identite small{font:900 10px var(--police);color:white;background:#202e63;border-radius:15px;padding:3px 6px}
@@ -266,9 +271,9 @@ body[data-vue=jeu] .outils{top:15px;right:3.5vw}
 #bilan div{display:flex;justify-content:space-between;align-items:center;background:var(--lilas);padding:9px 13px;border-radius:13px;font-size:15px;font-weight:700}
 #er .bilan a{margin-top:20px}
 #pluie{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:99}
-#pluie i{top:-30px;width:10px;height:18px;animation:tomber 2.7s ease-in both}
+#pluie i{position:absolute;top:-30px;width:10px;height:18px;animation:tomber 2.7s ease-in both}
 @keyframes tomber{to{translate:var(--vent) 110vh;rotate:830deg;transform:rotateX(700deg)}}
-@media(min-width:701px) and (max-width:1080px){
+@media(min-width:701px) and (min-height:501px) and (max-width:1080px),(min-width:1001px) and (max-width:1080px){
   #er{padding-inline:3vw}
   #er .action{padding-inline:15px}
   #er #themes{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -282,7 +287,7 @@ body[data-vue=jeu] .outils{top:15px;right:3.5vw}
   #plateau:is([data-taille="6"],[data-taille="7"],[data-taille="8"]) .figurine{height:14vw}
   #er .etape,#phase{font-size:14px}
 }
-@media(min-width:701px) and (max-height:800px){
+@media(min-width:701px) and (min-height:501px) and (max-height:800px),(min-width:1001px) and (max-height:800px){
   #er{padding-bottom:25px}
   #vue-jeu{gap:7px}
   #er .commandes{padding:8px 13px}
@@ -299,104 +304,15 @@ body[data-vue=jeu] .outils{top:15px;right:3.5vw}
   #regles-salon{gap:7px}
   #exemple{margin:5px 0}
 }
-@media(max-width:700px){
-  #er{padding:55px 14px 28px}
-  #er .outils{top:10px;right:13px;gap:7px}
-  #er .outils button{width:33px;height:33px;font-size:19px}
-  #er .outils svg{width:18px;height:18px}
-  #vue-accueil,#vue-salon{grid-template-columns:1fr;gap:22px;max-width:465px;width:100%;padding:0}
-  #er .coque{padding:19px 16px;border-radius:24px}
-  .pastilles{margin-bottom:10px}
-  .pastilles span{padding:6px 10px;font-size:13px}
-  #er .action{padding:10px 13px;min-height:43px;font-size:16px;border-radius:14px}
-  #er #champ-code{font-size:17px;padding:10px 6px}
-  .separe{margin:13px 0 8px}
-  #er #themes{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-  #er #themes button{min-height:75px;padding:5px 3px;font-size:13px}
 
-  #regles-salon b{font-size:14px}
-  #er #regles-salon [data-cle]{min-width:31px;padding:8px;font-size:13px}
-   #er #exemple{font-size:12px}
-  #invites{max-height:140px}
-  body[data-vue=jeu] #er{padding:10px 12px 20px;align-items:start}
-  body[data-vue=jeu] #aide{display:grid}
-  body[data-vue=jeu] #er .outils{top:10px;right:11px;gap:5px}
-  body[data-vue=jeu] #er .outils button{width:29px;height:29px}
-  #vue-jeu{gap:7px;width:100%;max-width:520px;min-width:0;margin-inline:auto}
-  #etat{position:static;width:100%;padding-right:100px;justify-content:flex-start;gap:5px}
-  #er .etape,#er #phase{font-size:12px;padding:6px 9px;white-space:nowrap;gap:6px;letter-spacing:-.3px}
-  #er #manche{font-size:12px}
-  #score:not(:empty){display:none}
-  #er #sortir-essai{font-size:12px}
-  #sortir-essai:not([hidden])+#manche{display:none}
-  .question{margin:7px auto 0}
-  #famille{font-size:13px;padding:5px 10px}
-  #er #question{font-size:clamp(21px,5.6vw,27px);line-height:1.1;margin:7px 0 4px;letter-spacing:-.04em;text-shadow:0 2px 0 #280e69,0 4px 8px #370777}
-  #echelle{gap:5px;margin:0 0 8px;line-height:1.04}
-  #echelle span{gap:5px;font-size:12px;padding:4px 7px;max-width:47%;border-radius:16px}
-  #echelle b{font-size:12px;padding:4px 6px}
-  #echelle #haut:after{content:"↑";font-size:15px}
-  #echelle #bas:before{content:"↓";font-size:15px}
-  #echelle i{background:transparent;min-width:0}
-  #echelle i:after{display:none}
-  #er #plateau{height:calc(var(--n) * clamp(56px,(100svh - 380px) / var(--n),99px));width:100%}
-  #er .pion{width:100%;height:calc(100% / var(--n));transform:translate3d(0,calc(100% * var(--rang)),0);display:grid;grid-template-columns:20% 27% minmax(0,1fr);grid-template-rows:100%;gap:5px;padding:3px 4px 3px 5px;text-align:left}
-  :where([data-theme-jeu]) #er .pion:before{content:"";position:absolute;inset:5px 0 4px 5%;border-radius:16px;background:#ffffffec;box-shadow:0 3px 0 #30137394,0 6px 10px #006ab233;z-index:-1}
-  :where([data-theme-jeu]) #er .pion.soi:before{background:#ffefb5;border:3px solid #ffbd1a}
-  #er #plateau.glisse .traine{transform:translate3d(0,var(--suivi),0);filter:drop-shadow(0 5px 8px #0e4897aa)}
-  #er .pion .figurine{grid-column:1;grid-row:1;width:100%;height:100%;justify-content:center;transform:translateX(-4%)}
-  .figurine .socle{display:none}
-  .figurine .mascotte{width:min(104cqw,99cqh);margin:0}
-  .place{min-width:21px;height:21px;left:8%;bottom:16%;font-size:12px}
-  :where([data-theme-jeu]) .pion .identite,:where([data-theme-jeu]) .pion.soi .identite{width:100%;min-width:0;grid-column:2;grid-row:1;justify-self:start;align-items:start;gap:2px;margin:0;padding:0;box-shadow:none;background:none;display:flex;flex-direction:column;border-radius:0;color:#2d1a61;font-size:14px}
-  .identite small{font-size:9px;padding:2px 5px}
-  :where([data-theme-jeu]) .pret .identite i:after,:where([data-theme-jeu]) .pret.soi .identite i:after{position:absolute;right:0;bottom:0;background:#048d6d;color:#fff;padding:1px 3px;border-radius:7px;font-size:11px}
-  .pret .identite{padding-right:17px!important}
-  .pion .indice,.attente .indice{grid-row:1;grid-column:3;text-align:left;background:none;box-shadow:none;padding:0 5px 0 0;font-size:clamp(13px,3.8vw,16px);font-weight:680;line-height:1.08;max-width:100%;letter-spacing:-.015em;border-radius:0}
-  .indice:after{display:none}
-  .bulle{right:1%;bottom:71%;font-size:14px}
-  .revele .numero{position:absolute;bottom:6%;left:0;top:auto;font-size:14px;box-shadow:0 2px 0 #6c2232;border-radius:15px;padding:3px 6px;border-width:2px}
-  .revele .juste .numero{box-shadow:0 2px 0 #005136}
-  .revele .place{display:none}
-  #consigne{margin-top:1px;font-size:14px}
-  #er .commandes,#er .reponse{border-radius:18px;padding:7px;gap:7px;position:sticky;bottom:12px;box-shadow:0 4px var(--relief),0 7px #2b1275,0 12px 15px #14003952}
-  #er #secret{min-width:56px;padding:5px 3px;border-radius:12px}
-  #secret small{font-size:9px;letter-spacing:0}
-  #secret b{font-size:24px}
-  #secret em{display:none}
-  #er #ouvrir-chat,#er .fleches button{width:36px;height:40px;border-radius:12px;font-size:22px}
-  #er #ouvrir-chat svg{width:22px}
-  #deplacer,.fleches,#indice{gap:5px}
-  #er #texte{padding:8px 9px;width:60px;border-radius:12px}
-  #er #texte::placeholder{font-size:13px}
-  #er #commandes .action{padding:8px 9px;min-height:40px;font-size:14px;border-radius:12px}
-  #er .reponse{padding:12px;flex-direction:column;text-align:center;gap:10px}
-  #er #verdict{font-size:20px}
-  #er #correction{margin:3px 0 0;font-size:13px}
-  #er #suite{width:100%;min-height:36px}
-  #er #chat{padding:13px 10px}
-}
-@media(max-width:375px){
- #er .pion .indice{font-size:12px}
- #er #ouvrir-chat,#er .fleches button{width:30px}
- #er #commandes .action{font-size:13px;padding:7px 6px}
- #er .commandes{gap:5px;padding:6px}
- #er #secret{min-width:50px}
- #er #regles-salon [data-cle]{min-width:24px;padding:7px 6px;font-size:12px}
- #er .etape,#er #phase{padding:6px}
-}
+
 
 /* Les autres voient la visée mais peuvent toujours toucher leur propre place. */
 #er #plateau .pion.survol{pointer-events:none;z-index:3;opacity:.82;transform:translate3d(calc(100% * var(--vise)),-13%,0) scale(.91)}
 #plateau .survol .socle,#plateau .survol .place{visibility:hidden}
 :where([data-theme-jeu]) #plateau .survol .identite{background:#2c197f;box-shadow:0 0 0 2px #fff}
-@media(max-width:700px){
- #er #plateau .pion.survol{transform:translate3d(5%,calc(100% * var(--vise)),0) scale(.93)}
- #plateau .survol .identite{background:none;box-shadow:none}
- #er .pion .indice{padding-right:7px;line-height:1.04;min-width:0}
- #er #plateau:is([data-taille="6"],[data-taille="7"],[data-taille="8"]) .indice{font-size:clamp(12px,3.55vw,15px)}
-}
-@media(min-width:701px){
+
+@media(min-width:701px) and (min-height:501px),(min-width:1001px){
  #er .pion .indice{z-index:2}
  #er .pion .indice:not(:last-child){margin-bottom:3px}
  #er #plateau:is([data-taille="6"],[data-taille="7"],[data-taille="8"]) .indice:not(.longue){font-size:clamp(13px,1.26vw,19px);padding:8px;line-height:1.05}
@@ -417,14 +333,7 @@ body[data-vue=jeu] .outils{top:15px;right:3.5vw}
 #er .pion.soi:disabled{opacity:1}
 :where([data-theme-jeu]) #er .pion.courant .indice{background:#fff4bc;color:#7a4916;box-shadow:0 0 0 2px white}
 :where([data-theme-jeu]) #er .pion.courant .indice:after{border-top-color:#fff4bc}
-@media(max-width:700px){
-  #er .pion:is(.courant,.choisi) .indice{background:none;box-shadow:none}
-  :where([data-theme-jeu]) #er .pion:is(.courant,.choisi):before{background:#d6fff5;border:3px solid #1edbbb}
-  :where([data-theme-jeu]) #er .pion.courant:before{background:#fff5cb;border-color:#ffc138}
-  #er .pion.en-file:before{opacity:.72}
-  #er #attente{gap:9px;font-size:15px}
-  #attente:before{width:7px;height:7px;box-shadow:0 0 0 3px #ebdaff}
-}
+
 
 /* Salon et pupitre */
 #exemple{justify-content:space-between;gap:6px}
@@ -471,7 +380,7 @@ body[data-vue=jeu] .outils{top:15px;right:3.5vw}
 #er .pion.attente .indice{letter-spacing:0;line-height:1.2;padding-block:8px}
 #er #plateau{max-width:100%}
 
-@media(min-width:701px){
+@media(min-width:701px) and (min-height:501px),(min-width:1001px){
   #er #plateau{margin-top:var(--espace,0px)}
   #er #plateau .pion .indice{min-width:40%;margin-bottom:3px}
   #er .figurine .mascotte{filter:drop-shadow(0 4px 3px #22034355)}
@@ -489,7 +398,7 @@ body[data-vue=jeu] .outils{top:15px;right:3.5vw}
   :where([data-theme-jeu]) #echelle i:after{border-left-color:#ff88ad}
   #er #secret{margin-right:3px}
 }
-@media(min-width:701px) and (max-width:1000px){
+@media(min-width:701px) and (min-height:501px) and (max-width:1000px),(min-width:1001px) and (max-width:1000px){
   #vue-accueil{grid-template-columns:1fr minmax(350px,1fr);gap:22px}
   #er .accueil{padding:23px 15px 14px}
   #er .accueil p{font-size:15px}
@@ -499,7 +408,7 @@ body[data-vue=jeu] .outils{top:15px;right:3.5vw}
   #er #plateau:is([data-taille="6"],[data-taille="7"],[data-taille="8"]) :is(.identite,.indice:not(.longue)){font-size:13px;padding:6px;max-width:95%}
   #er #plateau:is([data-taille="7"],[data-taille="8"]) .identite small{display:none}
 }
-@media(min-width:701px) and (max-height:790px){
+@media(min-width:701px) and (min-height:501px) and (max-height:790px),(min-width:1001px) and (max-height:790px){
   #er{padding-block:58px 31px}
   #vue-accueil{padding:0}
   #er .accueil{padding-block:21px 14px}
@@ -515,72 +424,9 @@ body[data-vue=jeu] .outils{top:15px;right:3.5vw}
   #er .changer{margin-block:5px 10px}
   #er #invites:has(#inviter-amis:empty){margin:0}
 }
-@media(max-width:700px){
-  #er{padding:51px 14px 28px}
-  .piste{top:41%;bottom:-35%}
-  .affiche{width:min(83vw,36svh,340px);margin:0 auto}
-  #er .titre{font-size:17.5cqw;line-height:1;margin-bottom:4cqw}
-  #vue-accueil{gap:9px;justify-items:center}
-  #er .accueil{width:100%;padding:16px 15px 11px}
-  #er .accueil h2{font-size:clamp(25px,6.9vw,32px)}
-  #er .accueil p{margin:7px auto 12px;line-height:1.35;font-size:14px}
-  .pastilles span{gap:5px;padding:5px 10px;font-size:12px}
-  .pastilles svg{width:14px;height:14px}
-  #er .outils button{width:35px;height:35px}
-  #er .demos{padding:9px 5px;gap:5px;margin-bottom:14px;border-radius:15px}
-  #er .demos button{height:36px;width:27px}
-  #demo-question{font-size:15px}
-  .comparaison{gap:5px;margin-top:8px}
-  .comparaison b{font-size:13px;gap:4px}
-  .comparaison span{font-size:11px;padding:4px 5px;border-radius:7px}
-  #er .action.large{min-height:46px;font-size:20px}
-  #er #essai{font-size:15px;margin-top:14px}
-  .separe{font-size:13px;margin:15px 0 8px}
-  #er .action{gap:6px}
-  #er #form-rejoindre .action{padding-inline:8px}
-  #er .equi,#er .reglages{min-width:0}
-  #er #exemple-info{gap:6px}
-  #er #salon-joueurs{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #er #regles-salon [data-cle]{min-width:32px}
-  #er #regles-salon b{font-size:13px}
-  #er .membre{padding:4px;grid-template-columns:34px minmax(0,1fr)}
-  #er .membre .mascotte{width:34px}
-  #er .membre .nom-joueur{font-size:13px}
-  #er #cible,#er #secret svg{display:none}
-  #er #plateau .pion .indice{padding:0 5px 0 0;max-width:100%;line-height:1.1}
-  #er .pion .identite{overflow-wrap:anywhere}
-  #er #plateau .pion .indice.longue{font-size:12px}
-  #er #plateau{min-height:calc(var(--n) * var(--espace,0px))}
-  :where([data-theme-jeu]) #er .pion.soi .identite{color:#321762}
-  #er .reponse{gap:7px;position:relative;bottom:auto;scroll-margin-bottom:26px}
-  #er #manche{font-size:12px}
-  #er .commandes{bottom:max(12px,env(safe-area-inset-bottom))}
-  #er #attente{font-size:14px;gap:7px;padding:2px}
 
-  #er #regles{padding:18px}
-  #regles ol{font-size:14px}
-  #er #regles p{font-size:13px}
-  #er #regles h2{font-size:24px}
-}
-@media(max-width:700px) and (max-height:750px){
-  #er{padding-top:47px}
-  #vue-accueil .affiche{width:min(69vw,31svh)}
-  #er .accueil{padding:13px 12px 8px}
-  #er .pastilles{margin-bottom:7px}
-  #er .accueil p{font-size:13px;margin:5px auto 9px}
-  #er .accueil h2{font-size:24px}
-  #er #essai{margin-top:10px}
-}
-@media(max-width:370px){
-  #er .etape,#er #phase{font-size:11px;gap:4px;padding:5px}
-  #er .comparaison b{font-size:12px}
-  #er #regles-salon [data-cle]{min-width:26px}
 
-  #er #deplacer,.fleches{gap:3px}
-  #er #commandes .action{padding-inline:4px;font-size:12px}
-  #er #salon-code{font-size:22px}
-  #er .salon-entete h1{font-size:23px}
-}
+
 @media(prefers-reduced-motion:reduce){
   #er *,#er *:before,#er *:after{animation:none!important;transition:none!important}
 }
@@ -593,16 +439,8 @@ body[data-vue=jeu] .outils{top:15px;right:3.5vw}
 #er #sortir-essai{box-shadow:none}
 #er #themes button[aria-pressed=true]{box-shadow:0 3px #7043f6}
 #er #regles-salon [data-cle][aria-pressed=true]{box-shadow:0 3px #35168a}
-@media(min-width:701px) and (max-width:1000px){
+@media(min-width:701px) and (min-height:501px) and (max-width:1000px),(min-width:1001px) and (max-width:1000px){
   #er #plateau .pion .numero{padding:5px 6px;font-size:15px}
 }
-@media(max-width:700px){
-  #er #themes button .picto{width:32px}
-  #er #plateau.revele .pion .identite{padding-left:3px}
-  #er #plateau .pion .numero{padding:3px 4px;font-size:13px}
-}
-@media(max-width:700px) and (max-height:700px){
-  #vue-accueil .affiche{width:min(60vw,29svh)}
-  #er .accueil .pastilles{display:none}
-  #er:has(#vue-accueil.active){padding-bottom:22px}
-}
+
+
