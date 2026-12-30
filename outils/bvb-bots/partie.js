@@ -6,7 +6,10 @@ const niv=(c,n)=>w("b:"+c)+(n>1?w(`b:${c}+2`):0)+(n>2?w(`b:${c}+3`):0);
 // valeur d'une carte pour ma bille. adv : son pouvoir s'il est connu ; pas : mes autres passifs
 function valeur(c,n,moi,adv){AC=moi.w2&&W2||W;if(RG[c][0]===0)return .55*niv(c,1)+.3*niv(c,2)+.15*niv(c,3)+(adv&&adv!==c?w(`m:${c}|${adv}`)*2:0);
   let v=niv(c,n)+w(`s:${c}|${moi.c[0]}`)*PO[n-1]+(adv?w(`c:${c}|${adv}`)*PO[n-1]:0);for(let i=1;i<moi.c.length;i++)if(moi.c[i]!==c)v+=w("p:"+[c,moi.c[i]].sort().join("|"));return v}
-const inc=(c,l)=>(c==="geante"&&l.includes("mini"))||(c==="mini"&&l.includes("geante"));
+// passifs sans effet selon le pouvoir : la même liste que bvb_sans_effet (supabase/104)
+const PERM=["batte","champ","chaos","toile","epee","oeil","prisonnier"],R8=[...PERM,"parasite"],VAIN={recharge:R8,crescendo:R8,coup_de_jus:R8,deja_pret:R8,echo:PERM,intouchable:PERM,prolonge:[...PERM,"bombe","canon","tourelle","missile","roi","ange"],demesure:["ballon","parasite","eclair","ange"],moisson:["miroir","ballon","trou_noir"],
+  opportuniste:["bombe","canon","tourelle","puante","miroir","ballon","epee","oeil","batte","blast","champ","trou_noir","chaos","toile","missile","ange","roi","prisonnier"]};
+const inc=(c,l)=>(VAIN[c]||[]).some(p=>l.includes(p))||(c==="geante"&&l.includes("mini"))||(c==="mini"&&l.includes("geante"));
 // bot : { sens (1 bon, -1 mauvais), flou (écart type des erreurs), reroll, contre }
 const gum=R=>-Math.log(-Math.log(R()*.999998+1e-6));
 function choisir(R,b,l){let m=-1e18,k=null;for(const[c,v]of l){const x=b.hasard?R():b.s!==undefined?b.s*v+gum(R):(b.sens??1)*v+(b.flou||0)*gum(R);if(x>m){m=x;k=c}}return k}
