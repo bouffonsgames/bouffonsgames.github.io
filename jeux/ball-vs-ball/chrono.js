@@ -6,7 +6,7 @@
 // BVB.chrono.aura(ctx, b, rayon, temps, niv)              plus dense à chaque niveau : la zone de temps ralenti autour de lui, au sol
 // BVB.chrono.chapeau(ctx, b, temps)                        le chapeau, sur la bille
 (() => {
-  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, DOSSIER = "sprites/chrono/", VERSION = 4;
+  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, DOSSIER = "sprites/chrono/", VERSION = 5;
   const lis = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), pas = (sec) => sec * 240;
   const I = { chapeau: [], cadran: [], cle: [], aura: [], engrenage: null, grande: null, petite: null }; let reste = 19, lance = false;
   const image = (nom, f) => { const i = new Image(); i.onload = () => { f(i); reste--; }; i.src = `${DOSSIER}${nom}.webp?v=${VERSION}`; };

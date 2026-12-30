@@ -605,3 +605,4 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 # Chronomancien : dessins de Gemini (30 décembre, demandé)
 - Refait pièce par pièce. **Chapeau : fait** (`outils/bvb_chrono_gemini.py chapeau image.png` : découpe, 4 couleurs, même place). **Clé** (anneau à la couleur du joueur) et **roue dentée : faites**. **Cadran, deux aiguilles et zone au sol : faits** (`aura0` à `aura3`, une image par joueur, plus dense à chaque niveau). Tout est refait.
 - Ne plus relancer `outils/bvb_chrono_pieces.py` : il remettrait les anciens dessins.
+- Zone au sol (demandé le 30 décembre) : plus de cercle intérieur ni de rond au milieu. Un seul dégradé, fort au bord et presque nul contre la bille, pour qu'on lise une zone et pas un anneau.

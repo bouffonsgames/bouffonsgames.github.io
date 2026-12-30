@@ -50,7 +50,11 @@ def aiguille(nom, fichier):   # (toile, axe dans la toile, longueur de l'axe à 
 def aura(fichier):
     """Lumière rouge sur blanc → lumière à la couleur du joueur, transparente ; les grands repères passent en crème pour se voir sur le sol sombre."""
     a = np.asarray(Image.open(fichier).convert("RGB")).astype(np.float32); e = 255 - a.min(2); e[e < 3] = 0
-    al = np.clip(e / 185, 0, 1); rep = cv2.GaussianBlur(np.clip((e - 188) / 14, 0, 1), (0, 0), .8)[..., None]
+    # Une vraie zone : le cercle intérieur et le rond du milieu sont enlevés, et la lueur du bord descend sans coupure jusqu'au centre.
+    H, W = e.shape; Y, X = np.mgrid[0:H, 0:W]; r = np.hypot(X - 511.5, Y - 511.5); n = np.round(r).astype(int); fond = np.array([np.median(e[n == k]) for k in range(500)], np.float32)
+    reperes = np.where(r > 368, np.clip(e - fond[np.minimum(n, 499)] - 6, 0, None), 0); lueur = 185 * (.04 + .50 * np.clip(r / 427, 0, 1) ** 1.9) * np.clip(r / 60, 0, 1); lueur = lueur + reperes * np.clip(1.15 - lueur / 420, 0, 1)
+    k = np.clip((r - 423.5) / 3, 0, 1); e = (np.maximum(lueur, 0) * (1 - k) + e * k).astype(np.float32); vifs = (255 - a.min(2)).astype(np.float32)
+    al = np.clip(e / 185, 0, 1); rep = cv2.GaussianBlur(np.clip((vifs - 188) / 14, 0, 1), (0, 0), .8)[..., None]
     for i, h in enumerate(["#ff6a74", "#6fb8ff", "#5fe39a", "#ffd465"]):
         c = np.array([int(h[k:k + 2], 16) for k in (1, 3, 5)], np.float32); ecrire(f"aura{i}", c * (1 - rep) + np.array((255, 248, 226), np.float32) * rep, al, (760, 760), 330 / 440, (511.5, 511.5), (380, 380))
 
