@@ -606,3 +606,8 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 - Refait pièce par pièce. **Chapeau : fait** (`outils/bvb_chrono_gemini.py chapeau image.png` : découpe, 4 couleurs, même place). **Clé** (anneau à la couleur du joueur) et **roue dentée : faites**. **Cadran, deux aiguilles et zone au sol : faits** (`aura0` à `aura3`, une image par joueur, plus dense à chaque niveau). Tout est refait.
 - Ne plus relancer `outils/bvb_chrono_pieces.py` : il remettrait les anciens dessins.
 - Zone au sol (demandé le 30 décembre) : plus de cercle intérieur ni de rond au milieu. Un seul dégradé, fort au bord et presque nul contre la bille, pour qu'on lise une zone et pas un anneau.
+
+# Passifs proposés : seulement ceux qui servent (30 décembre, demandé)
+- `bvb_sans_effet` (`supabase/104`) : la liste des passifs qui ne changent rien selon le pouvoir. Mesurée en rejouant les mêmes combats avec et sans chaque passif. **À remettre à jour si un pouvoir ou un passif change de fonctionnement.**
+- Prisonnier et Ange : quelques passifs ne servent qu'à partir du niveau 2 du pouvoir. Ils sont exclus aussi, car au draft le pouvoir est au niveau 1.
+- Opportuniste : proposé seulement aux 7 pouvoirs qui affaiblissent (Pics, Feu, Glace, Électricité, Parasite, Chronomancien, Samouraï). Le combo Glu + Opportuniste n'est donc plus possible avec les autres.
