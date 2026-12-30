@@ -1,17 +1,17 @@
 // Ball vs Ball : le Chronomancien, un vieil horloger qui pose des cadrans au sol. Affichage seulement ; règles dans simulation.js (REGLES.chrono, majCadrans, majMinuit).
 // Niveau 1 : haut-de-forme à montre ; niveau 2 : une clé de remontoir en plus ; niveau 3 : une grande roue dentée derrière la bille.
-// Images dans sprites/chrono/ : chapeau de Gemini (outils/bvb_chrono_gemini.py), le reste peint par outils/bvb_chrono_pieces.py ; rien n'est alloué pendant le rendu.
+// Images dans sprites/chrono/ : chapeau, clé et roue de Gemini (outils/bvb_chrono_gemini.py), le reste peint par outils/bvb_chrono_pieces.py ; rien n'est alloué pendant le rendu.
 // BVB.chrono.cadran(ctx, q, b, tour, remonte, disparait)   un cadran au sol (sous les billes) ; durées en pas de simulation
 // BVB.chrono.derriere(ctx, b, etat, niv, temps, remonte)   clé et roue, derrière la bille ; etat = BVB.chrono.etat()
 // BVB.chrono.aura(ctx, b, rayon, temps, niv)              plus dense à chaque niveau : la zone de temps ralenti autour de lui, au sol ; peinte une seule fois par couleur, puis seulement tournée
 // BVB.chrono.chapeau(ctx, b, temps)                        le chapeau, sur la bille
 (() => {
-  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, DOSSIER = "sprites/chrono/", VERSION = 2;
+  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, DOSSIER = "sprites/chrono/", VERSION = 3;
   const lis = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), pas = (sec) => sec * 240;
-  const I = { chapeau: [], cadran: [], cle: null, engrenage: null, grande: null, petite: null }; let reste = 12, lance = false;
+  const I = { chapeau: [], cadran: [], cle: [], engrenage: null, grande: null, petite: null }; let reste = 15, lance = false;
   const image = (nom, f) => { const i = new Image(); i.onload = () => { f(i); reste--; }; i.src = `${DOSSIER}${nom}.webp?v=${VERSION}`; };
   function pret() {
-    if (!lance) { lance = true; for (let p = 0; p < 4; p++) for (const n of ["chapeau", "cadran"]) image(n + p, (i) => { I[n][p] = i; }); for (const n of ["cle", "engrenage", "grande", "petite"]) image(n, (i) => { I[n] = i; }); }
+    if (!lance) { lance = true; for (let p = 0; p < 4; p++) for (const n of ["chapeau", "cadran", "cle"]) image(n + p, (i) => { I[n][p] = i; }); for (const n of ["engrenage", "grande", "petite"]) image(n, (i) => { I[n] = i; }); }
     return !reste;
   }
   const COUL = ["#ff6a74", "#6fb8ff", "#5fe39a", "#ffd465"], PART = ["rgba(255,110,120,.3)", "rgba(100,180,255,.3)", "rgba(90,230,150,.3)", "rgba(255,205,80,.3)"], FIN = ["rgba(255,110,120,.55)", "rgba(100,180,255,.55)", "rgba(90,230,150,.55)", "rgba(255,205,80,.55)"];
@@ -50,7 +50,7 @@
     const dt = Math.min(0.05, Math.max(0, temps - et.t)); et.t = temps; et.v += ((remonte ? -13 : 1.6) - et.v) * Math.min(1, dt * 10); et.a = (et.a + et.v * dt) % T;   // la clé tourne doucement, et à toute vitesse à l'envers quand le temps remonte
     const k = b.r / 48; ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k); ctx.imageSmoothingQuality = "high";
     if (niv === 3) { et.r = (et.r + (remonte ? -2.4 : 0.35) * dt) % T; ctx.save(); ctx.rotate(et.r); ctx.scale(0.92, 0.92); ctx.drawImage(I.engrenage, -76, -76, 152, 152); ctx.restore(); }
-    const c = Math.cos(et.a), h = (c < 0 ? -1 : 1) * Math.max(0.16, Math.abs(c)); ctx.rotate(0.12); ctx.translate(niv === 3 ? 52 : 44, 0); ctx.scale(0.82, 0.82 * h); ctx.drawImage(I.cle, -6, -28, 56, 56); ctx.restore();
+    const c = Math.cos(et.a), h = (c < 0 ? -1 : 1) * Math.max(0.16, Math.abs(c)); ctx.rotate(0.12); ctx.translate(niv === 3 ? 52 : 44, 0); ctx.scale(0.82, 0.82 * h); ctx.drawImage(I.cle[b.place % 4], -6, -28, 56, 56); ctx.restore();
   }
   function chapeau(ctx, b, temps) {
     if (!pret()) return; const k = b.r / 48, v = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1; ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k); ctx.imageSmoothingQuality = "high";

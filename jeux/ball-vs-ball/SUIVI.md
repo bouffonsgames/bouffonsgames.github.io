@@ -603,5 +603,5 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 - Bouton « Quitter » pendant une partie classée (à côté du son) : quitte tout de suite, avec le choix de relancer une recherche. Sinon, « Jouer » ferme aussi l'ancienne partie sans attendre les 45 s.
 
 # Chronomancien : dessins de Gemini (30 décembre, demandé)
-- Refait pièce par pièce. **Chapeau : fait** (`outils/bvb_chrono_gemini.py chapeau image.png` : découpe, 4 couleurs, même place). À venir : clé, roue dentée, cadran, aiguilles, zone au sol.
+- Refait pièce par pièce. **Chapeau : fait** (`outils/bvb_chrono_gemini.py chapeau image.png` : découpe, 4 couleurs, même place). **Clé** (anneau à la couleur du joueur) et **roue dentée : faites**. À venir : cadran, aiguilles, zone au sol.
 - Ne plus relancer `outils/bvb_chrono_pieces.py` : il remettrait les anciens dessins.
