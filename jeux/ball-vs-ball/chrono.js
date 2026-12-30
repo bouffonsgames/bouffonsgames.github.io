@@ -1,17 +1,17 @@
 // Ball vs Ball : le Chronomancien, un vieil horloger qui pose des cadrans au sol. Affichage seulement ; règles dans simulation.js (REGLES.chrono, majCadrans, majMinuit).
 // Niveau 1 : haut-de-forme à montre ; niveau 2 : une clé de remontoir en plus ; niveau 3 : une grande roue dentée derrière la bille.
-// Images dans sprites/chrono/ : chapeau, clé et roue de Gemini (outils/bvb_chrono_gemini.py), le reste peint par outils/bvb_chrono_pieces.py ; rien n'est alloué pendant le rendu.
+// Images dans sprites/chrono/ : dessins de Gemini, découpés par outils/bvb_chrono_gemini.py ; rien n'est alloué pendant le rendu.
 // BVB.chrono.cadran(ctx, q, b, tour, remonte, disparait)   un cadran au sol (sous les billes) ; durées en pas de simulation
 // BVB.chrono.derriere(ctx, b, etat, niv, temps, remonte)   clé et roue, derrière la bille ; etat = BVB.chrono.etat()
-// BVB.chrono.aura(ctx, b, rayon, temps, niv)              plus dense à chaque niveau : la zone de temps ralenti autour de lui, au sol ; peinte une seule fois par couleur, puis seulement tournée
+// BVB.chrono.aura(ctx, b, rayon, temps, niv)              plus dense à chaque niveau : la zone de temps ralenti autour de lui, au sol
 // BVB.chrono.chapeau(ctx, b, temps)                        le chapeau, sur la bille
 (() => {
-  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, DOSSIER = "sprites/chrono/", VERSION = 3;
+  const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, DOSSIER = "sprites/chrono/", VERSION = 4;
   const lis = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), pas = (sec) => sec * 240;
-  const I = { chapeau: [], cadran: [], cle: [], engrenage: null, grande: null, petite: null }; let reste = 15, lance = false;
+  const I = { chapeau: [], cadran: [], cle: [], aura: [], engrenage: null, grande: null, petite: null }; let reste = 19, lance = false;
   const image = (nom, f) => { const i = new Image(); i.onload = () => { f(i); reste--; }; i.src = `${DOSSIER}${nom}.webp?v=${VERSION}`; };
   function pret() {
-    if (!lance) { lance = true; for (let p = 0; p < 4; p++) for (const n of ["chapeau", "cadran", "cle"]) image(n + p, (i) => { I[n][p] = i; }); for (const n of ["engrenage", "grande", "petite"]) image(n, (i) => { I[n] = i; }); }
+    if (!lance) { lance = true; for (let p = 0; p < 4; p++) for (const n of ["chapeau", "cadran", "cle", "aura"]) image(n + p, (i) => { I[n][p] = i; }); for (const n of ["engrenage", "grande", "petite"]) image(n, (i) => { I[n] = i; }); }
     return !reste;
   }
   const COUL = ["#ff6a74", "#6fb8ff", "#5fe39a", "#ffd465"], PART = ["rgba(255,110,120,.3)", "rgba(100,180,255,.3)", "rgba(90,230,150,.3)", "rgba(255,205,80,.3)"], FIN = ["rgba(255,110,120,.55)", "rgba(100,180,255,.55)", "rgba(90,230,150,.55)", "rgba(255,205,80,.55)"];
@@ -33,17 +33,10 @@
     if (u > 0.002 && u < 1) { ctx.fillStyle = u > 0.72 && q.etat === "tourne" ? FIN[p] : PART[p]; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 85.5, -T / 4, -T / 4 + u * T); ctx.closePath(); ctx.fill(); }   // le temps déjà passé
     ctx.rotate(-T / 4); ctx.drawImage(I.petite, -12, -13, 74, 26); ctx.rotate(u * T); ctx.drawImage(I.grande, -20, -13, 104, 26); ctx.restore();
   }
-  const AURAS = [];   // rayon 100 dans un carré de 216
-  function peindreAura(p, fort) {
-    const V = 5, c = document.createElement("canvas"); c.width = c.height = 216 * V; const g = c.getContext("2d"), hex = COUL[p]; g.setTransform(V, 0, 0, V, 108 * V, 108 * V);
-    const d = g.createRadialGradient(0, 0, 30, 0, 0, 100); d.addColorStop(0, hex + "00"); d.addColorStop(.62, hex + (["14", "30", "44"][fort])); d.addColorStop(1, hex + (["46", "78", "9c"][fort])); g.fillStyle = d; g.beginPath(); g.arc(0, 0, 100, 0, T); g.fill();
-    g.strokeStyle = hex + "b0"; g.lineWidth = fort ? 3 : 1.8; g.beginPath(); g.arc(0, 0, 98.5, 0, T); g.stroke(); for (let i = 0; i < fort; i++) { g.lineWidth = 1.4; g.beginPath(); g.arc(0, 0, 80 - 14 * i, 0, T); g.stroke(); } g.lineCap = "round";   // les graduations d'une montre
-    for (let i = 0; i < 60; i++) { const gros = i % 5 === 0, a = i * T / 60, r = gros ? 86 : 92; g.strokeStyle = gros ? "rgba(255,248,226,.8)" : hex + "80"; g.lineWidth = gros ? 2.4 : 1.2; g.beginPath(); g.moveTo(Math.cos(a) * r, Math.sin(a) * r); g.lineTo(Math.cos(a) * 95, Math.sin(a) * 95); g.stroke(); }
-    return c;
-  }
+  const FORCE = [0.6, 0.78, 0.95];   // la zone est plus dense à chaque niveau
   function aura(ctx, b, rayon, temps, niv) {
-    const p = b.place % 4, i = p + 4 * (niv - 1), k = rayon / 100, z = 108 * k * (1 + 0.012 * Math.sin(temps * 2.2)); ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(-Math.floor(temps) * T / 60 - lis((temps % 1) / 0.18) * T / 60);   // elle avance d'un cran par seconde, comme une trotteuse
-    ctx.imageSmoothingQuality = "high"; ctx.drawImage((AURAS[i] ||= peindreAura(p, niv - 1)), -z, -z, 2 * z, 2 * z); ctx.restore();
+    if (!pret()) return; const k = rayon / 100, z = 380 / 330 * 100 * k * (1 + 0.012 * Math.sin(temps * 2.2)); ctx.save(); ctx.globalAlpha *= FORCE[niv - 1]; ctx.translate(b.x, b.y); ctx.rotate(-Math.floor(temps) * T / 60 - lis((temps % 1) / 0.18) * T / 60);   // elle avance d'un cran par seconde, comme une trotteuse
+    ctx.imageSmoothingQuality = "high"; ctx.drawImage(I.aura[b.place % 4], -z, -z, 2 * z, 2 * z); ctx.restore();
   }
   function derriere(ctx, b, et, niv, temps, remonte) {
     if (niv < 2 || !pret()) return;
