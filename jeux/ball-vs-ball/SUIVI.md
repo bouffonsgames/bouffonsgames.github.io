@@ -611,3 +611,6 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 - `bvb_sans_effet` (`supabase/104`) : la liste des passifs qui ne changent rien selon le pouvoir. Mesurée en rejouant les mêmes combats avec et sans chaque passif. **À remettre à jour si un pouvoir ou un passif change de fonctionnement.**
 - Prisonnier et Ange : quelques passifs ne servent qu'à partir du niveau 2 du pouvoir. Ils sont exclus aussi, car au draft le pouvoir est au niveau 1.
 - Opportuniste : proposé seulement aux 7 pouvoirs qui affaiblissent (Pics, Feu, Glace, Électricité, Parasite, Chronomancien, Samouraï). Le combo Glu + Opportuniste n'est donc plus possible avec les autres.
+
+# Défis en classé (30 décembre, demandé)
+- Table `bvb_defis` (`supabase/105`) : impose l’Elo du prochain bot d’un joueur, pour une seule partie contre un bot. L’Elo gagné ou perdu suit la formule normale.
