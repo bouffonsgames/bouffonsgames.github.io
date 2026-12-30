@@ -43,6 +43,11 @@
       <input id="recherche-jeux" type="search" aria-label="Rechercher un jeu" placeholder="Rechercher un jeu…" autocomplete="off">
     </div>
     <p class="recherche-jeux-vide" id="recherche-jeux-vide" role="status"></p>
+    <a href="jeux/boum-bastion/" class="carte dispo" data-jeu="boum-bastion" style="--illu: url('jeux/boum-bastion/carte.webp'); --jeu:#077ab7; --jeu-rgb:7 122 183; --jeu-texte:#fff">
+      <div class="infos"></div>
+      <div class="nom">Boum Bastion</div>
+      <span class="fleche"><svg width="18" height="18" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </a>
     <a href="jeux/riviera-rush/" class="carte dispo" data-jeu="riviera-rush" style="--illu: url('img/jeux/riviera-rush.webp?v=miami1'); --jeu:#ff4162; --jeu-rgb:255 65 98; --jeu-texte:#fff">
       <div class="infos"></div>
       <div class="nom">Riviera Rush</div>
@@ -194,6 +199,7 @@
 <script>
   // Fiches des jeux : un seul endroit pour les textes des cartes.
   window.BG_JEUX = {
+    "boum-bastion": { nom: "Boum Bastion", detail: "Stratégie · Duel d’îles flottantes · En ligne ou sur le même écran", joueurs: "Solo ou 1 contre 1" },
     "riviera-rush": { nom: "Riviera Rush", detail: "Course de voitures · Solo · En ligne · Clavier", joueurs: "Solo ou 2–3 · Clavier" },
     "ball-vs-ball": { nom: "Ball vs Ball", detail: "Arène · Boules qui se cognent", joueurs: "1 à 4 joueurs" },
     // "bouffon-clash": { nom: "Bouffon Clash", detail: "Cartes · Duel de cartes Bouffons Masters", joueurs: "1 contre 1" }, (caché de l'accueil)
