@@ -2,124 +2,13 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#122449">
-<title>Boum Bastion · Bouffons Games</title>
-<meta name="description" content="Deux îles, deux cristaux, un seul vainqueur. Monte ton bastion et défie un ami ou le capitaine Pistache.">
-<link rel="preload" href="../../fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="duel.webp" as="image">
-<link rel="prefetch" href="pieces.webp" as="image">
-<link rel="prefetch" href="ciel.webp" as="image">
-<link rel="prefetch" href="ile.webp" as="image">
-<link rel="icon" type="image/webp" href="carte.webp">
-<link rel="stylesheet" href="style.css?v=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dernier Rempart · Bouffons Games</title>
+<link rel="canonical" href="../dernier-rempart/">
+<script>
+  // Les invitations existantes portent le code de la salle dans le fragment.
+  location.replace("../dernier-rempart/" + location.search + location.hash);
+</script>
 </head>
-<body>
-<svg aria-hidden="true" width="0" height="0" style="position:absolute">
-  <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
-  <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8Z"/></symbol>
-  <symbol id="duo" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.5"/><path d="M1 20q0-6 7-6t7 6M16 5a3.5 3.5 0 0 1 0 7m2 3q4 1 4 5"/></symbol>
-  <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
-  <symbol id="off" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m-6 0 6-6"/></symbol>
-  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></symbol>
-  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
-  <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></symbol>
-  <symbol id="metal" viewBox="0 0 24 24"><path fill="#94abbf" stroke="#1a3457" d="m2 14 5-9h12l3 6-6 8H5z"/><path fill="#e1f3ff" stroke-width="1" stroke="#fff" d="M3 14 8 6h10l-6 8z"/><path fill="#f3fbff" stroke="none" d="m4 15 9 .2 2 3H6z"/></symbol>
-  <symbol id="energie" viewBox="0 0 24 24"><path fill="#ffdf29" stroke="#b65a07" stroke-width="1.25" d="M14 1 3.5 14h7L9 23 21 9h-8z"/></symbol>
-</svg>
-<header>
-  <a id="retour" href="../../"><svg><use href="#back"/></svg><i>B</i><span>Bouffons Games</span></a>
-  <div id="statut" hidden><span id="mode"></span> <b id="tour"></b></div>
-  <div class="outils">
-    <button id="son" aria-label="Effets sonores" aria-pressed="true"><svg><use href="#speaker"/></svg></button>
-    <button id="aide" aria-label="Règles du jeu">?</button>
-  </div>
-</header>
-<main id="accueil">
-  <div class="intro">
-    <h1 aria-label="Boum Bastion"><span>BOUM</span><strong>BASTION</strong></h1>
-    <p>Construis ton île. Fais tomber la sienne.</p>
-    <div class="choix">
-      <button id="solo" class="action"><svg><use href="#play"/></svg> Jouer en solo</button>
-      <button id="ami" class="action turquoise"><svg><use href="#globe"/></svg> Défier un ami</button>
-      <button id="local" class="action nuit"><svg><use href="#duo"/></svg> À deux sur cet écran</button>
-    </div>
-  </div>
-</main>
-<main id="jeu" hidden>
-  <div class="ciel">
-    <div id="jauges"></div>
-    <div id="terrain">
-      <div class="guide"><span id="conseil"></span></div>
-      <div class="ile bleu"><div class="sol"></div><div class="grille"></div></div>
-      <div class="ile rouge"><div class="sol"></div><div class="grille"></div></div>
-      <svg id="visee" aria-hidden="true"><path/><path/></svg>
-      <div id="effets"></div>
-    </div>
-    <div id="bandeau" role="status"></div>
-  </div>
-  <section id="dock">
-    <div class="ligne">
-      <div id="reserve"></div>
-      <div class="tabs">
-        <button id="atelier" aria-label="Atelier de construction" aria-pressed="true">Construire</button>
-        <button id="attaque" aria-pressed="false">Attaquer</button>
-      </div>
-    </div>
-    <div id="actions"></div>
-    <div class="commande">
-      <div id="indication" aria-live="polite"></div>
-      <button class="action" id="confirmer" aria-describedby="indication">Construire</button>
-    </div>
-  </section>
-</main>
-<dialog id="regles">
-  <button data-close aria-label="Fermer"><svg><use href="#close"/></svg></button>
-  <h2>Comment jouer ?</h2>
-  <p>Le premier qui détruit le cristal adverse remporte le duel.</p>
-  <ol>
-    <li><b>Construis une fois par tour.</b> Choisis un bâtiment et touche un « + » sur ton île. Chaque tour, tu reçois 2 de métal et 1 d’énergie. Chaque mine ajoute 2 de métal et chaque éolienne 3 d’énergie. Tu peux aussi passer directement à l’attaque.</li>
-    <li><b>Vise un bâtiment adverse.</b> Ton cristal tire même sans canon. Chaque canon ajoute 6 dégâts au boulet. Les remparts protègent le cristal. Détruis le bas d’une pile pour faire tomber tout ce qu’elle porte.</li>
-    <li><b>Tire pour finir ton tour.</b> Un appui suffit. Pour gagner 6 dégâts, maintiens le bouton et relâche dans la zone verte.</li>
-    <li><b>Joue tes pouvoirs.</b> La foudre traverse les remparts. La bulle absorbe 15 dégâts au prochain tir et te laisse attaquer. Avec des missiles, la salve touche aussi les voisins.</li>
-  </ol>
-  <p>À partir du 9ᵉ tour, les attaques gagnent 5 dégâts de plus à chaque tour.</p>
-  <button data-close class="action">C’est parti !</button>
-</dialog>
-<dialog id="reseau">
-  <button data-close aria-label="Fermer"><svg><use href="#close"/></svg></button>
-  <h2>Duel en ligne</h2>
-  <div id="lobby">
-    <p>Envoie un lien à ton pote ou entre son code.</p>
-    <button class="action" id="creer">Créer un duel</button>
-    <form id="rejoindre">
-      <input id="code" placeholder="Code du duel" aria-label="Code du duel" required spellcheck="false" autocomplete="off" autocapitalize="characters" maxlength="10" minlength="8">
-      <button class="action turquoise">Rejoindre</button>
-    </form>
-  </div>
-  <section id="invite" hidden>
-    <p>Garde cette page ouverte pendant le duel.</p>
-    <strong id="identifiant"></strong>
-    <button class="action turquoise" id="copier">Copier le lien</button>
-    <button class="simple" id="partager" hidden>Partager l’invitation</button>
-    <input id="lien" aria-label="Lien d’invitation" readonly hidden>
-  </section>
-  <p id="etat" role="status"></p>
-</dialog>
-<dialog id="fin">
-  <div id="medaille"></div>
-  <h2 id="titreFin"></h2>
-  <p id="score"></p>
-  <button class="action" id="rejouer">Rejouer</button>
-  <button class="simple" data-menu>Retour au menu</button>
-</dialog>
-<dialog id="quitter">
-  <h2>Quitter le duel ?</h2>
-  <p>La partie en cours sera perdue.</p>
-  <button class="action" data-close>Continuer</button>
-  <button class="simple" data-menu>Quitter le duel</button>
-</dialog>
-<noscript>Active JavaScript pour jouer à Boum Bastion.</noscript>
-<script type="module" src="jeu.js?v=1"></script>
-</body>
+<body><a href="../dernier-rempart/">Jouer à Dernier Rempart</a></body>
 </html>

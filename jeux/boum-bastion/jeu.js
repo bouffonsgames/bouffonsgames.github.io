@@ -388,7 +388,7 @@ $("#rejoindre").onsubmit=e=>{
 };
 $("#partager").hidden=typeof navigator.share!=="function";
 $("#partager").onclick=async()=>{
-  try{await navigator.share({title:"Boum Bastion",text:"Viens me défier sur Bouffons Games !",url:lien});}
+  try{await navigator.share({title:"Dernier Rempart",text:"On se fait un duel sur Dernier Rempart ?",url:lien});}
   catch(e){if(e.name!=="AbortError")lib("#etat","Tu peux aussi copier le lien ci-dessus.");}
 };
 $("#copier").onclick=async()=>{

@@ -141,8 +141,16 @@ test("Codes de duel et présence du jeu dans le catalogue",()=>{
   const source=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
   const accueil=source("index.html");
   assert.equal(accueil.match(/data-jeu="boum-bastion"/g)?.length,1);
-  assert.match(accueil,/"boum-bastion":\s*\{ nom: "Boum Bastion"/);
-  const html=source("jeux/boum-bastion/index.html");
+  assert.match(accueil,/"boum-bastion":\s*\{ nom: "Dernier Rempart"/);
+  assert.ok(accueil.includes('href="jeux/dernier-rempart/"'));
+  const html=source("jeux/dernier-rempart/index.html");
+  assert.ok(html.includes('<title>Dernier Rempart · Bouffons Games</title>'));
+  assert.ok(html.includes('aria-label="Dernier Rempart"'));
+  assert.ok(html.includes('<span>DERNIER</span><strong>REMPART</strong>'));
+  const anciennePage=source("jeux/boum-bastion/index.html");
+  assert.match(anciennePage,/\.\.\/dernier-rempart\//);
+  assert.match(anciennePage,/location\.hash/);
+  assert.match(source("jeux/boum-bastion/jeu.js"),/share\(\{title:"Dernier Rempart"/);
   const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
   assert.equal(new Set(ids).size,ids.length);
   for(const [,id] of source("jeux/boum-bastion/jeu.js").matchAll(/\$\("#([a-zA-Z]+)"\)/g)){
