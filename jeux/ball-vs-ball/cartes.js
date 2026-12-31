@@ -220,5 +220,6 @@ Object.assign(window.BVB, {
     explosion: { type: 1, retiree: true, rang: 1, nom: "Explosion finale", emoji: "☄️", desc: "À ta mort, tu exploses et fais 30 dégâts autour de toi.", niv2: "50 dégâts, et l'explosion est plus grande.", niv3: "70 dégâts, et l'explosion repousse tout le monde." },
   },
   // Cartes pas encore codées en combat (le chapitre 1 est en cours) : affichées avec un badge « En construction ».
+  EN_TEST: new Set(["portail"]),   // pas encore équilibrées : jamais tirées par le serveur, visibles seulement par le compte qui a la simulation
   EN_COURS: new Set([]),   // (vide : toutes les cartes du chapitre 1 sont codées)
 });

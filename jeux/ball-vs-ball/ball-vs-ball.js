@@ -73,7 +73,7 @@
   // Simulation : réservée au compte de l'auteur (colonne « tirage » de bvb_acces_maintenance). Le bouton reste caché pour tous les autres.
   let simulationPermise = false;
   function demanderSimulation() {
-    BG.sb?.rpc("bvb_tirage_permis").then(({ data, error }) => { simulationPermise = !error && data === true; const b = document.querySelector('[data-duel="ouvrir"]'); if (b) b.hidden = !simulationPermise; }, () => {});
+    BG.sb?.rpc("bvb_tirage_permis").then(({ data, error }) => { simulationPermise = !error && data === true; const b = document.querySelector('[data-duel="ouvrir"]'); if (b) b.hidden = !simulationPermise; if (simulationPermise) renduBiblio(); }, () => {});
   }
   // ------------------------------------------------------------ Classé (supabase/95) : mon Elo, et une partie contre un bot. L'Elo est compté par le serveur à la fin de la partie.
   let classe = null, classement = null;   // classe : { elo, parties, victoires, en_cours } ; classement : { total, joueurs }
@@ -1142,7 +1142,7 @@
       el.innerHTML = `<h2>Les cartes</h2><p class="bvb-biblio-aide">Avant chaque combat, chacun choisit 1 pouvoir, puis 2 passifs (1 carte parmi 3 à chaque fois). Le bouton 🎲 sous une carte la remplace : 3 fois par emplacement pour toute la partie, et +1 si tu perds une manche. Une carte que tu as déjà peut revenir : la prendre l'améliore. À chaque tour, tout le monde tombe sur le même rang : Argent (40 %), Or (40 %) ou Prismatique (20 %). Chaque carte peut monter jusqu'au niveau 3 : clique sur une carte pour la voir en combat et lire ses niveaux.</p>` +
         `<p class="bvb-biblio-aide">En mode Classique, on garde son pouvoir toute la partie, et on gagne une carte entre les manches : un nouveau passif aux manches 2 et 4, un niveau de plus sur une carte aux manches 3 et 5. Le vainqueur d'une manche améliore en plus un de ses passifs. En 1 contre 1, le premier à 3 manches gagne ; à plusieurs, on joue 5 manches aux points.</p>` +
         BVB.TYPES.map((ty, i) => {
-          const ids = Object.keys(BVB.CARTES).filter((id) => BVB.CARTES[id].type === i && !BVB.CARTES[id].retiree), grille = (l) => `<div class="bvb-biblio-grille">${l.map((id) => carteHTML(id, `data-apercu="${id}" title="Voir en combat"`)).join("")}</div>`;
+          const ids = Object.keys(BVB.CARTES).filter((id) => BVB.CARTES[id].type === i && !BVB.CARTES[id].retiree && (simulationPermise || !BVB.EN_TEST.has(id))), grille = (l) => `<div class="bvb-biblio-grille">${l.map((id) => carteHTML(id, `data-apercu="${id}" title="Voir en combat"`)).join("")}</div>`;
           const rangs = [...new Set(ids.map((id) => BVB.CARTES[id].rang).filter((r) => r != null))].sort();
           return `<h3 style="color:${ty.couleur}">${ty.nom}s</h3>` + (rangs.length
             ? rangs.map((r) => `<h4 class="bvb-biblio-rang rang-${r}" style="--rg:${BVB.RANGS[r].couleur}">${BVB.RANGS[r].emoji} ${BVB.RANGS[r].nom}</h4>` + grille(ids.filter((id) => BVB.CARTES[id].rang === r))).join("")

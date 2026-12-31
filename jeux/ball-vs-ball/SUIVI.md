@@ -635,6 +635,8 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 
 ## Portail : nouveau pouvoir Or (31 décembre)
 
+**En test, pas sorti** (demandé le 31 décembre à 17 h 51) : jamais proposé en partie (migration 109), visible seulement par le compte qui a la simulation (`BVB.EN_TEST` dans cartes.js). À sortir quand il sera équilibré et validé.
+
 - Idée de Batzizi : au lieu de rebondir, la bille entre dans un portail et ressort d'un autre mur (au hasard de la graine), toujours plus vite ; au premier choc, la vitesse part en dégâts et tout retombe à zéro.
 - Par portail : +27 / 30 / 30 % de vitesse, +1,4 / 1,75 / 1,9 dégât ; 4 / 5 / 6 portails au plus, 2,6 fois la vitesse normale au plus. La jauge autour de la bille montre l'élan gagné.
 - Niveaux 2 et 3 (refaits le 31 décembre) : il choisit ses sorties (`adresse` : 60 / 75 % du temps, sinon au hasard). Pas encore à fond : il ressort loin de l'ennemi ; à fond : vers lui. Mesuré avant réglage fin, au niveau 2 : environ 1 choc sur 2 à fond, contre 28 % au hasard. Les portails se ferment à tous les niveaux dès que la bille est sortie, et il n'y a jamais qu'un duo.
