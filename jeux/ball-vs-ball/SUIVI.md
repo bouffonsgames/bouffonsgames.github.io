@@ -660,3 +660,12 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 - Équilibrage (31 décembre au soir, demandé) : une main toutes les 6,2 / 5,2 / 4,8 s, éventail plus serré (`cone`), et les cartes dorées passent à travers les boucliers, les lames et la batte (`interceptions`). Mesuré sur 1 533 combats par niveau contre les Prismatiques : 56 / 51 / 57 % (Roi 30 à 35 %, Prisonnier jusqu'à 75 %) ; 36 % à 3 joueurs, 19 % à 4 (un peu bas, 168 combats seulement). Environ 30 % des cartes touchent ; serrer encore l'éventail ne change presque rien.
 - Fichiers : `majJoker`, `combo` (simulation.js), `joker.js`, `outils/bvb_joker_cartes.py` (monte les cartes à partir des chiffres, des signes et de la carte vide de Gemini ; signes et couleurs : seulement pour le style, `q.s`). Le halo doré des combos est fait à la main.
 - Le pouvoir Portail s'appelle maintenant « Le portier » (id `portail`).
+
+## Roulette : nouveau pouvoir Or, en test (31 décembre)
+
+**En test, pas sorti** (`BVB.EN_TEST`) ; le serveur ne le connaît pas.
+
+- Idée de Batzizi : une roulette de casino autour de la bille. Au bout de 7 s, la petite bille tombe sur un numéro (0 à 36) : le prochain choc fait exactement ces dégâts, puis elle se relance. Tant que le choc n'a pas eu lieu, elle attend. Pendant qu'elle tourne, les chocs font 1,5 dégât.
+- Décisions prises seul : le 0 fait 0 dégât ; niveau 2, la bille tombe en 5,5 s ; niveau 3, deux billes et la plus grosse compte.
+- Mesuré, pas équilibré : 17 % de victoires contre les Or en 1v1, 7 % à 3, 6 % à 4. Environ 4 gros chocs par combat, 18 dégâts en moyenne ; le choc arrive environ 3,7 s après que la bille est tombée.
+- Fichiers : `tirerRoulette` (simulation.js), `roulette.js` (tout est dessiné par le code).

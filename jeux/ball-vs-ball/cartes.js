@@ -86,6 +86,9 @@ Object.assign(window.BVB, {
     portail: { type: 0, rang: 1, nom: "Le portier", emoji: "🚪",
       desc: "Tu ne te cognes plus aux murs : un portail s'ouvre, tu entres dedans et tu ressors d'un autre mur, au hasard. À chaque portail, tu vas plus vite et ton prochain choc fait +1,4 dégât (4 portails au maximum). Au choc, ou si tu prends le moindre dégât, tout retombe à zéro. Tes chocs : 3,4 dégâts.",
       niv2: "Tu choisis tes sorties : tu évites l'ennemi le temps de prendre de l'élan, puis tu lui fonces dessus à fond (tu rates parfois). Jusqu'à 5 portails : +1,75 dégât par portail.", niv3: "Tu poses aussi des portes n'importe où sur la map, pour esquiver une bille ou un projectile, ou pour surprendre. Jusqu'à 6 portails : +1,9 dégât par portail." },
+    roulette: { type: 0, rang: 1, nom: "Roulette", emoji: "🎰",
+      desc: "Une roulette tourne autour de ta bille. Au bout de 7 s, la petite bille tombe sur un numéro de 0 à 36 : ton prochain choc fait exactement ces dégâts ! Puis la roulette repart. En attendant, tes chocs ne font que 1,5 dégât.",
+      niv2: "La petite bille tombe au bout de 5,5 s.", niv3: "Deux petites billes : c'est le plus gros numéro qui compte." },
     // ---------------------------------------------------------------- Pouvoirs Prismatiques
     ange: { type: 0, rang: 2, nom: "Ange", emoji: "👼",
       desc: "Ta bille vole en faisant sans arrêt des courbes et esquive un peu les adversaires et les murs. Toutes les 5 s, elle s'arrête, charge une boule d'énergie en visant le plus proche, puis tire un rayon doré fixe : 7 dégâts toutes les 0,4 s. Tes chocs : 3 dégâts.",
@@ -223,6 +226,6 @@ Object.assign(window.BVB, {
     explosion: { type: 1, retiree: true, rang: 1, nom: "Explosion finale", emoji: "☄️", desc: "À ta mort, tu exploses et fais 30 dégâts autour de toi.", niv2: "50 dégâts, et l'explosion est plus grande.", niv3: "70 dégâts, et l'explosion repousse tout le monde." },
   },
   // Cartes pas encore codées en combat (le chapitre 1 est en cours) : affichées avec un badge « En construction ».
-  EN_TEST: new Set(["portail", "joker"]),   // pas encore équilibrées : jamais tirées par le serveur, visibles seulement par le compte qui a la simulation
+  EN_TEST: new Set(["portail", "joker", "roulette"]),   // pas encore équilibrées : jamais tirées par le serveur, visibles seulement par le compte qui a la simulation
   EN_COURS: new Set([]),   // (vide : toutes les cartes du chapitre 1 sont codées)
 });

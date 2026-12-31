@@ -153,6 +153,8 @@
     // Joker : il tire 5 cartes (de 1 à haut, ou un joker ; sans signe, la même peut retomber), une par une, puis les lance en éventail vers l'ennemi. Une carte fait les dégâts écrits dessus ; un combo de poker les multiplie.
     // tire : temps entre deux cartes ; montre : temps d'arrêt pour voir le combo (rien : sans combo) ; ecart : angle entre deux cartes tenues ; cone : entre deux cartes lancées ; petites, grosses, jokers : les chances de tirer un 1, un 10 et un joker, par niveau (entre 1 et 10, elles glissent petit à petit) ; sauvage (niveau 3) : le joker prend la valeur qui fait le meilleur combo.
     joker: { choc: 4, periode: [6.2, 5.2, 4.8], nombre: 5, tire: 0.17, montre: 0.8, rien: 0.25, lance: 0.05, ecart: 0.42, cone: [0.17, 0.12, 0.1], tourne: 5, vitesse: 520, rayon: 15, vie: 2.5, petites: [10, 8, 6], grosses: [3, 7, 10], jokers: [2, 6, 14], sauvage: 3, valeurJoker: 15, haut: 10 },
+    // Roulette : periode = le temps que met la petite bille à tomber ; en attendant, ses chocs sont faibles (choc). Son prochain choc fait exactement les dégâts du numéro, puis la roulette repart. billes (niveau 3) : la plus grosse compte.
+    roulette: { choc: 1.5, periode: [7, 5.5, 5.5], billes: [1, 1, 2] },
     teleporteur: { periode: [4.5, 3.5, 3.5], prepa: 0.5, degats: [6, 8, 8], rayon: 100, retard: 0.5, sauts: [1, 1, 2], entre: 0.4, ecarts: [14, 40, 80], force: 0.92, forceNiv: [1, 0.581, 0.31] },
     oeil: { choc: 3, zone: [3.4, 4, 4], tous: [0.65, 0.7, 1.2], coup: [3.5, 3.5, 4], paliers: [[1, 2.5], [0.7, 1.8], [0.7, 1.8]], maxi: 4, recharge: 2, yeux: [1, 1, 2] },
     // Pouvoirs Prismatiques
@@ -277,9 +279,11 @@
   const carrure = (b) => { const k = b.r0 / RAYON - 1; return k > 0 ? Math.max(CARRURE.min, 1 - CARRURE.gros * k) : 1 - CARRURE.petit * k; };
   const POUVOIRS = ["pics", "trou_noir", "parasite", "missile", "taureau", "feu", "bombe", "puante", "ballon", "onde",
     "eclair", "canon", "champ", "toile", "tourelle", "blast", "glace", "miroir", "teleporteur", "portail", "oeil", "chaos", "epee", "batte",
-    "ange", "chrono", "roi", "samourai", "poseidon", "prisonnier", "joker"];
+    "ange", "chrono", "roi", "samourai", "poseidon", "prisonnier", "joker", "roulette"];
   // Pouvoirs sans rien à agrandir : Démesure leur donne des dégâts à la place.
-  const SANS_TAILLE = new Set(["parasite", "taureau", "eclair", "ballon"]);
+  const SANS_TAILLE = new Set(["parasite", "taureau", "eclair", "ballon", "roulette"]);
+  // La roulette : les cases dans l'ordre d'une vraie roulette européenne, et les numéros rouges.
+  const CASES = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26], ROUGES = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 
   // ------------------------------------------------------------------ Petites aides
   const nv = (b, id) => b.niv[id] || 0;                 // niveau de la carte (0 = pas la carte)
@@ -421,6 +425,7 @@
     if (id === "chaos") { b.charge = null; b.pendules = V(b, "chaos", "bras").map((bras, k) => nouveauPendule(bs, b, bras, k)); }   // permanent : pas de recharge
     if (id === "prisonnier") { if (nv(b, "prisonnier") < 2) b.charge = null; b.cellules = []; b.chaineA = angleNorm(bs.alea() * TOUR); }   // les chaînes sont permanentes ; la recharge est celle de la cellule (niveau 2)
     if (id === "batte") { b.charge = null; b.batteA = angleNorm(bs.alea() * TOUR); }   // permanente : pas de recharge
+    if (id === "roulette") tirerRoulette(bs, b);
     if (id === "champ" || id === "toile" || id === "portail") b.charge = null;   // permanents : le champ reste allumé, chaque mur touché fait un fil
     if (id === "epee") { b.charge = null; b.epeeA = angleNorm(bs.alea() * TOUR); b.epeeDans = {}; }   // permanente : pas de recharge
     if (id === "roi") initGardes(bs, b);
@@ -1025,6 +1030,7 @@
     b.charge += b.dt * (b.vite > 0 && b.nbDecl > 0 ? REGLES.deja_pret.acceleration : 1) / periode(b);
     if (b.charge < 1) return;
     if (id === "pics" || id === "toile" || id === "parasite") { b.charge = 1; b.pret = true; return; }
+    if (id === "roulette") { b.charge = 1; b.pret = true; b.roul.n = b.t; E(bs, { quoi: "roulettePret", place: b.place, v: b.roul.vaut }); return; }   // la petite bille est tombée : le prochain choc fera ce numéro
     b.charge -= 1; declenche(bs, b);
     DECLENCHE[id]?.(bs, b, 0, false);
     echos(bs, b);
@@ -1324,6 +1330,11 @@
     const c = proche(bs, b), R = REGLES[b.pouvoir], debut = b.t + S(R.elan); b.souffle = { a: c ? atan2(c.y - b.y, c.x - b.x) : atan2(b.vy, b.vx), n: b.t, debut, fin: debut + S(V(b, b.pouvoir, "souffle")), long: b.r, crie: false };
     E(bs, { quoi: "inspire", place: b.place });
   };
+  // --- Roulette : le numéro est tiré dès que la petite bille part ; le dessin l'y conduit.
+  function tirerRoulette(bs, b) {
+    const cases = []; for (let i = 0; i < V(b, "roulette", "billes"); i++) cases.push(Math.floor(bs.alea() * CASES.length) % CASES.length);
+    const gagne = cases.reduce((x, y) => (CASES[y] > CASES[x] ? y : x)); b.roul = { cases, gagne, vaut: CASES[gagne], n: b.t }; b.pret = false; b.charge = 0;
+  }
   // --- Joker
   // Le meilleur combo d'une main : { nom, force (0 : rien, puis du plus courant au plus rare), m: multiplicateur de chaque carte }.
   function combo(v) {
@@ -2396,7 +2407,9 @@
       const cle = u.id * 1000 + w.id;
       if (n - (bs.cd["choc" + cle] ?? -1e9) < ATTENTE_CHOC) continue;
       bs.cd["choc" + cle] = n;
-      let versW = chocDe(u) * elan(u) + bonusChoc(bs, u, w), versU = chocDe(w) * elan(w) + bonusChoc(bs, w, u);
+      const base = (b) => (b.pouvoir === "roulette" && b.pret && !b.clone ? P(b, b.roul.vaut) : chocDe(b) * elan(b));   // Roulette : exactement le numéro
+      let versW = base(u) + bonusChoc(bs, u, w), versU = base(w) + bonusChoc(bs, w, u);
+      for (const q of [u, w]) if (q.pouvoir === "roulette" && q.pret && !q.clone) { E(bs, { quoi: "rouletteChoc", place: q.place, v: q.roul.vaut, x: u.x + nx * u.r, y: u.y + ny * u.r }); declenche(bs, q); tirerRoulette(bs, q); }
       for (const q of [u, w]) if (q.portails > 0) { E(bs, { quoi: "portailChoc", place: q.place, n: q.portails, x: u.x + nx * u.r, y: u.y + ny * u.r }); q.portails = 0; }   // Portail : la vitesse gagnée part dans le choc
       if (u.chargeFin > u.t) { u.chargeFin = u.t; E(bs, { quoi: "chargeChoc", place: u.place }); }
       if (w.chargeFin > w.t) { w.chargeFin = w.t; E(bs, { quoi: "chargeChoc", place: w.place }); }
@@ -2460,7 +2473,7 @@
   function progres(b) {
     const id = b.pouvoir;
     if (id === "portail") return b.portails > 0 ? b.portails / V(b, "portail", "max") : 0;   // la jauge montre l'élan gagné
-    if (!id || b.charge == null) return null;
+    if (!id || b.charge == null || id === "roulette") return null;   // la roulette montre elle-même où elle en est
     if (id === "oeil") {
       const y = b.yeux[0];
       if (y.cible != null) return 1;
@@ -2482,7 +2495,7 @@
   }
 
   const SIM = { chocDe, PLUSIEURS, PAS, get TAILLE() { return TAILLE; }, tailleArene, poserArene, RAYON, VITESSE, DEGATS, PV_DEPART, pvDepart, rythmeDe, ARRET, S, M, REGLES, POUVOIRS, SANS_TAILLE,
-    combo, jugerMain, piocher, jumelle, creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, rayonDepart, compte, long, SUBITE, segmentFil, simuler, facteurTemps, unite, changerNiveaux, majPendule, tailleEpee, chaine, rayonCellule };
+    CASES, ROUGES, combo, jugerMain, piocher, jumelle, creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, rayonDepart, compte, long, SUBITE, segmentFil, simuler, facteurTemps, unite, changerNiveaux, majPendule, tailleEpee, chaine, rayonCellule };
   if (typeof window !== "undefined") (window.BVB = window.BVB || {}).sim = SIM;
   if (typeof module !== "undefined" && module.exports) module.exports = SIM;
 })();

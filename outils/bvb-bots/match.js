@@ -1,6 +1,6 @@
 // Parties complètes en 1 contre 1 (5 manches toujours jouées), avec les vraies règles de draft : une ligne JSON par combat.
 const D=process.env.SIM||require("path").join(__dirname,"../../jeux/ball-vs-ball/simulation.js"),S=require(D);
-const PV=[["bombe","ballon","canon","epee","tourelle","oeil","puante","parasite","miroir","pics"],["batte","feu","glace","blast","champ","trou_noir","chaos","eclair","toile","missile","portail"],["ange","chrono","roi","samourai","prisonnier","joker"]];
+const PV=[["bombe","ballon","canon","epee","tourelle","oeil","puante","parasite","miroir","pics"],["batte","feu","glace","blast","champ","trou_noir","chaos","eclair","toile","missile","portail","roulette"],["ange","chrono","roi","samourai","prisonnier","joker"]];
 const PA=[["epines","turbo","mini","gros_coeur","regen","lourde","stabilisateur","sang_froid","glu","premier_sang","depart_canon","reveil","achevement","tueur_geants","opportuniste","sursaut","evasion","repousseur","mur_douillet","deja_pret","entrainement","acier","rancune","collection","transmutation"],
 ["vampire","carapace","rage","geante","rebond","riposte","critique","recharge","insaisissable","bulle","puissance","trois_chocs","coup_de_jus","brise_armure","retrecisseur","neige","elan","pacte","douleur","croissance","moisson","quete","aimant"],
 ["echo","dernier_souffle","demesure","crescendo","prolonge","forme_finale","poupee","intouchable","copieur","evolution","metamorphose","pandore"]];
