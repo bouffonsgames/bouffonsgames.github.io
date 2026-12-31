@@ -636,9 +636,9 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 ## Portail : nouveau pouvoir Or (31 décembre)
 
 - Idée de Batzizi : au lieu de rebondir, la bille entre dans un portail et ressort d'un autre mur (au hasard de la graine), toujours plus vite ; au premier choc, la vitesse part en dégâts et tout retombe à zéro.
-- Par portail : +27 / 30 / 30 % de vitesse, +1,55 / 2,1 / 2,2 dégâts ; 4 / 5 / 5 portails au plus, 2,6 fois la vitesse normale au plus. La jauge autour de la bille montre l'élan gagné.
+- Par portail : +27 / 30 / 30 % de vitesse, +1,4 / 1,75 / 1,9 dégât ; 4 / 5 / 5 portails au plus, 2,6 fois la vitesse normale au plus. La jauge autour de la bille montre l'élan gagné.
 - Niveau 3 : les portails restent ouverts 3 s (3 paires au plus) ; un ennemi qui y entre ressort de l'autre et prend 5 dégâts.
 - Règles à part, pour que les duels restent justes : une tête chercheuse le suit dans son portail et y gagne un peu d'élan ; lancé, il prend moins de dégâts des fils de Spiderman (× 0,75) et du champ de force (× 0,9).
-- Vrai passage (demandé le 31 décembre) : les portails s'ouvrent 0,18 s avant le mur, la bille s'y enfonce petit à petit pendant qu'elle ressort de l'autre côté (0,3 s au moins en tout), puis ils se referment. `b.porte` : les deux portails ouverts ; `b.passe` : le passage en cours ; `SIM.jumelle(b)` : l'autre moitié, pour le dessin. Un choc pendant l'entrée la fait ressortir par où elle entrait, sans gagner d'élan.
-- Mesures (1272 duels) : 52 % en 1v1 contre les Or, de 41 % (Pendule du chaos, Spiderman) à 68 % (Dragon de feu) ; 36 % à 3 ; 26 % à 4.
+- Vrai passage (demandé le 31 décembre) : les portails s'ouvrent 0,18 s avant le mur, la bille s'y enfonce petit à petit pendant qu'elle ressort de l'autre côté puis ils se referment. Elle garde sa vitesse et son angle, comme s'il n'y avait pas de mur : un portail touché de biais est plus large, et seuls les angles presque parallèles au mur sont un peu redressés (`PENTE`). `b.porte` : les deux portails ouverts ; `b.passe` : le passage en cours ; `SIM.jumelle(b)` : l'autre moitié, pour le dessin. Un choc pendant l'entrée la fait ressortir par où elle entrait, sans gagner d'élan.
+- Mesures (1410 duels) : 51 % en 1v1 contre les Or, de 34 % (Pendule du chaos, Spiderman) à 76 % (Dragon de feu) ; 32 % à 3 ; 23 % à 4.
 - Passifs sans effet, jamais proposés avec lui : migration 108. Notes des bots provisoires (moyennes).

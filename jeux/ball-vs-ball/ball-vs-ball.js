@@ -1836,9 +1836,9 @@
   }
   // Portail : un ovale lumineux contre le mur, à la couleur du joueur. ouv : 0 (fermé) à 1 (ouvert).
   const ANGLE_MUR = [-Math.PI / 2, Math.PI / 2, 0, Math.PI];
-  function dessinerPorte(cote, x, y, place, ouv, temps) {
+  function dessinerPorte(cote, x, y, place, ouv, temps, demi = 60) {
     if (ouv <= 0) return;
-    const c = COULEURS[place] || COULEURS[0], L = 60 * (0.35 + 0.65 * ouv), H = 21 * ouv;
+    const c = COULEURS[place] || COULEURS[0], L = demi * (0.35 + 0.65 * ouv), H = 21 * ouv;
     ctx.save(); ctx.translate(x, y); ctx.rotate(ANGLE_MUR[cote]);
     ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.6 * ouv; ctx.drawImage(BVB.halo(c.fond), -L * 1.45, -H * 2.6, L * 2.9, H * 5.2);
     ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = Math.min(1, ouv * 1.5); ctx.fillStyle = "#0d0722"; ctx.beginPath(); ctx.ellipse(0, 0, L, H, 0, 0, 6.283); ctx.fill();
@@ -1849,13 +1849,13 @@
     ctx.restore();
   }
   function dessinerPortes(s, bs, n, temps) {
-    if (bs.portes) for (const q of bs.portes) { const r2 = (q.fin - n) * PAS; if (r2 <= 0) continue; const o = Math.min(1, r2 / 0.2); dessinerPorte(q.c1, q.x1, q.y1, q.place, o, temps); dessinerPorte(q.c2, q.x2, q.y2, q.place, o, temps); }   // niveau 3 : ils restent ouverts
+    if (bs.portes) for (const q of bs.portes) { const r2 = (q.fin - n) * PAS; if (r2 <= 0) continue; const o = Math.min(1, r2 / 0.2); dessinerPorte(q.c1, q.x1, q.y1, q.place, o, temps, q.demi); dessinerPorte(q.c2, q.x2, q.y2, q.place, o, temps, q.demi); }   // niveau 3 : ils restent ouverts
     const l = s.portes ||= [], dt = Math.min(0.05, Math.max(0, temps - (s.portesT ?? temps))); s.portesT = temps;
     for (const b of bs) if (b.porte && !l.some((q) => q.o === b.porte)) l.push({ o: b.porte, place: b.place, k: 0 });
     for (let i = l.length - 1; i >= 0; i--) {   // ils s'ouvrent juste avant le mur et se referment dès que la bille est sortie
       const q = l[i], o = q.o, la = bs[q.place].porte === o; q.k = la ? Math.min(1, q.k + dt / 0.12) : q.k - dt / 0.16;
       if (q.k <= 0 && !la) { l.splice(i, 1); continue; }
-      dessinerPorte(o.c1, o.x1, o.y1, q.place, q.k, temps); dessinerPorte(o.c2, o.x2, o.y2, q.place, q.k, temps);
+      dessinerPorte(o.c1, o.x1, o.y1, q.place, q.k, temps, o.demi); dessinerPorte(o.c2, o.x2, o.y2, q.place, q.k, temps, o.demi);
     }
   }
   function dessinerReflet(q, j) {

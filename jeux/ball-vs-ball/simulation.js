@@ -16,7 +16,7 @@
       feu: { lent: 1, force: [1, 1, 1] },
       blast: { force: [0.9, 0.95, 1] },
       champ: { force: [0.95, 1, 1.05] },
-      portail: { force: [1.15, 1.2, 1.15], choc: [4, 4, 4] },
+      portail: { force: [1.25, 1.4, 1.25], choc: [4, 4, 4] },
       roi: { lent: 1, force: [1.1, 0.95, 1.15] },
       glace: { lent: 1, force: [1.2, 1.15, 1.15] },
       prisonnier: { lent: 1, force: [0.9, 0.95, 1.15] },
@@ -50,7 +50,7 @@
       batte: { force: [0.95, 0.9, 0.9] },
       chrono: { lent: 1, force: [1.2, 1, 1.35] },
       blast: { force: [1, 1, 1.05] },
-      portail: { force: [1.3, 1.35, 1.45], choc: [4, 4, 4] },
+      portail: { force: [1.45, 1.6, 1.7], choc: [4, 4, 4] },
       parasite: { choc: [4, 4.75, 4.75], force: [1, 1, 1] },
       feu: { lent: 1, force: [1.05, 1.05, 1.05] },
       champ: { force: [0.95, 1, 1.05] },
@@ -148,8 +148,8 @@
       mur: { duree: [6, 8, 8], longueur: [105, 110, 110], haut: [0, 24, 24], degats: [7, 7.5, 8.5], gele: [0, 0, 0.9], attente: 0.8, pousse: 0.25, max: 6 } },
     // Reflets (id « miroir ») : des copies de verre de la bille rebondissent sur les murs et se brisent sur l'ennemi. petits : au niveau 3, chaque copie brisée se casse en petites copies.
     miroir: { choc: 4, periode: 6, nombre: [2, 2, 3], vitesse: 430, rayon: 25, vie: [2.5, 3, 3], degats: [6.5, 8.5, 8.5], petits: { nombre: [0, 0, 2], taille: 0.6, degats: 0.25, vie: 1 } },
-    // Portail : il ne rebondit pas, il traverse le mur et ressort d'un autre, au hasard de la graine. Chaque passage : vite (vitesse en plus) et bonus (dégâts en plus au prochain choc), max fois au plus ; plafond : vitesse la plus haute. file : lancé à travers un portail, il prend moins de dégâts des fils de Spiderman et du champ de force (il les traverse beaucoup plus souvent). suivi : une tête chercheuse le suit dans son portail, vole encore au moins ce temps-là, et y gagne elle aussi de la vitesse et des dégâts (elanMissile) ; flair : elle tourne mieux vers lui. annonce : les portails s'ouvrent ce temps-là avant le mur ; traversee : temps mini pour entrer et ressortir en entier. Niveau 3 : ses portails restent ouverts, l'ennemi qui y entre ressort de l'autre et prend « passage ».
-    portail: { choc: 3.4, vite: [0.27, 0.3, 0.3], max: [4, 5, 5], bonus: [1.55, 2.1, 2.2], plafond: 2.6, demi: 62, ouvert: 3, paires: 3, passage: 5, attente: 1, suivi: 1.5, annonce: 0.18, ecart: 22, traversee: 0.3, elanMissile: 1.3, flair: 1.2, file: { toile: 0.75, champ: 0.9 } },
+    // Portail : il ne rebondit pas, il traverse le mur et ressort d'un autre, au hasard de la graine. Chaque passage : vite (vitesse en plus) et bonus (dégâts en plus au prochain choc), max fois au plus ; plafond : vitesse la plus haute. file : lancé à travers un portail, il prend moins de dégâts des fils de Spiderman et du champ de force (il les traverse beaucoup plus souvent). suivi : une tête chercheuse le suit dans son portail, vole encore au moins ce temps-là, et y gagne elle aussi de la vitesse et des dégâts (elanMissile) ; flair : elle tourne mieux vers lui. annonce : les portails s'ouvrent ce temps-là avant le mur. Niveau 3 : ses portails restent ouverts, l'ennemi qui y entre ressort de l'autre et prend « passage ».
+    portail: { choc: 3.4, vite: [0.27, 0.3, 0.3], max: [4, 5, 5], bonus: [1.4, 1.75, 1.9], plafond: 2.6, demi: 62, ouvert: 3, paires: 3, passage: 5, attente: 1, suivi: 1.5, annonce: 0.18, ecart: 22, elanMissile: 1.4, flair: 1.4, file: { toile: 0.75, champ: 0.9 } },
     teleporteur: { periode: [4.5, 3.5, 3.5], prepa: 0.5, degats: [6, 8, 8], rayon: 100, retard: 0.5, sauts: [1, 1, 2], entre: 0.4, ecarts: [14, 40, 80], force: 0.92, forceNiv: [1, 0.581, 0.31] },
     oeil: { choc: 3, zone: [3.4, 4, 4], tous: [0.65, 0.7, 1.2], coup: [3.5, 3.5, 4], paliers: [[1, 2.5], [0.7, 1.8], [0.7, 1.8]], maxi: 4, recharge: 2, yeux: [1, 1, 2] },
     // Pouvoirs Prismatiques
@@ -746,50 +746,55 @@
     const [ax, ay] = NORMALES[de], [nx, ny] = NORMALES[vers], v = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1, vt = borne(b.vy * ax - b.vx * ay, -0.94 * v, 0.94 * v), vn = Math.sqrt(v * v - vt * vt);
     b.vx = nx * vn - ny * vt; b.vy = ny * vn + nx * vt; b.kx = b.ky = 0; [b.x, b.y] = surMur(vers, p, b.r);
   }
-  function choisirPortail(bs, b, cote1, p1) {   // la sortie : un des trois autres murs, à un endroit au hasard
-    let cote = 0, p = 0;
+  // Pente d'un passage : de combien la bille avance le long du mur quand son centre s'en rapproche de 1. g1 à l'entrée, g2 à la sortie (le même angle, tourné avec le mur).
+  const PENTE = 1.9, penteDe = (cote, vx, vy) => { const [nx, ny] = NORMALES[cote], vn = Math.abs(vx * nx + vy * ny) || 1e-6; return borne((cote < 2 ? vy : vx) / vn, -PENTE, PENTE); };   // au-delà, il glisserait le long du bord sans fin
+  const penteSortie = (c1, g1, c2) => { const [ax, ay] = NORMALES[c1], [nx, ny] = NORMALES[c2], vt = c1 < 2 ? g1 * ax : -g1 * ay; return c2 < 2 ? nx * vt : -ny * vt; };
+  function choisirPortail(bs, b, cote1, p1, g1) {   // la sortie : un des trois autres murs, à un endroit au hasard, avec la place de ressortir en diagonale
+    let cote = 0, p = 0; const marge = b.r * (1 + Math.abs(g1)) + LOIN_DU_COIN;
     for (let k = 0; k < 6; k++) {
-      cote = (cote1 + 1 + Math.floor(bs.alea() * 3)) % 4; p = b.r + LOIN_DU_COIN + bs.alea() * (TAILLE - 2 * (b.r + LOIN_DU_COIN));
-      const [x, y] = surMur(cote, p, b.r); if (sortieLibre(bs, b, x, y)) break;
+      cote = (cote1 + 1 + Math.floor(bs.alea() * 3)) % 4; p = marge + bs.alea() * (TAILLE - 2 * marge);
+      const [x, y] = surMur(cote, p + penteSortie(cote1, g1, cote) * b.r, b.r); if (sortieLibre(bs, b, x, y)) break;
     }
     const [x1, y1] = surMur(cote1, p1, 0), [x2, y2] = surMur(cote, p, 0);
-    b.porte = { c1: cote1, p1, x1, y1, c2: cote, p2: p, x2, y2, n: bs.n };
+    b.porte = { c1: cote1, p1, x1, y1, c2: cote, p2: p, x2, y2, n: bs.n, demi: Math.max(REGLES.portail.demi, b.r * Math.sqrt(1 + g1 * g1) + 10) };   // demi : plus elle arrive de biais, plus le portail est large
   }
   function annoncerPortail(bs, b) {   // les deux portails s'ouvrent juste avant que la bille touche le mur
     let quand = Infinity, cote = -1, p = 0;
     const essai = (c, d, v, le, vl) => { if (v <= 0) return; const k = (d - b.r) / v; if (k < quand) { quand = k; cote = c; p = le + vl * k; } };
     essai(0, b.x, -b.vx, b.y, b.vy); essai(1, TAILLE - b.x, b.vx, b.y, b.vy); essai(2, b.y, -b.vy, b.x, b.vx); essai(3, TAILLE - b.y, b.vy, b.x, b.vx);
     const R = REGLES.portail, q = b.porte;
-    if (quand < R.annonce) { if (!q || q.c1 !== cote || Math.abs(q.p1 - p) > R.ecart) choisirPortail(bs, b, cote, borne(p, b.r, TAILLE - b.r)); }
+    if (quand < R.annonce) { { const g = penteDe(cote, b.vx, b.vy), c = repli(p + g * b.r, b.r); if (!q || q.c1 !== cote || Math.abs(q.p1 - c) > R.ecart) choisirPortail(bs, b, cote, c, g); } }
     else if (q && quand > R.annonce * 2) b.porte = null;   // déviée : elle n'ira pas dans ce mur
   }
   function passerPortail(bs, b, mur) {   // la bille touche le mur : elle commence à entrer
     if (!vivant(b) || ancre(b) || b.jete || b.colle || b.tenuPar != null) return;
-    const R = REGLES.portail, le = mur.cote < 2 ? b.y : b.x, [ax, ay] = NORMALES[mur.cote], v = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1, f = borne((b.vy * ax - b.vx * ay) / v, -0.94, 0.94);
+    const [ax, ay] = NORMALES[mur.cote], R = REGLES.portail, le = mur.cote < 2 ? b.y : b.x, g1 = penteDe(mur.cote, b.vx, b.vy), centre = le + g1 * b.r, vu = repli(centre, b.r);   // centre : là où son centre passera le mur (vu : après rebond dans un coin)
+    const foncer = () => { const vn = b.vx * ax + b.vy * ay; if (vn > 0) { b.vx -= 2 * vn * ax; b.vy -= 2 * vn * ay; } };   // pas de rebond : elle continue vers le mur
     if (b.pouvoir === "portail") {
-      if (!b.porte || b.porte.c1 !== mur.cote || Math.abs(b.porte.p1 - le) > R.ecart) choisirPortail(bs, b, mur.cote, le);
-      const q = b.porte; q.p1 = le; [q.x1, q.y1] = surMur(mur.cote, le, 0);
-      b.passe = { entre: true, c1: q.c1, p1: le, c2: q.c2, p2: q.p2, d: b.r, f, de: null, x: b.x, y: b.y };
+      if (!b.porte || b.porte.c1 !== mur.cote || Math.abs(b.porte.p1 - vu) > R.ecart) choisirPortail(bs, b, mur.cote, vu, g1);
+      const q = b.porte; q.p1 = vu; [q.x1, q.y1] = surMur(mur.cote, vu, 0);
+      b.passe = { entre: true, c1: q.c1, p1: centre, g1, c2: q.c2, p2: q.p2, g2: penteSortie(q.c1, g1, q.c2), d: b.r, de: null, x: b.x, y: b.y }; foncer();
       return;
     }
     for (const q of bs.portes) {   // un ennemi entre dans un portail ouvert (niveau 3)
       const de = bs[q.place]; if (q.fin <= bs.n || !vivant(de) || !ennemis(de, b)) continue;
-      const un = q.c1 === mur.cote && Math.abs(mur.x - q.x1) + Math.abs(mur.y - q.y1) < R.demi, deux = !un && q.c2 === mur.cote && Math.abs(mur.x - q.x2) + Math.abs(mur.y - q.y2) < R.demi;
+      const un = q.c1 === mur.cote && Math.abs(vu - (mur.cote < 2 ? q.y1 : q.x1)) < q.demi, deux = !un && q.c2 === mur.cote && Math.abs(vu - (mur.cote < 2 ? q.y2 : q.x2)) < q.demi;
       if (!(un || deux) || !pret(bs, `portail:${b.id}`, S(R.attente))) continue;
-      const c = un ? q.c2 : q.c1, p = borne(c < 2 ? (un ? q.y2 : q.y1) : un ? q.x2 : q.x1, b.r, TAILLE - b.r);
-      b.passe = { entre: true, c1: mur.cote, p1: le, c2: c, p2: p, d: b.r, f, de: q.place, x: b.x, y: b.y }; q.fin = Math.max(q.fin, bs.n + S(0.7));   // il reste ouvert le temps qu'elle passe
+      const c = un ? q.c2 : q.c1, marge = b.r * (1 + Math.abs(g1)), p = borne(c < 2 ? (un ? q.y2 : q.y1) : un ? q.x2 : q.x1, marge, TAILLE - marge);
+      b.passe = { entre: true, c1: mur.cote, p1: centre, g1, c2: c, p2: p, g2: penteSortie(mur.cote, g1, c), d: b.r, de: q.place, x: b.x, y: b.y }; foncer(); q.fin = Math.max(q.fin, bs.n + S(0.7));   // il reste ouvert le temps qu'elle passe
       return;
     }
   }
-  // Pendant le passage, la bille s'enfonce dans le mur (d : distance de son centre au mur, de r à 0), puis sort de l'autre côté (de 0 à r). Elle est aspirée tout droit, et reprend son angle dehors.
+  // Pendant le passage, la bille s'enfonce dans le mur (d : distance de son centre au mur, de r à 0), puis sort de l'autre côté (de 0 à r). Elle garde sa vitesse et son angle : sa trajectoire continue de l'autre côté.
+  function rentrer(b) { if (b.passe) { b.x = borne(b.x, b.r, TAILLE - b.r); b.y = borne(b.y, b.r, TAILLE - b.r); } b.passe = b.porte = null; }   // passage interrompu : elle revient entièrement dans l'arène
   function traverser(bs, b) {   // vrai tant qu'elle passe
     const q = b.passe;
-    if (b.jete || b.colle || b.tenuPar != null || d2(b.x, b.y, q.x, q.y) > 1600) { b.passe = b.porte = null; return false; }   // attrapée ou déplacée par autre chose
+    if (b.jete || b.colle || b.tenuPar != null || d2(b.x, b.y, q.x, q.y) > 1600) { rentrer(b); return false; }   // attrapée ou déplacée par autre chose
     if (ancre(b)) { b.kx = b.ky = 0; return true; }
-    let cote = q.entre ? q.c1 : q.c2; const v = vitesseVoulue(bs, b), pasV = Math.min(v, 2 * b.r / REGLES.portail.traversee) * PAS * b.dt;
+    let cote = q.entre ? q.c1 : q.c2; const v = vitesseVoulue(bs, b), g0 = q.entre ? q.g1 : q.g2, pasV = v / Math.sqrt(1 + g0 * g0) * PAS * b.dt;
     if (q.entre) {
       const [nx, ny] = NORMALES[cote];
-      if (b.vx * nx + b.vy * ny > 0 && q.d < b.r) { q.c2 = q.c1; q.p2 = q.p1; q.entre = false; q.recule = true; }   // un choc l'a repoussée : elle ressort par où elle entrait
+      if (b.vx * nx + b.vy * ny > 0 && q.d < b.r) { const la = repli(q.p1 - q.g1 * q.d, b.r); q.c2 = q.c1; q.g2 = penteDe(cote, b.vx, b.vy); q.p2 = la - q.g2 * q.d; q.entre = false; q.recule = true; }   // un choc l'a repoussée : elle ressort par où elle entrait
       else {
         q.d -= pasV;
         if (q.d <= 0) {   // son centre passe de l'autre côté
@@ -800,17 +805,17 @@
         }
       }
     } else q.d += pasV;
-    const [nx, ny] = NORMALES[cote], sens = q.entre ? -1 : 1;
-    b.vx = nx * v * sens; b.vy = ny * v * sens; b.kx = b.ky = 0;
-    if (!q.entre && q.d >= b.r) {   // entièrement dehors : elle reprend son angle, et les portails se referment
-      const vt = q.f * v, vn = Math.sqrt(v * v - vt * vt); b.vx = nx * vn - ny * vt; b.vy = ny * vn + nx * vt; q.d = b.r; b.passe = null;
+    const [nx, ny] = NORMALES[cote], sens = q.entre ? -1 : 1, g = q.entre ? q.g1 : q.g2, vn = v / Math.sqrt(1 + g * g), [mx, my] = cote < 2 ? [0, 1] : [1, 0];
+    b.vx = nx * vn * sens + mx * g * vn; b.vy = ny * vn * sens + my * g * vn; b.kx = b.ky = 0;
+    if (!q.entre && q.d >= b.r) {   // entièrement dehors : les portails se referment
+      q.d = b.r; b.passe = null;
       if (b.porte && !q.recule && nv(b, "portail") === 3) {   // niveau 3 : ils restent ouverts
         const o = b.porte, miennes = (bs.portes = bs.portes.filter((z) => z.fin > bs.n)).filter((z) => z.place === b.place); if (miennes.length >= REGLES.portail.paires) bs.portes.splice(bs.portes.indexOf(miennes[0]), 1);
-        bs.portes.push({ id: ++bs.idObj, place: b.place, n: bs.n, fin: bs.n + S(REGLES.portail.ouvert), c1: o.c1, x1: o.x1, y1: o.y1, c2: o.c2, x2: o.x2, y2: o.y2 });
+        bs.portes.push({ id: ++bs.idObj, place: b.place, n: bs.n, fin: bs.n + S(REGLES.portail.ouvert), c1: o.c1, x1: o.x1, y1: o.y1, c2: o.c2, x2: o.x2, y2: o.y2, demi: o.demi });
       }
       b.porte = null;
     }
-    [b.x, b.y] = surMur(cote, q.entre ? q.p1 : q.p2, q.d); q.x = b.x; q.y = b.y;
+    [b.x, b.y] = surMur(cote, repli(q.entre ? q.p1 - q.g1 * q.d : q.p2 + q.g2 * q.d, b.r), q.d); q.x = b.x; q.y = b.y;
     if (q.de != null && !q.entre && !q.paye) { q.paye = true; const de = bs[q.de]; if (vivant(de)) blesser(bs, b, P(de, V(de, "portail", "passage")), { de, type: "zone", carte: "portail" }); }
     return true;
   }
@@ -874,7 +879,7 @@
   }
   // --- Les murs piégés des deux dragons : un morceau de bord { x, y, cote, longueur (de chaque côté), reste }
   const NORMALES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  const jumelle = (b) => { const q = b.passe; return !q || q.recule ? null : surMur(q.entre ? q.c2 : q.c1, q.entre ? q.p2 : q.p1, -q.d); };   // pendant un passage : où est l'autre moitié de la bille (dessin)
+  const jumelle = (b) => { const q = b.passe; return !q || q.recule ? null : surMur(q.entre ? q.c2 : q.c1, q.entre ? q.p2 - q.g2 * q.d : q.p1 + q.g1 * q.d, -q.d); };   // pendant un passage : où est l'autre moitié de la bille (dessin)
   const surPiege = (f, cote, x, y) => f.reste > 0 && f.cote === cote && (cote < 2 ? Math.abs(y - f.y) : Math.abs(x - f.x)) < f.longueur;
   function touchePieges(bs, b, mur) {   // une bille ennemie touche le bord
     if (b.clone) return;
@@ -1912,7 +1917,7 @@
     if (w.combo) { w.combo.w.lieFin = w.combo.w.t; w.combo = null; w.lieFin = t; }
     if (w.prise) lacherPrise(bs, w, true); if (w.jetEau) finirJet(bs, w, w.jetEau.etat === "tire"); if (w.harpon && w.harpon.etat !== "pret") lacherHarpon(bs, w, true);
     if (w.vidangeFin > t) w.gonfle = 0;
-    w.portails = 0; w.passe = w.porte = null;
+    w.portails = 0; rentrer(w);
     w.attireFin = w.chargeFin = w.boostFin = w.invincibleFin = w.esquiveFin = w.vidangeFin = -1;
     for (const k of ["blastFin", "champFin", "tornadeFin", "telePrepa", "chronoFin"]) if (w[k] != null) w[k] = -1;
     if (w.faisceaux) w.faisceaux = []; if (w.departs) w.departs = []; if (w.minuit) w.minuit = null;
