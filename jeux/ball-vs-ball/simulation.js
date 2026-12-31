@@ -148,8 +148,8 @@
       mur: { duree: [6, 8, 8], longueur: [105, 110, 110], haut: [0, 24, 24], degats: [7, 7.5, 8.5], gele: [0, 0, 0.9], attente: 0.8, pousse: 0.25, max: 6 } },
     // Reflets (id « miroir ») : des copies de verre de la bille rebondissent sur les murs et se brisent sur l'ennemi. petits : au niveau 3, chaque copie brisée se casse en petites copies.
     miroir: { choc: 4, periode: 6, nombre: [2, 2, 3], vitesse: 430, rayon: 25, vie: [2.5, 3, 3], degats: [6.5, 8.5, 8.5], petits: { nombre: [0, 0, 2], taille: 0.6, degats: 0.25, vie: 1 } },
-    // Portail : il ne rebondit pas, il traverse le mur et ressort d'un autre, au hasard de la graine. Chaque passage : vite (vitesse en plus) et bonus (dégâts en plus au prochain choc), max fois au plus ; plafond : vitesse la plus haute. file : lancé à travers un portail, il prend moins de dégâts des fils de Spiderman et du champ de force (il les traverse beaucoup plus souvent). suivi : une tête chercheuse le suit dans son portail, vole encore au moins ce temps-là, et y gagne elle aussi de la vitesse et des dégâts (elanMissile) ; flair : elle tourne mieux vers lui. annonce : les portails s'ouvrent ce temps-là avant le mur. Niveau 3 : ses portails restent ouverts, l'ennemi qui y entre ressort de l'autre et prend « passage ».
-    portail: { choc: 3.4, vite: [0.27, 0.3, 0.3], max: [4, 5, 5], bonus: [1.4, 1.75, 1.9], plafond: 2.6, demi: 62, ouvert: 3, paires: 3, passage: 5, attente: 1, suivi: 1.5, annonce: 0.18, ecart: 22, elanMissile: 1.4, flair: 1.4, file: { toile: 0.75, champ: 0.9 } },
+    // Portail : il ne rebondit pas, il traverse le mur et ressort d'un autre, au hasard de la graine. Chaque passage : vite (vitesse en plus) et bonus (dégâts en plus au prochain choc), max fois au plus ; plafond : vitesse la plus haute. file : lancé à travers un portail, il prend moins de dégâts des fils de Spiderman et du champ de force (il les traverse beaucoup plus souvent). suivi : une tête chercheuse le suit dans son portail, vole encore au moins ce temps-là, et y gagne elle aussi de la vitesse et des dégâts (elanMissile) ; flair : elle tourne mieux vers lui. annonce : les portails s'ouvrent ce temps-là avant le mur. adresse (niveaux 2 et 3) : une fois sur combien il choisit sa sortie : loin de l'ennemi tant qu'il n'est pas à fond, vers lui quand il l'est ; le reste du temps, au hasard.
+    portail: { choc: 3.4, vite: [0.27, 0.3, 0.3], max: [4, 5, 6], bonus: [1.4, 1.75, 1.9], plafond: 2.6, demi: 62, adresse: [0, 0.6, 0.75], suivi: 1.5, annonce: 0.18, elanMissile: 1.4, flair: 1.4, file: { toile: 0.75, champ: 0.9 } },
     teleporteur: { periode: [4.5, 3.5, 3.5], prepa: 0.5, degats: [6, 8, 8], rayon: 100, retard: 0.5, sauts: [1, 1, 2], entre: 0.4, ecarts: [14, 40, 80], force: 0.92, forceNiv: [1, 0.581, 0.31] },
     oeil: { choc: 3, zone: [3.4, 4, 4], tous: [0.65, 0.7, 1.2], coup: [3.5, 3.5, 4], paliers: [[1, 2.5], [0.7, 1.8], [0.7, 1.8]], maxi: 4, recharge: 2, yeux: [1, 1, 2] },
     // Pouvoirs Prismatiques
@@ -375,7 +375,7 @@
     for (const b of bs) grandir(b, p.joueurs.find((x) => x.place === b.place)?.cumuls);
     p.joueurs.forEach((j) => { if (j.sac && bs[j.place]) { const b = bs[j.place]; b.sac = true; b.pv = b.pvmax = PV_SAC; } });
     bs.n = 0; bs.arret = 0; bs.arretFin = 0; bs.ev = []; bs.cd = {}; bs.retards = []; bs.idObj = 0; bs.clones = [];
-    bs.pics = []; bs.feux = []; bs.glaces = []; bs.fils = []; bs.bombes = []; bs.tourelles = []; bs.projs = []; bs.nuages = []; bs.flaques = []; bs.cadrans = []; bs.explosions = []; bs.portes = [];
+    bs.pics = []; bs.feux = []; bs.glaces = []; bs.fils = []; bs.bombes = []; bs.tourelles = []; bs.projs = []; bs.nuages = []; bs.flaques = []; bs.cadrans = []; bs.explosions = [];
     bs.subite = !p.mode_test && !bs.some((b) => b.sac); bs.crans = 0;   // crans : combien de fois la mort subite a fait monter les dégâts
     bs.stats = bs.map(() => ({ inflige: 0, subi: 0, chocs: 0, soin: 0, par: {} }));
     for (const b of bs) { initPouvoir(bs, b); dejaPret(b); }
@@ -439,7 +439,7 @@
     const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1, cumuls = b.cumuls, copie = b.copie, neuve = nouvelleBille(b.place, b.cartes, copie ? b.cartes.map((c, i) => (c === copie ? niveaux[b.cartes.indexOf("copieur")] : niveaux[i])) : niveaux, b.x, b.y, b.vx / v, b.vy / v, bs.length);
     for (const k of Object.keys(b)) delete b[k];
     Object.assign(b, neuve); if (copie) b.copie = copie; grandir(b, cumuls);
-    for (const k of ["pics", "feux", "glaces", "fils", "bombes", "tourelles", "projs", "nuages", "flaques", "cadrans", "explosions", "portes", "retards", "clones"]) bs[k] = [];
+    for (const k of ["pics", "feux", "glaces", "fils", "bombes", "tourelles", "projs", "nuages", "flaques", "cadrans", "explosions", "retards", "clones"]) bs[k] = [];
     bs.cd = {};
     for (const w of bs) if (w !== b) Object.assign(w, { poison: null, brulure: null, parasites: [], saigne: null, puantes: {}, morsures: {}, ralentis: [], gelFin: -1, paraFin: -1, colle: null, ecrase: null, touches: {}, jete: null, tenuPar: null, arrose: null, lieFin: -1, casse: 0, faible: 0, differe: null });
     initPouvoir(bs, b);
@@ -572,7 +572,7 @@
   // Poupée russe : la bille éclate, et une plus petite en sort, sans pouvoir ni passif. Tout ce qu'elle avait posé disparaît.
   function renaitre(bs, b) {
     const R = REGLES.poupee, pv = V(b, "poupee", "pv"); b.renait = false; couper(bs, b);
-    for (const k of ["pics", "feux", "glaces", "fils", "bombes", "tourelles", "projs", "nuages", "flaques", "portes"]) bs[k] = bs[k].filter((o) => o.place !== b.place);
+    for (const k of ["pics", "feux", "glaces", "fils", "bombes", "tourelles", "projs", "nuages", "flaques"]) bs[k] = bs[k].filter((o) => o.place !== b.place);
     for (const k of ["clones", "cadrans"]) bs[k] = bs[k].filter((o) => (k === "clones" ? o.proprio : o.place) !== b.place);
     for (const k of RANGE) if (b[k] != null) b[k] = null;
     if (b.formeFin > b.t) b.formeFin = -1;
@@ -736,7 +736,7 @@
     if (b.x > TAILLE - b.r) { b.x = TAILLE - b.r; b.vx = -Math.abs(b.vx); b.kx = -Math.abs(b.kx) * 0.3; mur = { x: TAILLE, y: b.y, cote: 1 }; }
     if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy); b.ky = Math.abs(b.ky) * 0.3; mur = { x: b.x, y: 0, cote: 2 }; }
     if (b.y > TAILLE - b.r) { b.y = TAILLE - b.r; b.vy = -Math.abs(b.vy); b.ky = -Math.abs(b.ky) * 0.3; mur = { x: b.x, y: TAILLE, cote: 3 }; }
-    if (mur) { toucheMur(bs, b, mur); if (!b.clone) passerPortail(bs, b, mur); }
+    if (mur) { toucheMur(bs, b, mur); if (!b.clone && b.pouvoir === "portail") passerPortail(bs, b, mur); }
     else if (b.pouvoir === "portail" && !b.clone) annoncerPortail(bs, b);
   }
   // --- Portail. La bille entre dans le mur et ressort d'un autre, avec le même angle ; jamais collée à un ennemi si on peut l'éviter.
@@ -748,40 +748,49 @@
   }
   // Pente d'un passage : de combien la bille avance le long du mur quand son centre s'en rapproche de 1. g1 à l'entrée, g2 à la sortie (le même angle, tourné avec le mur).
   const PENTE = 1.9, penteDe = (cote, vx, vy) => { const [nx, ny] = NORMALES[cote], vn = Math.abs(vx * nx + vy * ny) || 1e-6; return borne((cote < 2 ? vy : vx) / vn, -PENTE, PENTE); };   // au-delà, il glisserait le long du bord sans fin
+  const largeurPorte = (b, g) => Math.max(REGLES.portail.demi, b.r * Math.sqrt(1 + g * g) + 10);
   const penteSortie = (c1, g1, c2) => { const [ax, ay] = NORMALES[c1], [nx, ny] = NORMALES[c2], vt = c1 < 2 ? g1 * ax : -g1 * ay; return c2 < 2 ? nx * vt : -ny * vt; };
+  // Niveaux 2 et 3 : à quelle distance il passerait de l'ennemi le plus proche en sortant par là, si personne ne change de direction jusqu'au prochain mur.
+  function ecartPrevu(bs, b, cote, g, x, y, v) {
+    const [nx, ny] = NORMALES[cote], vn = v / Math.sqrt(1 + g * g), vx = nx * vn + (cote < 2 ? 0 : g * vn), vy = ny * vn + (cote < 2 ? g * vn : 0), avant = REGLES.portail.annonce + 2 * b.r / vn; let min = 1e9;
+    for (const w of bs) if (w !== b && vivant(w) && ennemis(b, w)) for (let k = 0; k <= 12; k++) {
+      const t = k * 0.07, px = x + vx * t, py = y + vy * t; if (px < b.r || py < b.r || px > TAILLE - b.r || py > TAILLE - b.r) break;
+      const bouge = ancre(w) ? 0 : w.dt * (avant + t), e = Math.sqrt(d2(px, py, repli(w.x + w.vx * bouge, w.r), repli(w.y + w.vy * bouge, w.r))) - b.r - w.r; if (e < min) min = e;
+    }
+    return min;
+  }
   function choisirPortail(bs, b, cote1, p1, g1) {   // la sortie : un des trois autres murs, à un endroit au hasard, avec la place de ressortir en diagonale
-    let cote = 0, p = 0; const marge = b.r * (1 + Math.abs(g1)) + LOIN_DU_COIN;
-    for (let k = 0; k < 6; k++) {
-      cote = (cote1 + 1 + Math.floor(bs.alea() * 3)) % 4; p = marge + bs.alea() * (TAILLE - 2 * marge);
-      const [x, y] = surMur(cote, p + penteSortie(cote1, g1, cote) * b.r, b.r); if (sortieLibre(bs, b, x, y)) break;
+    const marge = b.r * (1 + Math.abs(g1)) + LOIN_DU_COIN, adresse = V(b, "portail", "adresse"), malin = adresse > 0 && bs.alea() < adresse, plein = (b.portails || 0) + 1 >= V(b, "portail", "max"), v = vitesseVoulue(bs, b);
+    let cote = 0, p = 0, mieux = -Infinity;
+    for (let k = 0; k < (malin ? 14 : 6); k++) {
+      const c = (cote1 + 1 + Math.floor(bs.alea() * 3)) % 4, q = marge + bs.alea() * (TAILLE - 2 * marge), g2 = penteSortie(cote1, g1, c), [x, y] = surMur(c, q + g2 * b.r, b.r), libre = sortieLibre(bs, b, x, y);
+      if (!malin) { cote = c; p = q; if (libre) break; continue; }
+      const note = (libre ? 0 : -1000) + (plein ? -1 : 1) * Math.min(300, ecartPrevu(bs, b, c, g2, x, y, v));   // pas encore à fond : il fuit l'ennemi ; à fond : il lui fonce dessus
+      if (note > mieux) { mieux = note; cote = c; p = q; }
     }
     const [x1, y1] = surMur(cote1, p1, 0), [x2, y2] = surMur(cote, p, 0);
-    b.porte = { c1: cote1, p1, x1, y1, c2: cote, p2: p, x2, y2, n: bs.n, demi: Math.max(REGLES.portail.demi, b.r * Math.sqrt(1 + g1 * g1) + 10) };   // demi : plus elle arrive de biais, plus le portail est large
+    b.porte = { c1: cote1, p1, x1, y1, c2: cote, p2: p, x2, y2, n: bs.n, demi: largeurPorte(b, g1) };   // demi : plus elle arrive de biais, plus le portail est large
   }
   function annoncerPortail(bs, b) {   // les deux portails s'ouvrent juste avant que la bille touche le mur
     let quand = Infinity, cote = -1, p = 0;
     const essai = (c, d, v, le, vl) => { if (v <= 0) return; const k = (d - b.r) / v; if (k < quand) { quand = k; cote = c; p = le + vl * k; } };
     essai(0, b.x, -b.vx, b.y, b.vy); essai(1, TAILLE - b.x, b.vx, b.y, b.vy); essai(2, b.y, -b.vy, b.x, b.vx); essai(3, TAILLE - b.y, b.vy, b.x, b.vx);
     const R = REGLES.portail, q = b.porte;
-    if (quand < R.annonce) { { const g = penteDe(cote, b.vx, b.vy), c = repli(p + g * b.r, b.r); if (!q || q.c1 !== cote || Math.abs(q.p1 - c) > R.ecart) choisirPortail(bs, b, cote, c, g); } }
+    if (quand < R.annonce) {
+      const g = penteDe(cote, b.vx, b.vy), c = repli(p + g * b.r, b.r);
+      if (!q || q.c1 !== cote) choisirPortail(bs, b, cote, c, g);
+      else { q.p1 = c; [q.x1, q.y1] = surMur(cote, c, 0); q.demi = largeurPorte(b, g); }   // même mur : le portail glisse, il n'y a jamais qu'un duo
+    }
     else if (q && quand > R.annonce * 2) b.porte = null;   // déviée : elle n'ira pas dans ce mur
   }
   function passerPortail(bs, b, mur) {   // la bille touche le mur : elle commence à entrer
     if (!vivant(b) || ancre(b) || b.jete || b.colle || b.tenuPar != null) return;
     const [ax, ay] = NORMALES[mur.cote], R = REGLES.portail, le = mur.cote < 2 ? b.y : b.x, g1 = penteDe(mur.cote, b.vx, b.vy), centre = le + g1 * b.r, vu = repli(centre, b.r);   // centre : là où son centre passera le mur (vu : après rebond dans un coin)
     const foncer = () => { const vn = b.vx * ax + b.vy * ay; if (vn > 0) { b.vx -= 2 * vn * ax; b.vy -= 2 * vn * ay; } };   // pas de rebond : elle continue vers le mur
-    if (b.pouvoir === "portail") {
-      if (!b.porte || b.porte.c1 !== mur.cote || Math.abs(b.porte.p1 - vu) > R.ecart) choisirPortail(bs, b, mur.cote, vu, g1);
+    {
+      if (!b.porte || b.porte.c1 !== mur.cote) choisirPortail(bs, b, mur.cote, vu, g1);
       const q = b.porte; q.p1 = vu; [q.x1, q.y1] = surMur(mur.cote, vu, 0);
-      b.passe = { entre: true, c1: q.c1, p1: centre, g1, c2: q.c2, p2: q.p2, g2: penteSortie(q.c1, g1, q.c2), d: b.r, de: null, x: b.x, y: b.y }; foncer();
-      return;
-    }
-    for (const q of bs.portes) {   // un ennemi entre dans un portail ouvert (niveau 3)
-      const de = bs[q.place]; if (q.fin <= bs.n || !vivant(de) || !ennemis(de, b)) continue;
-      const un = q.c1 === mur.cote && Math.abs(vu - (mur.cote < 2 ? q.y1 : q.x1)) < q.demi, deux = !un && q.c2 === mur.cote && Math.abs(vu - (mur.cote < 2 ? q.y2 : q.x2)) < q.demi;
-      if (!(un || deux) || !pret(bs, `portail:${b.id}`, S(R.attente))) continue;
-      const c = un ? q.c2 : q.c1, marge = b.r * (1 + Math.abs(g1)), p = borne(c < 2 ? (un ? q.y2 : q.y1) : un ? q.x2 : q.x1, marge, TAILLE - marge);
-      b.passe = { entre: true, c1: mur.cote, p1: centre, g1, c2: c, p2: p, g2: penteSortie(mur.cote, g1, c), d: b.r, de: q.place, x: b.x, y: b.y }; foncer(); q.fin = Math.max(q.fin, bs.n + S(0.7));   // il reste ouvert le temps qu'elle passe
+      b.passe = { entre: true, c1: q.c1, p1: centre, g1, c2: q.c2, p2: q.p2, g2: penteSortie(q.c1, g1, q.c2), d: b.r, x: b.x, y: b.y }; foncer();
       return;
     }
   }
@@ -800,8 +809,7 @@
         if (q.d <= 0) {   // son centre passe de l'autre côté
           q.d = -q.d; q.entre = false; cote = q.c2;
           const [x1, y1] = surMur(q.c1, q.p1, 0), [x2, y2] = surMur(q.c2, q.p2, 0);
-          if (q.de == null) { b.sortie = { cote, p: q.p2, n: bs.n }; if (b.pouvoir === "portail") b.portails = Math.min(V(b, "portail", "max"), (b.portails || 0) + 1); E(bs, { quoi: "portail", place: b.place, c1: q.c1, x1, y1, c2: q.c2, x2, y2, n: b.portails || 1 }); }
-          else E(bs, { quoi: "portailPris", place: b.place, de: q.de, c1: q.c1, x1, y1, c2: q.c2, x2, y2 });
+          b.sortie = { cote, p: q.p2, n: bs.n }; b.portails = Math.min(V(b, "portail", "max"), (b.portails || 0) + 1); E(bs, { quoi: "portail", place: b.place, c1: q.c1, x1, y1, c2: q.c2, x2, y2, n: b.portails });
         }
       }
     } else q.d += pasV;
@@ -809,14 +817,9 @@
     b.vx = nx * vn * sens + mx * g * vn; b.vy = ny * vn * sens + my * g * vn; b.kx = b.ky = 0;
     if (!q.entre && q.d >= b.r) {   // entièrement dehors : les portails se referment
       q.d = b.r; b.passe = null;
-      if (b.porte && !q.recule && nv(b, "portail") === 3) {   // niveau 3 : ils restent ouverts
-        const o = b.porte, miennes = (bs.portes = bs.portes.filter((z) => z.fin > bs.n)).filter((z) => z.place === b.place); if (miennes.length >= REGLES.portail.paires) bs.portes.splice(bs.portes.indexOf(miennes[0]), 1);
-        bs.portes.push({ id: ++bs.idObj, place: b.place, n: bs.n, fin: bs.n + S(REGLES.portail.ouvert), c1: o.c1, x1: o.x1, y1: o.y1, c2: o.c2, x2: o.x2, y2: o.y2, demi: o.demi });
-      }
       b.porte = null;
     }
     [b.x, b.y] = surMur(cote, repli(q.entre ? q.p1 - q.g1 * q.d : q.p2 + q.g2 * q.d, b.r), q.d); q.x = b.x; q.y = b.y;
-    if (q.de != null && !q.entre && !q.paye) { q.paye = true; const de = bs[q.de]; if (vivant(de)) blesser(bs, b, P(de, V(de, "portail", "passage")), { de, type: "zone", carte: "portail" }); }
     return true;
   }
   function pilotageAnge(bs, b) {   // vole en courbes, esquive les adversaires et les murs ; s'arrête pour le rayon doré

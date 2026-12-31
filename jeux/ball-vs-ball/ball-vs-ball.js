@@ -348,13 +348,13 @@
         son("choc", Math.min(1.6, 0.6 + f / 12));
         break;
       }
-      case "portail": case "portailPris": {   // Portail : elle entre dans un mur et ressort d'un autre
-        const pl = e.quoi === "portail" ? e.place : e.de, c2 = C(pl), g = e.quoi === "portail" ? e.n : 2;
+      case "portail": {   // Portail : elle entre dans un mur et ressort d'un autre
+        const c2 = C(e.place), g = e.n;
         s.traces[e.place].length = 0;
         fx.lueur(e.x1, e.y1, 110, 0.18, c2); fx.lueur(e.x2, e.y2, 130 + g * 14, 0.22, "#ffffff");
         const nx = e.c2 === 0 ? 1 : e.c2 === 1 ? -1 : 0, ny = e.c2 === 2 ? 1 : e.c2 === 3 ? -1 : 0;
         for (let k = 0; k < 8 + g * 2; k++) { const z = (R() - 0.5) * 90, v = 200 + R() * 320; fx.trait(e.x2 + ny * z, e.y2 + nx * z, nx * v + ny * z * 2, ny * v + nx * z * 2, 0.22 + R() * 0.15, 2.5, k % 2 ? c2 : "#ffffff"); }
-        son("vwoosh", e.quoi === "portail" ? 0.45 + g * 0.1 : 0.9, 60); break;
+        son("vwoosh", 0.45 + g * 0.1, 60); break;
       }
       case "portailChoc": if (e.n > 1) { fx.anneau(e.x, e.y, 10, 40 + e.n * 24, 0.35, 3 + e.n, C(e.place)); fx.lueur(e.x, e.y, 60 + e.n * 40, 0.2, "#ffffff"); s.secousse = Math.max(s.secousse, 4 + e.n * 2); for (let k = 0; k < e.n * 6; k++) { const an = R() * 6.28, v = 250 + R() * 120 * e.n; fx.trait(e.x, e.y, Math.cos(an) * v, Math.sin(an) * v, 0.28, 3, k % 2 ? C(e.place) : "#ffffff"); } if (e.n > 2) son("boom", 0.2 + e.n * 0.1); } break;
       case "missilePortail": fx.lueur(e.x, e.y, 60, 0.15, "#ffffff"); son("vwoosh", 0.3, 60); break;
@@ -1849,7 +1849,6 @@
     ctx.restore();
   }
   function dessinerPortes(s, bs, n, temps) {
-    if (bs.portes) for (const q of bs.portes) { const r2 = (q.fin - n) * PAS; if (r2 <= 0) continue; const o = Math.min(1, r2 / 0.2); dessinerPorte(q.c1, q.x1, q.y1, q.place, o, temps, q.demi); dessinerPorte(q.c2, q.x2, q.y2, q.place, o, temps, q.demi); }   // niveau 3 : ils restent ouverts
     const l = s.portes ||= [], dt = Math.min(0.05, Math.max(0, temps - (s.portesT ?? temps))); s.portesT = temps;
     for (const b of bs) if (b.porte && !l.some((q) => q.o === b.porte)) l.push({ o: b.porte, place: b.place, k: 0 });
     for (let i = l.length - 1; i >= 0; i--) {   // ils s'ouvrent juste avant le mur et se referment dès que la bille est sortie
