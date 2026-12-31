@@ -2,7 +2,7 @@
 // Le numéro est déjà tiré par la simulation (b.roul) : le dessin y mène la petite bille, au rythme de la recharge (b.charge).
 (function () {
   "use strict";
-  const TOUR = Math.PI * 2, N = 37, INT = 51, MID = 68, EXT = 118, E = 3, FOND = 0.68, ROUGE = "#e0182d", NOIR = "#1b1d26", VERT = "#0f9a45", OR = "#f1c24b";
+  const TOUR = Math.PI * 2, N = 19, INT = 51, MID = 67, EXT = 110, E = 3, FOND = 0.68, ROUGE = "#e0182d", NOIR = "#1b1d26", VERT = "#0f9a45", OR = "#f1c24b";
   let roue = null, chiffres = null;
   const teinte = (v) => (v === 0 ? VERT : BVB.sim.ROUGES.has(v) ? ROUGE : NOIR);
   // Une seule fois : les cases d'un côté (un peu transparentes), les chiffres et l'or de l'autre (bien nets). La case 0 est en haut, la bille du jeu cache le milieu.
@@ -12,7 +12,7 @@
     BVB.sim.CASES.forEach((v, i) => {
       const a0 = -Math.PI / 2 + (i - 0.5) * P, a1 = a0 + P; g.fillStyle = teinte(v); g.beginPath(); g.arc(0, 0, EXT, a0, a1); g.arc(0, 0, INT, a1, a0, true); g.fill();
       g.fillStyle = "rgba(0,0,0,.28)"; g.beginPath(); g.arc(0, 0, MID, a0, a1); g.arc(0, 0, INT, a1, a0, true); g.fill();   // les creux où tombe la petite bille
-      h.save(); h.rotate(i * P); h.font = '700 18.5px "Barlow Condensed", "Bricolage Grotesque", system-ui, sans-serif'; h.textAlign = "center"; h.textBaseline = "middle"; h.lineJoin = "round"; h.lineWidth = 2; h.strokeStyle = "rgba(0,0,0,.5)"; h.strokeText(v, 0, -104); h.fillStyle = "#fff"; h.fillText(v, 0, -104); h.restore();
+      h.save(); h.rotate(i * P); h.font = '900 29px "Barlow Condensed", "Bricolage Grotesque", system-ui, sans-serif'; h.textAlign = "center"; h.textBaseline = "middle"; h.lineJoin = "round"; h.lineWidth = 3; h.strokeStyle = "rgba(0,0,0,.5)"; h.strokeText(v, 0, -(MID + EXT) / 2 - 1); h.fillStyle = "#fff"; h.fillText(v, 0, -(MID + EXT) / 2 - 1); h.restore();
       h.strokeStyle = OR; h.lineWidth = 1.2; h.beginPath(); h.moveTo(Math.cos(a0) * INT, Math.sin(a0) * INT); h.lineTo(Math.cos(a0) * MID, Math.sin(a0) * MID); h.stroke(); h.globalAlpha = 0.45; h.lineWidth = 0.9; h.beginPath(); h.moveTo(Math.cos(a0) * MID, Math.sin(a0) * MID); h.lineTo(Math.cos(a0) * EXT, Math.sin(a0) * EXT); h.stroke(); h.globalAlpha = 1;
     });
     const d = g.createLinearGradient(-EXT, -EXT, EXT, EXT); d.addColorStop(0, "#ffe9a3"); d.addColorStop(0.5, "#d99a28"); d.addColorStop(1, "#fff0b8"); h.strokeStyle = d;
