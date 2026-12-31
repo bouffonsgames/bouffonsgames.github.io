@@ -349,9 +349,8 @@
         break;
       }
       case "portail": case "portailPris": {   // Portail : elle entre dans un mur et ressort d'un autre
-        const pl = e.quoi === "portail" ? e.place : e.de, c2 = C(pl), l = (s.portes = (s.portes || []).filter((q) => (s.bs.n - q.n) * PAS < 1)), g = e.quoi === "portail" ? e.n : 2;
-        l.push({ cote: e.c1, x: e.x1, y: e.y1, place: pl, n: s.bs.n }, { cote: e.c2, x: e.x2, y: e.y2, place: pl, n: s.bs.n });
-        s.traces[e.place].length = 0; s.ecrase[e.place] = { f: 0.45, a: e.c2 < 2 ? 0 : 1.571 };
+        const pl = e.quoi === "portail" ? e.place : e.de, c2 = C(pl), g = e.quoi === "portail" ? e.n : 2;
+        s.traces[e.place].length = 0;
         fx.lueur(e.x1, e.y1, 110, 0.18, c2); fx.lueur(e.x2, e.y2, 130 + g * 14, 0.22, "#ffffff");
         const nx = e.c2 === 0 ? 1 : e.c2 === 1 ? -1 : 0, ny = e.c2 === 2 ? 1 : e.c2 === 3 ? -1 : 0;
         for (let k = 0; k < 8 + g * 2; k++) { const z = (R() - 0.5) * 90, v = 200 + R() * 320; fx.trait(e.x2 + ny * z, e.y2 + nx * z, nx * v + ny * z * 2, ny * v + nx * z * 2, 0.22 + R() * 0.15, 2.5, k % 2 ? c2 : "#ffffff"); }
@@ -1386,7 +1385,10 @@
       if (BVB.chaos) s.bs.forEach((b, i) => { if (b.pendules && vivant(b)) BVB.chaos.dessiner(ctx, b, s.masses[i], temps, SIM.T(b)); });   // sous toutes les billes : jamais devant une photo
       s.bs.forEach((b, i) => {
         if (chrono && b === chrono) return;   // dessiné en couleurs par-dessus le gris
-        dessinerBilleComplete(s, p, b, i, n, temps, avant);
+        if (!b.passe || !vivant(b)) return dessinerBilleComplete(s, p, b, i, n, temps, avant);
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, TAILLE, TAILLE); ctx.clip();   // dans un portail : une moitié de chaque côté, coupée net au mur
+        const j2 = SIM.jumelle(b); if (j2) dessinerBoule(j2[0], j2[1], joueurPlace(p, i), i, Math.ceil(b.pv), s.flash[i], 0, b.r, null, {});
+        dessinerBilleComplete(s, p, b, i, n, temps, avant); ctx.restore();
       });
       BVB.feu?.billes(ctx, s, s.bs);
       for (const b of s.bs) if (vivant(b) && b !== chrono) dessinerDessus(s, b, n, temps);
@@ -1847,8 +1849,14 @@
     ctx.restore();
   }
   function dessinerPortes(s, bs, n, temps) {
-    if (bs.portes) for (const q of bs.portes) { const r2 = (q.fin - n) * PAS; if (r2 <= 0) continue; const o = Math.min(1, 0.4 + (n - q.n) * PAS / 0.12, r2 / 0.3); dessinerPorte(q.c1, q.x1, q.y1, q.place, o, temps); dessinerPorte(q.c2, q.x2, q.y2, q.place, o, temps); }   // niveau 3 : ils restent ouverts
-    if (s.portes) for (const q of s.portes) { const v = (n - q.n) * PAS; if (v < 0.7) dessinerPorte(q.cote, q.x, q.y, q.place, Math.min(1, 0.5 + v / 0.1, (0.7 - v) / 0.35), temps); }
+    if (bs.portes) for (const q of bs.portes) { const r2 = (q.fin - n) * PAS; if (r2 <= 0) continue; const o = Math.min(1, r2 / 0.2); dessinerPorte(q.c1, q.x1, q.y1, q.place, o, temps); dessinerPorte(q.c2, q.x2, q.y2, q.place, o, temps); }   // niveau 3 : ils restent ouverts
+    const l = s.portes ||= [], dt = Math.min(0.05, Math.max(0, temps - (s.portesT ?? temps))); s.portesT = temps;
+    for (const b of bs) if (b.porte && !l.some((q) => q.o === b.porte)) l.push({ o: b.porte, place: b.place, k: 0 });
+    for (let i = l.length - 1; i >= 0; i--) {   // ils s'ouvrent juste avant le mur et se referment dès que la bille est sortie
+      const q = l[i], o = q.o, la = bs[q.place].porte === o; q.k = la ? Math.min(1, q.k + dt / 0.12) : q.k - dt / 0.16;
+      if (q.k <= 0 && !la) { l.splice(i, 1); continue; }
+      dessinerPorte(o.c1, o.x1, o.y1, q.place, q.k, temps); dessinerPorte(o.c2, o.x2, o.y2, q.place, q.k, temps);
+    }
   }
   function dessinerReflet(q, j) {
     const v = Math.hypot(q.vx, q.vy) || 1, ux = q.vx / v, uy = q.vy / v, c = COULEURS[q.place] || COULEURS[0], cv = imageReflet(q.place, j), reste = q.reste / S(1), k = Math.min(1, reste / 0.4), t2 = q.r * 200 / 184;

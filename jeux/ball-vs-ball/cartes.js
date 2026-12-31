@@ -84,8 +84,8 @@ Object.assign(window.BVB, {
       desc: "Toutes les 3,4 s, ton lance-missiles tire un missile qui poursuit l'adversaire le plus proche pendant 3 s : 5,5 dégâts. Tes chocs : 3 dégâts.",
       niv2: "Un 2ᵉ lance-missiles : toutes les 5,4 s, 2 missiles de 6 dégâts, qui tournent plus vite.", niv3: "4 lance-missiles : toutes les 9 s, 4 missiles de 7 dégâts." },
     portail: { type: 0, rang: 1, nom: "Portail", emoji: "🚪",
-      desc: "Tu ne te cognes plus aux murs : un portail s'ouvre et tu ressors d'un autre mur, au hasard. À chaque portail, tu vas plus vite et ton prochain choc fait +1,2 dégât (4 portails au maximum). Au choc, tout retombe à zéro. Tes chocs : 3,2 dégâts.",
-      niv2: "Tu accélères plus, jusqu'à 5 portails : +1,6 dégât par portail.", niv3: "+1,7 dégât par portail. Tes portails restent ouverts 3 s : un ennemi qui y entre ressort ailleurs et prend 5 dégâts." },
+      desc: "Tu ne te cognes plus aux murs : un portail s'ouvre, tu entres dedans et tu ressors d'un autre mur, au hasard. À chaque portail, tu vas plus vite et ton prochain choc fait +1,6 dégât (4 portails au maximum). Au choc, tout retombe à zéro. Tes chocs : 3,4 dégâts.",
+      niv2: "Tu accélères plus, jusqu'à 5 portails : +2,1 dégâts par portail.", niv3: "+2,2 dégâts par portail. Tes portails restent ouverts 3 s : un ennemi qui y entre ressort ailleurs et prend 5 dégâts." },
     // ---------------------------------------------------------------- Pouvoirs Prismatiques
     ange: { type: 0, rang: 2, nom: "Ange", emoji: "👼",
       desc: "Ta bille vole en faisant sans arrêt des courbes et esquive un peu les adversaires et les murs. Toutes les 5 s, elle s'arrête, charge une boule d'énergie en visant le plus proche, puis tire un rayon doré fixe : 7 dégâts toutes les 0,4 s. Tes chocs : 3 dégâts.",
