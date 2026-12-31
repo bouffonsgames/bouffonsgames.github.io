@@ -1,7 +1,7 @@
 // Ball vs Ball — le Joker : ses cartes en éventail derrière la bille, les combos dorés, les cartes lancées. avec les cartes de Gemini (chiffres, signes et carte vide montés ensemble).
 (function () {
   "use strict";
-  const VERSION = 1, L = 32, H = 45, IM = {}; let reste = 2, lance = false;
+  const VERSION = 2, L = 32, H = 45, IM = {}; let reste = 2, lance = false;
   function charger() { if (lance) return; lance = true; for (const n of ["cartes", "dore"]) { const i = IM[n] = new Image(); i.onload = () => { reste--; }; i.src = `sprites/joker/${n}.webp?v=${VERSION}`; } }
   // Une carte de la planche (outils/bvb_joker_cartes.py). q.v : 1 à 10, 15 = joker ; q.s : le signe (0 à 3), juste pour le style ; q.vaut : la valeur prise par un joker au niveau 3. an : vers où pointe le haut de la carte.
   function carte(ctx, x, y, an, k, q, dore, alpha, temps = 0) {

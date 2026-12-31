@@ -30,7 +30,6 @@ CX, YC, YS = M + CL / 2, M + CH * .335, M + CH * .765
 def chiffre(f, v, teinte):
     l = [ch[int(x)] for x in str(v)]; l = [teindre(p, *teinte) if teinte else p for p in l]; h = 78 if len(l) == 1 else 68; ims = [reduire(p, h) for p in l]; ec = -2 if len(l) > 1 else 0; tot = sum(i.shape[1] for i in ims) + ec * (len(ims) - 1); x = CX - tot / 2
     for i in ims: poser(f, i, x + i.shape[1] / 2, YC); x += i.shape[1] + ec
-    if v in (6, 9): r = np.zeros((5, 42, 4), np.float32); cv2.rectangle(r, (0, 0), (41, 4), [*(teinte[0] if teinte else (40, 22, 170)), 255], -1); poser(f, r, CX, YC + 45)   # souligné : un 6 à l'envers n'est pas un 9
 planche = np.zeros((5 * (CH + 2 * M), 11 * (CL + 2 * M), 4), np.float32)
 def ranger(f, l, c2): planche[l * f.shape[0]:(l + 1) * f.shape[0], c2 * f.shape[1]:(c2 + 1) * f.shape[1]] = f
 for l, (signe, teinte, cadre) in enumerate(((pique, NOIR, (52, 34, 30)), (coeur, None, (46, 30, 190)), (carreau, None, (46, 30, 190)), (trefle, NOIR, (52, 34, 30)))):
