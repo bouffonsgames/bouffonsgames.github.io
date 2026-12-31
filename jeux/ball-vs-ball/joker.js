@@ -34,7 +34,7 @@
     const g = Math.min(9, M.combo.force), age = M.t - M.montre, TA = BVB.sim.TAILLE, k = age < 0.12 ? 0.5 + age / 0.12 * 0.75 : age < 0.22 ? 1.25 - (age - 0.12) * 2.5 : 1, taille = 36 + g * 4, txt = M.combo.nom + " !";
     ctx.save(); ctx.font = `900 ${taille}px "Bricolage Grotesque", system-ui, sans-serif`; const l = ctx.measureText(txt).width / 2 + 14, haut = b.y - b.r - H * T - 48;
     ctx.translate(Math.max(l, Math.min(TA - l, b.x)), haut < 34 ? b.y + b.r + H * T + 48 : haut); ctx.scale(k, k); ctx.rotate(Math.sin(temps * 9) * 0.02 * (1 + g / 4));
-    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = 10; ctx.strokeStyle = "#2a1400"; ctx.strokeText(txt, 0, 0); ctx.fillStyle = "#ffd23d"; ctx.fillText(txt, 0, 0); ctx.restore();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.globalAlpha = 0.4; ctx.fillStyle = "#000"; ctx.fillText(txt, 0, 3); ctx.globalAlpha = 1; ctx.fillStyle = "#ffd23d"; ctx.fillText(txt, 0, 0); ctx.restore();
   }
   function lancee(ctx, q, temps, coul) {
     const an = Math.atan2(q.vy, q.vx), k = q.r / 15, ux = Math.cos(an), uy = Math.sin(an), dore = q.m > 1;
