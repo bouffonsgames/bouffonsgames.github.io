@@ -1333,7 +1333,7 @@
   // --- Roulette : le numéro est tiré dès que la petite bille part ; le dessin l'y conduit.
   function tirerRoulette(bs, b) {
     const cases = []; for (let i = 0; i < V(b, "roulette", "billes"); i++) cases.push(Math.floor(bs.alea() * CASES.length) % CASES.length);
-    const gagne = cases.reduce((x, y) => (CASES[y] > CASES[x] ? y : x)); b.roul = { cases, gagne, vaut: CASES[gagne], n: b.t }; b.pret = false; b.charge = 0;
+    const gagne = cases.reduce((x, y) => (CASES[y] > CASES[x] ? y : x)); const avant = b.pret && b.roul ? { vaut: b.roul.vaut, n: b.roul.n } : null; b.roul = { cases, gagne, vaut: CASES[gagne], n: b.t, avant }; b.pret = false; b.charge = 0;
   }
   // --- Joker
   // Le meilleur combo d'une main : { nom, force (0 : rien, puis du plus courant au plus rare), m: multiplicateur de chaque carte }.

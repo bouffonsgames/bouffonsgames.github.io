@@ -2209,7 +2209,7 @@
     if (id === "batte") b.batteA += V(b, "batte", "tour") * dt;
     if (id === "prisonnier") { b.vitrine = true; b.chaineA += REGLES.prisonnier.tour * dt; }
     if (id === "roulette") {   // carte : la petite bille court, tombe sur le 16, et le numéro s'affiche
-      const tm = v.t % 4.2; b.roul = { cases: [4], gagne: 4, vaut: 16, n: b.t - Math.max(0, tm - 2.6) * 240 }; b.pret = tm > 2.6; b.charge = Math.min(1, tm / 2.6);
+      const tm = v.t % 4.2; b.roul = { cases: [4], gagne: 4, vaut: 16, n: b.t - (tm > 2.6 ? tm - 2.6 : tm) * 240 }; b.pret = tm > 2.6; b.charge = Math.min(1, tm / 2.6);
     }
     if (id === "joker") {   // carte : cinq cartes tirées une par une, un double qui sort et se dore, puis elles partent
       const J = SIM.REGLES.joker, tm = v.t % 3.4, H = v.mainJ ||= { cartes: [3, 6, 4, 3, 7].map((x, i) => ({ v: x, s: [1, 0, 3, 2, 1][i], vaut: x, m: x === 3 ? 2 : 1, ne: i * J.tire })), a: -Math.PI / 2, montre: null, t: 0 };
