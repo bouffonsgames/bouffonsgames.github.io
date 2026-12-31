@@ -361,10 +361,10 @@
         fx.anneau(e.x, e.y, b.r + 14 + e.n * 8, b.r, 0.22, 3 + e.n * 0.6, C(e.place));
         for (let k = 0; k < 4 + e.n * 3; k++) { const an = R() * 6.28, v = 90 + R() * 170; fx.eclat(e.x + Math.cos(an) * b.r, e.y + Math.sin(an) * b.r, Math.cos(an) * v, Math.sin(an) * v, 0.3 + R() * 0.25, 3 + R() * 4, k % 2 ? C(e.place) : "#8b93a7"); }
         if (e.n > 1) son("vwoosh", 0.25, 120); break;
-      case "roulettePret": { const c2 = BVB.roulette.teinte(e.v) === "#1b1d26" ? "#ffd23d" : BVB.roulette.teinte(e.v); fx.anneau(b.x, b.y, b.r + 34, b.r + 62 + e.v, 0.35, 4, "#ffd23d"); for (let k = 0; k < 6 + e.v; k++) { const an = R() * 6.28, v = 120 + R() * 200; fx.eclat(b.x + Math.cos(an) * (b.r + 36), b.y + Math.sin(an) * (b.r + 36), Math.cos(an) * v, Math.sin(an) * v, 0.35 + R() * 0.3, 3 + R() * 4, k % 2 ? "#ffd23d" : c2); } son("crit", 0.35 + e.v / 36, 60); break; }   // Roulette
+      case "roulettePret": { const c2 = BVB.roulette.teinte(e.v) === "#1b1d26" ? "#ffd23d" : BVB.roulette.teinte(e.v); fx.anneau(b.x, b.y, b.r + 50, b.r + 80 + e.v, 0.35, 4, "#ffd23d"); for (let k = 0; k < 6 + e.v; k++) { const an = R() * 6.28, v = 120 + R() * 200; fx.eclat(b.x + Math.cos(an) * (b.r + 54), b.y + Math.sin(an) * (b.r + 54), Math.cos(an) * v, Math.sin(an) * v, 0.35 + R() * 0.3, 3 + R() * 4, k % 2 ? "#ffd23d" : c2); } son("crit", 0.35 + e.v / 48, 60); break; }   // Roulette
       case "rouletteChoc": {
         if (!e.v) { fx.texte(e.x, e.y - 40, "0", "#5dff8f", { taille: 40, vie: 1 }); son("pschit", 1, 50); break; }
-        const g = e.v / 18; fx.anneau(e.x, e.y, 8, 50 + g * 110, 0.35, 4 + g * 6, "#ffd23d"); fx.lueur(e.x, e.y, 80 + g * 170, 0.22, "#ffe9a0"); s.secousse = Math.max(s.secousse, 3 + g * 14);
+        const g = e.v / 24; fx.anneau(e.x, e.y, 8, 50 + g * 110, 0.35, 4 + g * 6, "#ffd23d"); fx.lueur(e.x, e.y, 80 + g * 170, 0.22, "#ffe9a0"); s.secousse = Math.max(s.secousse, 3 + g * 14);
         for (let k = 0; k < 8 + g * 34; k++) { const an = R() * 6.28, v = 160 + R() * (200 + g * 260); fx.eclat(e.x, e.y, Math.cos(an) * v, Math.sin(an) * v, 0.35 + R() * 0.45, 3 + R() * 6, ["#ffd23d", "#fff6cf", "#e0182d"][k % 3]); }
         son("boom", 0.25 + g * 0.75); break;
       }
@@ -801,7 +801,7 @@
     const p = Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 24 : 46, an = i * Math.PI / 5; return [50 + r * Math.sin(an), 52 - r * Math.cos(an)].map((v) => v.toFixed(1)).join(" "); });
     return `<svg viewBox="0 0 100 100" aria-hidden="true"><path class="e4" d="M${p.join("L")}Z"/>${p.map((q, i) => `<path class="e${[1, 2, 1, 3, 2, 3, 3, 2, 1, 0][i]}" d="M50 52L${q}L${p[(i + 1) % 10]}Z"/>`).join("")}</svg>`;
   })();
-  const ZOOM = { epee: 108, batte: 112, tourelle: 108, trou_noir: 108, chaos: 112, prisonnier: 125, ange: 120, roi: 112, feu: 118, glace: 118, champ: 112, blast: 125, bombe: 118, chrono: 125, toile: 125, samourai: 125, miroir: 118, portail: 118, joker: 112, roulette: 100, pics: 135, oeil: 130 };   // pouvoirs qui prennent de la place (145 sinon)
+  const ZOOM = { epee: 108, batte: 112, tourelle: 108, trou_noir: 108, chaos: 112, prisonnier: 125, ange: 120, roi: 112, feu: 118, glace: 118, champ: 112, blast: 125, bombe: 118, chrono: 125, toile: 125, samourai: 125, miroir: 118, portail: 118, joker: 112, roulette: 86, pics: 135, oeil: 130 };   // pouvoirs qui prennent de la place (145 sinon)
   // À 3 et 4 joueurs, certains pouvoirs ont des dégâts réglés à part (PLUSIEURS dans simulation.js) : la carte le dit.
   function mentionPlusieurs(id, niv) {
     const n = jeu.partie ? nbJoueurs(jeu.partie) : 2, r = BVB.sim.PLUSIEURS[n]?.[id]; if (!r) return "";
@@ -2208,8 +2208,8 @@
     if (id === "epee") b.epeeA += V(b, "epee", "tour") * dt;
     if (id === "batte") b.batteA += V(b, "batte", "tour") * dt;
     if (id === "prisonnier") { b.vitrine = true; b.chaineA += REGLES.prisonnier.tour * dt; }
-    if (id === "roulette") {   // carte : la petite bille court, tombe sur le 17, et le numéro s'affiche
-      const tm = v.t % 4.2; b.roul = { cases: [4], gagne: 4, vaut: 17, n: b.t - Math.max(0, tm - 2.6) * 240 }; b.pret = tm > 2.6; b.charge = Math.min(1, tm / 2.6);
+    if (id === "roulette") {   // carte : la petite bille court, tombe sur le 16, et le numéro s'affiche
+      const tm = v.t % 4.2; b.roul = { cases: [4], gagne: 4, vaut: 16, n: b.t - Math.max(0, tm - 2.6) * 240 }; b.pret = tm > 2.6; b.charge = Math.min(1, tm / 2.6);
     }
     if (id === "joker") {   // carte : cinq cartes tirées une par une, un double qui sort et se dore, puis elles partent
       const J = SIM.REGLES.joker, tm = v.t % 3.4, H = v.mainJ ||= { cartes: [3, 6, 4, 3, 7].map((x, i) => ({ v: x, s: [1, 0, 3, 2, 1][i], vaut: x, m: x === 3 ? 2 : 1, ne: i * J.tire })), a: -Math.PI / 2, montre: null, t: 0 };

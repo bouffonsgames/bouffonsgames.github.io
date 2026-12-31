@@ -282,8 +282,8 @@
     "ange", "chrono", "roi", "samourai", "poseidon", "prisonnier", "joker", "roulette"];
   // Pouvoirs sans rien à agrandir : Démesure leur donne des dégâts à la place.
   const SANS_TAILLE = new Set(["parasite", "taureau", "eclair", "ballon", "roulette"]);
-  // La roulette : le 0 vert puis 1 à 18, mélangés comme sur une vraie roulette ; une case sur deux est rouge.
-  const CASES = [0, 15, 4, 2, 17, 6, 13, 11, 8, 10, 5, 16, 1, 14, 9, 18, 7, 12, 3], ROUGES = new Set(CASES.filter((v, i) => i % 2));
+  // La roulette : le 0 vert puis 1 à 24, mélangés comme sur une vraie roulette ; une case sur deux est rouge.
+  const CASES = [0, 13, 6, 23, 16, 9, 2, 19, 12, 5, 22, 15, 8, 1, 18, 11, 4, 21, 14, 7, 24, 17, 10, 3, 20], ROUGES = new Set(CASES.filter((v, i) => i % 2));
 
   // ------------------------------------------------------------------ Petites aides
   const nv = (b, id) => b.niv[id] || 0;                 // niveau de la carte (0 = pas la carte)

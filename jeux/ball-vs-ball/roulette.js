@@ -2,7 +2,7 @@
 // Le numéro est déjà tiré par la simulation (b.roul) : le dessin y mène la petite bille, au rythme de la recharge (b.charge).
 (function () {
   "use strict";
-  const TOUR = Math.PI * 2, N = 19, INT = 51, MID = 62, EXT = 82, E = 4, FOND = 0.68, ROUGE = "#e0182d", NOIR = "#1b1d26", VERT = "#0f9a45", OR = "#f1c24b";
+  const TOUR = Math.PI * 2, N = 25, INT = 51, MID = 72, EXT = 100, E = 3, FOND = 0.5, NETS = 0.8, ROUGE = "#e0182d", NOIR = "#1b1d26", VERT = "#0f9a45", OR = "#f1c24b";
   let roue = null, chiffres = null;
   const teinte = (v) => (v === 0 ? VERT : BVB.sim.ROUGES.has(v) ? ROUGE : NOIR);
   // Une seule fois : les cases d'un côté (un peu transparentes), les chiffres et l'or de l'autre (bien nets). La case 0 est en haut, la bille du jeu cache le milieu.
@@ -12,7 +12,7 @@
     BVB.sim.CASES.forEach((v, i) => {
       const a0 = -Math.PI / 2 + (i - 0.5) * P, a1 = a0 + P; g.fillStyle = teinte(v); g.beginPath(); g.arc(0, 0, EXT, a0, a1); g.arc(0, 0, INT, a1, a0, true); g.fill();
       g.fillStyle = "rgba(0,0,0,.28)"; g.beginPath(); g.arc(0, 0, MID, a0, a1); g.arc(0, 0, INT, a1, a0, true); g.fill();   // les creux où tombe la petite bille
-      h.save(); h.rotate(i * P); h.font = '900 18px "Barlow Condensed", "Bricolage Grotesque", system-ui, sans-serif'; h.textAlign = "center"; h.textBaseline = "middle"; h.lineJoin = "round"; h.lineWidth = 2; h.strokeStyle = "rgba(0,0,0,.5)"; h.strokeText(v, 0, -(MID + EXT) / 2 - 0.3); h.fillStyle = "#fff"; h.fillText(v, 0, -(MID + EXT) / 2 - 0.3); h.restore();
+      h.save(); h.rotate(i * P); h.font = '900 16.5px "Barlow Condensed", "Bricolage Grotesque", system-ui, sans-serif'; h.textAlign = "center"; h.textBaseline = "middle"; h.lineJoin = "round"; h.lineWidth = 1.8; h.strokeStyle = "rgba(0,0,0,.5)"; h.strokeText(v, 0, -(MID + EXT) / 2); h.fillStyle = "#fff"; h.fillText(v, 0, -(MID + EXT) / 2); h.restore();
       h.strokeStyle = OR; h.lineWidth = 1.2; h.beginPath(); h.moveTo(Math.cos(a0) * INT, Math.sin(a0) * INT); h.lineTo(Math.cos(a0) * MID, Math.sin(a0) * MID); h.stroke(); h.globalAlpha = 0.45; h.lineWidth = 0.9; h.beginPath(); h.moveTo(Math.cos(a0) * MID, Math.sin(a0) * MID); h.lineTo(Math.cos(a0) * EXT, Math.sin(a0) * EXT); h.stroke(); h.globalAlpha = 1;
     });
     const d = g.createLinearGradient(-EXT, -EXT, EXT, EXT); d.addColorStop(0, "#ffe9a3"); d.addColorStop(0.5, "#d99a28"); d.addColorStop(1, "#fff0b8"); h.strokeStyle = d;
@@ -29,13 +29,13 @@
     if (!b.roul) return; if (!roue) dessinerRoue();
     const k = b.r / 48 * ech, tourne = temps * 0.55, R = EXT + 5, pret = b.pret, gagne = b.roul.gagne;
     ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k);
-    if (pret) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5 + 0.2 * Math.sin(temps * 8); const t = 128; ctx.drawImage(BVB.halo("#ffc93a"), -t, -t, t * 2, t * 2); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; }
-    ctx.rotate(tourne); ctx.globalAlpha = FOND; ctx.drawImage(roue, -R, -R, R * 2, R * 2); ctx.globalAlpha = 1; ctx.drawImage(chiffres, -R, -R, R * 2, R * 2);
+    if (pret) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5 + 0.2 * Math.sin(temps * 8); const t = 150; ctx.drawImage(BVB.halo("#ffc93a"), -t, -t, t * 2, t * 2); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; }
+    ctx.rotate(tourne); ctx.globalAlpha = FOND; ctx.drawImage(roue, -R, -R, R * 2, R * 2); ctx.globalAlpha = NETS; ctx.drawImage(chiffres, -R, -R, R * 2, R * 2); ctx.globalAlpha = 1;
     if (pret) { const a = -Math.PI / 2 + gagne * TOUR / N, p = TOUR / N / 2; ctx.strokeStyle = "#fff3b0"; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(0, 0, EXT + 1, a - p, a + p); ctx.arc(0, 0, INT - 1, a + p, a - p, true); ctx.closePath(); ctx.stroke(); }   // la case gagnante s'allume
     ctx.rotate(-tourne);
     b.roul.cases.forEach((i, n) => {
       const [a, r] = place(b, i, n, tourne), x = Math.cos(a) * r, y = Math.sin(a) * r, perdue = pret && i !== gagne; ctx.globalAlpha = perdue ? 0.45 : 1;
-      ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.beginPath(); ctx.arc(x + 1.2, y + 1.6, 5.2, 0, TOUR); ctx.fill(); ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#5a6278"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 4.9, 0, TOUR); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#cfd8ea"; ctx.beginPath(); ctx.arc(x + 1.2, y + 1.4, 2, 0, TOUR); ctx.fill();
+      ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.beginPath(); ctx.arc(x + 1.2, y + 1.6, 6.3, 0, TOUR); ctx.fill(); ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#5a6278"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 6, 0, TOUR); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#cfd8ea"; ctx.beginPath(); ctx.arc(x + 1.2, y + 1.4, 2, 0, TOUR); ctx.fill();
     });
     ctx.restore();
   }
