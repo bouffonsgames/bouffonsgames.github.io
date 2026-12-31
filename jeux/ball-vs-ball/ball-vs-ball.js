@@ -1394,6 +1394,7 @@
         const j2 = SIM.jumelle(b); if (j2) dessinerBoule(j2[0], j2[1], joueurPlace(p, i), i, Math.ceil(b.pv), s.flash[i], 0, b.r, null, {});
         dessinerBilleComplete(s, p, b, i, n, temps, avant); ctx.restore();
       });
+      eblouirPortes(s);
       BVB.feu?.billes(ctx, s, s.bs);
       for (const b of s.bs) if (vivant(b) && b !== chrono) dessinerDessus(s, b, n, temps);
       dessinerImpactsBlast(s, temps);
@@ -1838,25 +1839,21 @@
     refletsPrets[place] = { im, coul: c.bille, nom: j?.pseudo, cv };
     return cv;
   }
-  // Portail : un ovale lumineux contre le mur, à la couleur du joueur. ouv : 0 (fermé) à 1 (ouvert).
+  // Portail : une porte en bois dans le mur (porte.js). ouv : 0 (absente) à 1 (grande ouverte).
   const ANGLE_MUR = [-Math.PI / 2, Math.PI / 2, 0, Math.PI];
   function dessinerPorte(cote, x, y, place, ouv, temps) {
     if (ouv <= 0) return;
-    const c = COULEURS[place] || COULEURS[0], L = 60 * (0.35 + 0.65 * ouv), H = 21 * ouv;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(ANGLE_MUR[cote]);
-    ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.6 * ouv; ctx.drawImage(BVB.halo(c.fond), -L * 1.45, -H * 2.6, L * 2.9, H * 5.2);
-    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = Math.min(1, ouv * 1.5); ctx.fillStyle = "#0d0722"; ctx.beginPath(); ctx.ellipse(0, 0, L, H, 0, 0, 6.283); ctx.fill();
-    ctx.lineCap = "round"; ctx.strokeStyle = c.fond; ctx.lineWidth = 2.5;   // tourbillon
-    for (let k = 1; k < 4; k++) { const a0 = -temps * (3 + k) + k * 2.1, q = 1 - k * 0.24; ctx.beginPath(); ctx.ellipse(0, 0, L * q, H * q, 0, a0, a0 + 2.6); ctx.stroke(); }
-    ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(0, 0, L, H, 0, 0, 6.283); ctx.stroke();
-    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, L, H, 0, 0, 6.283); ctx.stroke();
-    ctx.restore();
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ANGLE_MUR[cote]); BVB.porte.dessiner(ctx, (COULEURS[place] || COULEURS[0]).fond, ouv, temps); ctx.restore();
+  }
+  function eblouirPortes(s) {   // la lumière des portes, par-dessus la bille qui passe
+    if (s.portes) for (const q of s.portes) for (let k = 0; k < 2; k++) { ctx.save(); ctx.translate(k ? q.o.x2 : q.o.x1, k ? q.o.y2 : q.o.y1); ctx.rotate(ANGLE_MUR[k ? q.o.c2 : q.o.c1]); BVB.porte.eblouir(ctx, q.k); ctx.restore(); }
   }
   function dessinerPortes(s, bs, n, temps) {
     const l = s.portes ||= [], dt = Math.min(0.05, Math.max(0, temps - (s.portesT ?? temps))); s.portesT = temps;
+    for (const b of bs) if (b.pouvoir === "portail") BVB.porte.charger();   // prête avant la première ouverture
     for (const b of bs) if (b.porte && !l.some((q) => q.o === b.porte)) l.push({ o: b.porte, place: b.place, k: 0 });
     for (let i = l.length - 1; i >= 0; i--) {   // ils s'ouvrent juste avant le mur et se referment dès que la bille est sortie
-      const q = l[i], o = q.o, la = bs[q.place].porte === o; q.k = la ? Math.min(1, q.k + dt / 0.12) : q.k - dt / 0.16;
+      const q = l[i], o = q.o, la = bs[q.place].porte === o; q.k = la ? Math.min(1, q.k + dt / 0.17) : q.k - dt / 0.2;
       if (q.k <= 0 && !la) { l.splice(i, 1); continue; }
       dessinerPorte(o.c1, o.x1, o.y1, q.place, q.k, temps); dessinerPorte(o.c2, o.x2, o.y2, q.place, q.k, temps);
     }
