@@ -2200,9 +2200,9 @@
     if (id === "batte") b.batteA += V(b, "batte", "tour") * dt;
     if (id === "prisonnier") { b.vitrine = true; b.chaineA += REGLES.prisonnier.tour * dt; }
     if (id === "joker") {   // carte : cinq cartes tirées une par une, un double qui sort et se dore, puis elles partent
-      const J = SIM.REGLES.joker, tm = v.t % 3.4, H = v.mainJ ||= { cartes: [[3, 1], [6, 0], [4, 3], [3, 2], [7, 1]].map(([x, z], i) => ({ v: x, s: z, vaut: x, m: x === 3 ? 2 : 1, ne: i * J.tire })), a: -Math.PI / 2, montre: null, t: 0 };
+      const J = SIM.REGLES.joker, tm = v.t % 3.4, H = v.mainJ ||= { cartes: [3, 6, 4, 3, 7].map((x, i) => ({ v: x, vaut: x, m: x === 3 ? 2 : 1, ne: i * J.tire })), a: -Math.PI / 2, montre: null, t: 0 };
       H.t = tm; H.montre = tm > 1.1 ? 1.1 : null; b.main = tm < 2.4 ? H : null;
-      if (tm < 2.4) v.lanceesJ = null; else { v.lanceesJ ||= H.cartes.map((q, i) => ({ v: q.v, s: q.s, vaut: q.v, m: q.m, r: 15 * SIM.T(b), vx: Math.cos(H.a + (i - 2) * 0.3) * 330, vy: Math.sin(H.a + (i - 2) * 0.3) * 330, x: cx + Math.cos(H.a + (i - 2) * J.ecart) * (b.r + 16), y: cy + Math.sin(H.a + (i - 2) * J.ecart) * (b.r + 16) })); for (const q of v.lanceesJ) { q.x += q.vx * dt; q.y += q.vy * dt; } }
+      if (tm < 2.4) v.lanceesJ = null; else { v.lanceesJ ||= H.cartes.map((q, i) => ({ v: q.v, vaut: q.v, m: q.m, r: 15 * SIM.T(b), vx: Math.cos(H.a + (i - 2) * 0.3) * 330, vy: Math.sin(H.a + (i - 2) * 0.3) * 330, x: cx + Math.cos(H.a + (i - 2) * J.ecart) * (b.r + 16), y: cy + Math.sin(H.a + (i - 2) * J.ecart) * (b.r + 16) })); for (const q of v.lanceesJ) { q.x += q.vx * dt; q.y += q.vy * dt; } }
     }
     if (id === "miroir") {   // carte : les copies de verre sortent de la bille, rebondissent sur les bords et se brisent
       const l = (v.reflets ||= []), T0 = 2.6, r0 = 32 * SIM.T(b), n = V(b, id, "nombre");

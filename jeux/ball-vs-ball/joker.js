@@ -1,22 +1,22 @@
 // Ball vs Ball — le Joker : ses cartes en éventail derrière la bille, les combos dorés, les cartes lancées. Dessin simple, en attendant un vrai design.
 (function () {
   "use strict";
-  const L = 32, H = 45, E = 4, FACES = {}, NOMS = { 11: "V", 12: "D", 13: "R" }, SIGNES = ["♠", "♥", "♦", "♣"];
-  // Une carte dessinée une seule fois : v (1 à 13, 15 = joker), s (couleur), dore (dans un combo), vaut (ce que joue le joker au niveau 3).
-  function face(v, s, dore, vaut) {
-    const cle = v * 1000 + (s + 1) * 100 + (dore ? 50 : 0) + (v === 15 && vaut !== 15 ? vaut : 0), deja = FACES[cle]; if (deja) return deja;
+  const L = 32, H = 45, E = 4, FACES = {}, NOMS = { 11: "V", 12: "D", 13: "R" };
+  // Une carte dessinée une seule fois : v (1 à 13, 15 = joker), dore (dans un combo), vaut (ce que joue le joker au niveau 3).
+  function face(v, dore, vaut) {
+    const cle = v * 1000 + (dore ? 50 : 0) + (v === 15 && vaut !== 15 ? vaut : 0), deja = FACES[cle]; if (deja) return deja;
     const c = document.createElement("canvas"), g = c.getContext("2d"), m = 14; c.width = (L + m * 2) * E; c.height = (H + m * 2) * E; g.scale(E, E); g.translate(m, m);
     if (dore) { g.shadowColor = "#ffb700"; g.shadowBlur = 11 * E; g.fillStyle = "#ffc93a"; for (let k = 0; k < 2; k++) { g.beginPath(); g.roundRect(-1.5, -1.5, L + 3, H + 3, 6); g.fill(); } g.shadowBlur = 0; }
     const d = g.createLinearGradient(0, 0, L, H); if (dore) { d.addColorStop(0, "#fffbe0"); d.addColorStop(1, "#ffe48a"); } else { d.addColorStop(0, "#ffffff"); d.addColorStop(1, "#dfe5f2"); }
     g.fillStyle = d; g.strokeStyle = dore ? "#d98a00" : "#141a2c"; g.lineWidth = dore ? 2.6 : 2.2; g.beginPath(); g.roundRect(0, 0, L, H, 5); g.fill(); g.stroke();
-    g.textAlign = "center"; g.textBaseline = "middle"; const joker = v === 15, rouge = s === 1 || s === 2; g.fillStyle = joker ? "#7a2bd6" : rouge ? "#d8213b" : "#161b2b";
+    g.textAlign = "center"; g.textBaseline = "middle"; const joker = v === 15, tete = v > 10 && !joker, y = joker ? H * 0.42 : H * 0.52; g.fillStyle = joker ? "#7a2bd6" : tete ? "#d8213b" : "#161b2b";
     const txt = joker ? (vaut !== 15 ? NOMS[vaut] || String(vaut) : "★") : NOMS[v] || String(v);
-    g.font = `900 ${txt.length > 1 ? 21 : 26}px "Bricolage Grotesque", system-ui, sans-serif`; g.fillText(txt, L / 2, H * 0.42); if (txt === "6" || txt === "9") g.fillRect(L / 2 - 7, H * 0.42 + 11, 14, 2.6);   // souligné : un 6 à l'envers n'est pas un 9
-    if (joker) { g.font = '900 8px "Bricolage Grotesque", system-ui, sans-serif'; g.fillText("JOKER", L / 2, H * 0.83); } else { g.font = "13px system-ui, sans-serif"; g.fillText(SIGNES[s], L / 2, H * 0.82); }
+    g.font = `900 ${txt.length > 1 ? 23 : 30}px "Bricolage Grotesque", system-ui, sans-serif`; g.fillText(txt, L / 2, y); if (txt === "6" || txt === "9") g.fillRect(L / 2 - 8, y + 13, 16, 2.8);   // souligné : un 6 à l'envers n'est pas un 9
+    if (joker) { g.font = '900 8px "Bricolage Grotesque", system-ui, sans-serif'; g.fillText("JOKER", L / 2, H * 0.83); }
     return (FACES[cle] = c);
   }
   function carte(ctx, x, y, an, k, q, dore, alpha) {   // an : la direction vers laquelle pointe le haut de la carte
-    const f = face(q.v, q.s, dore, q.vaut ?? 15), w = (L + 28) * k, h = (H + 28) * k;
+    const f = face(q.v, dore, q.vaut ?? 15), w = (L + 28) * k, h = (H + 28) * k;
     ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x, y); ctx.rotate(an + Math.PI / 2); ctx.drawImage(f, -w / 2, -h / 2, w, h); ctx.restore();
   }
   const adouci = (x) => { x = Math.max(0, Math.min(1, x)); return 1 - (1 - x) * (1 - x) * (1 - x); };

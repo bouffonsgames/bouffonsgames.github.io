@@ -150,9 +150,9 @@
     miroir: { choc: 4, periode: 6, nombre: [2, 2, 3], vitesse: 430, rayon: 25, vie: [2.5, 3, 3], degats: [6.5, 8.5, 8.5], petits: { nombre: [0, 0, 2], taille: 0.6, degats: 0.25, vie: 1 } },
     // Portail : il ne rebondit pas, il traverse le mur et ressort d'un autre, au hasard de la graine. Chaque passage : vite (vitesse en plus) et bonus (dégâts en plus au prochain choc), max fois au plus ; plafond : vitesse la plus haute. file : lancé à travers un portail, il prend moins de dégâts des fils de Spiderman et du champ de force (il les traverse beaucoup plus souvent). suivi : une tête chercheuse le suit dans son portail, vole encore au moins ce temps-là, et y gagne elle aussi de la vitesse et des dégâts (elanMissile) ; flair : elle tourne mieux vers lui. annonce : les portails s'ouvrent ce temps-là avant le mur. adresse (niveaux 2 et 3) : une fois sur combien il choisit sa sortie : loin de l'ennemi tant qu'il n'est pas à fond, vers lui quand il l'est ; le reste du temps, au hasard. Niveau 3, portes posées sur la map : map (part des sorties), marge (distance aux murs), loin (distance entre deux portes), annonceLibre (elle s'ouvre ce temps-là devant lui), voit (il réagit à un danger qui arrive dans ce temps), surprise (à fond, sans choc prévu avant ce temps, il en pose une pour attaquer), envie (chance d'en poser une juste pour l'élan, quand le mur est à plus de loinDuMur secondes), repos (entre deux portes posées), rate (s'il n'a pas réagi), imprecis (angle de visée, en radians).
     portail: { choc: 3.4, vite: [0.27, 0.3, 0.3], max: [4, 5, 6], bonus: [1.4, 1.75, 1.9], plafond: 2.6, adresse: [0, 0.6, 0.75], suivi: 1.5, annonce: 0.18, map: 0.5, marge: 78, loin: 230, annonceLibre: 0.15, voit: 0.6, envie: 0.35, loinDuMur: 0.6, surprise: 0.9, repos: 1.8, rate: 0.5, imprecis: 0.6, elanMissile: 1.4, flair: 1.4, file: { toile: 0.75, champ: 0.9 } },
-    // Joker : il tire 5 cartes d'un vrai jeu (52 cartes + jokers), une par une, puis les lance en éventail vers l'ennemi. Une carte fait les dégâts écrits dessus ; un combo de poker les multiplie.
-    // tire : temps entre deux cartes ; montre : temps d'arrêt pour voir le combo (rien : sans combo) ; ecart : angle entre deux cartes tenues ; cone : entre deux cartes lancées ; change (niveau 2) : cartes sans combo rejetées et retirées une fois ; jokers : dans le paquet ; sauvage (niveau 3) : le joker prend la valeur qui fait le meilleur combo.
-    joker: { choc: 4, periode: 5.5, nombre: 5, tire: 0.17, montre: 0.8, rien: 0.25, rejette: 0.35, lance: 0.05, ecart: 0.42, cone: 0.17, tourne: 5, vitesse: 520, rayon: 15, vie: 2.5, change: [0, 2, 2], jokers: [2, 2, 4], sauvage: 3, valeurJoker: 15 },
+    // Joker : il tire 5 cartes (de 1 à 10, valet, dame, roi, joker ; sans signe, la même peut retomber), une par une, puis les lance en éventail vers l'ennemi. Une carte fait les dégâts écrits dessus ; un combo de poker les multiplie.
+    // tire : temps entre deux cartes ; montre : temps d'arrêt pour voir le combo (rien : sans combo) ; ecart : angle entre deux cartes tenues ; cone : entre deux cartes lancées ; change (niveau 2) : cartes sans combo rejetées et retirées une fois ; jokers : combien de chances d'en tirer un, contre 1 pour chaque autre carte ; sauvage (niveau 3) : le joker prend la valeur qui fait le meilleur combo.
+    joker: { choc: 4, periode: 5.5, nombre: 5, tire: 0.17, montre: 0.8, rien: 0.25, rejette: 0.35, lance: 0.05, ecart: 0.42, cone: 0.17, tourne: 5, vitesse: 520, rayon: 15, vie: 2.5, change: [0, 2, 2], jokers: [1, 1, 2], sauvage: 3, valeurJoker: 15 },
     teleporteur: { periode: [4.5, 3.5, 3.5], prepa: 0.5, degats: [6, 8, 8], rayon: 100, retard: 0.5, sauts: [1, 1, 2], entre: 0.4, ecarts: [14, 40, 80], force: 0.92, forceNiv: [1, 0.581, 0.31] },
     oeil: { choc: 3, zone: [3.4, 4, 4], tous: [0.65, 0.7, 1.2], coup: [3.5, 3.5, 4], paliers: [[1, 2.5], [0.7, 1.8], [0.7, 1.8]], maxi: 4, recharge: 2, yeux: [1, 1, 2] },
     // Pouvoirs Prismatiques
@@ -1324,34 +1324,33 @@
     E(bs, { quoi: "inspire", place: b.place });
   };
   // --- Joker
-  // Le meilleur combo d'une main : { nom, force (0 : rien), m: multiplicateur de chaque carte }. v : valeurs, s : couleurs (-1 : un joker, qui va avec toutes).
-  function combo(v, s) {
-    const n = v.length, compte = v.map((x) => v.filter((y) => y === x).length), tri = [...v].sort((x, y) => x - y), max = Math.max(...compte), paires = new Set(v.filter((x, i) => compte[i] === 2)).size;
-    const differentes = n === 5 && max === 1, suite = differentes && (tri[4] - tri[0] === 4 || tri[0] === 1 && tri[1] === 10 && tri[4] === 13), c0 = s.find((x) => x >= 0), couleur = n === 5 && s.every((x) => x === c0 || x < 0);
-    if (suite && couleur) return { nom: "QUINTE FLUSH", force: 9, m: v.map(() => 4) };
+  // Le meilleur combo d'une main : { nom, force (0 : rien, puis du plus courant au plus rare), m: multiplicateur de chaque carte }.
+  function combo(v) {
+    const compte = v.map((x) => v.filter((y) => y === x).length), max = Math.max(...compte), paires = new Set(v.filter((x, i) => compte[i] === 2)).size;
+    let bas = 0, long2 = 0;   // la plus longue suite (le joker, 15, n'en fait pas partie)
+    for (let x = 1; x <= 13; x++) { let k = 0; while (x + k <= 13 && v.includes(x + k)) k++; if (k > long2) { long2 = k; bas = x; } }
     if (max >= 5) return { nom: "CINQ PAREILS", force: 8, m: compte };
     if (max === 4) return { nom: "CARRÉ", force: 7, m: compte };
-    if (max === 3 && paires) return { nom: "FULL", force: 6, m: compte };
-    if (couleur) return { nom: "COULEUR", force: 5, m: v.map((x, i) => Math.max(2, compte[i])) };
-    if (suite) return { nom: "SUITE", force: 4, m: v.map(() => 2) };
+    if (long2 >= 5) return { nom: "GRANDE SUITE", force: 6, m: v.map(() => 3) };
+    if (max === 3 && paires) return { nom: "FULL", force: 5, m: compte };
+    if (long2 === 4) return { nom: "SUITE", force: 4, m: v.map((x) => (x >= bas && x < bas + 4 ? 2 : 1)) };
     if (max === 3) return { nom: "TRIPLE", force: 3, m: compte };
     if (paires === 2) return { nom: "DOUBLE PAIRE", force: 2, m: compte };
     if (paires === 1) return { nom: "DOUBLE", force: 1, m: compte };
     return { nom: "", force: 0, m: v.map(() => 1) };
   }
   function jugerMain(b, H) {   // pose sur chaque carte sa valeur et son multiplicateur ; au niveau 3, le joker choisit sa valeur
-    const J = REGLES.joker.valeurJoker, v = H.cartes.map((c) => c.v), s = H.cartes.map((c) => c.s), points = (w, c) => w.reduce((x, y, i) => x + y * c.m[i], 0);
-    let mieux = v, C = combo(v, s);
-    if (nv(b, "joker") >= REGLES.joker.sauvage && v.includes(J)) for (let x = 1; x <= 13; x++) { const w = v.map((y) => (y === J ? x : y)), c = combo(w, s); if (c.force > 0 && points(w, c) > points(mieux, C)) { mieux = w; C = c; } }
+    const J = REGLES.joker.valeurJoker, v = H.cartes.map((c) => c.v), points = (w, c) => w.reduce((x, y, i) => x + y * c.m[i], 0);
+    let mieux = v, C = combo(v);
+    if (nv(b, "joker") >= REGLES.joker.sauvage && v.includes(J)) for (let x = 1; x <= 13; x++) { const w = v.map((y) => (y === J ? x : y)), c = combo(w); if (c.force > 0 && points(w, c) > points(mieux, C)) { mieux = w; C = c; } }
     H.combo = C; H.cartes.forEach((c, i) => { c.vaut = mieux[i]; c.m = C.m[i]; });
   }
-  function piocher(bs, b, H, ne) {   // une carte du paquet, jamais deux fois la même
-    const total2 = 52 + V(b, "joker", "jokers"); let k; do k = Math.floor(bs.alea() * total2); while (H.sorties.includes(k)); H.sorties.push(k);
-    return k < 52 ? { v: 1 + (k % 13), s: Math.floor(k / 13), ne, m: 1 } : { v: REGLES.joker.valeurJoker, s: -1, ne, m: 1 };
+  function piocher(bs, b, ne) {   // de 1 à 13 ou un joker, au hasard à chaque carte : la même peut retomber
+    const k = Math.floor(bs.alea() * (13 + V(b, "joker", "jokers"))); return { v: k < 13 ? k + 1 : REGLES.joker.valeurJoker, ne, m: 1 };
   }
   function nouvelleMain(bs, b) {
-    const H = b.main = { t: 0, cartes: [], sorties: [], etat: "tire", quand: 0, combo: null, montre: null, lancees: 0 }, c = proche(bs, b); H.a = c ? atan2(c.y - b.y, c.x - b.x) : atan2(b.vy, b.vx);
-    for (let i = 0; i < REGLES.joker.nombre; i++) H.cartes.push(piocher(bs, b, H, i * REGLES.joker.tire));
+    const H = b.main = { t: 0, cartes: [], etat: "tire", quand: 0, combo: null, montre: null, lancees: 0 }, c = proche(bs, b); H.a = c ? atan2(c.y - b.y, c.x - b.x) : atan2(b.vy, b.vx);
+    for (let i = 0; i < REGLES.joker.nombre; i++) H.cartes.push(piocher(bs, b, i * REGLES.joker.tire));
     H.quand = REGLES.joker.nombre * REGLES.joker.tire + 0.12;
   }
   function majJoker(bs, b) {
@@ -1368,11 +1367,11 @@
       H.etat = "montre"; H.montre = H.t; H.quand = H.t + (H.combo.force ? R.montre : R.rien);
       if (H.combo.force) E(bs, { quoi: "jokerCombo", place: b.place, nom: H.combo.nom, force: H.combo.force, x: b.x, y: b.y });
     } else if (H.etat === "rejette") {   // niveau 2 : les cartes qui ne servent à rien sont remplacées, une fois
-      H.jeter.forEach((i, k) => { H.cartes[i] = piocher(bs, b, H, H.t + k * R.tire); }); H.etat = "tire"; H.quand = H.t + H.jeter.length * R.tire + 0.12; H.jeter = null;
+      H.jeter.forEach((i, k) => { H.cartes[i] = piocher(bs, b, H.t + k * R.tire); }); H.etat = "tire"; H.quand = H.t + H.jeter.length * R.tire + 0.12; H.jeter = null;
     } else {   // il les lance, de gauche à droite
       const i = H.lancees++, q = H.cartes[i], k = i - (H.cartes.length - 1) / 2, a0 = angleNorm(H.a + k * R.ecart), an = angleNorm(H.a + k * R.cone), r = R.rayon * T(b), loin = b.r + r;
       q.partie = true; H.quand = H.t + R.lance;
-      tirer(bs, b, "carte", borne(b.x + cos(a0) * loin, r, TAILLE - r), borne(b.y + sin(a0) * loin, r, TAILLE - r), cos(an) * R.vitesse, sin(an) * R.vitesse, r, P(b, q.vaut * q.m), S(R.vie), "joker", { v: q.v, vaut: q.vaut, s: q.s, m: q.m });
+      tirer(bs, b, "carte", borne(b.x + cos(a0) * loin, r, TAILLE - r), borne(b.y + sin(a0) * loin, r, TAILLE - r), cos(an) * R.vitesse, sin(an) * R.vitesse, r, P(b, q.vaut * q.m), S(R.vie), "joker", { v: q.v, vaut: q.vaut, m: q.m });
       E(bs, { quoi: "jokerLance", place: b.place, i });
       if (H.lancees >= H.cartes.length) b.main = null;
     }
@@ -2482,7 +2481,7 @@
   }
 
   const SIM = { chocDe, PLUSIEURS, PAS, get TAILLE() { return TAILLE; }, tailleArene, poserArene, RAYON, VITESSE, DEGATS, PV_DEPART, pvDepart, rythmeDe, ARRET, S, M, REGLES, POUVOIRS, SANS_TAILLE,
-    combo, jumelle, creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, rayonDepart, compte, long, SUBITE, segmentFil, simuler, facteurTemps, unite, changerNiveaux, majPendule, tailleEpee, chaine, rayonCellule };
+    combo, jugerMain, piocher, jumelle, creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, rayonDepart, compte, long, SUBITE, segmentFil, simuler, facteurTemps, unite, changerNiveaux, majPendule, tailleEpee, chaine, rayonCellule };
   if (typeof window !== "undefined") (window.BVB = window.BVB || {}).sim = SIM;
   if (typeof module !== "undefined" && module.exports) module.exports = SIM;
 })();
