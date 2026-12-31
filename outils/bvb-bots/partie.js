@@ -13,13 +13,20 @@ const inc=(c,l)=>(VAIN[c]||[]).some(p=>l.includes(p))||(c==="geante"&&l.includes
 // bot : { sens (1 bon, -1 mauvais), flou (écart type des erreurs), reroll, contre }
 const gum=R=>-Math.log(-Math.log(R()*.999998+1e-6));
 function choisir(R,b,l){let m=-1e18,k=null;for(const[c,v]of l){const x=b.hasard?R():b.s!==undefined?b.s*v+gum(R):(b.sens??1)*v+(b.flou||0)*gum(R);if(x>m){m=x;k=c}}return k}
-function jouer(graine,A,B,opt={}){const R=hasard(graine),rang=()=>{const x=R();return x<.4?0:x<.8?1:2},bots=[A,B],J=[0,1].map(p=>({w2:[A,B][p].w2,c:[],n:[],cu:{},forme:null,s:0,perdu:0}));
+function jouer(graine,A,B,opt={}){const R=hasard(graine),rang=()=>{const x=R();return x<.4?0:x<.8?1:2},bots=[A,B],J=[0,1].map(p=>({w2:[A,B][p].w2,rel:[3,3,3],c:[],n:[],cu:{},forme:null,s:0,perdu:0}));
   const offre=(t,r,pris)=>{const o=[],T=t?PA:PV,mel=l=>l.map(x=>[R(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);for(const c of[...mel(T[r]),...(r!==1?mel(T[1]):[])]){if(o.length>=3)break;if(o.includes(c)||pris.includes(c)||inc(c,[...o,...pris]))continue;o.push(c)}return o};
-  const prendre=(p,t,r,interdits,rerolls,adv)=>{const b=bots[p],j=J[p];let o=offre(t,r,[...j.c,...interdits]);
-    for(let k=0;k<rerolls&&(b.reroll||b.s!==undefined);k++){const T=(t?PA:PV)[r].filter(c=>!j.c.includes(c)&&!interdits.includes(c)&&!inc(c,j.c)),vs=T.map(c=>valeur(c,1,j,adv)),m=vs.reduce((a,x)=>a+x,0)/vs.length,e=Math.sqrt(vs.reduce((a,x)=>a+(x-m)**2,0)/vs.length);
-      const bonne=Math.max(...o.map(c=>valeur(c,1,j,adv)))<m+.75*e;if(b.s!==undefined?(b.s<=0?R()<.3:R()<Math.max(.3,Math.min(1,b.s/3))&&bonne):b.hasard?R()<.3:R()<(b.reroll===true?1:b.reroll)&&bonne)o=offre(t,r,[...j.c,...o,...interdits]);else break}
-    const c=choisir(R,b,o.map(c=>[c,valeur(c,1,j,adv)]));j.c.push(c);j.n.push(1)};
-  const ameliorer=(p,passif,adv)=>{const j=J[p],l=j.c.map((c,i)=>[i,c]).filter(([i])=>j.n[i]<3&&(!passif||i));if(!l.length)return;const g=l.map(([i,c])=>[i,i?valeur(c,j.n[i]+1,j,adv)-valeur(c,j.n[i],j,adv):niv(c,j.n[i]+1)-niv(c,j.n[i])]);j.n[choisir(R,bots[p],g)]++};
+  // Un choix (supabase/106) : 3 cartes, un reroll par emplacement (3 pour la partie, +1 si on perd), une amélioration possible 1 fois sur 2 aux tours de passif.
+  const val=(j,c,adv)=>{const i=j.c.indexOf(c);if(i<0)return valeur(c,1,j,adv)+(j.c.length?.4:0);return i?valeur(c,j.n[i]+1,j,adv)-valeur(c,j.n[i],j,adv):niv(c,j.n[0]+1)-niv(c,j.n[0])};
+  const tour=(p,quoi,t,r,interdits,adv)=>{const b=bots[p],j=J[p],mel=l=>l.map(x=>[R(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),vus=[],up=bonus=>j.c.filter((c,i)=>(i||!bonus)&&j.n[i]<3);
+    const tirer=(o,ch,ban)=>{if(quoi!=="carte"){const l=mel(up(quoi==="bonus")).filter(c=>!o.includes(c)&&c!==ban);return l.find(c=>!vus.includes(c))||l[0]}
+      if(t&&R()<ch&&!o.some(c=>j.c.includes(c))){const l=mel(up(true)).filter(c=>!vus.includes(c));if(l.length)return l[0]}
+      const T=t?PA:PV,ok=c=>!j.c.includes(c)&&!o.includes(c)&&!interdits.includes(c)&&c!==ban&&!inc(c,[...j.c,...o]);const l=[...mel(T[r]),...(r!==1?mel(T[1]):[])].filter(ok);return l.find(c=>!vus.includes(c))||l[0]};
+    const ou=R()<.5?Math.floor(R()*3):-1;let o=[];for(let k=0;k<3;k++){const c=tirer(o,k===ou?1:0);if(!c)break;o.push(c)}if(!o.length)return;
+    let seuil;if(quoi==="carte"){const v=(t?PA:PV)[r].filter(c=>!j.c.includes(c)&&!interdits.includes(c)&&!inc(c,j.c)).map(c=>val(j,c,adv)),m=v.reduce((a,x)=>a+x,0)/v.length;seuil=m+.9*Math.sqrt(v.reduce((a,x)=>a+(x-m)**2,0)/v.length)}else seuil=Math.max(...up(quoi==="bonus").map(c=>val(j,c,adv)))-.03;
+    for(let e=0;e<3;e++){if(b.s<=0){if(R()>=.3)break}else if(Math.max(...o.map(c=>val(j,c,adv)))>=seuil||R()>=Math.max(.3,Math.min(1,b.s/3)))break;
+      const l=o.map((c,k)=>[b.s<=0?R():val(j,c,adv),k]).filter(([,k])=>j.rel[k]>0).sort((a,b)=>a[0]-b[0]);if(!l.length)break;const k=l[0][1];vus.push(o[k]);const c=tirer(o.filter((_,i)=>i!==k),.35,o[k]);if(!c)break;o[k]=c;j.rel[k]--}
+    const c=choisir(R,b,o.map(c=>[c,val(j,c,adv)])),i=j.c.indexOf(c);if(i<0){j.c.push(c);j.n.push(1)}else j.n[i]++;};
+  const prendre=(p,t,r,interdits,_,adv)=>tour(p,"carte",t,r,interdits,adv),ameliorer=(p,passif,adv)=>tour(p,passif?"bonus":"amelio",1,0,[],adv);
   const r1=[rang(),rang(),rang()];for(let t=0;t<3;t++)for(const p of[0,1])prendre(p,t?1:0,r1[t],[],1,null);
   let g=-1,durees=[];for(let m=1;m<=5&&J[0].s<3&&J[1].s<3;){
     if(m>1&&g>=0){const connu=[J[1].c[0],J[0].c[0]];const av=J.map(j=>j.perduManche);if(m===2||m===4){const r=rang();for(const p of[0,1])prendre(p,1,r,m>2?TARD:[],p===g?1:2,(bots[p].contre===false||bots[p].s<1)?null:connu[p])}else for(const p of[0,1])ameliorer(p,false,(bots[p].contre===false||bots[p].s<1)?null:connu[p]);
@@ -32,7 +39,7 @@ function jouer(graine,A,B,opt={}){const R=hasard(graine),rang=()=>{const x=R();r
     const depart=p=>{const b=bots[p];if(b.placer)return b.placer(R,p,J,S);const a=R()*Math.PI*2;return{x:p*320+48+R()*224,y:48+R()*544,dx:Math.cos(a),dy:Math.sin(a)}};
     const joueurs=J.map((j,p)=>({place:p,cartes:[...j.c],niveaux:[...j.n],cumuls:{...j.cu},forme:j.forme,depart:depart(p)}));
     const bs=S.creer({joueurs});let n=0;while(n<240*120&&!S.termine(bs)){S.pas(bs);n++}durees.push(n/240);
-    g=S.vivant(bs[0])?(S.vivant(bs[1])?-1:0):S.vivant(bs[1])?1:-1;if(opt.note)opt.note({i:graine,m,g,c:J.map(j=>j.c.map((c,i)=>c+j.n[i]))});if(g<0)continue;J[g].s++;const cp=S.compte(bs);
+    g=S.vivant(bs[0])?(S.vivant(bs[1])?-1:0):S.vivant(bs[1])?1:-1;if(opt.note)opt.note({i:graine,m,g,c:J.map(j=>j.c.map((c,i)=>c+j.n[i]))});if(g<0)continue;J[g].s++;J[1-g].rel=J[1-g].rel.map(x=>Math.min(3,x+1));const cp=S.compte(bs);
     J.forEach((j,p)=>{for(const c of j.c){if(c==="entrainement"||c==="croissance")j.cu[c]=(j.cu[c]||0)+1;else if(c==="rancune")j.cu[c]=(j.cu[c]||0)+(g!==p?1:0);else if(cp[p][c])j.cu[c]=(j.cu[c]||0)+cp[p][c]}});m++}
   return{g:J[0].s>J[1].s?0:1,s:[J[0].s,J[1].s],J,durees}}
 module.exports={jouer,valeur,niv,RG,W};

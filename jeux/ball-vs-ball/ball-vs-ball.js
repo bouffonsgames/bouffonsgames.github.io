@@ -696,7 +696,7 @@
   }
   const secret = (p) => !p.mode_test && !p.local && (p.statut === "draft" || p.statut === "choix");
   const vuDe = (p, j) => (!secret(p) || j.id === jeu.moi?.id ? j : { ...j, ...(p.statut === "draft" ? { cartes: [], niveaux: [] } : cartesAvant(j)) });
-  const prises = (j) => (Number.isInteger(j.avance) ? j.avance : (j.cartes || []).length);   // draft : combien de cartes il a déjà
+  const prises = (j) => (Number.isInteger(j.avance) ? j.avance : (j.cartes || []).length + (+j.extra || 0));   // draft : combien de cartes il a déjà
   // Score de la partie, toujours visible en Classique : « Manche 3 · Batzizi 2 – 1 Adam ».
   const eloDe = (p, j) => (p.classee && Number.isFinite(+j.elo) && j.elo != null ? ` <small class="bvb-elo-j">${+j.elo}</small>` : "");   // partie classée : l'Elo de chacun au début de la partie
   function renduScore(p) {
@@ -972,7 +972,7 @@
   const rangTour = (p, tour, offre) => Number.isInteger(p.rangs?.[tour]) ? p.rangs[tour] : rangOffre(offre);
   const bandeauRang = (r) => { if (r == null) return ""; const rg = BVB.RANGS[r]; return `<div class="bvb-bandeau rang-${r}" style="--rg:${rg.couleur}">${rg.emoji} Tour ${rg.nom}</div>`; };
   function renduDraft(p) {
-    const m = moi(), mes = m.cartes || [], tour = mes.length, rang = rangTour(p, tour, m.offre);
+    const m = moi(), mes = m.cartes || [], tour = prises(m), rang = rangTour(p, tour, m.offre);
     if (m.place != null && tour !== dernierTour) { dernierTour = tour; selection = survol = null; if (tour < 3) BVB.son(p.mode_test || rang == null ? "carte" : rang === 2 ? "rangPrisma" : rang ? "rangOr" : "rangArgent"); }
     const autres = p.joueurs.filter((j) => j.id !== m.id).map((j) => `<span>${pastille(j, j.place)} ${esc(j.pseudo)} · ${j.sac ? "cible sans pouvoir" : j.adverse ? (j.cartes || []).map((id) => `${BVB.CARTES[id].emoji} ${esc(BVB.CARTES[id].nom)}`).join(", ") : j.pret || prises(j) >= 3 ? "✅ prêt" : `${prises(j)}/3`}</span>`).join("");
     structureCartes();
@@ -986,10 +986,10 @@
     jeu.poser("#bvb-draft-haut", m.place == null ? `<p>Les joueurs choisissent leurs cartes…</p>` : essai(p) && (m.pret || tour >= 3)
       ? `<h2>${m.pret ? "✅ Tu es prêt" : "Tes 3 cartes"}</h2>${actions}${m.pret ? `<p class="bvb-attente">En attente des autres joueurs…</p>` : ""}`
       : tour < 3
-      ? `${classique(p) ? `<p class="bvb-manche-titre">Manche 1 · Le build</p>` : ""}${p.mode_test ? `<div class="bvb-bandeau test">🧪 Mode test · toutes les cartes</div>` : bandeauRang(rang)}<h2>Tour ${tour + 1} / 3 · Choisis ${BVB.TOURS[tour].choix}</h2>${actions}${choixNiveau}` +
-        `<div class="bvb-offre${p.mode_test ? " tout" : ""}">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`, p.mode_test ? niveauTest : 1)).join("")}</div>${DETAIL}` +
-        `${boutonReroll(p, m)}<p class="bvb-draft-aide">Clique sur une carte pour voir ta bille avec, puis valide.</p><button type="button" class="bouton plein" id="bvb-valider" hidden>Valider</button>`
-      : `<h2>✅ Tes 3 cartes sont prêtes</h2><p class="bvb-attente">En attente des autres joueurs…</p>`);
+      ? `${classique(p) ? `<p class="bvb-manche-titre">Manche 1 · Le build</p>` : ""}${p.mode_test ? `<div class="bvb-bandeau test">🧪 Mode test · toutes les cartes</div>` : bandeauRang(rang)}<h2>Tour ${tour + 1} / 3 · Choisis ${BVB.TOURS[tour].choix}${(m.offre || []).some((id) => mes.includes(id)) ? ", ou une amélioration" : ""}</h2>${actions}${choixNiveau}` +
+        `${offreHTML(p, m)}${DETAIL}` +
+        `<p class="bvb-draft-aide">Clique sur une carte pour voir ta bille avec, puis valide.</p><button type="button" class="bouton plein" id="bvb-valider" hidden>Valider</button>`
+      : `<h2>✅ Ta bille est prête</h2><p class="bvb-attente">En attente des autres joueurs…</p>`);
     jeu.poser("#bvb-draft-autres", simulable(p) ? `<div class="bvb-camps">${campHTML(p, 0)}</div>` : autres);
     majSelection();
   }
@@ -1001,11 +1001,27 @@
       `<figure class="bvb-apercu"><canvas id="bvb-apercu" width="300" height="300"></canvas><figcaption id="bvb-apercu-titre"></figcaption></figure>` +
       `<div id="bvb-draft-autres" class="bvb-autres"></div></div>`;
   }
-  const boutonReroll = (p, m) => {
-    if (p.mode_test || m.place == null) return "";
-    const n = +m.rerolls || 0;
-    return `<button type="button" class="bvb-reroll" data-reroll ${n < 1 ? "disabled" : ""} title="3 autres cartes du même rang">🎲 ${n < 1 ? "Plus de reroll" : `Reroll · ${n} restant${n > 1 ? "s" : ""}`}</button>`;
-  };
+  // Les 3 cartes proposées, chacune avec son reroll (3 par emplacement pour la partie, +1 partout quand on perd). Une carte qu'on a déjà = une amélioration.
+  const niveauDe = (m, id) => Math.max(1, Math.min(3, +(m.niveaux || [])[(m.cartes || []).indexOf(id)] || 1));
+  const aDeja = (m, id) => (m.cartes || []).includes(id);
+  let emplacementNeuf = null;   // { place, t } : seul l'emplacement relancé rejoue son arrivée
+  function offreHTML(p, m) {
+    if (p.mode_test) return `<div class="bvb-offre tout">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`, niveauTest)).join("")}</div>`;
+    const offre = m.offre || [], rel = Array.isArray(m.relances) ? m.relances : [3, 3, 3], ame = ameliore(p), neuf = emplacementNeuf && Date.now() - emplacementNeuf.t < 1500 ? emplacementNeuf.place : null;
+    const reste = !ame || (m.cartes || []).filter((id, i) => (i || !etapeBonus(p)) && niveauDe(m, id) < 3).length > offre.length;   // amélioration : rien d'autre à montrer
+    return `<div class="bvb-offre places${neuf != null ? " calme" : ""}" style="--n:${Math.max(1, offre.length)}">${offre.map((id, k) => {
+      const monte = aDeja(m, id), n = monte ? niveauDe(m, id) : 0, nb = +rel[k] || 0, nom = BVB.CARTES[id]?.nom || "";
+      return `<div class="bvb-place${monte ? " monte" : ""}${neuf === k ? " neuf" : ""}">${monte && !ame ? `<span class="bvb-ruban">⬆ Amélioration</span>` : ""}` +
+        carteHTML(id, `data-choisir="${id}"`, monte ? n + 1 : 1, monte ? `<span class="bvb-montee">Niv ${n} → ${n + 1}</span>` : "") +
+        (reste ? `<button type="button" class="bvb-reroll" data-reroll="${k}" ${nb < 1 ? "disabled" : ""} aria-label="Changer ${esc(nom)}, ${nb} reroll${nb > 1 ? "s" : ""}">🎲<span class="bvb-des" aria-hidden="true">${[0, 1, 2].map((q) => `<i class="${q < nb ? "" : "vide"}"></i>`).join("")}</span></button>` : "") + `</div>`;
+    }).join("")}</div>`;
+  }
+  // Après une manche perdue : un reroll de plus sous chaque carte.
+  function bonusPerdant(p, m) {
+    const h = (p.historique || []).filter((x) => !x.rejouee).pop(); if (!h?.classement || p.mode_test) return "";
+    const perdu = h.classement[m.place] === Math.max(...h.classement) && h.gagnant !== m.place;
+    return perdu ? `<p class="bvb-bonus">🎲 Manche perdue : +1 reroll sous chaque carte (3 au maximum).</p>` : "";
+  }
   const ORDINAUX = ["1ᵉʳ", "2ᵉ", "3ᵉ", "4ᵉ", "5ᵉ", "6ᵉ", "7ᵉ", "8ᵉ", "9ᵉ"];
   // Résultat de la manche qui vient de finir.
   function resultatHTML(p) {
@@ -1036,27 +1052,19 @@
     else if (fait) {
       haut = `${titre}<h2>✅ ${[resume(m.premier_choix), resume(m.dernier_choix)].filter(Boolean).join("<br>✅ ") || "C'est noté"}</h2><p class="bvb-attente">En attente des autres joueurs…</p>`;
     } else if (etapeBonus(p)) {   // le vainqueur : un passif de plus à améliorer (la carte 0 est le pouvoir)
-      const nvx = (m.cartes || []).map((c, i) => Math.max(1, Math.min(3, +(m.niveaux || [])[i] || 1)));
       haut = `<p class="bvb-manche-titre">🏆 Bonus du vainqueur</p><h2>Améliore un passif en plus</h2><p class="bvb-draft-aide sous">✅ ${resume(m.premier_choix)}. Tu as gagné la manche : un de tes passifs gagne un niveau de plus.</p>` +
-        `<div class="bvb-offre amelio">${(m.cartes || []).map((id, i) => (i === 0 ? "" : nvx[i] >= 3
-          ? carteHTML(id, `disabled aria-disabled="true"`, 3, `<span class="bvb-montee max">Niveau max</span>`)
-          : carteHTML(id, `data-choisir="${id}"`, nvx[i] + 1, `<span class="bvb-montee">Niv ${nvx[i]} → ${nvx[i] + 1}</span>`))).join("")}</div>${DETAIL}` +
+        `${offreHTML(p, m)}${DETAIL}` +
         `<button type="button" class="bouton plein" id="bvb-valider" hidden>Valider</button>`;
     } else if (role === "passif") {
       const choixNiveau = p.mode_test ? `<div class="bvb-niveaux" role="group" aria-label="Niveau de la carte">Niveau :${[1, 2, 3].map((v) =>
         `<button type="button" data-niveau="${v}" class="${v === niveauTest ? "actif" : ""}" aria-pressed="${v === niveauTest}">${v}</button>`).join("")}</div>` : "";
       haut = `${titre}${p.mode_test ? `<div class="bvb-bandeau test">🧪 Mode test · tous les passifs</div>` : bandeauRang(Number.isInteger(p.rang_choix) ? p.rang_choix : rangOffre(m.offre))}` +
-        `<h2>Choisis un nouveau passif</h2>${choixNiveau}` +
-        `<div class="bvb-offre${p.mode_test ? " tout" : ""}">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`, p.mode_test ? niveauTest : 1)).join("")}</div>${DETAIL}` +
-        `${boutonReroll(p, m)}${(+m.rerolls || 0) > 1 ? `<p class="bvb-bonus">🎲 Tu as perdu une manche : tu as un reroll de plus.</p>` : ""}` +
+        `<h2>${(m.offre || []).some((id) => aDeja(m, id)) ? "Un nouveau passif, ou une amélioration ?" : "Choisis un nouveau passif"}</h2>${choixNiveau}` +
+        `${offreHTML(p, m)}${DETAIL}${bonusPerdant(p, m)}` +
         `<button type="button" class="bouton plein" id="bvb-valider" hidden>Valider</button>`;
     } else {
-      const nvx = (m.cartes || []).map((c, i) => Math.max(1, Math.min(3, +(m.niveaux || [])[i] || 1)));
-      haut = `${titre}<h2>Améliore une carte</h2><p class="bvb-draft-aide sous">Ton pouvoir ou un de tes passifs gagne un niveau. Le pouvoir ne monte qu'aux manches 3 et 5.</p>` +
-        `<div class="bvb-offre amelio">${(m.cartes || []).map((id, i) => nvx[i] >= 3
-          ? carteHTML(id, `disabled aria-disabled="true"`, 3, `<span class="bvb-montee max">Niveau max</span>`)
-          : carteHTML(id, `data-choisir="${id}"`, nvx[i] + 1, `<span class="bvb-montee">Niv ${nvx[i]} → ${nvx[i] + 1}</span>`)).join("")}</div>${DETAIL}` +
-        `${(+m.bonus || 0) > 0 ? `<p class="bvb-bonus">🎲 Ton reroll bonus est gardé pour ton prochain choix de carte.</p>` : ""}` +
+      haut = `${titre}<h2>Améliore une carte</h2><p class="bvb-draft-aide sous">Ton pouvoir ou un de tes passifs gagne un niveau.</p>` +
+        `${offreHTML(p, m)}${DETAIL}${bonusPerdant(p, m)}` +
         `<button type="button" class="bouton plein" id="bvb-valider" hidden>Valider</button>`;
     }
     jeu.poser("#bvb-draft-haut", haut);
@@ -1074,11 +1082,11 @@
   function majSelection() {
     document.querySelectorAll(".bvb-offre [data-choisir]").forEach((b) => b.classList.toggle("choisie", b.dataset.choisir === selection));
     const v = $("#bvb-valider"), c = selection && BVB.CARTES[selection];
-    const p = jeu.partie, amel = ameliore(p);
-    majDetail(p, amel);
+    const p = jeu.partie, amel = !p?.mode_test && aDeja(moi(), survol || selection);
+    majDetail(p, !p?.mode_test && aDeja(moi(), selection));
     if (v) {
       v.hidden = !c;
-      if (c && amel) { const m = moi(), i = (m.cartes || []).indexOf(selection); v.textContent = `Améliorer ${c.emoji} ${c.nom} au niveau ${Math.min(3, (+(m.niveaux || [])[i] || 1) + 1)}`; }
+      if (c && aDeja(moi(), selection)) { const m = moi(), i = (m.cartes || []).indexOf(selection); v.textContent = `Améliorer ${c.emoji} ${c.nom} au niveau ${Math.min(3, (+(m.niveaux || [])[i] || 1) + 1)}`; }
       else if (c) v.textContent = `Valider ${c.emoji} ${c.nom}${p?.mode_test ? ` (niveau ${niveauTest})` : ""}`;
     }
     const tt = $("#bvb-apercu-titre"), vu = (survol || selection) && BVB.CARTES[survol || selection];
@@ -1093,10 +1101,11 @@
     try { jeu.recevoir(await jeu.appel(amel ? "ameliorer" : "choisir", amel || !p?.mode_test ? { carte: id } : { carte: id, niveau: niveauTest })); if (etapeBonus(jeu.partie) && p?.statut === "choix") $("#bvb-draft-haut")?.scrollIntoView({ block: "center", behavior: "smooth" }); else if (p?.mode_test) window.scrollTo({ top: 0, behavior: "smooth" }); } catch (err) { $("#erreur-jeu").textContent = err.message; }
     envoiChoix = false;
   }
-  async function reroll() {
+  async function reroll(place) {
     if (envoiChoix) return;
     envoiChoix = true; BVB.son("carte");
-    try { selection = survol = null; jeu.recevoir(await jeu.appel("reroll")); } catch (err) { $("#erreur-jeu").textContent = err.message; }
+    const avant = (moi().offre || [])[place];
+    try { const p = await jeu.appel("reroll", { place }); if (selection === avant) selection = null; survol = null; emplacementNeuf = { place, t: Date.now() }; $("#erreur-jeu").textContent = ""; jeu.recevoir(p); } catch (err) { $("#erreur-jeu").textContent = err.message; }
     envoiChoix = false;
   }
   document.addEventListener("mouseover", (e) => {
@@ -1109,7 +1118,7 @@
     const l = e.target.closest("[data-labo], [data-vitesse], [data-labo-niveau]"); if (l) return actionLabo(l);
     const nv = e.target.closest("[data-niveau]");
     if (nv) { niveauTest = +nv.dataset.niveau; BVB.son("choix"); if (jeu.partie?.statut === "draft") renduDraft(jeu.partie); if (jeu.partie?.statut === "choix") renduChoix(jeu.partie); return; }
-    if (e.target.closest("[data-reroll]")) return reroll();
+    const rr = e.target.closest("[data-reroll]"); if (rr) return reroll(+rr.dataset.reroll);
     const b = e.target.closest("[data-choisir]"); if (!b) return;
     if (selection === b.dataset.choisir) return valider(selection);   // 2ᵉ clic sur la même carte = valider
     selection = b.dataset.choisir; BVB.son("choix"); majSelection();
@@ -1117,7 +1126,7 @@
   // Bibliothèque des cartes (accueil et salon)
   function renduBiblio() {
     document.querySelectorAll("[data-bvb-biblio]").forEach((el) => {
-      el.innerHTML = `<h2>Les cartes</h2><p class="bvb-biblio-aide">Avant chaque combat, chacun choisit 1 pouvoir, puis 2 passifs (1 carte parmi 3 à chaque fois). À chaque tour, tout le monde tombe sur le même rang : Argent (40 %), Or (40 %) ou Prismatique (20 %). Chaque carte peut monter jusqu'au niveau 3 : clique sur une carte pour la voir en combat et lire ses niveaux.</p>` +
+      el.innerHTML = `<h2>Les cartes</h2><p class="bvb-biblio-aide">Avant chaque combat, chacun choisit 1 pouvoir, puis 2 passifs (1 carte parmi 3 à chaque fois). Le bouton 🎲 sous une carte la remplace : 3 fois par emplacement pour toute la partie, et +1 si tu perds une manche. Une carte que tu as déjà peut revenir : la prendre l'améliore. À chaque tour, tout le monde tombe sur le même rang : Argent (40 %), Or (40 %) ou Prismatique (20 %). Chaque carte peut monter jusqu'au niveau 3 : clique sur une carte pour la voir en combat et lire ses niveaux.</p>` +
         `<p class="bvb-biblio-aide">En mode Classique, on garde son pouvoir toute la partie, et on gagne une carte entre les manches : un nouveau passif aux manches 2 et 4, un niveau de plus sur une carte aux manches 3 et 5. Le vainqueur d'une manche améliore en plus un de ses passifs. En 1 contre 1, le premier à 3 manches gagne ; à plusieurs, on joue 5 manches aux points.</p>` +
         BVB.TYPES.map((ty, i) => {
           const ids = Object.keys(BVB.CARTES).filter((id) => BVB.CARTES[id].type === i && !BVB.CARTES[id].retiree), grille = (l) => `<div class="bvb-biblio-grille">${l.map((id) => carteHTML(id, `data-apercu="${id}" title="Voir en combat"`)).join("")}</div>`;
@@ -2088,11 +2097,11 @@
     const cv = $("#bvb-apercu"), m = moi(), p = jeu.partie;
     if (!cv || m.place == null || !cv.offsetParent) return;
     // Draft : les cartes prises + celle regardée. Entre les manches : toutes ses cartes, + le passif regardé, ou + 1 niveau sur la carte regardée.
-    const choix = p?.statut === "choix", amel = ameliore(p), vu = m.choix_fait ? null : survol || selection;
+    const choix = p?.statut === "choix", amel = !p?.mode_test && aDeja(m, survol || selection), vu = m.choix_fait ? null : survol || selection;
     const mes = choix ? m.cartes || [] : (m.cartes || []).slice(0, 3);
     let cartes = mes, niveaux = mes.map((c, i) => Math.max(1, Math.min(3, +(m.niveaux || [])[i] || 1)));
     if (vu && amel) { const i = mes.indexOf(vu); if (i >= 0) niveaux = niveaux.map((n, k) => (k === i ? Math.min(3, n + 1) : n)); }
-    else if (vu && (choix || mes.length < 3) && !mes.includes(vu)) { cartes = [...mes, vu]; niveaux = [...niveaux, p?.mode_test ? niveauTest : 1]; }
+    else if (vu && (choix || prises(m) < 3) && !mes.includes(vu)) { cartes = [...mes, vu]; niveaux = [...niveaux, p?.mode_test ? niveauTest : 1]; }
     const cle = `${m.id}:${cartes.join(",")}:${niveaux.join(",")}`;
     if (!vitrine || vitrine.cle !== cle) vitrine = creerVitrine(m, cartes, niveaux, cle);
     animerVitrine(vitrine, cv, m, dt);

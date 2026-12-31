@@ -23,8 +23,8 @@ Object.assign(window.BVB, {
   CARTES: {
     // ---------------------------------------------------------------- Pouvoirs Argent (classement de l'utilisateur, 27 décembre)
     bombe: { type: 0, rang: 0, nom: "Bombe", emoji: "🧨",
-      desc: "Toutes les 5 s, tu lances une bombe là où l'ennemi va passer. Elle explose au bout de 2 s : 12 dégâts aux billes proches (pas à toi). Tes chocs : 2 dégâts.",
-      niv2: "Explosion un peu plus grande, 15 dégâts. Chocs : 2,5 dégâts.", niv3: "Tu lances 2 bombes à la fois sur son chemin (15 dégâts chacune)." },
+      desc: "Toutes les 3,5 s, tu lances 2 bombes au hasard autour de toi. Elles explosent au bout de 2 s : 12 dégâts chacune aux billes proches (pas à toi). Tes chocs : 3,5 dégâts.",
+      niv2: "Explosions un peu plus grandes. Chocs : 4 dégâts.", niv3: "Tu lances 3 bombes à la fois." },
     ballon: { type: 0, rang: 0, nom: "Ballon", emoji: "🎈",
       desc: "Plus tu prends de dégâts, plus tu gonfles. Gonflé à bloc, tu te vides d'un coup et fonces dans tous les sens : tes chocs font +12 dégâts et tu prends 2 fois moins de dégâts. Puis tu regonfles. Tes chocs : 4 dégâts.",
       niv2: "Tu gonfles plus vite, donc tu te propulses plus souvent (+14 dégâts aux chocs).", niv3: "POP final : à la fin de la vidange, tu éclates dans un gros « POP » qui fait 20 dégâts autour de toi (+16 dégâts aux chocs)." },

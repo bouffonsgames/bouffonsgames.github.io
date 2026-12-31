@@ -58,7 +58,7 @@
       puante: { lent: 1, force: [1, 1, 1] },
       prisonnier: { lent: 1, force: [0.85, 0.9, 1.2] },
       canon: { lent: 1, force: [1.05, 1.05, 1.25] },
-      bombe: { lent: [0.85, 0.88, 0.9], force: [1.35, 1.25, 1.25] },
+      bombe: { lent: [0.85, 0.88, 0.9], force: [1.25, 1.2, 1.15] },
       ballon: { force: [1, 1, 1] },
       pics: { lent: 1, force: [0.95, 1, 1.4] },
       eclair: { lent: 1, force: [1, 0.85, 1.2] },
@@ -130,7 +130,7 @@
     // Dragon de feu (id « feu », l'ancien Pyromane) : souffle = durée, élan = il inspire avant ; ouvre = demi-angle du cône ; mur : le feu laissé là où le souffle touche le bord. brulure, tick, vitesse : pour toute bille en feu.
     feu: { choc: 3.5, periode: [5, 5, 8.25], elan: 0.7, souffle: [0.45, 0.45, 2], suit: [0, 0, 4], portee: [250, 290, 290], ouvre: [0.3, 0.62, 0.62], vise: 9, tous: [0.5, 0.5, 1], degats: [5, 5.5, 5.5], brulure: 3, dps: [2.3, 2.6, 2.8], vitesse: 1.25,
       mur: { duree: [4, 6, 6], longueur: [70, 70, 70], etale: [0, 110, 110], degats: [3.5, 3.75, 4], max: 6 }, boum: { degats: [5, 5.5, 6], pousse: 950, attente: 1 } },
-    bombe: { choc: [2, 2.5, 2.5], periode: [5, 5.75, 5.75], meche: 2, jet: 330, ecart: 90, rayon: [150, 162, 162], degats: [12, 15, 15], nombre: [1, 1, 2] },
+    bombe: { choc: [3.5, 4, 4], periode: [3.5, 3.5, 3.5], meche: 2, jet: [100, 330], rayon: [150, 162, 162], degats: [12, 12, 12], nombre: [2, 2, 3] },
     puante: { choc: 3, periode: [4.25, 5.25, 8], emission: [3, 4, 4], vie: 2.6, nuage: 40, cumul: [3, 4.5, 4.5], max: 6, dps: 0.5, baisse: 0.8, max_points: 48, sortie: 2.07 },
     ballon: { choc: 4, seuil: [25, 22, 22], gonfle: 0.6, vidange: 2, vitesse: 2.3, bonus: [12, 14, 16], reduction: 0.5, virage: 7, pop: 120, popDegats: 20 },
     onde: { periode: [4, 3.5, 3.5], rayon: 190, pousse: [650, 850, 850], degats: [4, 5, 5], ecrase: 5, force: 3.38, forceNiv: [1, 0.776, 0.729] },
@@ -1093,15 +1093,11 @@
       normaliser(bs, b); E(bs, { quoi: "charge", place: b.place });
     },
     bombe(bs, b) {
-      // La bille vise : la bombe tombe là où l'ennemi sera au moment de l'explosion (avec les rebonds), pas plus loin que « jet ». ecart : l'imprécision.
-      const nb = V(b, "bombe", "nombre"), R = REGLES.bombe, M = 30, l = cibles(bs, b), pts = [], h = V(b, "bombe", "meche"); if (!l.length) return;
-      const plie = (p, r) => { const L = TAILLE - 2 * r; let q = (p - r) % (2 * L); if (q < 0) q += 2 * L; return r + (q > L ? 2 * L - q : q); };   // position après rebonds
+      // Pluie de bombes : elles partent dans tous les sens autour de la bille, sans viser personne. Le hasard vient de la graine.
+      if (!cibles(bs, b).length) return;
+      const nb = V(b, "bombe", "nombre"), [d0, d1] = REGLES.bombe.jet, M = 30, a0 = bs.alea() * TOUR;
       for (let i = 0; i < nb; i++) {
-        const c = l[i % l.length], q = i >= l.length ? h * 0.5 : h, k = ancre(c) ? 0 : q; let x = plie(c.x + c.vx * k, c.r), y = plie(c.y + c.vy * k, c.r);   // un seul ennemi : la 2ᵉ bombe tombe sur son chemin, à mi-parcours
-        const an = bs.alea() * TOUR, e = Math.sqrt(bs.alea()) * R.ecart; x += cos(an) * e; y += sin(an) * e;
-        const dx = x - b.x, dy = y - b.y, d = Math.sqrt(dx * dx + dy * dy) || 1, m = Math.min(1, R.jet / d); pts.push([borne(b.x + dx * m, M, TAILLE - M), borne(b.y + dy * m, M, TAILLE - M)]);
-      }
-      for (const [x, y] of pts) {
+        const a = angleNorm(a0 + (i * TOUR) / nb), d = d0 + bs.alea() * (d1 - d0), x = borne(b.x + cos(a) * d, M, TAILLE - M), y = borne(b.y + sin(a) * d, M, TAILLE - M);
         bs.bombes.push({ id: ++bs.idObj, x, y, x0: b.x, y0: b.y, place: b.place, n: bs.n, reste: S(V(b, "bombe", "meche")), meche: S(V(b, "bombe", "meche")), rayon: V(b, "bombe", "rayon") * T(b), degats: P(b, V(b, "bombe", "degats")) });
         E(bs, { quoi: "bombePose", place: b.place, x, y });
       }
