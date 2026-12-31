@@ -2159,7 +2159,7 @@
       dessinerRayonAnge(s, b, temps);
     }
     if (b.pouvoir === "roi" && BVB.roi?.pret()) BVB.roi.armee(ctx, b, temps, nv(b, "roi"));
-    if (b.pouvoir === "roulette") BVB.roulette.numero(ctx, b, temps);
+    if (b.pouvoir === "roulette") BVB.roulette.numero(ctx, b);
     if (b.main) BVB.joker.nom(ctx, b, SIM.T(b), temps);
     if (a(b, "premier_sang")) dessinerPremierSang(s, b, temps);
   }
@@ -2364,7 +2364,7 @@
       if (a1("echo")) { const dx = Math.sin(temps * 1.6) * 14, dy = 10 + Math.cos(temps * 1.6) * 6; dessinerBoule(cx + dx, cy + dy, m, pl, null, 0, 0, b.r, null, { alpha: 0.22 }); }
       const sa = v.ange?.[pl];   // l'Ange tremble et recule : la bille suit ses ailes
       dessinerBoule(cx + (sa ? sa.ox * b.r : 0), cy + (sa ? sa.oy * b.r : 0), m, pl, null, v.flashV * 0.4, 0, b.r, ecrasement(s, b, pl), optionsBoule(s, b, pl, temps));
-      if (b.pouvoir === "roulette") BVB.roulette.numero(ctx, b, temps, false);
+      if (b.pouvoir === "roulette") BVB.roulette.numero(ctx, b);
       if (b.pouvoir === "prisonnier") BVB.prisonnier?.plaques(ctx, b);
       if (b.pouvoir === "samourai") dessinerColere(s, b, temps);
       devant(s, b, pl, 0, temps); s.sam?.dessus(ctx, s.bs);

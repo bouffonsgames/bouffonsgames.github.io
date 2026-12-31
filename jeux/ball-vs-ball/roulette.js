@@ -43,12 +43,11 @@
     ctx.restore();
   }
   // Le numéro tombé, tout seul : il monte de la bille, reste au-dessus d'elle jusqu'au choc, puis redescend dedans et disparaît.
-  function numero(ctx, b, temps, haut = true) {
+  function numero(ctx, b) {
     const q = b.roul && (b.pret ? b.roul : b.roul.avant); if (!q) return; const age = Math.max(0, (b.t - q.n) / 240), fin = b.pret ? 0 : borne(depuis(b) / 0.28); if (fin >= 1) return;
-    const m = 1 - (1 - borne(age / 0.28)) ** 3, e = b.r / 48, k = (0.35 + 0.65 * m) * (1 - 0.55 * fin * fin) * (1 + 0.16 * Math.sin(borne(age / 0.28) * Math.PI)) * e, d = (30 + (haut ? 66 : 58) * m * (1 - fin * fin)) * e;
-    const u = haut ? borne((132 * e - b.y) / (44 * e)) : 0, tour = u * u * (3 - 2 * u) * Math.PI, cote = b.x > BVB.sim.TAILLE / 2 ? -1 : 1;   // près du mur du haut, il glisse autour de la bille pour passer dessous
-    ctx.save(); ctx.translate(b.x + Math.sin(tour) * d * 1.12 * cote, b.y - Math.cos(tour) * d); ctx.scale(k, k); ctx.font = '900 62px "Bricolage Grotesque", system-ui, sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    const al = borne(age / 0.08) * (1 - fin * fin); ctx.globalAlpha = al * 0.4; ctx.fillStyle = "#000"; ctx.fillText(q.vaut, 0, 5); ctx.globalAlpha = al; ctx.fillStyle = "#fff"; ctx.fillText(q.vaut, 0, 2); ctx.restore();   // une ombre légère dessous, pour rester lisible sur toutes les maps
+    const m = 1 - (1 - borne(age / 0.28)) ** 3, e = b.r / 48, k = (0.35 + 0.65 * m) * (1 - 0.55 * fin * fin) * (1 + 0.16 * Math.sin(borne(age / 0.28) * Math.PI)) * e, d = (30 + 50 * m * (1 - fin * fin)) * e;
+    ctx.save(); ctx.translate(b.x, b.y - d); ctx.scale(k, k); ctx.font = '900 40px "Bricolage Grotesque", system-ui, sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const al = borne(age / 0.08) * (1 - fin * fin); ctx.globalAlpha = al * 0.4; ctx.fillStyle = "#000"; ctx.fillText(q.vaut, 0, 3.5); ctx.globalAlpha = al; ctx.fillStyle = "#fff"; ctx.fillText(q.vaut, 0, 1.5); ctx.restore();   // une ombre légère dessous, pour rester lisible sur toutes les maps
   }
   BVB.roulette = { dessiner, numero, teinte };
 })();
