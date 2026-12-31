@@ -362,7 +362,6 @@
         for (let k = 0; k < 4 + e.n * 3; k++) { const an = R() * 6.28, v = 90 + R() * 170; fx.eclat(e.x + Math.cos(an) * b.r, e.y + Math.sin(an) * b.r, Math.cos(an) * v, Math.sin(an) * v, 0.3 + R() * 0.25, 3 + R() * 4, k % 2 ? C(e.place) : "#8b93a7"); }
         if (e.n > 1) son("vwoosh", 0.25, 120); break;
       case "jokerCarte": son("vwoosh", 0.22, 40); break;   // Joker
-      case "jokerRejette": son("vwoosh", 0.4, 60); break;
       case "jokerCombo": {   // plus le combo est rare, plus c'est gros
         const g = Math.min(9, e.force);
         fx.anneau(b.x, b.y, b.r, b.r + 50 + g * 12, 0.4, 4 + g * 0.6, "#ffd23d"); fx.lueur(b.x, b.y, 120 + g * 24, 0.25, "#ffe9a0"); if (g > 2) s.secousse = Math.max(s.secousse, 3 + g);

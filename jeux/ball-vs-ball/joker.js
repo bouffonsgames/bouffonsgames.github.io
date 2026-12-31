@@ -24,9 +24,9 @@
     const M = b.main; if (!M) return; const R = BVB.sim.REGLES.joker, montre = M.montre != null;
     M.cartes.forEach((q, i) => {
       if (q.partie) return; const age = M.t - q.ne; if (age < 0) return;
-      const jete = M.jeter?.includes(i) ? adouci((M.t - M.jete) / R.rejette) : 0, dore = montre && q.m > 1, leve = dore ? adouci((M.t - M.montre) / 0.18) : 0, sort = adouci(age / 0.16);
-      const an = M.a + (i - (M.cartes.length - 1) / 2) * R.ecart, k = T * (0.6 + 0.4 * sort) * (1 + 0.14 * leve), d = b.r + (H * T) * (-0.45 + 0.8 * sort + 0.42 * leve + 0.9 * jete) + (dore ? Math.sin(temps * 14 + i) * 1.2 : 0);
-      const x = b.x + Math.cos(an) * d, y = b.y + Math.sin(an) * d; carte(ctx, x, y, an + jete * 1.2, k, q, dore, 1 - jete);
+      const dore = montre && q.m > 1, leve = dore ? adouci((M.t - M.montre) / 0.18) : 0, sort = adouci(age / 0.16);
+      const an = M.a + (i - (M.cartes.length - 1) / 2) * R.ecart, k = T * (0.6 + 0.4 * sort) * (1 + 0.14 * leve), d = b.r + (H * T) * (-0.45 + 0.8 * sort + 0.42 * leve) + (dore ? Math.sin(temps * 14 + i) * 1.2 : 0);
+      const x = b.x + Math.cos(an) * d, y = b.y + Math.sin(an) * d; carte(ctx, x, y, an, k, q, dore, 1);
       if (dore && leve > 0.6) {   // ce que la carte va vraiment faire
         const dx = b.x + Math.cos(an) * (d + H * k * 0.5 + 13), dy = b.y + Math.sin(an) * (d + H * k * 0.5 + 13); ctx.save(); ctx.font = '900 21px "Bricolage Grotesque", system-ui, sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = 5; ctx.strokeStyle = "#3a1d00"; ctx.strokeText(q.vaut * q.m, dx, dy); ctx.fillStyle = "#ffd84a"; ctx.fillText(q.vaut * q.m, dx, dy); ctx.restore();
       }
