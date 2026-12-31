@@ -361,6 +361,16 @@
         fx.anneau(e.x, e.y, b.r + 14 + e.n * 8, b.r, 0.22, 3 + e.n * 0.6, C(e.place));
         for (let k = 0; k < 4 + e.n * 3; k++) { const an = R() * 6.28, v = 90 + R() * 170; fx.eclat(e.x + Math.cos(an) * b.r, e.y + Math.sin(an) * b.r, Math.cos(an) * v, Math.sin(an) * v, 0.3 + R() * 0.25, 3 + R() * 4, k % 2 ? C(e.place) : "#8b93a7"); }
         if (e.n > 1) son("vwoosh", 0.25, 120); break;
+      case "jokerCarte": son("vwoosh", 0.22, 40); break;   // Joker
+      case "jokerRejette": son("vwoosh", 0.4, 60); break;
+      case "jokerCombo": {   // plus le combo est rare, plus c'est gros
+        const g = Math.min(9, e.force);
+        fx.anneau(b.x, b.y, b.r, b.r + 50 + g * 12, 0.4, 4 + g * 0.6, "#ffd23d"); fx.lueur(b.x, b.y, 120 + g * 24, 0.25, "#ffe9a0"); if (g > 2) s.secousse = Math.max(s.secousse, 3 + g);
+        for (let k = 0; k < 8 + g * 5; k++) { const an = R() * 6.28, v = 140 + R() * 220; fx.eclat(b.x + Math.cos(an) * b.r, b.y + Math.sin(an) * b.r, Math.cos(an) * v, Math.sin(an) * v, 0.4 + R() * 0.4, 3 + R() * 5, k % 2 ? "#ffd23d" : "#fff6cf"); }
+        son("crit", Math.min(1, 0.45 + g * 0.07), 60); break;
+      }
+      case "jokerLance": son("vwoosh", 0.5, 30); break;
+      case "carteTouche": for (let k = 0; k < (e.m > 1 ? 16 : 8); k++) { const an = R() * 6.28, v = 130 + R() * 240; fx.eclat(e.x, e.y, Math.cos(an) * v, Math.sin(an) * v, 0.25 + R() * 0.3, 3 + R() * 5, e.m > 1 ? (k % 2 ? "#ffd23d" : "#fff6cf") : k % 2 ? "#ffffff" : C(e.place)); } if (e.m > 1) fx.anneau(e.x, e.y, 6, 50, 0.25, 4, "#ffd23d"); son("choc", e.m > 1 ? 0.7 : 0.4, 40); break;
       case "missilePortail": fx.lueur(e.x, e.y, 60, 0.15, "#ffffff"); son("vwoosh", 0.3, 60); break;
       case "mur":
         if (b.pouvoir === "portail") break;   // il ne cogne pas le mur : il le traverse
@@ -785,7 +795,7 @@
     const p = Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 24 : 46, an = i * Math.PI / 5; return [50 + r * Math.sin(an), 52 - r * Math.cos(an)].map((v) => v.toFixed(1)).join(" "); });
     return `<svg viewBox="0 0 100 100" aria-hidden="true"><path class="e4" d="M${p.join("L")}Z"/>${p.map((q, i) => `<path class="e${[1, 2, 1, 3, 2, 3, 3, 2, 1, 0][i]}" d="M50 52L${q}L${p[(i + 1) % 10]}Z"/>`).join("")}</svg>`;
   })();
-  const ZOOM = { epee: 108, batte: 112, tourelle: 108, trou_noir: 108, chaos: 112, prisonnier: 125, ange: 120, roi: 112, feu: 118, glace: 118, champ: 112, blast: 125, bombe: 118, chrono: 125, toile: 125, samourai: 125, miroir: 118, portail: 118, pics: 135, oeil: 130 };   // pouvoirs qui prennent de la place (145 sinon)
+  const ZOOM = { epee: 108, batte: 112, tourelle: 108, trou_noir: 108, chaos: 112, prisonnier: 125, ange: 120, roi: 112, feu: 118, glace: 118, champ: 112, blast: 125, bombe: 118, chrono: 125, toile: 125, samourai: 125, miroir: 118, portail: 118, joker: 112, pics: 135, oeil: 130 };   // pouvoirs qui prennent de la place (145 sinon)
   // À 3 et 4 joueurs, certains pouvoirs ont des dégâts réglés à part (PLUSIEURS dans simulation.js) : la carte le dit.
   function mentionPlusieurs(id, niv) {
     const n = jeu.partie ? nbJoueurs(jeu.partie) : 2, r = BVB.sim.PLUSIEURS[n]?.[id]; if (!r) return "";
@@ -1225,7 +1235,7 @@
   // Couleur de chaque pouvoir (jauge de recharge, lueur des niveaux)
   const COULEUR_POUVOIR = { pics: "#3ee08f", trou_noir: "#b07bff", parasite: "#c48bff", missile: "#ff5a5a", taureau: "#ff7a45", feu: "#ff8a2e", bombe: "#ffcf6a",
     puante: "#8fe05a", ballon: "#ff8ad8", onde: "#4fb3ff", eclair: "#6fd0ff", canon: "#ffb347", champ: "#c77dff", chaos: "#ffb347", epee: "#cfd9f2", batte: "#e3a560", prisonnier: "#c3cde2", toile: "#e8ecff", tourelle: "#9fb3c8",
-    blast: "#ff2d6f", glace: "#9fdcff", miroir: "#dff6ff", portail: "#b26bff", teleporteur: "#b26bff", oeil: "#ff3b3b", ange: "#ffd76a", chrono: "#dfe6ff", roi: "#ffd23d",
+    blast: "#ff2d6f", glace: "#9fdcff", miroir: "#dff6ff", portail: "#b26bff", joker: "#ffd23d", teleporteur: "#b26bff", oeil: "#ff3b3b", ange: "#ffd76a", chrono: "#dfe6ff", roi: "#ffd23d",
     samourai: "#ff4a5e", poseidon: "#3fa9ff" };
   const couleurPouvoir = (b) => COULEUR_POUVOIR[b.pouvoir] || "#ffffff";
   // Niveau des cartes qui gardent la lueur par défaut (les Prismatiques ont leur propre évolution).
@@ -1509,7 +1519,7 @@
     const spritesT = BVB.tourelle?.pret();   // les balles passent sous les tourelles : elles sortent du tube
     if (spritesT) for (const q of bs.projs || []) if (q.k === "balle") BVB.tourelle.balle(ctx, q.x, q.y, Math.atan2(q.vy, q.vx), q.place, q.r / 6);
     for (const q of bs.tourelles || []) dessinerTourelle(q.x, q.y, s.tAng?.[q.id] ?? 0, s.tRecul?.[q.id] || 0, q.place, Math.min(1, (n - q.n) * PAS / 0.3), SIM.T(bs[q.place]));
-    for (const q of bs.projs || []) if (q.k === "reflet") dessinerReflet(q, joueurPlace(p, q.place)); else if (!(spritesT && q.k === "balle")) dessinerProjectile(q, temps);
+    for (const q of bs.projs || []) if (q.k === "reflet") dessinerReflet(q, joueurPlace(p, q.place)); else if (q.k === "carte") BVB.joker.lancee(ctx, q, temps, (COULEURS[q.place] || COULEURS[0]).fond); else if (!(spritesT && q.k === "balle")) dessinerProjectile(q, temps);
     for (const b of bs) if (vivant(b) && b.pouvoir === "samourai") dessinerColere(s, b, temps);
     for (const g of s.gluFils) {   // Glu : filets de colle verte entre les deux billes
       const u = bs[g.a], w = bs[g.b]; if (!u || !w) continue;
@@ -2030,6 +2040,7 @@
   }
   function derriere(s, b, i, n, temps) {
     if (b.pouvoir === "puante") dessinerCheminee(s, b, i, temps);
+    if (b.main) BVB.joker.main(ctx, b, SIM.T(b), temps);
     if (b.pouvoir === "chrono") BVB.chrono?.derriere(ctx, b, s.cle[i], nv(b, "chrono"), temps, remonteTemps(s.bs, b));
     dessinerNiveau(b, temps);
     if (b.pouvoir === "ange" && vivant(b)) {
@@ -2138,6 +2149,7 @@
       dessinerRayonAnge(s, b, temps);
     }
     if (b.pouvoir === "roi" && BVB.roi?.pret()) BVB.roi.armee(ctx, b, temps, nv(b, "roi"));
+    if (b.main) BVB.joker.nom(ctx, b, SIM.T(b), temps);
     if (a(b, "premier_sang")) dessinerPremierSang(s, b, temps);
   }
 
@@ -2187,6 +2199,11 @@
     if (id === "epee") b.epeeA += V(b, "epee", "tour") * dt;
     if (id === "batte") b.batteA += V(b, "batte", "tour") * dt;
     if (id === "prisonnier") { b.vitrine = true; b.chaineA += REGLES.prisonnier.tour * dt; }
+    if (id === "joker") {   // carte : cinq cartes tirées une par une, un double qui sort et se dore, puis elles partent
+      const J = SIM.REGLES.joker, tm = v.t % 3.4, H = v.mainJ ||= { cartes: [[3, 1], [6, 0], [4, 3], [3, 2], [7, 1]].map(([x, z], i) => ({ v: x, s: z, vaut: x, m: x === 3 ? 2 : 1, ne: i * J.tire })), a: -Math.PI / 2, montre: null, t: 0 };
+      H.t = tm; H.montre = tm > 1.1 ? 1.1 : null; b.main = tm < 2.4 ? H : null;
+      if (tm < 2.4) v.lanceesJ = null; else { v.lanceesJ ||= H.cartes.map((q, i) => ({ v: q.v, s: q.s, vaut: q.v, m: q.m, r: 15 * SIM.T(b), vx: Math.cos(H.a + (i - 2) * 0.3) * 330, vy: Math.sin(H.a + (i - 2) * 0.3) * 330, x: cx + Math.cos(H.a + (i - 2) * J.ecart) * (b.r + 16), y: cy + Math.sin(H.a + (i - 2) * J.ecart) * (b.r + 16) })); for (const q of v.lanceesJ) { q.x += q.vx * dt; q.y += q.vy * dt; } }
+    }
     if (id === "miroir") {   // carte : les copies de verre sortent de la bille, rebondissent sur les bords et se brisent
       const l = (v.reflets ||= []), T0 = 2.6, r0 = 32 * SIM.T(b), n = V(b, id, "nombre");
       chaque("reflets", T0, () => { l.length = 0; const a0 = v.reflets.lance ? R0() * 6.283 : -0.55; v.reflets.lance = 1; for (let i = 0; i < n; i++) { const an = a0 + i * 6.283 / n; l.push({ x: cx + Math.cos(an) * R * 0.6, y: cy + Math.sin(an) * R * 0.6, vx: Math.cos(an) * 260, vy: Math.sin(an) * 260, r: r0, place: pl, reste: S(1.9) }); } fx.anneau(cx, cy, R, R + 34, 0.3, 4, "#dff6ff"); });
@@ -2317,6 +2334,7 @@
         for (let k = 0; k < 6; k++) { const u = ((v.t * 1.1 + 0.12 - k * 0.07) % 1 + 1) % 1 * 2 * L, x = u < L ? cx + u : cx - 2 * L + u; dessinerBoule(x, cy, m, pl, null, 0, 0, b.r * 0.8, null, { alpha: 0.42 - k * 0.065 }); }
         ctx.restore();
       }
+      if (id === "joker" && v.lanceesJ) for (const q of v.lanceesJ) BVB.joker.lancee(ctx, q, temps, COULEURS[pl].fond);
       if (id === "miroir" && v.reflets) for (const q of v.reflets) if (q.reste > 0) dessinerReflet(q, m);
       for (const q of v.missiles) dessinerMissile(q.x, q.y, q.an, pl, temps);
       for (const q of v.balles) if (BVB.tourelle?.pret()) BVB.tourelle.balle(ctx, q.x, q.y, Math.atan2(q.vy, q.vx), pl, SIM.T(b)); else { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.drawImage(BVB.halo(COULEURS[pl].fond), q.x - 14, q.y - 14, 28, 28); ctx.restore(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(q.x, q.y, 3.5, 0, 6.283); ctx.fill(); }
@@ -2417,7 +2435,7 @@
 
   // Images des cartes : la bille du joueur avec le pouvoir, fixe (une photo de la vitrine à un bon moment). Une seule par image affichée,
   // et refaite deux ou trois fois au début, le temps que les dessins et la photo du joueur soient chargés.
-  const POSE = { miroir: 1.35, portail: 1, bombe: 1.5, eclair: 0.66, feu: 0.05, glace: 0.05, puante: 0.9, blast: 0.05 }, POSE_BASE = 0.5,   // le moment de la photo, en secondes
+  const POSE = { miroir: 1.35, portail: 1, joker: 1.6, bombe: 1.5, eclair: 0.66, feu: 0.05, glace: 0.05, puante: 0.9, blast: 0.05 }, POSE_BASE = 0.5,   // le moment de la photo, en secondes
      REPRISES = [0, 900, 3000, 8000];
   let minisVus = 0;
   function majMinis(now) {

@@ -83,7 +83,7 @@ Object.assign(window.BVB, {
     missile: { type: 0, rang: 1, nom: "Tête chercheuse", emoji: "🎯",
       desc: "Toutes les 3,4 s, ton lance-missiles tire un missile qui poursuit l'adversaire le plus proche pendant 3 s : 5,5 dégâts. Tes chocs : 3 dégâts.",
       niv2: "Un 2ᵉ lance-missiles : toutes les 5,4 s, 2 missiles de 6 dégâts, qui tournent plus vite.", niv3: "4 lance-missiles : toutes les 9 s, 4 missiles de 7 dégâts." },
-    portail: { type: 0, rang: 1, nom: "Portail", emoji: "🚪",
+    portail: { type: 0, rang: 1, nom: "Le portier", emoji: "🚪",
       desc: "Tu ne te cognes plus aux murs : un portail s'ouvre, tu entres dedans et tu ressors d'un autre mur, au hasard. À chaque portail, tu vas plus vite et ton prochain choc fait +1,4 dégât (4 portails au maximum). Au choc, ou si tu prends le moindre dégât, tout retombe à zéro. Tes chocs : 3,4 dégâts.",
       niv2: "Tu choisis tes sorties : tu évites l'ennemi le temps de prendre de l'élan, puis tu lui fonces dessus à fond (tu rates parfois). Jusqu'à 5 portails : +1,75 dégât par portail.", niv3: "Tu poses aussi des portes n'importe où sur la map, pour esquiver une bille ou un projectile, ou pour surprendre. Jusqu'à 6 portails : +1,9 dégât par portail." },
     // ---------------------------------------------------------------- Pouvoirs Prismatiques
@@ -107,6 +107,9 @@ Object.assign(window.BVB, {
       desc: "Deux chaînes accrochées à ta bille tournent sans arrêt autour d'elle, comme des fouets. Elles frappent tout ce qu'elles touchent (6 dégâts) et le repoussent. Tes chocs : 2 dégâts.",
       niv2: "Toutes les 8 s, une prison de chaînes s'ouvre au hasard sur la carte. Le premier ennemi qui entre est enfermé 1,8 s et prend 1,9 dégât quand il touche le bord. Pendant ce temps, c'est un mur pour toutes les autres billes. Tes chaînes sont plus longues (7 dégâts).",
       niv3: "L'ennemi enfermé est aussi cadenassé : il n'a plus ni pouvoir ni passifs, même après la prison. Une clé apparaît alors sur la carte : il doit passer dessus pour se libérer. Sans clé, le cadenas casse tout seul au bout de 5 s. Une prison toutes les 10 s. Tes chaînes sont encore plus longues (7 dégâts). Chocs : 2,5 dégâts." },
+    joker: { type: 0, rang: 2, nom: "Joker", emoji: "🃏",
+      desc: "Toutes les 5,5 s, tu tires 5 cartes, puis tu les lances en éventail vers l'ennemi le plus proche. Une carte fait les dégâts écrits dessus (valet 11, dame 12, roi 13, joker 15). Un combo de poker les fait grimper : deux 3 font 6 dégâts chacun, trois 3 font 9 chacun ! Tes chocs : 4 dégâts.",
+      niv2: "Tes 2 plus petites cartes sans combo sont échangées avant de lancer.", niv3: "Le paquet a 4 jokers au lieu de 2, et un joker prend la valeur qui fait le meilleur combo." },
     // ---------------------------------------------------------------- Retirés du jeu : plus jamais proposés ; gardés pour revoir les anciennes parties. Poséidon est mis de côté, on verra plus tard.
     poseidon: { type: 0, retiree: true, rang: 2, nom: "Poséidon", emoji: "🔱",
       desc: "Personne ne t'approche. Toutes les 3,6 s, ton harpon part sur l'ennemi qui vient vers toi (3 dégâts), le tient à distance au bout d'une chaîne d'eau, le fait tourner et l'écrase contre le mur le plus loin de toi (12 dégâts). Et tu surfes sur l'eau : tu choisis ta vitesse, jusqu'à 50 % plus vite ou plus lentement, pour éviter un tir, esquiver une bille ou la percuter.",
@@ -220,6 +223,6 @@ Object.assign(window.BVB, {
     explosion: { type: 1, retiree: true, rang: 1, nom: "Explosion finale", emoji: "☄️", desc: "À ta mort, tu exploses et fais 30 dégâts autour de toi.", niv2: "50 dégâts, et l'explosion est plus grande.", niv3: "70 dégâts, et l'explosion repousse tout le monde." },
   },
   // Cartes pas encore codées en combat (le chapitre 1 est en cours) : affichées avec un badge « En construction ».
-  EN_TEST: new Set(["portail"]),   // pas encore équilibrées : jamais tirées par le serveur, visibles seulement par le compte qui a la simulation
+  EN_TEST: new Set(["portail", "joker"]),   // pas encore équilibrées : jamais tirées par le serveur, visibles seulement par le compte qui a la simulation
   EN_COURS: new Set([]),   // (vide : toutes les cartes du chapitre 1 sont codées)
 });

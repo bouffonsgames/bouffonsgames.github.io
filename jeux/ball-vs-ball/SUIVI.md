@@ -649,3 +649,14 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 - Vrai passage (demandé le 31 décembre) : les portails s'ouvrent 0,18 s avant le mur, la bille s'y enfonce petit à petit pendant qu'elle ressort de l'autre côté puis ils se referment. Elle garde sa vitesse et son angle, comme s'il n'y avait pas de mur : le portail garde toujours la même taille (la bille peut en dépasser un peu de biais, c'est voulu), et seuls les angles presque parallèles au mur sont un peu redressés (`PENTE`). `b.porte` : les deux portails ouverts ; `b.passe` : le passage en cours ; `SIM.jumelle(b)` : l'autre moitié, pour le dessin. Un choc pendant l'entrée la fait ressortir par où elle entrait, sans gagner d'élan.
 - Mesures (1410 duels) : 51 % en 1v1 contre les Or, de 34 % (Pendule du chaos, Spiderman) à 76 % (Dragon de feu) ; 32 % à 3 ; 23 % à 4.
 - Passifs sans effet, jamais proposés avec lui : migration 108. Notes des bots provisoires (moyennes).
+
+## Joker : nouveau pouvoir Prismatique, en test (31 décembre)
+
+**En test, pas sorti** (`BVB.EN_TEST`) : visible seulement par le compte qui a la simulation. Le serveur ne le connaît pas.
+
+- Idée de Batzizi : toutes les 5,5 s, il tire 5 cartes une par une (de gauche à droite, l'éventail tourné vers l'ennemi le plus proche), puis les lance en éventail. Une carte fait les dégâts écrits dessus : 1 à 10, valet 11, dame 12, roi 13, joker 15.
+- Combos de poker : les cartes du combo se dorent, sortent plus de la bille, et leur valeur est multipliée. Cartes pareilles : la somme du groupe (deux 3 = 6 chacun, trois 3 = 9 chacun). Suite et couleur : toutes les cartes × 2. Quinte flush : × 4. Le nom du combo s'affiche au-dessus de la bille.
+- Décisions prises seul : un vrai paquet (52 cartes + 2 jokers, jamais deux fois la même carte) ; niveau 2 : ses 2 plus petites cartes sans combo sont échangées une fois ; niveau 3 : 4 jokers dans le paquet, et un joker prend la valeur du meilleur combo.
+- Mesuré (60 combats par niveau, pas équilibré) : 4 à 6 mains par combat, environ 28 % des cartes touchent, 12 à 15 dégâts par main ; plus gros coup vu : 52. Un double sort dans plus de 4 mains sur 10, un triple dans 2 % au niveau 1 et 12 % au niveau 3.
+- Fichiers : `majJoker`, `combo` (simulation.js), `joker.js` (dessin simple, provisoire).
+- Le pouvoir Portail s'appelle maintenant « Le portier » (id `portail`).
