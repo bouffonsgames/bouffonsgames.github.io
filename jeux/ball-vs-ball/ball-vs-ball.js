@@ -228,7 +228,7 @@
       ["classique", "🏆 Classique", n > 2 ? "5 manches, aux points" : "BO5 : premier à 3 manches"]];
     jeu.poser("#bvb-mode", hote
       ? `<div class="bvb-modes" role="group" aria-label="Mode de jeu">${modes.map(([m, t, d]) => `<button type="button" class="bvb-mode${(p.mode || "rapide") === m ? " actif" : ""}" data-mode="${m}" aria-pressed="${(p.mode || "rapide") === m}"><b>${t}</b><small>${d}</small></button>`).join("")}</div>` +
-        (classique(p) ? `<p class="bvb-mode-aide">On garde son pouvoir toute la partie. Manche 1 : 1 pouvoir et 2 passifs · manches 2 et 4 : un nouveau passif · manches 3 et 5 : on améliore une carte · le vainqueur d'une manche améliore un passif en plus.</p>` : "")
+        (classique(p) ? `<p class="bvb-mode-aide">On garde son pouvoir toute la partie. Manche 1 : 1 pouvoir et 2 passifs · manches 2 et 4 : un nouveau passif · manches 3 et 5 : on améliore son pouvoir ou un passif · le vainqueur d'une manche améliore un passif en plus.</p>` : "")
       : `<p class="bvb-mode-info">${classique(p) ? `🏆 Mode Classique · ${n > 2 ? "5 manches, aux points" : "premier à 3 manches"}` : "⚡ Partie rapide · une seule manche"}</p>`);
     $("#lancer").textContent = classique(p) ? "Lancer la partie" : "Lancer le combat";
     $("#salon-info").textContent = p.joueurs.length < 2 ? "Invite des amis (jusqu'à 4 joueurs), ou entraîne-toi contre des billes test."
