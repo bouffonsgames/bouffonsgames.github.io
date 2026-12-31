@@ -152,7 +152,7 @@
     portail: { choc: 3.4, vite: [0.27, 0.3, 0.3], max: [4, 5, 6], bonus: [1.4, 1.75, 1.9], plafond: 2.6, adresse: [0, 0.6, 0.75], suivi: 1.5, annonce: 0.18, map: 0.5, marge: 78, loin: 230, annonceLibre: 0.15, voit: 0.6, envie: 0.35, loinDuMur: 0.6, surprise: 0.9, repos: 1.8, rate: 0.5, imprecis: 0.6, elanMissile: 1.4, flair: 1.4, file: { toile: 0.75, champ: 0.9 } },
     // Joker : il tire 5 cartes (de 1 à haut, ou un joker ; sans signe, la même peut retomber), une par une, puis les lance en éventail vers l'ennemi. Une carte fait les dégâts écrits dessus ; un combo de poker les multiplie.
     // tire : temps entre deux cartes ; montre : temps d'arrêt pour voir le combo (rien : sans combo) ; ecart : angle entre deux cartes tenues ; cone : entre deux cartes lancées ; petites, grosses, jokers : les chances de tirer un 1, un 10 et un joker, par niveau (entre 1 et 10, elles glissent petit à petit) ; sauvage (niveau 3) : le joker prend la valeur qui fait le meilleur combo.
-    joker: { choc: 4, periode: 5.5, nombre: 5, tire: 0.17, montre: 0.8, rien: 0.25, lance: 0.05, ecart: 0.42, cone: 0.17, tourne: 5, vitesse: 520, rayon: 15, vie: 2.5, petites: [10, 8, 6], grosses: [3, 7, 10], jokers: [2, 6, 14], sauvage: 3, valeurJoker: 15, haut: 10 },
+    joker: { choc: 4, periode: [6.2, 5.2, 4.8], nombre: 5, tire: 0.17, montre: 0.8, rien: 0.25, lance: 0.05, ecart: 0.42, cone: [0.17, 0.12, 0.1], tourne: 5, vitesse: 520, rayon: 15, vie: 2.5, petites: [10, 8, 6], grosses: [3, 7, 10], jokers: [2, 6, 14], sauvage: 3, valeurJoker: 15, haut: 10 },
     teleporteur: { periode: [4.5, 3.5, 3.5], prepa: 0.5, degats: [6, 8, 8], rayon: 100, retard: 0.5, sauts: [1, 1, 2], entre: 0.4, ecarts: [14, 40, 80], force: 0.92, forceNiv: [1, 0.581, 0.31] },
     oeil: { choc: 3, zone: [3.4, 4, 4], tous: [0.65, 0.7, 1.2], coup: [3.5, 3.5, 4], paliers: [[1, 2.5], [0.7, 1.8], [0.7, 1.8]], maxi: 4, recharge: 2, yeux: [1, 1, 2] },
     // Pouvoirs Prismatiques
@@ -1089,6 +1089,7 @@
   }
   // Garde bouclier du Roi (bloque), katana du Samouraï (coupe) : true si le projectile est arrêté.
   function interceptions(bs, q) {
+    if (q.k === "carte" && q.m > 1) return false;   // Joker : une carte dorée passe à travers les boucliers, les lames et la batte
     for (const m of bs) {
       if (!vivant(m) || !ennemis(bs[q.place], m)) continue;
       const dx = q.x - m.x, dy = q.y - m.y, dd = dx * dx + dy * dy;
@@ -1369,7 +1370,7 @@
       H.etat = "montre"; H.montre = H.t; H.quand = H.t + (H.combo.force ? R.montre : R.rien);
       if (H.combo.force) E(bs, { quoi: "jokerCombo", place: b.place, nom: H.combo.nom, force: H.combo.force, x: b.x, y: b.y });
     } else {   // il les lance, de gauche à droite
-      const i = H.lancees++, q = H.cartes[i], k = i - (H.cartes.length - 1) / 2, a0 = angleNorm(H.a + k * R.ecart), an = angleNorm(H.a + k * R.cone), r = R.rayon * T(b), loin = b.r + r;
+      const i = H.lancees++, q = H.cartes[i], k = i - (H.cartes.length - 1) / 2, a0 = angleNorm(H.a + k * R.ecart), an = angleNorm(H.a + k * V(b, "joker", "cone")), r = R.rayon * T(b), loin = b.r + r;
       q.partie = true; H.quand = H.t + R.lance;
       tirer(bs, b, "carte", borne(b.x + cos(a0) * loin, r, TAILLE - r), borne(b.y + sin(a0) * loin, r, TAILLE - r), cos(an) * R.vitesse, sin(an) * R.vitesse, r, P(b, q.vaut * q.m), S(R.vie), "joker", { v: q.v, vaut: q.vaut, s: q.s, m: q.m });
       E(bs, { quoi: "jokerLance", place: b.place, i });
