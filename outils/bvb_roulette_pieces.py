@@ -23,3 +23,12 @@ def sortir(rgb, a, x, y, r, nom, taille):
 import os; os.makedirs("jeux/ball-vs-ball/sprites/roulette", exist_ok=True)
 sortir(im, alpha * (1 - metal), cx, cy, ray, "cases", 640); sortir(im, alpha * metal, cx, cy, ray, "metal", 640)
 db = np.hypot(X + 0.5 - bx, Y + 0.5 - by); sortir(im, np.clip(br - 1.5 - db + 0.5, 0, 1), bx, by, br, "bille", 64)
+# Le bord doré seul, à 8 tailles : de collé à la bille (rayon 57) à grand ouvert (rayon 105), toujours avec la même épaisseur. Unités du jeu : la bille a un rayon de 48.
+U, EP, C = ray / 105, 9.6, 440; feuille = Image.new("RGBA", (C * 4, C * 2)); yy, xx = np.mgrid[0:C * 2, 0:C * 2]; xx = (xx + 0.5) / 2 - C / 2; yy = (yy + 0.5) / 2 - C / 2; dd = np.hypot(xx, yy) / 2   # dessiné deux fois trop grand, puis réduit : 2 points par unité
+for i in range(8):
+    rho = 57 + 48 * i / 7; src = np.clip(dd + 105 - rho, 90, 104.6) * U; ux = xx / np.maximum(dd * 2, 1e-6); uy = yy / np.maximum(dd * 2, 1e-6)
+    px = cx + ux * src - 0.5; py = cy + uy * src - 0.5; ix = np.clip(px.astype(int), 0, L - 2); iy = np.clip(py.astype(int), 0, H - 2); fx = (px - ix)[..., None]; fy = (py - iy)[..., None]
+    rgb = (im[iy, ix] * (1 - fx) + im[iy, ix + 1] * fx) * (1 - fy) + (im[iy + 1, ix] * (1 - fx) + im[iy + 1, ix + 1] * fx) * fy
+    a = np.clip((rho - 0.3 - dd) * 4 + 0.5, 0, 1) * np.clip((dd - (rho - EP)) * 4 + 0.5, 0, 1)
+    q = Image.fromarray(np.dstack([rgb, a * 255]).clip(0, 255).astype("uint8"), "RGBA").convert("RGBa").resize((C, C), Image.LANCZOS).convert("RGBA"); feuille.paste(q, (i % 4 * C, i // 4 * C))
+feuille.save("jeux/ball-vs-ball/sprites/roulette/bord.webp", quality=86, method=6)
