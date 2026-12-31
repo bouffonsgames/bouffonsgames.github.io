@@ -149,7 +149,7 @@
     // Reflets (id « miroir ») : des copies de verre de la bille rebondissent sur les murs et se brisent sur l'ennemi. petits : au niveau 3, chaque copie brisée se casse en petites copies.
     miroir: { choc: 4, periode: 6, nombre: [2, 2, 3], vitesse: 430, rayon: 25, vie: [2.5, 3, 3], degats: [6.5, 8.5, 8.5], petits: { nombre: [0, 0, 2], taille: 0.6, degats: 0.25, vie: 1 } },
     // Portail : il ne rebondit pas, il traverse le mur et ressort d'un autre, au hasard de la graine. Chaque passage : vite (vitesse en plus) et bonus (dégâts en plus au prochain choc), max fois au plus ; plafond : vitesse la plus haute. file : lancé à travers un portail, il prend moins de dégâts des fils de Spiderman et du champ de force (il les traverse beaucoup plus souvent). suivi : une tête chercheuse le suit dans son portail, vole encore au moins ce temps-là, et y gagne elle aussi de la vitesse et des dégâts (elanMissile) ; flair : elle tourne mieux vers lui. annonce : les portails s'ouvrent ce temps-là avant le mur. adresse (niveaux 2 et 3) : une fois sur combien il choisit sa sortie : loin de l'ennemi tant qu'il n'est pas à fond, vers lui quand il l'est ; le reste du temps, au hasard.
-    portail: { choc: 3.4, vite: [0.27, 0.3, 0.3], max: [4, 5, 6], bonus: [1.4, 1.75, 1.9], plafond: 2.6, demi: 62, adresse: [0, 0.6, 0.75], suivi: 1.5, annonce: 0.18, elanMissile: 1.4, flair: 1.4, file: { toile: 0.75, champ: 0.9 } },
+    portail: { choc: 3.4, vite: [0.27, 0.3, 0.3], max: [4, 5, 6], bonus: [1.4, 1.75, 1.9], plafond: 2.6, adresse: [0, 0.6, 0.75], suivi: 1.5, annonce: 0.18, elanMissile: 1.4, flair: 1.4, file: { toile: 0.75, champ: 0.9 } },
     teleporteur: { periode: [4.5, 3.5, 3.5], prepa: 0.5, degats: [6, 8, 8], rayon: 100, retard: 0.5, sauts: [1, 1, 2], entre: 0.4, ecarts: [14, 40, 80], force: 0.92, forceNiv: [1, 0.581, 0.31] },
     oeil: { choc: 3, zone: [3.4, 4, 4], tous: [0.65, 0.7, 1.2], coup: [3.5, 3.5, 4], paliers: [[1, 2.5], [0.7, 1.8], [0.7, 1.8]], maxi: 4, recharge: 2, yeux: [1, 1, 2] },
     // Pouvoirs Prismatiques
@@ -748,7 +748,6 @@
   }
   // Pente d'un passage : de combien la bille avance le long du mur quand son centre s'en rapproche de 1. g1 à l'entrée, g2 à la sortie (le même angle, tourné avec le mur).
   const PENTE = 1.9, penteDe = (cote, vx, vy) => { const [nx, ny] = NORMALES[cote], vn = Math.abs(vx * nx + vy * ny) || 1e-6; return borne((cote < 2 ? vy : vx) / vn, -PENTE, PENTE); };   // au-delà, il glisserait le long du bord sans fin
-  const largeurPorte = (b, g) => Math.max(REGLES.portail.demi, b.r * Math.sqrt(1 + g * g) + 10);
   const penteSortie = (c1, g1, c2) => { const [ax, ay] = NORMALES[c1], [nx, ny] = NORMALES[c2], vt = c1 < 2 ? g1 * ax : -g1 * ay; return c2 < 2 ? nx * vt : -ny * vt; };
   // Niveaux 2 et 3 : à quelle distance il passerait de l'ennemi le plus proche en sortant par là, si personne ne change de direction jusqu'au prochain mur.
   function ecartPrevu(bs, b, cote, g, x, y, v) {
@@ -769,7 +768,7 @@
       if (note > mieux) { mieux = note; cote = c; p = q; }
     }
     const [x1, y1] = surMur(cote1, p1, 0), [x2, y2] = surMur(cote, p, 0);
-    b.porte = { c1: cote1, p1, x1, y1, c2: cote, p2: p, x2, y2, n: bs.n, demi: largeurPorte(b, g1) };   // demi : plus elle arrive de biais, plus le portail est large
+    b.porte = { c1: cote1, p1, x1, y1, c2: cote, p2: p, x2, y2, n: bs.n };
   }
   function annoncerPortail(bs, b) {   // les deux portails s'ouvrent juste avant que la bille touche le mur
     let quand = Infinity, cote = -1, p = 0;
@@ -779,7 +778,7 @@
     if (quand < R.annonce) {
       const g = penteDe(cote, b.vx, b.vy), c = repli(p + g * b.r, b.r);
       if (!q || q.c1 !== cote) choisirPortail(bs, b, cote, c, g);
-      else { q.p1 = c; [q.x1, q.y1] = surMur(cote, c, 0); q.demi = largeurPorte(b, g); }   // même mur : le portail glisse, il n'y a jamais qu'un duo
+      else { q.p1 = c; [q.x1, q.y1] = surMur(cote, c, 0); }   // même mur : le portail glisse, il n'y a jamais qu'un duo
     }
     else if (q && quand > R.annonce * 2) b.porte = null;   // déviée : elle n'ira pas dans ce mur
   }
