@@ -624,3 +624,11 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 # Bombe : pluie au hasard (31 décembre, demandé)
 - Elle ne vise plus : 2 bombes (3 au niveau 3) partent au hasard autour de la bille toutes les 3,5 s, 12 dégâts chacune, chocs 3,5 / 4 / 4. « La même au hasard » ne gagnait que 3 % ; ainsi réglée : environ 50 % contre les Argent, 27 à 33 % à 3 joueurs, 20 à 30 % à 4. Avec Démesure : environ 67 %, à surveiller.
 - Les notes des bots n'ont pas été refaites (force de la Bombe presque inchangée).
+
+## Reflets : le Miroir refait (31 décembre)
+
+- Demande : « le miroir, on comprend pas ce qu'il fait ». L'arc qui tournait et les renvois de tirs sont supprimés. L'identifiant reste `miroir`, le nom affiché devient « Reflets » (choix fait seul).
+- Toutes les 6 s : 2 copies de verre (3 au niveau 3) partent dans une direction tirée de la graine, rebondissent sur les murs 2,5 s (3 s ensuite), et se brisent sur l'ennemi (6,5 / 8,5 / 8,5 dégâts). Niveau 3 : une copie brisée se casse en 2 petites copies (2 dégâts, 1 s).
+- Mesures : 54 % en 1v1 contre les Argent (45 à 59 % selon l'adversaire), 30 % à 3, 25 % à 4. Démesure 64 %, Écho 78 % (Canon + Écho : 72 %), Prolongation 70 %.
+- Moissonneur sert maintenant (migration 107) ; Opportuniste toujours inutile (mesuré : 0 combat changé sur 24).
+- À refaire plus tard : les notes des bots connaissent encore l'ancien Miroir.

@@ -447,8 +447,9 @@
         for (let k = 0; k < 18; k++) { const an = k / 18 * 6.283, v = 600 + R() * 200; fx.trait(e.x + Math.cos(an) * b.r, e.y + Math.sin(an) * b.r, Math.cos(an) * v, Math.sin(an) * v, 0.22, 2.5, k % 2 ? "#9fdcff" : "#ffffff"); }
         fx.lueur(e.x, e.y, e.rayon * 1.4, 0.25, BLEU_ONDE); s.secousse = Math.max(s.secousse, 12); son("onde"); break;
       case "ecrase": fx.explosion(e.x, e.y, 0.4); fx.texte(e.x, e.y - 30, "ÉCRASÉ !", "#ffd23d", { taille: 22, vie: 0.7 }); s.secousse = Math.max(s.secousse, 10); son("choc", 1.4); break;
-      case "miroir": fx.anneau(b.x, b.y, b.r, b.r + 22, 0.3, 4, "#dff6ff"); son("miroir"); break;
-      case "renvoi": fx.lueur(e.x, e.y, 60, 0.15, "#dff6ff"); for (let k = 0; k < 6; k++) fx.trait(e.x, e.y, (R() - 0.5) * 380, (R() - 0.5) * 380, 0.18, 2, "#ffffff"); son("miroir", 0.7, 60); break;
+      case "miroir": fx.lueur(b.x, b.y, b.r * 3, 0.16, "#dff6ff"); fx.anneau(b.x, b.y, b.r, b.r + 34, 0.3, 4, "#dff6ff"); son("miroir"); break;
+      case "refletBrise": briserReflet(fx, e.x, e.y, C(e.place), 1); s.secousse = Math.max(s.secousse, 4); son("choc", 0.4, 40); son("miroir", 1, 60); break;   // Reflets : la copie se brise sur l'ennemi
+      case "refletFin": briserReflet(fx, e.x, e.y, C(e.place), 0.45); son("miroir", 0.35, 60); break;
       case "telePrepa": son("vwoosh", 0.5); break;
       case "teleporte": {
         const [ox, oy] = e.de;
@@ -768,7 +769,7 @@
     const p = Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 24 : 46, an = i * Math.PI / 5; return [50 + r * Math.sin(an), 52 - r * Math.cos(an)].map((v) => v.toFixed(1)).join(" "); });
     return `<svg viewBox="0 0 100 100" aria-hidden="true"><path class="e4" d="M${p.join("L")}Z"/>${p.map((q, i) => `<path class="e${[1, 2, 1, 3, 2, 3, 3, 2, 1, 0][i]}" d="M50 52L${q}L${p[(i + 1) % 10]}Z"/>`).join("")}</svg>`;
   })();
-  const ZOOM = { epee: 108, batte: 112, tourelle: 108, trou_noir: 108, chaos: 112, prisonnier: 125, ange: 120, roi: 112, feu: 118, glace: 118, champ: 112, blast: 125, bombe: 118, chrono: 125, toile: 125, samourai: 125, miroir: 135, pics: 135, oeil: 130 };   // pouvoirs qui prennent de la place (145 sinon)
+  const ZOOM = { epee: 108, batte: 112, tourelle: 108, trou_noir: 108, chaos: 112, prisonnier: 125, ange: 120, roi: 112, feu: 118, glace: 118, champ: 112, blast: 125, bombe: 118, chrono: 125, toile: 125, samourai: 125, miroir: 118, pics: 135, oeil: 130 };   // pouvoirs qui prennent de la place (145 sinon)
   // À 3 et 4 joueurs, certains pouvoirs ont des dégâts réglés à part (PLUSIEURS dans simulation.js) : la carte le dit.
   function mentionPlusieurs(id, niv) {
     const n = jeu.partie ? nbJoueurs(jeu.partie) : 2, r = BVB.sim.PLUSIEURS[n]?.[id]; if (!r) return "";
@@ -1357,7 +1358,7 @@
       for (const q of s.bs.pics || []) dessinerPic(q, n, temps);
       for (const b of s.bs) if (vivant(b) && b.pouvoir === "trou_noir") dessinerTrou(s, b, temps);
       s.bs.forEach((b, i) => !s.sam?.fige(i) && dessinerTrace(s.traces[i], b, COULEURS[i].fond, b.boostFin > b.t && !cachee("rebond")));
-      dessinerSol(s, n, temps);
+      dessinerSol(s, n, temps, p);
       const duel = s.bs.some((b) => vivant(b) && b.combo); s.sombre = (s.sombre || 0) + ((duel ? 1 : 0) - (s.sombre || 0)) * 0.2;   // enchaînement du Samouraï : l'arène s'assombrit, les billes restent éclairées
       if (s.sombre > 0.02) { ctx.fillStyle = `rgba(4,6,22,${0.2 * s.sombre})`; ctx.fillRect(0, 0, TAILLE, TAILLE); }
       s.sam?.dessous(ctx, s.bs); s.po?.dessous(ctx, s.bs);
@@ -1466,7 +1467,7 @@
   const dessinerCadran = (q, b) => BVB.chrono?.cadran(ctx, q, b, S(V(b, "chrono", "tour")), S(REGLES.chrono.remonte), S(REGLES.chrono.disparait));
   const remonteTemps = (bs, b) => { if (b.minuit) return !b.minuit.sonne; for (const q of bs.cadrans || []) if (q.place === b.place && q.etat === "remonte") return true; return false; };
   // --- Objets posés dans l'arène, projectiles, rayons
-  function dessinerSol(s, n, temps) {
+  function dessinerSol(s, n, temps, p) {
     const bs = s.bs;
     if (BVB.feu) BVB.feu.sol(ctx, s, bs, bs.feux, COULEURS, temps);   // Dragon de feu : souffle, murs en flammes, braises
     if (BVB.dragon) { if (bs.glaces?.length) BVB.dragon.mursGlace(ctx, bs.glaces, COULEURS, n, temps); for (const b of bs) if (b.pouvoir === "glace" && b.souffle && vivant(b)) BVB.dragon.souffle(ctx, b, temps); }   // Dragon de glace
@@ -1486,7 +1487,7 @@
     const spritesT = BVB.tourelle?.pret();   // les balles passent sous les tourelles : elles sortent du tube
     if (spritesT) for (const q of bs.projs || []) if (q.k === "balle") BVB.tourelle.balle(ctx, q.x, q.y, Math.atan2(q.vy, q.vx), q.place, q.r / 6);
     for (const q of bs.tourelles || []) dessinerTourelle(q.x, q.y, s.tAng?.[q.id] ?? 0, s.tRecul?.[q.id] || 0, q.place, Math.min(1, (n - q.n) * PAS / 0.3), SIM.T(bs[q.place]));
-    for (const q of bs.projs || []) if (!(spritesT && q.k === "balle")) dessinerProjectile(q, temps);
+    for (const q of bs.projs || []) if (q.k === "reflet") dessinerReflet(q, joueurPlace(p, q.place)); else if (!(spritesT && q.k === "balle")) dessinerProjectile(q, temps);
     for (const b of bs) if (vivant(b) && b.pouvoir === "samourai") dessinerColere(s, b, temps);
     for (const g of s.gluFils) {   // Glu : filets de colle verte entre les deux billes
       const u = bs[g.a], w = bs[g.b]; if (!u || !w) continue;
@@ -1797,19 +1798,38 @@
   }
   // Champ de force : une bulle élastique (champ.js), toujours allumée.
   const dessinerChamp = (s, b, i, temps, murs) => BVB.champ?.dessiner(ctx, s.champs[i], b, b.r * V(b, "champ", "taille") * SIM.T(b), b.champFin > b.t, s.bs, temps, murs);
-  // Miroir : un quart de miroir qui tourne (tout le tour pendant l'actif)
-  function dessinerMiroir(b, temps) {
-    const R = b.r + REGLES.miroir.ecart * SIM.T(b), arc = SIM.arcMiroir(b) * Math.PI, plein = b.miroirFin > b.t;
-    ctx.save(); ctx.lineCap = "round";
-    const deb = plein ? 0 : b.miroirA - arc, fin = plein ? 6.283 : b.miroirA + arc;
-    ctx.globalCompositeOperation = "lighter"; ctx.strokeStyle = "rgba(150,220,255,.35)"; ctx.lineWidth = 12; ctx.beginPath(); ctx.arc(b.x, b.y, R, deb, fin); ctx.stroke();
-    ctx.globalCompositeOperation = "source-over";
-    const g = ctx.createLinearGradient(b.x - R, b.y - R, b.x + R, b.y + R); g.addColorStop(0, "#9aa7c2"); g.addColorStop(0.45, "#ffffff"); g.addColorStop(0.55, "#dff6ff"); g.addColorStop(1, "#7f8fb0");
-    ctx.strokeStyle = g; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(b.x, b.y, R, deb, fin); ctx.stroke();
-    ctx.strokeStyle = "#2a3350"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(b.x, b.y, R + 3, deb, fin); ctx.stroke();
-    const reflet = (temps * 1.7) % 1;   // reflet de lumière qui glisse
-    if (!plein) { const ra = deb + (fin - deb) * reflet; ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(b.x, b.y, R, ra - 0.06, ra + 0.06); ctx.stroke(); }
+  // Reflets : une copie de verre de la bille (photo en transparence), dessinée une fois par joueur puis réutilisée.
+  const refletsPrets = [];
+  function imageReflet(place, j) {
+    const im = photo(j), c = COULEURS[place] || COULEURS[0], q = refletsPrets[place];
+    if (q && q.im === im && q.coul === c.bille && q.nom === j?.pseudo) return q.cv;
+    const cv = document.createElement("canvas"), g = cv.getContext("2d"), N = 200, m = N / 2, R = 92; cv.width = cv.height = N;
+    g.save(); g.beginPath(); g.arc(m, m, R, 0, 6.283); g.clip();
+    g.fillStyle = BVB.rgba(c.bille, 0.34); g.fillRect(0, 0, N, N);
+    if (im) { const e = Math.max(N / im.naturalWidth, N / im.naturalHeight), l = im.naturalWidth * e, h = im.naturalHeight * e; g.globalAlpha = 0.5; g.drawImage(im, m - l / 2, m - h / 2, l, h); g.globalAlpha = 1; }
+    else { g.globalAlpha = 0.6; g.fillStyle = "#ffffff"; g.font = "900 76px 'Bricolage Grotesque', system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(jeton(j), m, m + 5); g.globalAlpha = 1; }
+    let d = g.createRadialGradient(m, m, R * 0.5, m, m, R); d.addColorStop(0, "rgba(223,246,255,0)"); d.addColorStop(0.75, "rgba(223,246,255,.22)"); d.addColorStop(1, "rgba(240,252,255,.8)"); g.fillStyle = d; g.fillRect(0, 0, N, N);
+    g.fillStyle = "rgba(255,255,255,.2)"; g.beginPath(); g.moveTo(-10, 120); g.lineTo(120, -10); g.lineTo(165, -10); g.lineTo(-10, 165); g.fill();   // reflet en biais d'une vitre
+    g.beginPath(); g.moveTo(60, 210); g.lineTo(210, 60); g.lineTo(210, 78); g.lineTo(78, 210); g.fill();
+    g.fillStyle = "rgba(255,255,255,.75)"; g.beginPath(); g.ellipse(m - 36, m - 50, 24, 11, -0.65, 0, 6.283); g.fill();
+    g.restore();
+    g.lineWidth = 7; g.strokeStyle = c.bille; g.beginPath(); g.arc(m, m, R, 0, 6.283); g.stroke();
+    g.lineWidth = 3; g.strokeStyle = "#ffffff"; g.beginPath(); g.arc(m, m, R - 3, 0, 6.283); g.stroke();
+    refletsPrets[place] = { im, coul: c.bille, nom: j?.pseudo, cv };
+    return cv;
+  }
+  function dessinerReflet(q, j) {
+    const v = Math.hypot(q.vx, q.vy) || 1, ux = q.vx / v, uy = q.vy / v, c = COULEURS[q.place] || COULEURS[0], cv = imageReflet(q.place, j), reste = q.reste / S(1), k = Math.min(1, reste / 0.4), t2 = q.r * 200 / 184;
+    ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = c.bille;
+    for (let i = 1; i < 4; i++) { ctx.globalAlpha = 0.13 * k; ctx.lineWidth = q.r * (1.7 - i * 0.42); ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - ux * q.r * (0.9 + i * 0.75), q.y - uy * q.r * (0.9 + i * 0.75)); ctx.stroke(); }   // traînée
+    ctx.globalAlpha = 0.35 + 0.65 * k; ctx.drawImage(cv, q.x - t2, q.y - t2, t2 * 2, t2 * 2);
     ctx.restore();
+  }
+  function briserReflet(fx, x, y, coul, f) {
+    const R = Math.random;
+    fx.lueur(x, y, 130 * f, 0.16, "#ffffff"); fx.anneau(x, y, 8, 62 * f + 10, 0.28, 4, "#dff6ff");
+    for (let k = 0, n = Math.round(20 * f); k < n; k++) { const an = R() * 6.28, v = (150 + R() * 380) * (0.5 + f / 2); fx.eclat(x + Math.cos(an) * 10, y + Math.sin(an) * 10, Math.cos(an) * v, Math.sin(an) * v, 0.35 + R() * 0.4, 4 + R() * 8 * f, k % 3 === 0 ? coul : k % 3 === 1 ? "#dff6ff" : "#ffffff"); }
+    for (let k = 0; k < 8 * f; k++) { const an = R() * 6.28; fx.trait(x, y, Math.cos(an) * 460, Math.sin(an) * 460, 0.2, 2.5, "#ffffff"); }
   }
   // Œil infernal : petite tour avec un œil rouge qui suit la cible, laser qui chauffe (rouge, orange, blanc)
   function dessinerOeil(s, b, temps) {
@@ -2030,7 +2050,6 @@
     if (a(b, "missile")) { const nb = V(b, "missile", "nombre"); for (let k = 0; k < nb; k++) dessinerLanceur(b, s.canonAng[i] + (nb > 1 ? (k - (nb - 1) / 2) * 0.45 : 0), s.recul[i], i); }
     if (a(b, "taureau")) dessinerCornes(b, temps);
     if (b.pouvoir === "feu" || b.pouvoir === "glace") BVB.dragon?.devant(ctx, b, b.pouvoir, nv(b, b.pouvoir), temps);
-    if (b.pouvoir === "miroir") dessinerMiroir(b, temps);
     if (b.pouvoir === "chrono") BVB.chrono?.chapeau(ctx, b, temps);
     if (b.pouvoir === "roi" && BVB.roi?.pret()) BVB.roi.couronne(ctx, b, temps, nv(b, "roi"));
     if (b.pouvoir === "poseidon") dessinerPoseidon(s, b, temps);
@@ -2126,7 +2145,12 @@
     if (id === "epee") b.epeeA += V(b, "epee", "tour") * dt;
     if (id === "batte") b.batteA += V(b, "batte", "tour") * dt;
     if (id === "prisonnier") { b.vitrine = true; b.chaineA += REGLES.prisonnier.tour * dt; }
-    if (id === "miroir") { b.miroirA += REGLES.miroir.rotation * dt; b.miroirFin = cycle(4, 1.2); }
+    if (id === "miroir") {   // carte : les copies de verre sortent de la bille, rebondissent sur les bords et se brisent
+      const l = (v.reflets ||= []), T0 = 2.6, r0 = 32 * SIM.T(b), n = V(b, id, "nombre");
+      chaque("reflets", T0, () => { l.length = 0; const a0 = v.reflets.lance ? R0() * 6.283 : -0.55; v.reflets.lance = 1; for (let i = 0; i < n; i++) { const an = a0 + i * 6.283 / n; l.push({ x: cx + Math.cos(an) * R * 0.6, y: cy + Math.sin(an) * R * 0.6, vx: Math.cos(an) * 260, vy: Math.sin(an) * 260, r: r0, place: pl, reste: S(1.9) }); } fx.anneau(cx, cy, R, R + 34, 0.3, 4, "#dff6ff"); });
+      const zone = VT * 0.42 * (ZOOM.miroir / 145);
+      for (const q of l) { if (q.reste <= 0) continue; q.x += q.vx * dt; q.y += q.vy * dt; q.reste -= dt / PAS; if (Math.abs(q.x - cx) > zone) q.vx = -Math.abs(q.vx) * Math.sign(q.x - cx); if (Math.abs(q.y - cy) > zone) q.vy = -Math.abs(q.vy) * Math.sign(q.y - cy); if (q.reste <= 0) briserReflet(fx, q.x, q.y, COULEURS[pl].bille, 0.9); }
+    }
     if (id === "teleporteur") b.telePrepa = cycle(3, 0.6);
     if (id === "chrono") {   // un cadran sous la bille : un tour, le retour en arrière au niveau 3, puis il sonne
       const q = (v.cad ||= { id: 1, place: pl, x: 320, y: 60, r: 56, etat: "tourne", t: 0, vie: 0, sonne: null }), T1 = V(b, "chrono", "tour"), T2 = nv(b, "chrono") === 3 ? REGLES.chrono.remonte : 0, ph = v.t % (T1 + T2 + 1.2);
@@ -2244,6 +2268,7 @@
       }
       for (const q of v.bombesP) dessinerBombePosee({ x: q.x, y: q.y, x0: cx, y0: cy, place: pl, n: 0, reste: S(1.8 - (v.t - q.t0)), meche: S(1.8), rayon: 60 * SIM.T(b) }, S(v.t - q.t0), temps);
       if (a1("tourelle")) dessinerTourelle(tx, ty, v.tAng2 ?? -0.5, v.tRecul2 || 0, pl, 1, SIM.T(b));
+      if (id === "miroir" && v.reflets) for (const q of v.reflets) if (q.reste > 0) dessinerReflet(q, m);
       for (const q of v.missiles) dessinerMissile(q.x, q.y, q.an, pl, temps);
       for (const q of v.balles) if (BVB.tourelle?.pret()) BVB.tourelle.balle(ctx, q.x, q.y, Math.atan2(q.vy, q.vx), pl, SIM.T(b)); else { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.drawImage(BVB.halo(COULEURS[pl].fond), q.x - 14, q.y - 14, 28, 28); ctx.restore(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(q.x, q.y, 3.5, 0, 6.283); ctx.fill(); }
       if (a1("blast") && b.blastFin > b.t) dessinerRayonsBlast(b, temps);
@@ -2343,7 +2368,7 @@
 
   // Images des cartes : la bille du joueur avec le pouvoir, fixe (une photo de la vitrine à un bon moment). Une seule par image affichée,
   // et refaite deux ou trois fois au début, le temps que les dessins et la photo du joueur soient chargés.
-  const POSE = { bombe: 1.5, eclair: 0.66, feu: 0.05, glace: 0.05, puante: 0.9, blast: 0.05 }, POSE_BASE = 0.5,   // le moment de la photo, en secondes
+  const POSE = { miroir: 1.35, bombe: 1.5, eclair: 0.66, feu: 0.05, glace: 0.05, puante: 0.9, blast: 0.05 }, POSE_BASE = 0.5,   // le moment de la photo, en secondes
      REPRISES = [0, 900, 3000, 8000];
   let minisVus = 0;
   function majMinis(now) {

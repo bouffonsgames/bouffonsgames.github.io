@@ -30,7 +30,7 @@
       trou_noir: { lent: 1, force: [0.95, 0.9, 0.95] },
       pics: { lent: 1, force: [1, 1, 1.4] },
       bombe: { lent: 0.92, force: [1.25, 1.2, 1.2] },
-      miroir: { force: [0.75, 0.75, 0.85], choc: [4, 4, 4] },
+      miroir: { force: [1.8, 1.8, 2], choc: [4.5, 4.5, 5] },
       eclair: { lent: 1, force: [1, 1, 1.25] },
       toile: { force: [0.9, 0.95, 0.9] },
       ange: { lent: [1.2, 1.2, 1.35], force: [0.9, 0.95, 0.85] },
@@ -52,7 +52,7 @@
       parasite: { choc: [4, 4.75, 4.75], force: [1, 1, 1] },
       feu: { lent: 1, force: [1.05, 1.05, 1.05] },
       champ: { force: [0.95, 1, 1.05] },
-      miroir: { force: [0.7, 0.7, 0.8], choc: [3.25, 3.25, 3.75] },
+      miroir: { force: [2.2, 2.4, 2.8], choc: [5, 5.5, 5.5] },
       ange: { lent: [1.35, 1.2, 1.6], force: [0.8, 0.8, 0.75] },
       oeil: { lent: [0.95, 0.87, 0.87], force: [1.25, 1.35, 1.35] },
       puante: { lent: 1, force: [1, 1, 1] },
@@ -144,7 +144,8 @@
     // Dragon de glace (id « glace ») : le même souffle, mais il gèle (fige) puis ralentit. mur : la glace laissée là où il touche le bord ; haut : épaisseur des pics (niveau 2) ; gele : l'ennemi reste pris dans la glace du mur (niveau 3)
     glace: { choc: 2.5, periode: [4.5, 4.5, 9.25], elan: 0.7, souffle: [0.45, 0.45, 2], suit: [0, 0, 4], portee: [250, 290, 290], ouvre: [0.3, 0.62, 0.62], vise: 9, tous: [0.5, 0.5, 1], degats: [9, 10.5, 11], fige: 1, ralenti: 0.45, froid: 2,
       mur: { duree: [6, 8, 8], longueur: [105, 110, 110], haut: [0, 24, 24], degats: [7, 7.5, 8.5], gele: [0, 0, 0.9], attente: 0.8, pousse: 0.25, max: 6 } },
-    miroir: { choc: 5, periode: 6, arc: [0.22, 0.27, 0.27], complet: 0.4, rotation: 1.6, ecart: 8, bonus: [4.25, 7.75, 15.5], renvoi: [1, 1, 1] },
+    // Reflets (id « miroir ») : des copies de verre de la bille rebondissent sur les murs et se brisent sur l'ennemi. petits : au niveau 3, chaque copie brisée se casse en petites copies.
+    miroir: { choc: 4, periode: 6, nombre: [2, 2, 3], vitesse: 430, rayon: 25, vie: [2.5, 3, 3], degats: [6.5, 8.5, 8.5], petits: { nombre: [0, 0, 2], taille: 0.6, degats: 0.25, vie: 1 } },
     teleporteur: { periode: [4.5, 3.5, 3.5], prepa: 0.5, degats: [6, 8, 8], rayon: 100, retard: 0.5, sauts: [1, 1, 2], entre: 0.4, ecarts: [14, 40, 80], force: 0.92, forceNiv: [1, 0.581, 0.31] },
     oeil: { choc: 3, zone: [3.4, 4, 4], tous: [0.65, 0.7, 1.2], coup: [3.5, 3.5, 4], paliers: [[1, 2.5], [0.7, 1.8], [0.7, 1.8]], maxi: 4, recharge: 2, yeux: [1, 1, 2] },
     // Pouvoirs Prismatiques
@@ -278,7 +279,7 @@
   const a = (b, id) => !!b.niv[id];
   const vrai = (b, id) => (b.enchaine ? b.enchaine.niv : b.niv)[id] || 0;   // le vrai niveau, même pour une bille enchaînée (Prisonnier niveau 3) : ce qu'elle a déjà posé dans l'arène garde sa force
   // Prolongation (passif Prismatique) : la durée propre à chaque pouvoir, allongée ici d'un seul coup (combat et dessin) ; les autres durées passent par « long ». Un pouvoir permanent ou instantané n'y gagne rien.
-  const DUREE_DE = { trou_noir: "duree", puante: "emission", eclair: "paralysie", miroir: "complet", ange: "tirs", feu: "souffle", glace: "souffle", pics: "duree", chrono: "tour" };
+  const DUREE_DE = { trou_noir: "duree", puante: "emission", eclair: "paralysie", miroir: "vie", ange: "tirs", feu: "souffle", glace: "souffle", pics: "duree", chrono: "tour" };
   const long = (b) => { const k = vrai(b, "prolonge"); return k ? REGLES.prolonge.facteur[k - 1] : 1; };
   function V(b, id, cle) { const v = REGLES[id][cle], x = Array.isArray(v) ? v[Math.max(1, vrai(b, id)) - 1] : v; return DUREE_DE[id] === cle ? x * long(b) : x; }
   const forcePlusieurs = (b, id) => plusieurs(b, id)?.force[Math.max(1, vrai(b, id)) - 1] ?? 1;
@@ -409,7 +410,6 @@
     if (id === "ange") {
       b.virage = 0; b.tourneV = 0; b.tourneCible = 0; b.faisceaux = [];
     }
-    if (id === "miroir") { b.miroirA = bs.alea() * TOUR; b.miroirFin = -1; }
     if (id === "oeil") b.yeux = Array.from({ length: V(b, "oeil", "yeux") }, () => ({ cible: null, debut: 0, prochain: 0, coupe: -1 }));
     if (id === "chaos") { b.charge = null; b.pendules = V(b, "chaos", "bras").map((bras, k) => nouveauPendule(bs, b, bras, k)); }   // permanent : pas de recharge
     if (id === "prisonnier") { if (nv(b, "prisonnier") < 2) b.charge = null; b.cellules = []; b.chaineA = angleNorm(bs.alea() * TOUR); }   // les chaînes sont permanentes ; la recharge est celle de la cellule (niveau 2)
@@ -935,46 +935,40 @@
         if (q.x < rq || q.x > TAILLE - rq) { q.vx = -q.vx; q.x = borne(q.x, rq, TAILLE - rq); q.rebonds++; }
         if (q.y < rq || q.y > TAILLE - rq) { q.vy = -q.vy; q.y = borne(q.y, rq, TAILLE - rq); q.rebonds++; }
         if (q.rebonds > REGLES.canon.rebonds) { q.reste = 0; q.arrete = true; E(bs, { quoi: "pschit", x: q.x, y: q.y, place: q.place, k: q.k, dx: q.vx, dy: q.vy }); continue; }
+      } else if (q.k === "reflet") {   // une copie de verre rebondit jusqu'à se briser
+        if (q.x < rq || q.x > TAILLE - rq) { q.vx = -q.vx; q.x = borne(q.x, rq, TAILLE - rq); }
+        if (q.y < rq || q.y > TAILLE - rq) { q.vy = -q.vy; q.y = borne(q.y, rq, TAILLE - rq); }
       } else if (q.x < rq || q.x > TAILLE - rq || q.y < rq || q.y > TAILLE - rq) {
         q.reste = 0; q.arrete = true; E(bs, { quoi: q.k === "missile" ? "missileBoom" : "pschit", x: q.x, y: q.y, place: q.place, k: q.k, dx: -q.vx, dy: -q.vy }); continue;
       }
       if (interceptions(bs, q)) { q.arrete = true; continue; }
       for (const w of bs) {
-        if (q.reste <= 0 || !vivant(w) || w.place === q.place || !ennemis(bs[q.place], w)) continue;
+        if (q.reste <= 0 || !vivant(w) || w.place === q.place || !ennemis(bs[q.place], w) || (q.sauf === w.place && q.reste > q.saufFin)) continue;
         const R = w.anneaux && (w.anneaux[0].pv > 0 || w.anneaux[1].pv > 0) ? w.r * REGLES.ange.anneauRayon : w.r;
         if (d2(w.x, w.y, q.x, q.y) < (R + rq) * (R + rq)) {
           q.reste = 0; q.arrete = true;
-          E(bs, { quoi: q.k === "missile" ? "missileBoom" : q.k === "boulet" ? "boom" : "balleTouche", x: q.x, y: q.y, place: q.place, k: q.k, dx: q.k === "missile" ? q.vx : -q.vx, dy: q.k === "missile" ? q.vy : -q.vy });   // axe de la gerbe
+          E(bs, { quoi: q.k === "missile" ? "missileBoom" : q.k === "boulet" ? "boom" : q.k === "reflet" ? "refletBrise" : "balleTouche", x: q.x, y: q.y, place: q.place, k: q.k, dx: q.k === "missile" ? q.vx : -q.vx, dy: q.k === "missile" ? q.vy : -q.vy });   // axe de la gerbe
           blesser(bs, w, q.degats, { de: bs[q.place], type: "proj", carte: q.carte });
           if (q.k === "flamme") bruler(bs, w, bs[q.place]);
+          if (q.k === "reflet" && !q.petit) petitsReflets(bs, q, w);
         }
       }
-      if (q.reste <= 0 && !q.arrete) E(bs, { quoi: "pschit", x: q.x, y: q.y, place: q.place, k: q.k });
+      if (q.reste <= 0 && !q.arrete) E(bs, { quoi: q.k === "reflet" ? "refletFin" : "pschit", x: q.x, y: q.y, place: q.place, k: q.k });
     }
     bs.projs = bs.projs.filter((q) => q.reste > 0);
   }
-  // Miroir (renvoie), garde bouclier du Roi (bloque), katana du Samouraï (coupe) : true si le projectile est arrêté.
+  // Reflets, niveau 3 : la copie brisée se casse en petites copies, qui repartent loin de la bille touchée.
+  function petitsReflets(bs, q, w) {
+    const b = bs[q.place], R = REGLES.miroir.petits, n = nv(b, "miroir") ? R.nombre[nv(b, "miroir") - 1] : 0; if (!n) return;
+    const a0 = atan2(q.y - w.y, q.x - w.x), v = REGLES.miroir.vitesse;
+    for (let i = 0; i < n; i++) { const an = angleNorm(a0 + (i - (n - 1) / 2) * 1.5); tirer(bs, b, "reflet", q.x, q.y, cos(an) * v, sin(an) * v, q.r * R.taille, q.degats * R.degats, S(R.vie), "miroir", { petit: true, sauf: w.place, saufFin: S(R.vie - 0.35) }); }
+  }
+  // Garde bouclier du Roi (bloque), katana du Samouraï (coupe) : true si le projectile est arrêté.
   function interceptions(bs, q) {
     for (const m of bs) {
       if (!vivant(m) || !ennemis(bs[q.place], m)) continue;
       const dx = q.x - m.x, dy = q.y - m.y, dd = dx * dx + dy * dy;
       if (m.pouvoir === "batte" && renvoiBatte(bs, m, q)) return false;
-      if (m.pouvoir === "miroir") {
-        const R = m.r + REGLES.miroir.ecart * T(m);
-        if (dd < (R + q.r) * (R + q.r) && dd > (m.r * 0.5) * (m.r * 0.5) && dansMiroir(m, atan2(dy, dx))) {
-          const d = Math.sqrt(dd) || 1, nx = dx / d, ny = dy / d, vn = q.vx * nx + q.vy * ny;
-          if (vn < 0) {
-            q.vx -= 2 * vn * nx; q.vy -= 2 * vn * ny; q.place = m.place; q.rebonds = 0; q.reste = Math.max(q.reste, S(1.5)); q.degats *= P(m, V(m, "miroir", "renvoi"));
-            q.x = m.x + nx * (R + q.r + 1); q.y = m.y + ny * (R + q.r + 1);
-            E(bs, { quoi: "renvoi", place: m.place, x: q.x, y: q.y });
-            if (nv(m, "miroir") === 3 && !q.copie) {
-              const c = cos(0.3), s = sin(0.3);
-              tirer(bs, m, q.k, q.x, q.y, q.vx * c - q.vy * s, q.vx * s + q.vy * c, q.r, q.degats, q.reste, q.carte, { copie: true });
-            }
-            return false;
-          }
-        }
-      }
       if (m.pouvoir === "roi") {
         for (const g of m.gardes) if (leve(m, g)) {
           const R = g.r + REGLES.roi.large * T(m) + q.r;
@@ -1003,28 +997,17 @@
     }
     return false;
   }
-  function dansMiroir(m, ang) {
-    if (m.miroirFin > m.t) return true;
-    let arc = V(m, "miroir", "arc");
-    if (a(m, "demesure")) arc = Math.min(0.5, arc + 1 / 12);
-    return Math.abs(angleNorm(ang - m.miroirA)) < arc * PI;
-  }
-  const arcMiroir = (m) => (m.miroirFin > m.t ? 1 : Math.min(0.5, V(m, "miroir", "arc") + (a(m, "demesure") ? 1 / 12 : 0)));
 
-  // ------------------------------------------------------------------ Rayons laser (Blast, rayon doré de l'Ange) : murs, miroirs, gardes
+  // ------------------------------------------------------------------ Rayons laser (Blast, rayon doré de l'Ange) : murs, gardes
   function lancerRayon(bs, proprio, ox, oy, dx, dy, rebondsMurs) {
     const segs = [];
-    let own = proprio, x = ox, y = oy, rebonds = rebondsMurs, dejaMiroir = null;
+    let own = proprio, x = ox, y = oy, rebonds = rebondsMurs;
     for (let it = 0; it < 6; it++) {
       // mur le plus proche
       const tx = dx > 0 ? (TAILLE - x) / dx : dx < 0 ? -x / dx : Infinity, ty = dy > 0 ? (TAILLE - y) / dy : dy < 0 ? -y / dy : Infinity;
       let tmin = Math.max(0, Math.min(tx, ty)), quoi = "mur", obj = null;
-      for (const m of bs) {   // miroirs et gardes bouclier des ennemis du propriétaire actuel du rayon
-        if (!vivant(m) || !ennemis(bs[own], m) || m === dejaMiroir) continue;
-        if (m.pouvoir === "miroir") {
-          const R = m.r + REGLES.miroir.ecart * T(m), t2 = intersectionCercle(x, y, dx, dy, m.x, m.y, R);
-          if (t2 != null && t2 < tmin && dansMiroir(m, atan2(y + dy * t2 - m.y, x + dx * t2 - m.x))) { tmin = t2; quoi = "miroir"; obj = m; }
-        }
+      for (const m of bs) {   // gardes bouclier des ennemis du propriétaire actuel du rayon
+        if (!vivant(m) || !ennemis(bs[own], m)) continue;
         if (m.pouvoir === "roi") for (const g of m.gardes) if (leve(m, g)) {
           const t2 = intersectionCercle(x, y, dx, dy, g.x, g.y, g.r + REGLES.roi.large * T(m));
           if (t2 != null && t2 < tmin) { tmin = t2; quoi = "garde"; obj = [m, g]; }
@@ -1033,16 +1016,10 @@
       const ex = x + dx * tmin, ey = y + dy * tmin;
       segs.push({ x1: x, y1: y, x2: ex, y2: ey, proprio: own });
       if (quoi === "garde") { segs[segs.length - 1].garde = obj; break; }
-      if (quoi === "miroir") {
-        const [nx, ny] = unite(ex - obj.x, ey - obj.y), vn = dx * nx + dy * ny;
-        dx -= 2 * vn * nx; dy -= 2 * vn * ny; own = obj.place; dejaMiroir = obj; x = ex + nx; y = ey + ny;
-        segs[segs.length - 1].renvoi = obj.place;
-        continue;
-      }
       if (rebonds <= 0) break;
       rebonds--;
       if (tx <= ty) dx = -dx; else dy = -dy;
-      x = borne(ex, 0.01, TAILLE - 0.01); y = borne(ey, 0.01, TAILLE - 0.01); dejaMiroir = null;
+      x = borne(ex, 0.01, TAILLE - 0.01); y = borne(ey, 0.01, TAILLE - 0.01);
     }
     return segs;
   }
@@ -1152,7 +1129,11 @@
       E(bs, { quoi: "tourellePose", place: b.place, x: b.x, y: b.y });
     },
     blast(bs, b, k, echo) { const d = S(V(b, "blast", "duree") * long(b)); b.blastFin = echo && b.blastFin > b.t ? b.blastFin + d * REGLES.echo.suite : b.t + d; E(bs, { quoi: "blast", place: b.place }); },
-    miroir(bs, b, k, echo) { b.miroirFin = Math.max(b.miroirFin, b.t) + S(V(b, "miroir", "complet")) * (echo ? REGLES.echo.suite : 1); E(bs, { quoi: "miroir", place: b.place }); },
+    miroir(bs, b) {   // les copies partent en éventail, dans une direction tirée de la graine
+      const n = V(b, "miroir", "nombre"), v = REGLES.miroir.vitesse, r = REGLES.miroir.rayon * T(b), a0 = bs.alea() * TOUR;
+      for (let i = 0; i < n; i++) { const an = angleNorm(a0 + (i * TOUR) / n), dx = cos(an), dy = sin(an); tirer(bs, b, "reflet", borne(b.x + dx * r, r, TAILLE - r), borne(b.y + dy * r, r, TAILLE - r), dx * v, dy * v, r, P(b, V(b, "miroir", "degats")), S(V(b, "miroir", "vie")), "miroir"); }
+      E(bs, { quoi: "miroir", place: b.place });
+    },
     teleporteur(bs, b, k) { b.telePrepa = b.t + S(REGLES.teleporteur.prepa); b.teleSauts = V(b, "teleporteur", "sauts"); b.teleCible = k; E(bs, { quoi: "telePrepa", place: b.place }); },
     ange(bs, b, k) {
       const R = REGLES.ange;
@@ -1277,7 +1258,6 @@
         }
         break;
       case "feu": case "glace": majSouffle(bs, b, id); break;
-      case "miroir": b.miroirA += REGLES.miroir.rotation * PAS * b.dt; break;
       case "teleporteur": majTeleporteur(bs, b); break;
       case "oeil": majOeil(bs, b); break;
       case "ange": majAnge(bs, b); break;
@@ -1845,7 +1825,7 @@
     if (w.prise) lacherPrise(bs, w, true); if (w.jetEau) finirJet(bs, w, w.jetEau.etat === "tire"); if (w.harpon && w.harpon.etat !== "pret") lacherHarpon(bs, w, true);
     if (w.vidangeFin > t) w.gonfle = 0;
     w.attireFin = w.chargeFin = w.boostFin = w.invincibleFin = w.esquiveFin = w.vidangeFin = -1;
-    for (const k of ["blastFin", "champFin", "tornadeFin", "miroirFin", "telePrepa", "chronoFin"]) if (w[k] != null) w[k] = -1;
+    for (const k of ["blastFin", "champFin", "tornadeFin", "telePrepa", "chronoFin"]) if (w[k] != null) w[k] = -1;
     if (w.faisceaux) w.faisceaux = []; if (w.departs) w.departs = []; if (w.minuit) w.minuit = null;
     if (w.yeux) for (const y of w.yeux) y.cible = null;
     if (w.cellules) for (const c of w.cellules) c.fin = Math.min(c.fin, t);
@@ -2237,9 +2217,6 @@
       let versW = chocDe(u) * elan(u) + bonusChoc(bs, u, w), versU = chocDe(w) * elan(w) + bonusChoc(bs, w, u);
       if (u.chargeFin > u.t) { u.chargeFin = u.t; E(bs, { quoi: "chargeChoc", place: u.place }); }
       if (w.chargeFin > w.t) { w.chargeFin = w.t; E(bs, { quoi: "chargeChoc", place: w.place }); }
-      // Miroir : une bille qui touche le miroir rebondit, sans dégâts pour le porteur
-      if (w.pouvoir === "miroir" && dansMiroir(w, atan2(-ny, -nx))) { versW = u.vidangeFin > u.t ? versW * 0.8 : 0; versU += P(w, V(w, "miroir", "bonus")); E(bs, { quoi: "renvoi", place: w.place, x: w.x - nx * w.r, y: w.y - ny * w.r }); }
-      if (u.pouvoir === "miroir" && dansMiroir(u, atan2(ny, nx))) { versU = w.vidangeFin > w.t ? versU * 0.8 : 0; versW += P(u, V(u, "miroir", "bonus")); E(bs, { quoi: "renvoi", place: u.place, x: u.x + nx * u.r, y: u.y + ny * u.r }); }
       E(bs, { quoi: "choc", x: u.x + nx * u.r, y: u.y + ny * u.r, nx, ny, p1: u.place, p2: w.place, force: Math.max(versW, versU) });
       if (!u.clone) bs.stats[u.place].chocs++; if (!w.clone) bs.stats[w.place].chocs++;
       const pu = u.clone ? bs[u.proprio] : u, pw = w.clone ? bs[w.proprio] : w;
@@ -2321,7 +2298,7 @@
   }
 
   const SIM = { chocDe, PLUSIEURS, PAS, get TAILLE() { return TAILLE; }, tailleArene, poserArene, RAYON, VITESSE, DEGATS, PV_DEPART, pvDepart, rythmeDe, ARRET, S, M, REGLES, POUVOIRS, SANS_TAILLE,
-    creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, rayonDepart, compte, long, SUBITE, segmentFil, arcMiroir, dansMiroir, simuler, facteurTemps, unite, changerNiveaux, majPendule, tailleEpee, chaine, rayonCellule };
+    creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, rayonDepart, compte, long, SUBITE, segmentFil, simuler, facteurTemps, unite, changerNiveaux, majPendule, tailleEpee, chaine, rayonCellule };
   if (typeof window !== "undefined") (window.BVB = window.BVB || {}).sim = SIM;
   if (typeof module !== "undefined" && module.exports) module.exports = SIM;
 })();
