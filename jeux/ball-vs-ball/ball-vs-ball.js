@@ -638,8 +638,6 @@
       if (b.pouvoir === "onde" && progres(b) > 0.9 && R() < 30 * dt) { const an = R() * 6.28, d = b.r + 40; fx.point(b.x + Math.cos(an) * d, b.y + Math.sin(an) * d, -Math.cos(an) * 160, -Math.sin(an) * 160, 0.25, 2, "#9fdcff"); }
       if (b.pouvoir === "samourai" && b.tornadeFin > b.t && !BVB.samourai?.pret() && R() < 40 * dt) { const an = R() * 6.28, d = b.r + 30; fx.trait(b.x + Math.cos(an) * d, b.y + Math.sin(an) * d, -Math.sin(an) * 500, Math.cos(an) * 500, 0.15, 2, "#ffffff"); }
       if (b.invincibleFin > b.t && R() < 25 * dt) { const an = R() * 6.28; fx.point(b.x + Math.cos(an) * b.r, b.y + Math.sin(an) * b.r, 0, -30, 0.5, 2.4, "#ffffff"); }
-      const niv = nivDefaut(b);
-      if (niv === 3 && R() < 10 * dt) { const an = R() * 6.28; fx.point(b.x + Math.cos(an) * b.r * 1.1, b.y + Math.sin(an) * b.r * 1.1, 0, -45, 0.9, 2.4, couleurPouvoir(b), { coeur: "#ffffff" }); }
     }
     for (const b of s.bs) if (b.portails > 1 && vivant(b) && R() < b.portails * 14 * dt) { const v = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / v, uy = b.vy / v, z = (R() - 0.5) * b.r * 1.8; fx.trait(b.x - ux * b.r - uy * z, b.y - uy * b.r + ux * z, -ux * 260, -uy * 260, 0.25, 2.5, R() < 0.5 ? C(b.place) : "#ffffff"); }   // Portail : traits de vitesse
     for (const q of s.bs.projs || []) {
@@ -1240,15 +1238,12 @@
   }
 
   const rayonDe = (cartes = [], niveaux = []) => SIM.rayonDe(cartes, niveaux);
-  // Couleur de chaque pouvoir (jauge de recharge, lueur des niveaux)
+  // Couleur de chaque pouvoir (jauge de recharge)
   const COULEUR_POUVOIR = { pics: "#3ee08f", trou_noir: "#b07bff", parasite: "#c48bff", missile: "#ff5a5a", taureau: "#ff7a45", feu: "#ff8a2e", bombe: "#ffcf6a",
     puante: "#8fe05a", ballon: "#ff8ad8", onde: "#4fb3ff", eclair: "#6fd0ff", canon: "#ffb347", champ: "#c77dff", chaos: "#ffb347", epee: "#cfd9f2", batte: "#e3a560", prisonnier: "#c3cde2", toile: "#e8ecff", tourelle: "#9fb3c8",
     blast: "#ff2d6f", glace: "#9fdcff", miroir: "#dff6ff", portail: "#b26bff", joker: "#ffd23d", roulette: "#ffd23d", teleporteur: "#b26bff", oeil: "#ff3b3b", ange: "#ffd76a", chrono: "#dfe6ff", roi: "#ffd23d",
     samourai: "#ff4a5e", poseidon: "#3fa9ff" };
   const couleurPouvoir = (b) => COULEUR_POUVOIR[b.pouvoir] || "#ffffff";
-  // Niveau des cartes qui gardent la lueur par défaut (les Prismatiques ont leur propre évolution).
-  const PROPRES = new Set(["ange", "chrono", "roi", "samourai", "poseidon", "prisonnier"]);
-  const nivDefaut = (b) => { let m = 1; for (const c of b.cartes || []) if (!PROPRES.has(c) && BVB.CARTES[c]?.type !== 1) m = Math.max(m, nv(b, c)); return m; };
   // Ombres courtes des accessoires posés sur la bille (couronne, chapeau, masque, casque, corde, harpon) : même dessin, rejoué en ombre par boule.js
   const optBille = { radius: RAYON, baseColor: "", hasPortrait: false, portrait: null };
   const harponTenu = (g, b, po) => po.main(g, b, po.b[b.place % 4]);
@@ -2020,14 +2015,6 @@
       }
     }
   }
-  // Lueur des niveaux 2 et 3 (par défaut)
-  function dessinerNiveau(b, temps) {
-    const niv = nivDefaut(b); if (niv < 2) return;
-    ctx.save(); ctx.globalCompositeOperation = "lighter";
-    const t2 = b.r * (niv === 3 ? 2.15 : 1.75) * (1 + 0.04 * Math.sin(temps * 4)); ctx.globalAlpha = niv === 3 ? 0.55 : 0.38;
-    ctx.drawImage(BVB.halo(couleurPouvoir(b)), b.x - t2, b.y - t2, t2 * 2, t2 * 2);
-    ctx.restore();
-  }
   const jaugeVisible = () => BVB.jauge ?? false;   // retirée partout, mode test compris (demandé) ; BVB.jauge = true dans la console la remet
   function dessinerJauge(b, temps) {   // recharge du pouvoir, autour de la bille
     if (!jaugeVisible()) return;
@@ -2052,7 +2039,6 @@
     if (b.pouvoir === "joker") BVB.joker.charger();   // les cartes sont prêtes avant la première main
     if (b.main) BVB.joker.main(ctx, b, SIM.T(b), temps);
     if (b.pouvoir === "chrono") BVB.chrono?.derriere(ctx, b, s.cle[i], nv(b, "chrono"), temps, remonteTemps(s.bs, b));
-    dessinerNiveau(b, temps);
     if (b.pouvoir === "ange" && vivant(b)) {
       const st = s.ange?.[i];
       if (st && BVB.ange.pret()) { BVB.ange.maj(st, b, temps); dessinerJauge(b, temps); BVB.ange.arriere(ctx, b, st, nv(b, "ange"), temps, ecrasement(s, b, i)); }

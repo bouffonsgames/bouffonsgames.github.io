@@ -16,7 +16,6 @@
     // une copie floue de la silhouette : on dessine l'épée hors du cadre, seule son ombre portée tombe dedans
     const floue = (coul, flou) => { const c = toile(W * U, H * U), g = c.getContext("2d"); g.shadowColor = coul; g.shadowBlur = flou * U; g.shadowOffsetX = c.width * 2; g.drawImage(seule, -c.width * 2, 0); return c; };
     P.ombre = floue("#050818", 5); P.epee = seule;
-    if (niv === 3) { const c = toile(W * U, H * U), g = c.getContext("2d"); g.globalAlpha = 0.75; g.drawImage(floue(col, 15), 0, 0); g.globalAlpha = 1; g.drawImage(seule, 0, 0); P.epee = c; }   // niveau 3 : une lueur douce
     // la traînée : un croissant doux qui s'élargit jusqu'à la lame, sur le bord droit (angle 0)
     const ext = r0 + G + L - 2, c = toile(2 * ext * U * .5, 2 * ext * U * .5), g = c.getContext("2d"), N = 64;
     if (g.createConicGradient) {

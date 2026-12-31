@@ -669,3 +669,7 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 - Décisions prises seul : le 0 fait 0 dégât ; niveau 2, la bille tombe en 5,5 s ; niveau 3, deux billes et la plus grosse compte.
 - Mesuré, pas équilibré : 17 % de victoires contre les Or en 1v1, 7 % à 3, 6 % à 4. Environ 4 gros chocs par combat, 18 dégâts en moyenne ; le choc arrive environ 3,7 s après que la bille est tombée.
 - Fichiers : `tirerRoulette` (simulation.js), `roulette.js` (tout est dessiné par le code).
+
+## Plus de lueur de niveau (1er janvier, 0 h 34, demandé)
+
+La lueur du niveau 2 et la lueur avec particules du niveau 3 (`dessinerNiveau`, `nivDefaut`) sont enlevées pour tous les pouvoirs, ainsi que la lueur de l'Épée volante au niveau 3 : chaque pouvoir a déjà ses propres versions. Ne pas les remettre.
