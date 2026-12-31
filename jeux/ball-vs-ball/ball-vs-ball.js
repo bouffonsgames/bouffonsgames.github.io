@@ -70,10 +70,12 @@
   const jeton = (j) => j?.adverse && !j.sac ? BVB.CARTES[(j.cartes || [])[0]]?.emoji || "🤖" : j?.bot ? "🤖" : j?.test ? "🎯" : esc((j?.pseudo || "?")[0].toUpperCase());
 
   // ------------------------------------------------------------ Salon
-  // Simulation : réservée au compte de l'auteur (colonne « tirage » de bvb_acces_maintenance). Le bouton reste caché pour tous les autres.
-  let simulationPermise = false;
+  // La simulation est ouverte à tout le monde. Les pouvoirs en test (BVB.EN_TEST), eux, restent au compte de l'auteur (colonne « tirage » de bvb_acces_maintenance), dans la bibliothèque comme dans la simulation.
+  let voitTests = false; const montrable = (id) => !BVB.CARTES[id].retiree && (voitTests || !BVB.EN_TEST.has(id));
   function demanderSimulation() {
-    BG.sb?.rpc("bvb_tirage_permis").then(({ data, error }) => { simulationPermise = !error && data === true; const b = document.querySelector('[data-duel="ouvrir"]'); if (b) b.hidden = !simulationPermise; if (simulationPermise) renduBiblio(); }, () => {});
+    BG.sb?.rpc("bvb_tirage_permis").then(({ data, error }) => { voitTests = !error && data === true; if (voitTests) { renduBiblio(); if (jeu.partie && simulable(jeu.partie)) jeu.rendu(); }
+      else if (!error) { const C = [duo.local.moi, ...duo.local.advs, duo.test.adv].filter((c) => BVB.EN_TEST.has(c.cartes[0])); for (const c of C) c.cartes[0] = c === duo.local.moi ? "prisonnier" : "ange"; }   // un autre compte sur le même appareil
+    }, () => {});
   }
   // ------------------------------------------------------------ Classé (supabase/95) : mon Elo, et une partie contre un bot. L'Elo est compté par le serveur à la fin de la partie.
   let classe = null, classement = null;   // classe : { elo, parties, victoires, en_cours } ; classement : { total, joueurs }
@@ -927,7 +929,7 @@
   function campHTML(p, qui) {
     const toi = qui === "moi", c = toi ? reglageMoi(p) : reglagesAdv(p)[qui], j = toi ? moi() : p.joueurs.filter((x) => x.test)[qui], place = j?.place ?? 1, seul = !toi && !c.cartes[0], plusieurs = !toi && reglagesAdv(p).length > 1;
     const liste = (i) => {
-      const ids = Object.keys(BVB.CARTES).filter((id) => BVB.CARTES[id].type === (i ? 1 : 0) && !BVB.CARTES[id].retiree && !BVB.EN_COURS?.has(id)), autre = i ? c.cartes[3 - i] : null;
+      const ids = Object.keys(BVB.CARTES).filter((id) => BVB.CARTES[id].type === (i ? 1 : 0) && montrable(id) && !BVB.EN_COURS?.has(id)), autre = i ? c.cartes[3 - i] : null;
       const interdit = (id) => id === autre || (id === "geante" && autre === "mini") || (id === "mini" && autre === "geante");
       return (i ? `<option value="">Aucun passif</option>` : !toi && !plusieurs ? `<option value="">🎯 Cible : PV infinis, aucun dégât</option>` : "") +
         [2, 1, 0].map((r) => `<optgroup label="${BVB.RANGS[r].nom}">${ids.filter((id) => BVB.CARTES[id].rang === r).map((id) => `<option value="${id}"${id === c.cartes[i] ? " selected" : ""}${i && interdit(id) ? " disabled" : ""}>${BVB.CARTES[id].emoji} ${esc(BVB.CARTES[id].nom)}</option>`).join("")}</optgroup>`).join("");
@@ -992,7 +994,7 @@
     if (b.dataset.duel === "cent") return simulable(jeu.partie) && simulerCent(jeu.partie);
     if (b.dataset.duel === "ajouter" || b.dataset.duel === "retirer") return simulable(jeu.partie) && changerNombre(jeu.partie, b.dataset.duel === "retirer" ? +b.dataset.qui : null);
     if (b.dataset.duel === "stop") { arreterBilan(); return renduLabo(jeu.partie); }
-    if (b.dataset.duel === "ouvrir") { if (simulationPermise) ouvrirSimulation(); } else if (simulable(jeu.partie)) { BVB.son("choix"); lancerDuel(jeu.partie); }
+    if (b.dataset.duel === "ouvrir") ouvrirSimulation(); else if (simulable(jeu.partie)) { BVB.son("choix"); lancerDuel(jeu.partie); }
   });
   document.addEventListener("keydown", (e) => {
     if (!labo(jeu.partie) || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("input, textarea, select, button, a")) return;
@@ -1162,7 +1164,7 @@
       el.innerHTML = `<h2>Les cartes</h2><p class="bvb-biblio-aide">Avant chaque combat, chacun choisit 1 pouvoir, puis 2 passifs (1 carte parmi 3 à chaque fois). Le bouton 🎲 sous une carte la remplace : 3 fois par emplacement pour toute la partie, et +1 si tu perds une manche. Une carte que tu as déjà peut revenir : la prendre l'améliore. À chaque tour, tout le monde tombe sur le même rang : Argent (40 %), Or (40 %) ou Prismatique (20 %). Chaque carte peut monter jusqu'au niveau 3 : clique sur une carte pour la voir en combat et lire ses niveaux.</p>` +
         `<p class="bvb-biblio-aide">En mode Classique, on garde son pouvoir toute la partie, et on gagne une carte entre les manches : un nouveau passif aux manches 2 et 4, un niveau de plus sur une carte aux manches 3 et 5. Le vainqueur d'une manche améliore en plus un de ses passifs. En 1 contre 1, le premier à 3 manches gagne ; à plusieurs, on joue 5 manches aux points.</p>` +
         BVB.TYPES.map((ty, i) => {
-          const ids = Object.keys(BVB.CARTES).filter((id) => BVB.CARTES[id].type === i && !BVB.CARTES[id].retiree && (simulationPermise || !BVB.EN_TEST.has(id))), grille = (l) => `<div class="bvb-biblio-grille">${l.map((id) => carteHTML(id, `data-apercu="${id}" title="Voir en combat"`)).join("")}</div>`;
+          const ids = Object.keys(BVB.CARTES).filter((id) => BVB.CARTES[id].type === i && montrable(id)), grille = (l) => `<div class="bvb-biblio-grille">${l.map((id) => carteHTML(id, `data-apercu="${id}" title="Voir en combat"`)).join("")}</div>`;
           const rangs = [...new Set(ids.map((id) => BVB.CARTES[id].rang).filter((r) => r != null))].sort();
           return `<h3 style="color:${ty.couleur}">${ty.nom}s</h3>` + (rangs.length
             ? rangs.map((r) => `<h4 class="bvb-biblio-rang rang-${r}" style="--rg:${BVB.RANGS[r].couleur}">${BVB.RANGS[r].emoji} ${BVB.RANGS[r].nom}</h4>` + grille(ids.filter((id) => BVB.CARTES[id].rang === r))).join("")

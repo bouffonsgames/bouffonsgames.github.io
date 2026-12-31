@@ -589,7 +589,7 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 # Sortie pour tous (29 décembre, demandé)
 - Le jeu est ouvert à tous les comptes : `bvb_acces` répond toujours oui (`supabase/101`), la carte de l'accueil est normale et la page n'a plus d'écran de maintenance.
 - **Mode test et pouvoirs Prismatiques imposés : supprimés** pour tout le monde (boutons retirés, actions refusées par le serveur). Les anciens salons en mode test redeviennent normaux au lancement.
-- **Simulation : seulement sur le compte de l'utilisateur** (colonne `tirage`, `bvb_tirage_permis`, `demanderSimulation`). Le bouton reste caché pour les autres. Tout est calculé dans le navigateur : ce n'est pas un secret, juste un outil masqué.
+- **Simulation : ouverte à tout le monde** (demandé le 31 décembre à 23 h 47), tout est calculé dans le navigateur. Les pouvoirs en test (`BVB.EN_TEST`) restent visibles, dans la bibliothèque et dans la simulation, seulement par le compte de l'utilisateur (colonne `tirage`, `bvb_tirage_permis`, `voitTests`, `montrable`).
 - Les billes test restent dans les salons, pour s'entraîner sans classé.
 - À faire en priorité maintenant que le jeu est public : faire vérifier le vainqueur du classé par le serveur.
 
@@ -635,7 +635,7 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 
 ## Portail : nouveau pouvoir Or (31 décembre)
 
-**En test, pas sorti** (demandé le 31 décembre à 17 h 51) : jamais proposé en partie (migration 109), visible seulement par le compte qui a la simulation (`BVB.EN_TEST` dans cartes.js). À sortir quand il sera équilibré et validé.
+**En test, pas sorti** (demandé le 31 décembre à 17 h 51) : jamais proposé en partie (migration 109), visible seulement par le compte de l'utilisateur (`BVB.EN_TEST` dans cartes.js). À sortir quand il sera équilibré et validé.
 
 - Idée de Batzizi : au lieu de rebondir, la bille entre dans un portail et ressort d'un autre mur (au hasard de la graine), toujours plus vite ; au premier choc, la vitesse part en dégâts et tout retombe à zéro.
 - Par portail : +27 / 30 / 30 % de vitesse, +1,4 / 1,75 / 1,9 dégât ; 4 / 5 / 6 portails au plus, 2,6 fois la vitesse normale au plus. La jauge autour de la bille montre l'élan gagné.
@@ -652,7 +652,7 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 
 ## Joker : nouveau pouvoir Prismatique, en test (31 décembre)
 
-**En test, pas sorti** (`BVB.EN_TEST`) : visible seulement par le compte qui a la simulation. Le serveur ne le connaît pas.
+**En test, pas sorti** (`BVB.EN_TEST`) : visible seulement par le compte de l'utilisateur. Le serveur ne le connaît pas.
 
 - Idée de Batzizi : à chaque recharge, il tire 5 cartes une par une (de gauche à droite, l'éventail tourné vers l'ennemi le plus proche), puis les lance en éventail. Une carte fait les dégâts écrits dessus : 1 à 10, joker 15.
 - Combos de poker : les cartes du combo se dorent, sortent plus de la bille, et leur valeur est multipliée. Cartes pareilles : la somme du groupe (deux 3 = 6 chacun, trois 3 = 9 chacun). Suite de 4 : ses 4 cartes × 2. Grande suite (5) : toutes × 3. Le nom du combo s'affiche au-dessus de la bille.
