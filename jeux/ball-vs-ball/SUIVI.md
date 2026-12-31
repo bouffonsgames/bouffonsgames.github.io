@@ -654,9 +654,9 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 
 **En test, pas sorti** (`BVB.EN_TEST`) : visible seulement par le compte qui a la simulation. Le serveur ne le connaît pas.
 
-- Idée de Batzizi : toutes les 5,5 s, il tire 5 cartes une par une (de gauche à droite, l'éventail tourné vers l'ennemi le plus proche), puis les lance en éventail. Une carte fait les dégâts écrits dessus : 1 à 10, valet 11, dame 12, roi 13, joker 15.
+- Idée de Batzizi : toutes les 5,5 s, il tire 5 cartes une par une (de gauche à droite, l'éventail tourné vers l'ennemi le plus proche), puis les lance en éventail. Une carte fait les dégâts écrits dessus : 1 à 10, joker 15.
 - Combos de poker : les cartes du combo se dorent, sortent plus de la bille, et leur valeur est multipliée. Cartes pareilles : la somme du groupe (deux 3 = 6 chacun, trois 3 = 9 chacun). Suite de 4 : ses 4 cartes × 2. Grande suite (5) : toutes × 3. Le nom du combo s'affiche au-dessus de la bille.
-- Paquet sans signes (demandé, pour voir plus souvent les beaux combos) : 1 à 10, valet, dame, roi, joker, tirés au hasard à chaque carte, la même peut retomber ; plus de Couleur. Au moins un triple : 2,7 % des mains avant, 7 % après au niveau 1 ; 27 % puis 55 % au niveau 3. Décisions prises seul : niveau 2, ses 2 plus petites cartes sans combo sont échangées une fois ; niveau 3, deux fois plus de jokers, et un joker prend la valeur du meilleur combo.
+- Paquet sans signes (demandé, pour voir plus souvent les beaux combos) : 1 à 10 et joker (valet, dame et roi enlevés ensuite, demandé), tirés au hasard à chaque carte, la même peut retomber ; plus de Couleur. Chances : voir le tableau donné à Batzizi, `piocher` et `combo`. Décisions prises seul : niveau 2, ses 2 plus petites cartes sans combo sont échangées une fois ; niveau 3, deux fois plus de jokers, et un joker prend la valeur du meilleur combo.
 - Mesuré (60 combats par niveau, pas équilibré) : 4 à 6 mains par combat, environ 28 % des cartes touchent, 14 à 18 dégâts par main ; plus gros coup vu : 60.
 - Fichiers : `majJoker`, `combo` (simulation.js), `joker.js` (dessin simple, provisoire).
 - Le pouvoir Portail s'appelle maintenant « Le portier » (id `portail`).
