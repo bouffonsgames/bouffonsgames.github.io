@@ -14,7 +14,8 @@
     dessus = c;
   }
   // La roue s'ouvre et se referme comme une pupille : son bord doré garde son épaisseur et vient se coller à la bille, tout le reste rentre dessous.
-  const FERME = 57, EP = 9.5, RESTE = 0.3, PART = 0.38, REVIENT = 0.55, borne = (x) => Math.max(0, Math.min(1, x)), depuis = (b) => Math.max(0, (b.t - b.roul.n) / 240);   // en secondes ; FERME : rayon du bord doré quand il est collé à la bille ; EP : son épaisseur
+  const FERME = 57, EP = 9.5, RESTE = 0.3, PART = 0.38, REVIENT = 0.55, RENTRE = 0.15, borne = (x) => Math.max(0, Math.min(1, x)), depuis = (b) => Math.max(0, (b.t - b.roul.n) / 240);   // en secondes ; FERME : rayon du bord doré quand il est collé à la bille ; EP : son épaisseur ; RENTRE : au choc, le numéro rentre d'abord, puis la roue s'ouvre
+  const sorti = (b) => (b.roul.n - b.roul.avant.n) / 240 > RESTE + PART;   // le numéro a eu le temps de sortir avant le choc
   const fermeture = (age) => { const p = borne((age - RESTE) / PART); return 1 - p * p * (2.3 * p - 1.3); };   // elle gonfle un peu, puis se resserre d'un coup
   const ouverture = (p, d0) => { const q = borne(p) - 1; return d0 + (1 - d0) * (1 + q * q * (2.4 * q + 1.4)); };   // elle jaillit, dépasse un peu, puis se pose
   // Où est la petite bille k : elle court à l'envers de la roue en ralentissant, puis tombe et rebondit de case en case.
@@ -27,11 +28,11 @@
     if (!b.roul) return; charger(); if (reste) return; if (!dessus) ecrireChiffres();
     const k = b.r / 48 * ech, pret = b.pret, gagne = b.roul.gagne;
     ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k);
-    const age = depuis(b), av = b.roul.avant, ouv = pret ? fermeture(age) : av ? ouverture(age / REVIENT, borne(fermeture((b.roul.n - av.n) / 240))) : 1, va = borne(ouv), or = 1 - va;   // ouv : 1 = grande ouverte, 0 = refermée sur la bille
+    const age = depuis(b), av = b.roul.avant, ouv = pret ? fermeture(age) : av ? ouverture((age - (sorti(b) ? RENTRE : 0)) / REVIENT, borne(fermeture((b.roul.n - av.n) / 240))) : 1, va = borne(ouv), or = 1 - va;   // ouv : 1 = grande ouverte, 0 = refermée sur la bille
     const pose = (age - RESTE - PART) / 0.2, rho = FERME + (R - FERME) * ouv + (pret && pose > 0 && pose < 1 ? 4 * Math.sin(pose * Math.PI) : 0), z = (rho - EP) / (R - EP), tourne = temps * 0.55 + or * 2.6, entier = ouv === 1;   // rho : rayon du bord doré ; z : taille de ce qu'il y a dedans
     ctx.rotate(tourne);
     if (!entier) { const i = Math.round(borne(ouv) * 7), u = 110 * rho / (FERME + (R - FERME) * i / 7), C = IM.bord.width / 4; ctx.globalAlpha = NETS; ctx.drawImage(IM.bord, i % 4 * C, (i >> 2) * C, C, C, -u, -u, u * 2, u * 2); }   // le bord seul (8 tailles dans l'image)
-    if (va <= 0) { ctx.restore(); return; }
+    if (va < 0.002) { ctx.restore(); return; }
     ctx.scale(z, z); ctx.save(); if (!entier) { ctx.beginPath(); ctx.arc(0, 0, R - EP, 0, TOUR); ctx.clip(); }
     ctx.globalAlpha = FOND; ctx.drawImage(IM.cases, -R, -R, R * 2, R * 2); ctx.globalAlpha = NETS; ctx.drawImage(dessus, -R, -R, R * 2, R * 2); ctx.restore(); ctx.globalAlpha = va;
     if (pret) { const a = -Math.PI / 2 + gagne * TOUR / N, p = TOUR / N / 2; ctx.strokeStyle = "#fff3b0"; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(0, 0, EXT + 1, a - p, a + p); ctx.arc(0, 0, INT - 1, a + p, a - p, true); ctx.closePath(); ctx.stroke(); }   // la case gagnante s'allume
@@ -42,9 +43,9 @@
     });
     ctx.restore();
   }
-  // Le numéro tombé, tout seul : il monte de la bille, reste au-dessus d'elle jusqu'au choc, puis redescend dedans et disparaît.
+  // Le numéro tombé, tout seul : il monte de la bille une fois la roue refermée, reste au-dessus d'elle jusqu'au choc, puis redescend dedans et disparaît.
   function numero(ctx, b) {
-    const q = b.roul && (b.pret ? b.roul : b.roul.avant); if (!q) return; const age = Math.max(0, (b.t - q.n) / 240), fin = b.pret ? 0 : borne(depuis(b) / 0.28); if (fin >= 1) return;
+    const q = b.roul && (b.pret ? b.roul : b.roul.avant); if (!q || (!b.pret && !sorti(b))) return; const age = (b.t - q.n) / 240 - RESTE - PART, fin = b.pret ? 0 : borne(depuis(b) / RENTRE); if (age <= 0) return; if (fin >= 1) return;
     const m = 1 - (1 - borne(age / 0.28)) ** 3, e = b.r / 48, k = (0.35 + 0.65 * m) * (1 - 0.55 * fin * fin) * (1 + 0.16 * Math.sin(borne(age / 0.28) * Math.PI)) * e, d = (30 + 50 * m * (1 - fin * fin)) * e;
     ctx.save(); ctx.translate(b.x, b.y - d); ctx.scale(k, k); ctx.font = '900 40px "Bricolage Grotesque", system-ui, sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     const al = borne(age / 0.08) * (1 - fin * fin); ctx.globalAlpha = al * 0.4; ctx.fillStyle = "#000"; ctx.fillText(q.vaut, 0, 3.5); ctx.globalAlpha = al; ctx.fillStyle = "#fff"; ctx.fillText(q.vaut, 0, 1.5); ctx.restore();   // une ombre légère dessous, pour rester lisible sur toutes les maps
