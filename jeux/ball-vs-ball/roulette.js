@@ -2,7 +2,7 @@
 // Le numéro est déjà tiré par la simulation (b.roul) : le dessin y mène la petite bille, au rythme de la recharge (b.charge).
 (function () {
   "use strict";
-  const TOUR = Math.PI * 2, N = 25, INT = 51, MID = 69, EXT = 95.5, R = 105, VERSION = 2, FOND = 0.5, NETS = 0.8, ROUGE = "#e0182d", NOIR = "#1b1d26", VERT = "#0f9a45", OR = "#f1c24b";
+  const TOUR = Math.PI * 2, N = 25, INT = 51, MID = 69, EXT = 95.5, R = 105, VERSION = 2, FOND = 0.5, NETS = 0.8, ROUGE = "#e0182d", NOIR = "#1b1d26", VERT = "#0f9a45";
   const IM = {}; let lance = false, reste = 4, dessus = null;
   function charger() { if (lance) return; lance = true; for (const n of ["cases", "metal", "bille", "bord"]) { const i = IM[n] = new Image(); i.onload = () => { reste--; }; i.src = `sprites/roulette/${n}.webp?v=${VERSION}`; } }
   const teinte = (v) => (v === 0 ? VERT : BVB.sim.ROUGES.has(v) ? ROUGE : NOIR);
@@ -14,7 +14,7 @@
     dessus = c;
   }
   // La roue s'ouvre et se referme comme une pupille : son bord doré garde son épaisseur et vient se coller à la bille, tout le reste rentre dessous.
-  const FERME = 57, EP = 9.5, RESTE = 0.3, PART = 0.38, REVIENT = 0.55, MONTRE = 1, borne = (x) => Math.max(0, Math.min(1, x)), depuis = (b) => Math.max(0, (b.t - b.roul.n) / 240);   // en secondes ; FERME : rayon du bord doré quand il est collé à la bille ; EP : son épaisseur
+  const FERME = 57, EP = 9.5, RESTE = 0.3, PART = 0.38, REVIENT = 0.55, borne = (x) => Math.max(0, Math.min(1, x)), depuis = (b) => Math.max(0, (b.t - b.roul.n) / 240);   // en secondes ; FERME : rayon du bord doré quand il est collé à la bille ; EP : son épaisseur
   const fermeture = (age) => { const p = borne((age - RESTE) / PART); return 1 - p * p * (2.3 * p - 1.3); };   // elle gonfle un peu, puis se resserre d'un coup
   const ouverture = (p, d0) => { const q = borne(p) - 1; return d0 + (1 - d0) * (1 + q * q * (2.4 * q + 1.4)); };   // elle jaillit, dépasse un peu, puis se pose
   // Où est la petite bille k : elle court à l'envers de la roue en ralentissant, puis tombe et rebondit de case en case.
@@ -42,12 +42,13 @@
     });
     ctx.restore();
   }
-  // Le numéro tombé : il sort de la bille, reste une seconde au-dessus d'elle, puis s'envole.
+  // Le numéro tombé, tout seul : il monte de la bille, reste au-dessus d'elle jusqu'au choc, puis redescend dedans et disparaît.
   function numero(ctx, b, temps, haut = true) {
-    const q = b.roul && (b.pret ? b.roul : b.roul.avant); if (!q) return; const v = q.vaut, age = Math.max(0, (b.t - q.n) / 240), fin = borne((age - MONTRE) / 0.25); if (fin >= 1) return;
-    const k = (age < 0.12 ? 0.3 + age * 8 : age < 0.24 ? 1.26 - (age - 0.12) * 2.2 : 1) * (1 - 0.4 * fin) * 1.25 * b.r / 48, d = (48 + 40 * (1 - (1 - borne(age / 0.15)) ** 2) + 26 * fin) * b.r / 48, y = haut && b.y - 88 * b.r / 48 < 30 ? b.y + d : b.y - d;
-    ctx.save(); ctx.translate(b.x, y); ctx.scale(k, k); ctx.globalAlpha = 1 - fin; ctx.fillStyle = teinte(v); ctx.strokeStyle = OR; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(0, 0, 21, 0, TOUR); ctx.fill(); ctx.stroke(); ctx.strokeStyle = "#1a0f00"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(0, 0, 23.3, 0, TOUR); ctx.stroke();
-    ctx.fillStyle = "#fff"; ctx.font = '900 25px "Bricolage Grotesque", system-ui, sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(v, 0, 1.5); ctx.restore();
+    const q = b.roul && (b.pret ? b.roul : b.roul.avant); if (!q) return; const age = Math.max(0, (b.t - q.n) / 240), fin = b.pret ? 0 : borne(depuis(b) / 0.28); if (fin >= 1) return;
+    const m = 1 - (1 - borne(age / 0.28)) ** 3, e = b.r / 48, k = (0.35 + 0.65 * m) * (1 - 0.55 * fin * fin) * (1 + 0.16 * Math.sin(borne(age / 0.28) * Math.PI)) * e, d = (30 + (haut ? 66 : 58) * m * (1 - fin * fin)) * e;
+    const u = haut ? borne((132 * e - b.y) / (44 * e)) : 0, tour = u * u * (3 - 2 * u) * Math.PI, cote = b.x > BVB.sim.TAILLE / 2 ? -1 : 1;   // près du mur du haut, il glisse autour de la bille pour passer dessous
+    ctx.save(); ctx.translate(b.x + Math.sin(tour) * d * 1.12 * cote, b.y - Math.cos(tour) * d); ctx.scale(k, k); ctx.font = '900 62px "Bricolage Grotesque", system-ui, sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const al = borne(age / 0.08) * (1 - fin * fin); ctx.globalAlpha = al * 0.4; ctx.fillStyle = "#000"; ctx.fillText(q.vaut, 0, 5); ctx.globalAlpha = al; ctx.fillStyle = "#fff"; ctx.fillText(q.vaut, 0, 2); ctx.restore();   // une ombre légère dessous, pour rester lisible sur toutes les maps
   }
   BVB.roulette = { dessiner, numero, teinte };
 })();
