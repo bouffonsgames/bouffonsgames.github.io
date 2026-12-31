@@ -9,8 +9,8 @@
   // Une seule fois : le métal doré et les chiffres sur le même calque. La case 0 est en haut, la bille du jeu cache le milieu.
   function ecrireChiffres() {
     const c = document.createElement("canvas"), h = c.getContext("2d"), P = TOUR / N, S = 640; c.width = c.height = S; h.drawImage(IM.metal, 0, 0, S, S); h.scale(S / R / 2, S / R / 2); h.translate(R, R);
-    h.font = '900 16.5px "Barlow Condensed", "Bricolage Grotesque", system-ui, sans-serif'; h.textAlign = "center"; h.textBaseline = "middle"; h.lineJoin = "round"; h.lineWidth = 1.8; h.strokeStyle = "rgba(0,0,0,.5)"; h.fillStyle = "#fff";
-    BVB.sim.CASES.forEach((v) => { h.strokeText(v, 0, -83); h.fillText(v, 0, -83); h.rotate(P); });
+    h.font = '900 16.5px "Barlow Condensed", "Bricolage Grotesque", system-ui, sans-serif'; h.textAlign = "center"; h.textBaseline = "middle"; h.fillStyle = "#fff";
+    BVB.sim.CASES.forEach((v) => { h.fillText(v, 0, -83); h.rotate(P); });
     dessus = c;
   }
   // Où est la petite bille k : elle court à l'envers de la roue en ralentissant, puis tombe et rebondit de case en case.
