@@ -84,7 +84,7 @@ Object.assign(window.BVB, {
       desc: "Toutes les 3,4 s, ton lance-missiles tire un missile qui poursuit l'adversaire le plus proche pendant 3 s : 5,5 dégâts. Tes chocs : 3 dégâts.",
       niv2: "Un 2ᵉ lance-missiles : toutes les 5,4 s, 2 missiles de 6 dégâts, qui tournent plus vite.", niv3: "4 lance-missiles : toutes les 9 s, 4 missiles de 7 dégâts." },
     portail: { type: 0, rang: 1, nom: "Portail", emoji: "🚪",
-      desc: "Tu ne te cognes plus aux murs : un portail s'ouvre, tu entres dedans et tu ressors d'un autre mur, au hasard. À chaque portail, tu vas plus vite et ton prochain choc fait +1,4 dégât (4 portails au maximum). Au choc, tout retombe à zéro. Tes chocs : 3,4 dégâts.",
+      desc: "Tu ne te cognes plus aux murs : un portail s'ouvre, tu entres dedans et tu ressors d'un autre mur, au hasard. À chaque portail, tu vas plus vite et ton prochain choc fait +1,4 dégât (4 portails au maximum). Au choc, ou si tu prends le moindre dégât, tout retombe à zéro. Tes chocs : 3,4 dégâts.",
       niv2: "Tu choisis tes sorties : tu évites l'ennemi le temps de prendre de l'élan, puis tu lui fonces dessus à fond (tu rates parfois). Jusqu'à 5 portails : +1,75 dégât par portail.", niv3: "Tu vises mieux, et tu montes jusqu'à 6 portails : +1,9 dégât par portail." },
     // ---------------------------------------------------------------- Pouvoirs Prismatiques
     ange: { type: 0, rang: 2, nom: "Ange", emoji: "👼",

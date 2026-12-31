@@ -521,6 +521,7 @@
     if (de && a(de, "brise_armure") && !dot && de !== cible) cible.casse = Math.max(cible.casse, Math.min(V(de, "brise_armure", "max"), cible.casse + V(de, "brise_armure", "pas")));
     if (cible.sac && cible.pv - m < 1) cible.pv = cible.pvmax + m;
     cible.pv -= m; cible.dernierCoup = cible.t;
+    if (cible.portails > 0) { E(bs, { quoi: "portailPerdu", place: cible.place, n: cible.portails, x: cible.x, y: cible.y }); cible.portails = 0; }   // Portail : le moindre dégât reçu casse son élan (un coup bloqué ne compte pas)
     if (!dot && m >= ARRET.seuil && src.carte !== "samourai" && !cible.sac && bs.n >= bs.arretFin) { bs.arret = S(ARRET.duree); bs.arretFin = bs.n + S(ARRET.repos); }   // le Samouraï a déjà ses propres arrêts
     const st = bs.stats[cible.place]; st.subi += m;
     if (de && de !== cible) { const s2 = bs.stats[de.place]; s2.inflige += m; const c = src.carte || src.type; s2.par[c] = (s2.par[c] || 0) + m; }

@@ -357,6 +357,10 @@
         son("vwoosh", 0.45 + g * 0.1, 60); break;
       }
       case "portailChoc": if (e.n > 1) { fx.anneau(e.x, e.y, 10, 40 + e.n * 24, 0.35, 3 + e.n, C(e.place)); fx.lueur(e.x, e.y, 60 + e.n * 40, 0.2, "#ffffff"); s.secousse = Math.max(s.secousse, 4 + e.n * 2); for (let k = 0; k < e.n * 6; k++) { const an = R() * 6.28, v = 250 + R() * 120 * e.n; fx.trait(e.x, e.y, Math.cos(an) * v, Math.sin(an) * v, 0.28, 3, k % 2 ? C(e.place) : "#ffffff"); } if (e.n > 2) son("boom", 0.2 + e.n * 0.1); } break;
+      case "portailPerdu":   // Portail : un coup reçu a cassé son élan
+        fx.anneau(e.x, e.y, b.r + 14 + e.n * 8, b.r, 0.22, 3 + e.n * 0.6, C(e.place));
+        for (let k = 0; k < 4 + e.n * 3; k++) { const an = R() * 6.28, v = 90 + R() * 170; fx.eclat(e.x + Math.cos(an) * b.r, e.y + Math.sin(an) * b.r, Math.cos(an) * v, Math.sin(an) * v, 0.3 + R() * 0.25, 3 + R() * 4, k % 2 ? C(e.place) : "#8b93a7"); }
+        if (e.n > 1) son("vwoosh", 0.25, 120); break;
       case "missilePortail": fx.lueur(e.x, e.y, 60, 0.15, "#ffffff"); son("vwoosh", 0.3, 60); break;
       case "mur":
         if (b.pouvoir === "portail") break;   // il ne cogne pas le mur : il le traverse
