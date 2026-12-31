@@ -13,6 +13,7 @@
   // lent : rythme de sa recharge, par niveau ou pour tous (1 = comme en 1 contre 1 ; sans valeur : rythmeDe).
   const PLUSIEURS = {
     3: {
+      joker: { lent: 1, force: [1, 1, 1] },
       feu: { lent: 1, force: [1, 1, 1] },
       blast: { force: [0.9, 0.95, 1] },
       champ: { force: [0.95, 1, 1.05] },
@@ -41,6 +42,7 @@
       missile: { lent: [0.92, 0.92, 0.85], force: [1.25, 1.25, 1.4] },
     },
     4: {
+      joker: { lent: 1, force: [1, 1, 1] },
       epee: { force: [1.05, 1.1, 1.1] },
       chaos: { force: [1.155, 1.045, 1.21] },
       tourelle: { lent: [1, 1, 0.85], force: [1.1, 1.15, 1.35] },
@@ -150,9 +152,9 @@
     miroir: { choc: 4, periode: 6, nombre: [2, 2, 3], vitesse: 430, rayon: 25, vie: [2.5, 3, 3], degats: [6.5, 8.5, 8.5], petits: { nombre: [0, 0, 2], taille: 0.6, degats: 0.25, vie: 1 } },
     // Portail : il ne rebondit pas, il traverse le mur et ressort d'un autre, au hasard de la graine. Chaque passage : vite (vitesse en plus) et bonus (dégâts en plus au prochain choc), max fois au plus ; plafond : vitesse la plus haute. file : lancé à travers un portail, il prend moins de dégâts des fils de Spiderman et du champ de force (il les traverse beaucoup plus souvent). suivi : une tête chercheuse le suit dans son portail, vole encore au moins ce temps-là, et y gagne elle aussi de la vitesse et des dégâts (elanMissile) ; flair : elle tourne mieux vers lui. annonce : les portails s'ouvrent ce temps-là avant le mur. adresse (niveaux 2 et 3) : une fois sur combien il choisit sa sortie : loin de l'ennemi tant qu'il n'est pas à fond, vers lui quand il l'est ; le reste du temps, au hasard. Niveau 3, portes posées sur la map : map (part des sorties), marge (distance aux murs), loin (distance entre deux portes), annonceLibre (elle s'ouvre ce temps-là devant lui), voit (il réagit à un danger qui arrive dans ce temps), surprise (à fond, sans choc prévu avant ce temps, il en pose une pour attaquer), envie (chance d'en poser une juste pour l'élan, quand le mur est à plus de loinDuMur secondes), repos (entre deux portes posées), rate (s'il n'a pas réagi), imprecis (angle de visée, en radians).
     portail: { choc: 3.4, vite: [0.27, 0.3, 0.3], max: [4, 5, 6], bonus: [1.4, 1.75, 1.9], plafond: 2.6, adresse: [0, 0.6, 0.75], suivi: 1.5, annonce: 0.18, map: 0.5, marge: 78, loin: 230, annonceLibre: 0.15, voit: 0.6, envie: 0.35, loinDuMur: 0.6, surprise: 0.9, repos: 1.8, rate: 0.5, imprecis: 0.6, elanMissile: 1.4, flair: 1.4, file: { toile: 0.75, champ: 0.9 } },
-    // Joker : il tire 5 cartes (de 1 à haut, ou un joker ; sans signe, la même peut retomber), une par une, puis les lance en éventail vers l'ennemi. Une carte fait les dégâts écrits dessus ; un combo de poker les multiplie.
+    // Joker : il tire 5 cartes (de 1 à haut, ou un joker ; sans signe, la même peut retomber), une par une, puis les lance en éventail vers l'ennemi. Une carte fait la moitié du chiffre écrit dessus (part, arrondie au-dessus) ; un combo de poker multiplie ces dégâts. Chaque carte vise l'endroit où sera l'ennemi (anticipe : 1 = visée exacte, avant l'écart du cone).
     // tire : temps entre deux cartes ; montre : temps d'arrêt pour voir le combo (rien : sans combo) ; ecart : angle entre deux cartes tenues ; cone : entre deux cartes lancées ; petites, grosses, jokers : les chances de tirer un 1, un 10 et un joker, par niveau (entre 1 et 10, elles glissent petit à petit) ; sauvage (niveau 3) : le joker prend la valeur qui fait le meilleur combo.
-    joker: { choc: 4, periode: [6.2, 5.2, 4.8], nombre: 5, tire: 0.17, montre: 0.8, rien: 0.25, lance: 0.05, ecart: 0.42, cone: [0.17, 0.12, 0.1], tourne: 5, vitesse: 520, rayon: 15, vie: 2.5, petites: [10, 8, 6], grosses: [3, 7, 10], jokers: [2, 6, 14], sauvage: 3, valeurJoker: 15, haut: 10 },
+    joker: { choc: 3, periode: [6.7, 5.7, 5.6], nombre: 5, tire: 0.17, montre: 0.8, rien: 0.25, lance: 0.05, ecart: 0.42, cone: [0.1, 0.09, 0.08], tourne: 5, vitesse: 900, anticipe: 1, part: 0.5, rayon: 15, vie: 2.5, petites: [10, 8, 6], grosses: [3, 7, 8], jokers: [2, 6, 10], sauvage: 3, valeurJoker: 15, haut: 10 },
     // Roulette : periode = le temps que met la petite bille à tomber ; en attendant, ses chocs sont faibles (choc). Son prochain choc fait exactement les dégâts du numéro, puis la roulette repart. billes (niveau 3) : la plus grosse compte.
     roulette: { choc: 1.5, periode: [7, 5.5, 5.5], billes: [1, 1, 2] },
     teleporteur: { periode: [4.5, 3.5, 3.5], prepa: 0.5, degats: [6, 8, 8], rayon: 100, retard: 0.5, sauts: [1, 1, 2], entre: 0.4, ecarts: [14, 40, 80], force: 0.92, forceNiv: [1, 0.581, 0.31] },
@@ -1369,11 +1371,18 @@
     let s = Math.floor(bs.alea() * 4); for (const c2 of H.cartes) { s = (s + 1 + Math.floor(bs.alea() * 3)) % 4; for (let k = 0; k < 4 && H.cartes.some((q) => q !== c2 && q.v === c2.v && q.s === s); k++) s = (s + 1) % 4; c2.s = s; }   // le signe : seulement pour le dessin, jamais deux fois la même carte
     H.quand = REGLES.joker.nombre * REGLES.joker.tire + 0.12;
   }
+  const degatsCarte = (q) => Math.ceil(q.vaut * REGLES.joker.part) * q.m;   // la moitié du chiffre (arrondie au-dessus), fois le combo
+  function viserJoker(b, c) {   // où sera l'ennemi quand la carte arrivera, rebond sur les murs compris
+    const R = REGLES.joker, plie = (v) => { const l = TAILLE - 2 * c.r, x = Math.abs(v - c.r) % (2 * l); return c.r + (x > l ? 2 * l - x : x); };
+    let x = c.x, y = c.y;
+    for (let i = 0; i < 3; i++) { const d = Math.max(0, Math.sqrt((x - b.x) ** 2 + (y - b.y) ** 2) - b.r - c.r) / R.vitesse * R.anticipe; x = plie(c.x + c.vx * d); y = plie(c.y + c.vy * d); }
+    return [x, y];
+  }
   function majJoker(bs, b) {
     const H = b.main, R = REGLES.joker; if (!H) { if (b.mains > 0) { b.mains--; nouvelleMain(bs, b); } return; }
     if (b.gelFin > b.t) return;
     const avant = H.t; H.t += PAS * b.dt;
-    const c = proche(bs, b); if (c) { const m = R.tourne * PAS * b.dt; H.a = angleNorm(H.a + borne(angleNorm(atan2(c.y - b.y, c.x - b.x) - H.a), -m, m)); }   // l'éventail reste tourné vers l'ennemi le plus proche
+    const c = proche(bs, b); if (c) { const m = R.tourne * PAS * b.dt, [x, y] = viserJoker(b, c); H.a = angleNorm(H.a + borne(angleNorm(atan2(y - b.y, x - b.x) - H.a), -m, m)); }   // l'éventail reste tourné vers l'ennemi le plus proche
     for (const q of H.cartes) if (q.ne >= avant && q.ne < H.t) E(bs, { quoi: "jokerCarte", place: b.place });
     if (H.t < H.quand) return;
     if (H.etat === "tire") {
@@ -1381,9 +1390,9 @@
       H.etat = "montre"; H.montre = H.t; H.quand = H.t + (H.combo.force ? R.montre : R.rien);
       if (H.combo.force) E(bs, { quoi: "jokerCombo", place: b.place, nom: H.combo.nom, force: H.combo.force, x: b.x, y: b.y });
     } else {   // il les lance, de gauche à droite
-      const i = H.lancees++, q = H.cartes[i], k = i - (H.cartes.length - 1) / 2, a0 = angleNorm(H.a + k * R.ecart), an = angleNorm(H.a + k * V(b, "joker", "cone")), r = R.rayon * T(b), loin = b.r + r;
+      const i = H.lancees++, q = H.cartes[i], k = i - (H.cartes.length - 1) / 2, a0 = angleNorm(H.a + k * R.ecart), r = R.rayon * T(b), loin = b.r + r, x0 = borne(b.x + cos(a0) * loin, r, TAILLE - r), y0 = borne(b.y + sin(a0) * loin, r, TAILLE - r), vise = c && viserJoker(b, c), an = angleNorm((vise ? atan2(vise[1] - y0, vise[0] - x0) : H.a) + k * V(b, "joker", "cone"));   // chaque carte vise la cible depuis sa place
       q.partie = true; H.quand = H.t + R.lance;
-      tirer(bs, b, "carte", borne(b.x + cos(a0) * loin, r, TAILLE - r), borne(b.y + sin(a0) * loin, r, TAILLE - r), cos(an) * R.vitesse, sin(an) * R.vitesse, r, P(b, q.vaut * q.m), S(R.vie), "joker", { v: q.v, vaut: q.vaut, s: q.s, m: q.m });
+      tirer(bs, b, "carte", x0, y0, cos(an) * R.vitesse, sin(an) * R.vitesse, r, P(b, degatsCarte(q)), S(R.vie), "joker", { v: q.v, vaut: q.vaut, s: q.s, m: q.m });
       E(bs, { quoi: "jokerLance", place: b.place, i });
       if (H.lancees >= H.cartes.length) b.main = null;
     }
@@ -2494,7 +2503,7 @@
     return { copies: bs.map((b) => b.copie || null), pv: bs.map((b) => Math.max(0, b.pv)), secondes: n * PAS, gagnant: bs.filter(vivant).length === 1 ? bs.find(vivant).place : -1, stats: bs.stats };
   }
 
-  const SIM = { chocDe, PLUSIEURS, PAS, get TAILLE() { return TAILLE; }, tailleArene, poserArene, RAYON, VITESSE, DEGATS, PV_DEPART, pvDepart, rythmeDe, ARRET, S, M, REGLES, POUVOIRS, SANS_TAILLE,
+  const SIM = { chocDe, degatsCarte, PLUSIEURS, PAS, get TAILLE() { return TAILLE; }, tailleArene, poserArene, RAYON, VITESSE, DEGATS, PV_DEPART, pvDepart, rythmeDe, ARRET, S, M, REGLES, POUVOIRS, SANS_TAILLE,
     CASES, ROUGES, combo, jugerMain, piocher, jumelle, creer, pas, termine, classement, vivant, a, nv, V, T, progres, ailes, angleBlast, rayonDe, rayonDepart, compte, long, SUBITE, segmentFil, simuler, facteurTemps, unite, changerNiveaux, majPendule, tailleEpee, chaine, rayonCellule };
   if (typeof window !== "undefined") (window.BVB = window.BVB || {}).sim = SIM;
   if (typeof module !== "undefined" && module.exports) module.exports = SIM;

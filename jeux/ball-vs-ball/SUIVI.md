@@ -673,3 +673,9 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 ## Plus de lueur de niveau (1er janvier, 0 h 34, demandé)
 
 La lueur du niveau 2 et la lueur avec particules du niveau 3 (`dessinerNiveau`, `nivDefaut`) sont enlevées pour tous les pouvoirs, ainsi que la lueur de l'Épée volante au niveau 3 : chaque pouvoir a déjà ses propres versions. Ne pas les remettre.
+
+## Joker : les cartes touchent (1er janvier, 0 h 42, demandé)
+
+- Avant : 1,6 carte sur 5 touchait, 0 carte dans 20 % des mains. Les cartes visaient l'endroit où l'ennemi était, et partaient en parallèle de tout le tour de la bille.
+- Maintenant : vitesse 900 (520 avant), visée anticipée avec les rebonds (`viserJoker`), et chaque carte vise la cible depuis sa place. Environ 3,5 cartes sur 5 touchent, 0 carte dans 4 % des mains.
+- En échange : une carte fait la moitié de son chiffre, arrondie au-dessus (`part`, `degatsCarte`), choc 3, tirage toutes les 6,7 / 5,7 / 5,6 s. À 3 et 4 joueurs, même rythme qu'en 1 contre 1.
