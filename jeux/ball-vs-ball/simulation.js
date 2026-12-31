@@ -1354,6 +1354,7 @@
   function nouvelleMain(bs, b) {
     const H = b.main = { t: 0, cartes: [], etat: "tire", quand: 0, combo: null, montre: null, lancees: 0 }, c = proche(bs, b); H.a = c ? atan2(c.y - b.y, c.x - b.x) : atan2(b.vy, b.vx);
     for (let i = 0; i < REGLES.joker.nombre; i++) H.cartes.push(piocher(bs, b, i * REGLES.joker.tire));
+    let s = Math.floor(bs.alea() * 4); for (const c2 of H.cartes) { s = (s + 1 + Math.floor(bs.alea() * 3)) % 4; for (let k = 0; k < 4 && H.cartes.some((q) => q !== c2 && q.v === c2.v && q.s === s); k++) s = (s + 1) % 4; c2.s = s; }   // le signe : seulement pour le dessin, jamais deux fois la même carte
     H.quand = REGLES.joker.nombre * REGLES.joker.tire + 0.12;
   }
   function majJoker(bs, b) {
@@ -1370,7 +1371,7 @@
     } else {   // il les lance, de gauche à droite
       const i = H.lancees++, q = H.cartes[i], k = i - (H.cartes.length - 1) / 2, a0 = angleNorm(H.a + k * R.ecart), an = angleNorm(H.a + k * R.cone), r = R.rayon * T(b), loin = b.r + r;
       q.partie = true; H.quand = H.t + R.lance;
-      tirer(bs, b, "carte", borne(b.x + cos(a0) * loin, r, TAILLE - r), borne(b.y + sin(a0) * loin, r, TAILLE - r), cos(an) * R.vitesse, sin(an) * R.vitesse, r, P(b, q.vaut * q.m), S(R.vie), "joker", { v: q.v, vaut: q.vaut, m: q.m });
+      tirer(bs, b, "carte", borne(b.x + cos(a0) * loin, r, TAILLE - r), borne(b.y + sin(a0) * loin, r, TAILLE - r), cos(an) * R.vitesse, sin(an) * R.vitesse, r, P(b, q.vaut * q.m), S(R.vie), "joker", { v: q.v, vaut: q.vaut, s: q.s, m: q.m });
       E(bs, { quoi: "jokerLance", place: b.place, i });
       if (H.lancees >= H.cartes.length) b.main = null;
     }
