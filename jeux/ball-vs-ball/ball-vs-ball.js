@@ -348,7 +348,19 @@
         son("choc", Math.min(1.6, 0.6 + f / 12));
         break;
       }
+      case "portail": case "portailPris": {   // Portail : elle entre dans un mur et ressort d'un autre
+        const pl = e.quoi === "portail" ? e.place : e.de, c2 = C(pl), l = (s.portes = (s.portes || []).filter((q) => (s.bs.n - q.n) * PAS < 1)), g = e.quoi === "portail" ? e.n : 2;
+        l.push({ cote: e.c1, x: e.x1, y: e.y1, place: pl, n: s.bs.n }, { cote: e.c2, x: e.x2, y: e.y2, place: pl, n: s.bs.n });
+        s.traces[e.place].length = 0; s.ecrase[e.place] = { f: 0.45, a: e.c2 < 2 ? 0 : 1.571 };
+        fx.lueur(e.x1, e.y1, 110, 0.18, c2); fx.lueur(e.x2, e.y2, 130 + g * 14, 0.22, "#ffffff");
+        const nx = e.c2 === 0 ? 1 : e.c2 === 1 ? -1 : 0, ny = e.c2 === 2 ? 1 : e.c2 === 3 ? -1 : 0;
+        for (let k = 0; k < 8 + g * 2; k++) { const z = (R() - 0.5) * 90, v = 200 + R() * 320; fx.trait(e.x2 + ny * z, e.y2 + nx * z, nx * v + ny * z * 2, ny * v + nx * z * 2, 0.22 + R() * 0.15, 2.5, k % 2 ? c2 : "#ffffff"); }
+        son("vwoosh", e.quoi === "portail" ? 0.45 + g * 0.1 : 0.9, 60); break;
+      }
+      case "portailChoc": if (e.n > 1) { fx.anneau(e.x, e.y, 10, 40 + e.n * 24, 0.35, 3 + e.n, C(e.place)); fx.lueur(e.x, e.y, 60 + e.n * 40, 0.2, "#ffffff"); s.secousse = Math.max(s.secousse, 4 + e.n * 2); for (let k = 0; k < e.n * 6; k++) { const an = R() * 6.28, v = 250 + R() * 120 * e.n; fx.trait(e.x, e.y, Math.cos(an) * v, Math.sin(an) * v, 0.28, 3, k % 2 ? C(e.place) : "#ffffff"); } if (e.n > 2) son("boom", 0.2 + e.n * 0.1); } break;
+      case "missilePortail": fx.lueur(e.x, e.y, 60, 0.15, "#ffffff"); son("vwoosh", 0.3, 60); break;
       case "mur":
+        if (b.pouvoir === "portail") break;   // il ne cogne pas le mur : il le traverse
         if (arene) arene.impact(s.murs, e.x, e.y, COULEURS[e.place]?.fond, e.boost && !cachee("rebond") ? 1.25 : 1);
         if (e.boost && !cachee("rebond")) { fx.rebond(e.x, e.y); son("rebond", 1, 50); } else { fx.poussiere(e.x, e.y); son("mur", 1, 70); } break;
       case "eclair": fx.eclair(e.dp, e.ap, e.rouge ? "#ff4a5e" : "#6fd0ff"); s.elec[e.ap] = 0.5; s.flashEcran = Math.max(s.flashEcran, e.rouge ? 0.05 : 0.14); s.secousse = Math.max(s.secousse, 6); son("eclair", e.rouge ? 0.6 : 1, 40); break;
@@ -608,6 +620,7 @@
       const niv = nivDefaut(b);
       if (niv === 3 && R() < 10 * dt) { const an = R() * 6.28; fx.point(b.x + Math.cos(an) * b.r * 1.1, b.y + Math.sin(an) * b.r * 1.1, 0, -45, 0.9, 2.4, couleurPouvoir(b), { coeur: "#ffffff" }); }
     }
+    for (const b of s.bs) if (b.portails > 1 && vivant(b) && R() < b.portails * 14 * dt) { const v = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / v, uy = b.vy / v, z = (R() - 0.5) * b.r * 1.8; fx.trait(b.x - ux * b.r - uy * z, b.y - uy * b.r + ux * z, -ux * 260, -uy * 260, 0.25, 2.5, R() < 0.5 ? C(b.place) : "#ffffff"); }   // Portail : traits de vitesse
     for (const q of s.bs.projs || []) {
       const v = Math.hypot(q.vx, q.vy) || 1, ux = q.vx / v, uy = q.vy / v;
       if (q.k === "flamme") fx.feu(q.x - ux * 6, q.y - uy * 6, -ux * 80 + (R() - 0.5) * 50, -uy * 80 + (R() - 0.5) * 50, 0.3, 10);
@@ -769,7 +782,7 @@
     const p = Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 24 : 46, an = i * Math.PI / 5; return [50 + r * Math.sin(an), 52 - r * Math.cos(an)].map((v) => v.toFixed(1)).join(" "); });
     return `<svg viewBox="0 0 100 100" aria-hidden="true"><path class="e4" d="M${p.join("L")}Z"/>${p.map((q, i) => `<path class="e${[1, 2, 1, 3, 2, 3, 3, 2, 1, 0][i]}" d="M50 52L${q}L${p[(i + 1) % 10]}Z"/>`).join("")}</svg>`;
   })();
-  const ZOOM = { epee: 108, batte: 112, tourelle: 108, trou_noir: 108, chaos: 112, prisonnier: 125, ange: 120, roi: 112, feu: 118, glace: 118, champ: 112, blast: 125, bombe: 118, chrono: 125, toile: 125, samourai: 125, miroir: 118, pics: 135, oeil: 130 };   // pouvoirs qui prennent de la place (145 sinon)
+  const ZOOM = { epee: 108, batte: 112, tourelle: 108, trou_noir: 108, chaos: 112, prisonnier: 125, ange: 120, roi: 112, feu: 118, glace: 118, champ: 112, blast: 125, bombe: 118, chrono: 125, toile: 125, samourai: 125, miroir: 118, portail: 118, pics: 135, oeil: 130 };   // pouvoirs qui prennent de la place (145 sinon)
   // À 3 et 4 joueurs, certains pouvoirs ont des dégâts réglés à part (PLUSIEURS dans simulation.js) : la carte le dit.
   function mentionPlusieurs(id, niv) {
     const n = jeu.partie ? nbJoueurs(jeu.partie) : 2, r = BVB.sim.PLUSIEURS[n]?.[id]; if (!r) return "";
@@ -1209,7 +1222,7 @@
   // Couleur de chaque pouvoir (jauge de recharge, lueur des niveaux)
   const COULEUR_POUVOIR = { pics: "#3ee08f", trou_noir: "#b07bff", parasite: "#c48bff", missile: "#ff5a5a", taureau: "#ff7a45", feu: "#ff8a2e", bombe: "#ffcf6a",
     puante: "#8fe05a", ballon: "#ff8ad8", onde: "#4fb3ff", eclair: "#6fd0ff", canon: "#ffb347", champ: "#c77dff", chaos: "#ffb347", epee: "#cfd9f2", batte: "#e3a560", prisonnier: "#c3cde2", toile: "#e8ecff", tourelle: "#9fb3c8",
-    blast: "#ff2d6f", glace: "#9fdcff", miroir: "#dff6ff", teleporteur: "#b26bff", oeil: "#ff3b3b", ange: "#ffd76a", chrono: "#dfe6ff", roi: "#ffd23d",
+    blast: "#ff2d6f", glace: "#9fdcff", miroir: "#dff6ff", portail: "#b26bff", teleporteur: "#b26bff", oeil: "#ff3b3b", ange: "#ffd76a", chrono: "#dfe6ff", roi: "#ffd23d",
     samourai: "#ff4a5e", poseidon: "#3fa9ff" };
   const couleurPouvoir = (b) => COULEUR_POUVOIR[b.pouvoir] || "#ffffff";
   // Niveau des cartes qui gardent la lueur par défaut (les Prismatiques ont leur propre évolution).
@@ -1471,6 +1484,7 @@
     const bs = s.bs;
     if (BVB.feu) BVB.feu.sol(ctx, s, bs, bs.feux, COULEURS, temps);   // Dragon de feu : souffle, murs en flammes, braises
     if (BVB.dragon) { if (bs.glaces?.length) BVB.dragon.mursGlace(ctx, bs.glaces, COULEURS, n, temps); for (const b of bs) if (b.pouvoir === "glace" && b.souffle && vivant(b)) BVB.dragon.souffle(ctx, b, temps); }   // Dragon de glace
+    dessinerPortes(s, bs, n, temps);
     for (const b of bs) if (vivant(b) && b.pouvoir === "toile") {   // fils de toile : du mur jusqu'à la bille
       const fl = s.filFlash?.[b.place] || 0, ep = SIM.T(b);
       ctx.save(); ctx.lineCap = "round";
@@ -1752,7 +1766,7 @@
     ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
     for (let k = 1; k < tr.length; k++) {
       const f = k / tr.length;
-      ctx.strokeStyle = BVB.rgba(boost ? "#ffd23d" : couleur, (boost ? 0.22 : 0.1) * f); ctx.lineWidth = b.r * 1.7 * f;
+      ctx.strokeStyle = BVB.rgba(boost ? "#ffd23d" : couleur, (boost ? 0.22 : 0.1 + 0.05 * (b.portails || 0)) * f); ctx.lineWidth = b.r * 1.7 * f;
       ctx.beginPath(); ctx.moveTo(tr[k - 1][0], tr[k - 1][1]); ctx.lineTo(tr[k][0], tr[k][1]); ctx.stroke();
     }
     ctx.restore();
@@ -1817,6 +1831,24 @@
     g.lineWidth = 3; g.strokeStyle = "#ffffff"; g.beginPath(); g.arc(m, m, R - 3, 0, 6.283); g.stroke();
     refletsPrets[place] = { im, coul: c.bille, nom: j?.pseudo, cv };
     return cv;
+  }
+  // Portail : un ovale lumineux contre le mur, à la couleur du joueur. ouv : 0 (fermé) à 1 (ouvert).
+  const ANGLE_MUR = [-Math.PI / 2, Math.PI / 2, 0, Math.PI];
+  function dessinerPorte(cote, x, y, place, ouv, temps) {
+    if (ouv <= 0) return;
+    const c = COULEURS[place] || COULEURS[0], L = 60 * (0.35 + 0.65 * ouv), H = 21 * ouv;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ANGLE_MUR[cote]);
+    ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.6 * ouv; ctx.drawImage(BVB.halo(c.fond), -L * 1.45, -H * 2.6, L * 2.9, H * 5.2);
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = Math.min(1, ouv * 1.5); ctx.fillStyle = "#0d0722"; ctx.beginPath(); ctx.ellipse(0, 0, L, H, 0, 0, 6.283); ctx.fill();
+    ctx.lineCap = "round"; ctx.strokeStyle = c.fond; ctx.lineWidth = 2.5;   // tourbillon
+    for (let k = 1; k < 4; k++) { const a0 = -temps * (3 + k) + k * 2.1, q = 1 - k * 0.24; ctx.beginPath(); ctx.ellipse(0, 0, L * q, H * q, 0, a0, a0 + 2.6); ctx.stroke(); }
+    ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(0, 0, L, H, 0, 0, 6.283); ctx.stroke();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, L, H, 0, 0, 6.283); ctx.stroke();
+    ctx.restore();
+  }
+  function dessinerPortes(s, bs, n, temps) {
+    if (bs.portes) for (const q of bs.portes) { const r2 = (q.fin - n) * PAS; if (r2 <= 0) continue; const o = Math.min(1, 0.4 + (n - q.n) * PAS / 0.12, r2 / 0.3); dessinerPorte(q.c1, q.x1, q.y1, q.place, o, temps); dessinerPorte(q.c2, q.x2, q.y2, q.place, o, temps); }   // niveau 3 : ils restent ouverts
+    if (s.portes) for (const q of s.portes) { const v = (n - q.n) * PAS; if (v < 0.7) dessinerPorte(q.cote, q.x, q.y, q.place, Math.min(1, 0.5 + v / 0.1, (0.7 - v) / 0.35), temps); }
   }
   function dessinerReflet(q, j) {
     const v = Math.hypot(q.vx, q.vy) || 1, ux = q.vx / v, uy = q.vy / v, c = COULEURS[q.place] || COULEURS[0], cv = imageReflet(q.place, j), reste = q.reste / S(1), k = Math.min(1, reste / 0.4), t2 = q.r * 200 / 184;
@@ -2268,6 +2300,13 @@
       }
       for (const q of v.bombesP) dessinerBombePosee({ x: q.x, y: q.y, x0: cx, y0: cy, place: pl, n: 0, reste: S(1.8 - (v.t - q.t0)), meche: S(1.8), rayon: 60 * SIM.T(b) }, S(v.t - q.t0), temps);
       if (a1("tourelle")) dessinerTourelle(tx, ty, v.tAng2 ?? -0.5, v.tRecul2 || 0, pl, 1, SIM.T(b));
+      if (id === "portail") {   // carte : un portail de chaque côté, et la bille qui file de l'un à l'autre
+        const L = VT * 0.44 * (ZOOM.portail / 145) + 8;
+        dessinerPorte(0, cx - L, cy, pl, 1, temps); dessinerPorte(1, cx + L, cy, pl, 1, temps);
+        ctx.save(); ctx.beginPath(); ctx.rect(cx - L, 0, 2 * L, VT); ctx.clip();
+        for (let k = 0; k < 6; k++) { const u = ((v.t * 1.1 + 0.12 - k * 0.07) % 1 + 1) % 1 * 2 * L, x = u < L ? cx + u : cx - 2 * L + u; dessinerBoule(x, cy, m, pl, null, 0, 0, b.r * 0.8, null, { alpha: 0.42 - k * 0.065 }); }
+        ctx.restore();
+      }
       if (id === "miroir" && v.reflets) for (const q of v.reflets) if (q.reste > 0) dessinerReflet(q, m);
       for (const q of v.missiles) dessinerMissile(q.x, q.y, q.an, pl, temps);
       for (const q of v.balles) if (BVB.tourelle?.pret()) BVB.tourelle.balle(ctx, q.x, q.y, Math.atan2(q.vy, q.vx), pl, SIM.T(b)); else { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.drawImage(BVB.halo(COULEURS[pl].fond), q.x - 14, q.y - 14, 28, 28); ctx.restore(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(q.x, q.y, 3.5, 0, 6.283); ctx.fill(); }
@@ -2368,7 +2407,7 @@
 
   // Images des cartes : la bille du joueur avec le pouvoir, fixe (une photo de la vitrine à un bon moment). Une seule par image affichée,
   // et refaite deux ou trois fois au début, le temps que les dessins et la photo du joueur soient chargés.
-  const POSE = { miroir: 1.35, bombe: 1.5, eclair: 0.66, feu: 0.05, glace: 0.05, puante: 0.9, blast: 0.05 }, POSE_BASE = 0.5,   // le moment de la photo, en secondes
+  const POSE = { miroir: 1.35, portail: 1, bombe: 1.5, eclair: 0.66, feu: 0.05, glace: 0.05, puante: 0.9, blast: 0.05 }, POSE_BASE = 0.5,   // le moment de la photo, en secondes
      REPRISES = [0, 900, 3000, 8000];
   let minisVus = 0;
   function majMinis(now) {

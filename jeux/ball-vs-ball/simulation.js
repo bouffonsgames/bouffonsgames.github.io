@@ -16,6 +16,7 @@
       feu: { lent: 1, force: [1, 1, 1] },
       blast: { force: [0.9, 0.95, 1] },
       champ: { force: [0.95, 1, 1.05] },
+      portail: { force: [1.5, 1.6, 1.4], choc: [4, 4, 4] },
       roi: { lent: 1, force: [1.1, 0.95, 1.15] },
       glace: { lent: 1, force: [1.2, 1.15, 1.15] },
       prisonnier: { lent: 1, force: [0.9, 0.95, 1.15] },
@@ -49,6 +50,7 @@
       batte: { force: [0.95, 0.9, 0.9] },
       chrono: { lent: 1, force: [1.2, 1, 1.35] },
       blast: { force: [1, 1, 1.05] },
+      portail: { force: [1.9, 2, 2], choc: [4.5, 4.5, 4.5] },
       parasite: { choc: [4, 4.75, 4.75], force: [1, 1, 1] },
       feu: { lent: 1, force: [1.05, 1.05, 1.05] },
       champ: { force: [0.95, 1, 1.05] },
@@ -146,6 +148,8 @@
       mur: { duree: [6, 8, 8], longueur: [105, 110, 110], haut: [0, 24, 24], degats: [7, 7.5, 8.5], gele: [0, 0, 0.9], attente: 0.8, pousse: 0.25, max: 6 } },
     // Reflets (id « miroir ») : des copies de verre de la bille rebondissent sur les murs et se brisent sur l'ennemi. petits : au niveau 3, chaque copie brisée se casse en petites copies.
     miroir: { choc: 4, periode: 6, nombre: [2, 2, 3], vitesse: 430, rayon: 25, vie: [2.5, 3, 3], degats: [6.5, 8.5, 8.5], petits: { nombre: [0, 0, 2], taille: 0.6, degats: 0.25, vie: 1 } },
+    // Portail : il ne rebondit pas, il traverse le mur et ressort d'un autre, au hasard de la graine. Chaque passage : vite (vitesse en plus) et bonus (dégâts en plus au prochain choc), max fois au plus ; plafond : vitesse la plus haute. file : lancé à travers un portail, il prend moins de dégâts des fils de Spiderman et du champ de force (il les traverse beaucoup plus souvent). suivi : une tête chercheuse le suit dans son portail, vole encore au moins ce temps-là, et y gagne elle aussi de la vitesse et des dégâts (elanMissile) ; flair : elle tourne mieux vers lui. Niveau 3 : ses portails restent ouverts, l'ennemi qui y entre ressort de l'autre et prend « passage ».
+    portail: { choc: 3.2, vite: [0.27, 0.3, 0.3], max: [4, 5, 5], bonus: [1.2, 1.6, 1.7], plafond: 2.6, demi: 62, ouvert: 3, paires: 3, passage: 5, attente: 1, suivi: 2, elanMissile: 1.6, flair: 1.7, file: { toile: 0.65, champ: 0.8 } },
     teleporteur: { periode: [4.5, 3.5, 3.5], prepa: 0.5, degats: [6, 8, 8], rayon: 100, retard: 0.5, sauts: [1, 1, 2], entre: 0.4, ecarts: [14, 40, 80], force: 0.92, forceNiv: [1, 0.581, 0.31] },
     oeil: { choc: 3, zone: [3.4, 4, 4], tous: [0.65, 0.7, 1.2], coup: [3.5, 3.5, 4], paliers: [[1, 2.5], [0.7, 1.8], [0.7, 1.8]], maxi: 4, recharge: 2, yeux: [1, 1, 2] },
     // Pouvoirs Prismatiques
@@ -269,7 +273,7 @@
   const elan = (b) => (b.vidangeFin > b.t || ancre(b) ? 1 : borne(1 + ELAN.force * (Math.sqrt(b.vx * b.vx + b.vy * b.vy) / VITESSE - 1), 1, ELAN.max));
   const carrure = (b) => { const k = b.r0 / RAYON - 1; return k > 0 ? Math.max(CARRURE.min, 1 - CARRURE.gros * k) : 1 - CARRURE.petit * k; };
   const POUVOIRS = ["pics", "trou_noir", "parasite", "missile", "taureau", "feu", "bombe", "puante", "ballon", "onde",
-    "eclair", "canon", "champ", "toile", "tourelle", "blast", "glace", "miroir", "teleporteur", "oeil", "chaos", "epee", "batte",
+    "eclair", "canon", "champ", "toile", "tourelle", "blast", "glace", "miroir", "teleporteur", "portail", "oeil", "chaos", "epee", "batte",
     "ange", "chrono", "roi", "samourai", "poseidon", "prisonnier"];
   // Pouvoirs sans rien à agrandir : Démesure leur donne des dégâts à la place.
   const SANS_TAILLE = new Set(["parasite", "taureau", "eclair", "ballon"]);
@@ -371,7 +375,7 @@
     for (const b of bs) grandir(b, p.joueurs.find((x) => x.place === b.place)?.cumuls);
     p.joueurs.forEach((j) => { if (j.sac && bs[j.place]) { const b = bs[j.place]; b.sac = true; b.pv = b.pvmax = PV_SAC; } });
     bs.n = 0; bs.arret = 0; bs.arretFin = 0; bs.ev = []; bs.cd = {}; bs.retards = []; bs.idObj = 0; bs.clones = [];
-    bs.pics = []; bs.feux = []; bs.glaces = []; bs.fils = []; bs.bombes = []; bs.tourelles = []; bs.projs = []; bs.nuages = []; bs.flaques = []; bs.cadrans = []; bs.explosions = [];
+    bs.pics = []; bs.feux = []; bs.glaces = []; bs.fils = []; bs.bombes = []; bs.tourelles = []; bs.projs = []; bs.nuages = []; bs.flaques = []; bs.cadrans = []; bs.explosions = []; bs.portes = [];
     bs.subite = !p.mode_test && !bs.some((b) => b.sac); bs.crans = 0;   // crans : combien de fois la mort subite a fait monter les dégâts
     bs.stats = bs.map(() => ({ inflige: 0, subi: 0, chocs: 0, soin: 0, par: {} }));
     for (const b of bs) { initPouvoir(bs, b); dejaPret(b); }
@@ -414,7 +418,7 @@
     if (id === "chaos") { b.charge = null; b.pendules = V(b, "chaos", "bras").map((bras, k) => nouveauPendule(bs, b, bras, k)); }   // permanent : pas de recharge
     if (id === "prisonnier") { if (nv(b, "prisonnier") < 2) b.charge = null; b.cellules = []; b.chaineA = angleNorm(bs.alea() * TOUR); }   // les chaînes sont permanentes ; la recharge est celle de la cellule (niveau 2)
     if (id === "batte") { b.charge = null; b.batteA = angleNorm(bs.alea() * TOUR); }   // permanente : pas de recharge
-    if (id === "champ" || id === "toile") b.charge = null;   // permanents : le champ reste allumé, chaque mur touché fait un fil
+    if (id === "champ" || id === "toile" || id === "portail") b.charge = null;   // permanents : le champ reste allumé, chaque mur touché fait un fil
     if (id === "epee") { b.charge = null; b.epeeA = angleNorm(bs.alea() * TOUR); b.epeeDans = {}; }   // permanente : pas de recharge
     if (id === "roi") initGardes(bs, b);
     if (id === "samourai") { b.katana = 0; b.katanaA = 0; }
@@ -435,7 +439,7 @@
     const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1, cumuls = b.cumuls, copie = b.copie, neuve = nouvelleBille(b.place, b.cartes, copie ? b.cartes.map((c, i) => (c === copie ? niveaux[b.cartes.indexOf("copieur")] : niveaux[i])) : niveaux, b.x, b.y, b.vx / v, b.vy / v, bs.length);
     for (const k of Object.keys(b)) delete b[k];
     Object.assign(b, neuve); if (copie) b.copie = copie; grandir(b, cumuls);
-    for (const k of ["pics", "feux", "glaces", "fils", "bombes", "tourelles", "projs", "nuages", "flaques", "cadrans", "explosions", "retards", "clones"]) bs[k] = [];
+    for (const k of ["pics", "feux", "glaces", "fils", "bombes", "tourelles", "projs", "nuages", "flaques", "cadrans", "explosions", "portes", "retards", "clones"]) bs[k] = [];
     bs.cd = {};
     for (const w of bs) if (w !== b) Object.assign(w, { poison: null, brulure: null, parasites: [], saigne: null, puantes: {}, morsures: {}, ralentis: [], gelFin: -1, paraFin: -1, colle: null, ecrase: null, touches: {}, jete: null, tenuPar: null, arrose: null, lieFin: -1, casse: 0, faible: 0, differe: null });
     initPouvoir(bs, b);
@@ -568,7 +572,7 @@
   // Poupée russe : la bille éclate, et une plus petite en sort, sans pouvoir ni passif. Tout ce qu'elle avait posé disparaît.
   function renaitre(bs, b) {
     const R = REGLES.poupee, pv = V(b, "poupee", "pv"); b.renait = false; couper(bs, b);
-    for (const k of ["pics", "feux", "glaces", "fils", "bombes", "tourelles", "projs", "nuages", "flaques"]) bs[k] = bs[k].filter((o) => o.place !== b.place);
+    for (const k of ["pics", "feux", "glaces", "fils", "bombes", "tourelles", "projs", "nuages", "flaques", "portes"]) bs[k] = bs[k].filter((o) => o.place !== b.place);
     for (const k of ["clones", "cadrans"]) bs[k] = bs[k].filter((o) => (k === "clones" ? o.proprio : o.place) !== b.place);
     for (const k of RANGE) if (b[k] != null) b[k] = null;
     if (b.formeFin > b.t) b.formeFin = -1;
@@ -669,6 +673,7 @@
     if (b.chargeFin > t) v *= REGLES.taureau.vitesse;
     if (b.brulure && b.brulure.fin > t) v *= REGLES.feu.vitesse;
     if (b.vidangeFin > t) v *= REGLES.ballon.vitesse;
+    if (b.portails > 0) v = Math.max(v, Math.min(v * (1 + V(b, "portail", "vite") * b.portails), VITESSE * REGLES.portail.plafond));
     {   // ralentissements (le Stabilisateur les sent moins)
       let r = 1;
       if (b.poison && b.poison.fin > t && b.poison.carte === "pics") r *= REGLES.pics.ralenti;
@@ -730,7 +735,45 @@
     if (b.x > TAILLE - b.r) { b.x = TAILLE - b.r; b.vx = -Math.abs(b.vx); b.kx = -Math.abs(b.kx) * 0.3; mur = { x: TAILLE, y: b.y, cote: 1 }; }
     if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy); b.ky = Math.abs(b.ky) * 0.3; mur = { x: b.x, y: 0, cote: 2 }; }
     if (b.y > TAILLE - b.r) { b.y = TAILLE - b.r; b.vy = -Math.abs(b.vy); b.ky = -Math.abs(b.ky) * 0.3; mur = { x: b.x, y: TAILLE, cote: 3 }; }
-    if (mur) toucheMur(bs, b, mur);
+    if (mur) { toucheMur(bs, b, mur); if (!b.clone) passerPortail(bs, b, mur); }
+  }
+  // --- Portail. La bille entre dans le mur et ressort d'un autre, avec le même angle ; jamais collée à un ennemi si on peut l'éviter.
+  const LOIN_DU_COIN = 14, sortieLibre = (bs, b, x, y) => { for (const w of bs) if (w !== b && vivant(w) && d2(x, y, w.x, w.y) < (b.r + w.r + 30) * (b.r + w.r + 30)) return false; return true; };
+  function surMur(cote, p, r) { return cote === 0 ? [r, p] : cote === 1 ? [TAILLE - r, p] : cote === 2 ? [p, r] : [p, TAILLE - r]; }
+  function sortir(b, de, vers, p) {   // la vitesse tourne avec le mur : ce qui entrait droit ressort droit (au moins un tiers vers l'intérieur, pour ne pas glisser le long du bord)
+    const [ax, ay] = NORMALES[de], [nx, ny] = NORMALES[vers], v = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1, vt = borne(b.vy * ax - b.vx * ay, -0.94 * v, 0.94 * v), vn = Math.sqrt(v * v - vt * vt);
+    b.vx = nx * vn - ny * vt; b.vy = ny * vn + nx * vt; b.kx = b.ky = 0; [b.x, b.y] = surMur(vers, p, b.r);
+  }
+  function passerPortail(bs, b, mur) {
+    if (!vivant(b) || ancre(b) || b.jete || b.colle || b.tenuPar != null) return;
+    const R = REGLES.portail;
+    if (b.pouvoir === "portail") {
+      let cote = 0, p = 0;
+      for (let k = 0; k < 6; k++) {   // un des trois autres murs, à un endroit au hasard
+        cote = (mur.cote + 1 + Math.floor(bs.alea() * 3)) % 4; p = b.r + LOIN_DU_COIN + bs.alea() * (TAILLE - 2 * (b.r + LOIN_DU_COIN));
+        const [x, y] = surMur(cote, p, b.r); if (sortieLibre(bs, b, x, y)) break;
+      }
+      sortir(b, mur.cote, cote, p); b.sortie = { cote, p, n: bs.n }; b.portails = Math.min(V(b, "portail", "max"), (b.portails || 0) + 1);
+      const [x2, y2] = surMur(cote, p, 0);
+      if (nv(b, "portail") === 3) {   // niveau 3 : les deux portails restent ouverts
+        const fin = bs.n + S(R.ouvert), id = ++bs.idObj;
+        bs.portes = bs.portes.filter((q) => q.fin > bs.n);
+        const miennes = bs.portes.filter((q) => q.place === b.place); if (miennes.length >= R.paires) bs.portes.splice(bs.portes.indexOf(miennes[0]), 1);
+        bs.portes.push({ id, place: b.place, n: bs.n, fin, c1: mur.cote, x1: mur.x, y1: mur.y, c2: cote, x2, y2 });
+      }
+      E(bs, { quoi: "portail", place: b.place, c1: mur.cote, x1: mur.x, y1: mur.y, c2: cote, x2, y2, n: b.portails });
+      return;
+    }
+    for (const q of bs.portes) {   // un ennemi entre dans un portail ouvert (niveau 3)
+      const de = bs[q.place]; if (q.fin <= bs.n || !vivant(de) || !ennemis(de, b)) continue;
+      const un = q.c1 === mur.cote && Math.abs(mur.x - q.x1) + Math.abs(mur.y - q.y1) < R.demi, deux = !un && q.c2 === mur.cote && Math.abs(mur.x - q.x2) + Math.abs(mur.y - q.y2) < R.demi;
+      if (!(un || deux) || !pret(bs, `portail:${b.id}`, S(R.attente))) continue;
+      const c = un ? q.c2 : q.c1, x = un ? q.x2 : q.x1, y = un ? q.y2 : q.y1;
+      sortir(b, mur.cote, c, borne(c < 2 ? y : x, b.r, TAILLE - b.r));
+      E(bs, { quoi: "portailPris", place: b.place, de: q.place, c1: mur.cote, x1: mur.x, y1: mur.y, c2: c, x2: x, y2: y });
+      blesser(bs, b, P(de, V(de, "portail", "passage")), { de, type: "zone", carte: "portail" });
+      return;
+    }
   }
   function pilotageAnge(bs, b) {   // vole en courbes, esquive les adversaires et les murs ; s'arrête pour le rayon doré
     const R = REGLES.ange;
@@ -925,8 +968,9 @@
         const c = proprio && proche(bs, proprio, q.x, q.y);
         if (c) {
           const v = Math.sqrt(q.vx * q.vx + q.vy * q.vy), voulu = atan2(c.y - q.y, c.x - q.x), act = atan2(q.vy, q.vx);
-          const m = (q.k === "missile" ? V(bs[q.place], "missile", "virage") : 4) * PAS * dt, an = act + borne(angleNorm(voulu - act), -m, m);
+          const m = (q.k === "missile" ? V(bs[q.place], "missile", "virage") : 4) * (c.pouvoir === "portail" ? REGLES.portail.flair : 1) * PAS * dt, an = act + borne(angleNorm(voulu - act), -m, m);
           q.vx = cos(an) * v; q.vy = sin(an) * v;
+          if (c.pouvoir === "portail") q.reste += dt * 0.7;   // sa cible saute d'un mur à l'autre : il la cherche plus longtemps
         }
       }
       q.x += q.vx * PAS * dt; q.y += q.vy * PAS * dt;
@@ -939,6 +983,10 @@
         if (q.x < rq || q.x > TAILLE - rq) { q.vx = -q.vx; q.x = borne(q.x, rq, TAILLE - rq); }
         if (q.y < rq || q.y > TAILLE - rq) { q.vy = -q.vy; q.y = borne(q.y, rq, TAILLE - rq); }
       } else if (q.x < rq || q.x > TAILLE - rq || q.y < rq || q.y > TAILLE - rq) {
+        const c = q.k === "missile" && proprio ? proche(bs, proprio, q.x, q.y) : null;
+        if (c && c.sortie && c.pouvoir === "portail") {   // un missile qui poursuit le Portail passe derrière lui : il ressort au même endroit
+          const de = q.x < rq ? 0 : q.x > TAILLE - rq ? 1 : q.y < rq ? 2 : 3; sortir(q, de, c.sortie.cote, borne(c.sortie.p, rq, TAILLE - rq)); q.reste = Math.max(q.reste, S(REGLES.portail.suivi)); if (!q.lance) { const k = REGLES.portail.elanMissile; q.lance = true; q.vx *= k; q.vy *= k; q.degats *= k; } E(bs, { quoi: "missilePortail", place: q.place, x: q.x, y: q.y }); continue;
+        }
         q.reste = 0; q.arrete = true; E(bs, { quoi: q.k === "missile" ? "missileBoom" : "pschit", x: q.x, y: q.y, place: q.place, k: q.k, dx: -q.vx, dy: -q.vy }); continue;
       }
       if (interceptions(bs, q)) { q.arrete = true; continue; }
@@ -1241,11 +1289,11 @@
           const lim = b.r * V(b, "champ", "taille") * T(b) + w.r * 0.5;
           if (d2(w.x, w.y, b.x, b.y) < lim * lim) {
             if (nv(b, "champ") === 3) w.ralentiPas = Math.min(w.ralentiPas ?? 1, REGLES.champ.ralenti);
-            if (pret(bs, `champ:${b.place}:${w.place}`, S(V(b, "champ", "tous")))) { E(bs, { quoi: "champ", place: b.place, cible: w.place }); const degats = P(b, V(b, "champ", "degats")); blesser(bs, w, degats, { de: b, type: "zone", carte: "champ" }); }
+            if (pret(bs, `champ:${b.place}:${w.place}`, S(V(b, "champ", "tous")))) { E(bs, { quoi: "champ", place: b.place, cible: w.place }); const degats = P(b, V(b, "champ", "degats")); blesser(bs, w, w.portails > 0 ? degats * REGLES.portail.file.champ : degats, { de: b, type: "zone", carte: "champ" }); }
           }
         }
         break;
-      case "toile": break;
+      case "toile": case "portail": break;
       case "epee": majEpee(bs, b); break;
       case "batte": majBatte(bs, b); break;
       case "prisonnier": majPrisonnier(bs, b); break;
@@ -1824,6 +1872,7 @@
     if (w.combo) { w.combo.w.lieFin = w.combo.w.t; w.combo = null; w.lieFin = t; }
     if (w.prise) lacherPrise(bs, w, true); if (w.jetEau) finirJet(bs, w, w.jetEau.etat === "tire"); if (w.harpon && w.harpon.etat !== "pret") lacherHarpon(bs, w, true);
     if (w.vidangeFin > t) w.gonfle = 0;
+    w.portails = 0;
     w.attireFin = w.chargeFin = w.boostFin = w.invincibleFin = w.esquiveFin = w.vidangeFin = -1;
     for (const k of ["blastFin", "champFin", "tornadeFin", "telePrepa", "chronoFin"]) if (w[k] != null) w[k] = -1;
     if (w.faisceaux) w.faisceaux = []; if (w.departs) w.departs = []; if (w.minuit) w.minuit = null;
@@ -2113,7 +2162,7 @@
         if (d2(w.x, w.y, b.x, b.y) < centre * centre) continue;   // tout près de Spiderman, les fils se rejoignent : pas de dégâts
         for (const [f, s] of segs) if (distSegment(w.x, w.y, s[0], s[1], s[2], s[3]) < lim && pret(bs, `toile:${f.id}:${w.place}`, S(V(b, "toile", "attente")) * b.lent)) {
           E(bs, { quoi: "toile", place: b.place, cible: w.place, x: w.x, y: w.y });
-          const degats = P(b, V(b, "toile", "degats")); blesser(bs, w, degats, { de: b, type: "zone", carte: "toile" }); if (!vivant(w)) break;
+          const degats = P(b, V(b, "toile", "degats")); blesser(bs, w, w.portails > 0 ? degats * REGLES.portail.file.toile : degats, { de: b, type: "zone", carte: "toile" }); if (!vivant(w)) break;
         }
       }
     }
@@ -2156,6 +2205,7 @@
     if (b.attireFin > b.t) d += P(b, V(b, "trou_noir", "bonus"));
     if (b.chargeFin > b.t) d += P(b, V(b, "taureau", "bonus"));
     if (b.vidangeFin > b.t) d += P(b, V(b, "ballon", "bonus"));
+    if (b.portails > 0) d += P(b, V(b, "portail", "bonus")) * b.portails;
     if (!b.clone && !cible.clone) {
       if (a(b, "elan")) { d += Math.min(V(b, "elan", "max"), V(b, "elan", "parSec") * (b.t - b.dernierChoc) * PAS); b.dernierChoc = b.t; }
     }
@@ -2215,6 +2265,7 @@
       if (n - (bs.cd["choc" + cle] ?? -1e9) < ATTENTE_CHOC) continue;
       bs.cd["choc" + cle] = n;
       let versW = chocDe(u) * elan(u) + bonusChoc(bs, u, w), versU = chocDe(w) * elan(w) + bonusChoc(bs, w, u);
+      for (const q of [u, w]) if (q.portails > 0) { E(bs, { quoi: "portailChoc", place: q.place, n: q.portails, x: u.x + nx * u.r, y: u.y + ny * u.r }); q.portails = 0; }   // Portail : la vitesse gagnée part dans le choc
       if (u.chargeFin > u.t) { u.chargeFin = u.t; E(bs, { quoi: "chargeChoc", place: u.place }); }
       if (w.chargeFin > w.t) { w.chargeFin = w.t; E(bs, { quoi: "chargeChoc", place: w.place }); }
       E(bs, { quoi: "choc", x: u.x + nx * u.r, y: u.y + ny * u.r, nx, ny, p1: u.place, p2: w.place, force: Math.max(versW, versU) });
@@ -2276,6 +2327,7 @@
   // Jauge de recharge du pouvoir, de 0 à 1 (null = rien à afficher).
   function progres(b) {
     const id = b.pouvoir;
+    if (id === "portail") return b.portails > 0 ? b.portails / V(b, "portail", "max") : 0;   // la jauge montre l'élan gagné
     if (!id || b.charge == null) return null;
     if (id === "oeil") {
       const y = b.yeux[0];
