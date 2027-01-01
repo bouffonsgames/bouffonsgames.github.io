@@ -711,7 +711,7 @@
     const depart = BVB.sim.pvDepart(nbJoueurs(p));
     const el = jeu.poser("#bvb-barres", places(p).map((place) => {
       const j = joueurPlace(p, place), v = pv ? pv[place] : depart;
-      return `<div class="bvb-barre${v <= 0 ? " ko" : ""}" data-b="${place}">${pastille(j, place)}<div class="bvb-barre-infos"><b>${esc(j.pseudo || "?")}${j.id === jeu.moi.id ? " (toi)" : ""}</b>` +
+      return `<div class="bvb-barre${v <= 0 ? " ko" : ""}" data-b="${place}">${pastille(j, place)}<div class="bvb-barre-infos"><b>${esc(j.pseudo || "?")}${j.id === jeu.moi.id ? `<span class="bvb-toi"> (toi)</span>` : ""}</b>` +
         `<div class="bvb-jauge">${(j.cartes || []).includes("gros_coeur") && !cachee("gros_coeur") ? `<b class="bvb-coeur" aria-hidden="true">❤️</b>` : ""}<i style="width:${Math.min(100, v / (pvmax?.[place] || depart) * 100)}%"></i></div>${petitesCartes(j.cartes, j.niveaux)}</div><span>${v}</span></div>`;
     }).join(""));
     if (el) el.dataset.n = nbJoueurs(p);
@@ -741,9 +741,10 @@
     const milieu = duel(p) && js.length === 2
       ? `<span class="bvb-score-j">${pastille(js[0], 0)}${nom(js[0])}</span><b class="bvb-score-chiffres">${scoreDe(js[0])}<i>–</i>${scoreDe(js[1])}</b><span class="bvb-score-j d">${nom(js[1])}${pastille(js[1], 1)}</span>`
       : js.map((j) => `<span class="bvb-score-j">${pastille(j, j.place)}${nom(j)}<b>${scoreDe(j)}</b></span>`).join("");
-    const m = Math.min(5, p.manche || 1);
+    const m = Math.min(5, p.manche || 1), points = (j, cote) => `<span class="bvb-points ${cote}" data-b="${j.place}" aria-hidden="true">${[0, 1, 2].map((k) => `<i${k < scoreDe(j) ? ` class="plein"` : ""}></i>`).join("")}</span>`;
+    el.dataset.n = js.length;
     jeu.poser("#bvb-score", `<span class="bvb-score-manche"><b>${p.classee ? "🏅 " : ""}Manche ${m}${duel(p) ? "" : "<small> / 5</small>"}</b><small>${NOMS_ROLES[roleManche(m)]}</small></span>` +
-      `<span class="bvb-score-milieu${duel(p) ? " duel" : ""}">${milieu}</span><span class="bvb-score-format">${duel(p) ? "Premier à 3" : "Points"}</span>`);
+      `<span class="bvb-score-milieu${duel(p) ? " duel" : ""}">${milieu}</span><span class="bvb-score-format">${duel(p) ? "Premier à 3" : "Points"}</span>` + (duel(p) && js.length === 2 ? points(js[0], "g") + points(js[1], "d") : ""));
   }
   // Mode test : barre d'outils au-dessus du jeu (retour au menu, retour au choix des cartes).
   const essai = (p) => p.mode_test && !classique(p);

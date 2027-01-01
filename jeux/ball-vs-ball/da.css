@@ -1,0 +1,75 @@
+/* Ball vs Ball : nouvelle présentation, EN TEST. Tout est sous html[data-bvb-da], posé seulement sur le compte de l'auteur (voitTests, ball-vs-ball.js).
+   Maquettes choisies par Batzizi le 1er janvier : accueil « Néons » et combat « Plaques » (plaques flottantes, juste le nom et les PV). Sur téléphone, rien ne change. */
+html[data-bvb-da] { --pl: #fff; --pl-t: #14161c; --pl-vide: #dfe3ec; --pl-acier: linear-gradient(165deg, #fff, #b9c3d8 45%, #98a5c0); --pl-ombre: 0 12px 28px rgba(60,70,100,.2);
+  --bt: linear-gradient(180deg, #fff, #dfe4ee); --bt-t: #14161c; --bt-ombre: inset 0 0 0 2px #aab5ca, 0 4px 0 #8f9cb8; --c0: #c5132c; --c1: #0b5fc9; --c2: #0d7a42; --c3: #866000; }
+html[data-bvb-da][data-sombre] { --pl: #1b212d; --pl-t: #f2f3f5; --pl-vide: #333c4f; --pl-acier: linear-gradient(165deg, #8795b4, #566483 30%, #414d69); --pl-ombre: inset 0 1px 0 rgba(255,255,255,.3), 0 10px 24px rgba(0,0,0,.35);
+  --bt: linear-gradient(180deg, #56637f, #3a455d); --bt-t: #fff; --bt-ombre: inset 0 1px 0 #8a98b8, 0 4px 0 #262e40; --c0: #ff7a89; --c1: #7cc4ff; --c2: #6fe6a6; --c3: #ffd666; }
+
+/* Combat, sur ordinateur : une plaque de métal par joueur, du côté de sa bille (0 et 2 à gauche, 1 et 3 à droite) */
+@media (min-width: 1240px) {
+  html[data-bvb-da] #vue-jeu .bvb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 692px) minmax(0, 1fr); max-width: 1500px; align-content: start; }
+  html[data-bvb-da] #vue-jeu .bvb > * { grid-column: 2; min-width: 0; }
+  html[data-bvb-da] #bvb-outils { grid-row: 1; }
+  html[data-bvb-da] #bvb-score { grid-row: 2; }
+  html[data-bvb-da] #bvb-consigne { grid-row: 3; }
+  html[data-bvb-da] #bvb-draft { grid-row: 5; }
+  html[data-bvb-da] #vue-jeu .bvb-arene { grid-row: 6; width: 640px; }
+  html[data-bvb-da] #bvb-labo { grid-row: 7; }
+  html[data-bvb-da] #erreur-jeu { grid-row: 8; }
+
+  /* Son et « Quitter » : en haut à droite, et sous l'arène pendant une vraie partie */
+  html[data-bvb-da] #vue-jeu .bvb-son-ligne { grid-column: 3; grid-row: 1 / 4; align-self: start; width: auto; margin: 0 0 0 20px; flex-wrap: wrap; gap: 8px 12px; justify-content: flex-end; }
+  html[data-bvb-da] #vue-jeu .bvb:has(> #bvb-draft[hidden]):has(> #bvb-labo[hidden]) .bvb-son-ligne { grid-column: 2; grid-row: 7; width: 640px; margin: 18px auto 0; }
+  html[data-bvb-da] #vue-jeu :is(.bvb-quitter, .bvb-outil:not(.lancer), .bvb-son-barre) { border: 0; border-radius: 14px; background: var(--bt) !important; color: var(--bt-t) !important; box-shadow: var(--bt-ombre) !important; }
+  html[data-bvb-da] #vue-jeu .bvb-quitter { min-height: 44px; padding: 8px 22px; font-size: 15px; }
+
+  html[data-bvb-da] #vue-jeu .bvb-barres { display: contents; }
+  html[data-bvb-da] #vue-jeu .bvb-barre { grid-column: 1; grid-row: 5; align-self: start; justify-self: end; box-sizing: border-box; width: min(334px, 100%); margin: 26px 20px 0 0; padding: 14px 18px 18px;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; border: 5px solid transparent; border-radius: 24px; color: var(--pl-t);
+    background: linear-gradient(var(--pl), var(--pl)) padding-box, var(--pl-acier) border-box !important; box-shadow: var(--pl-ombre); }
+  html[data-bvb-da] #vue-jeu .bvb:has(> #bvb-draft[hidden]) .bvb-barre { grid-row: 6; }
+  html[data-bvb-da] #vue-jeu .bvb-barre:is([data-b="1"], [data-b="3"]) { grid-column: 3; justify-self: start; margin: 26px 0 0 20px; grid-template-columns: auto minmax(0, 1fr); text-align: right; }
+  html[data-bvb-da] #vue-jeu .bvb-barre:is([data-b="2"], [data-b="3"]) { margin-top: 170px; }
+  html[data-bvb-da] #vue-jeu .bvb-barre :is(.bvb-pp, .bvb-mini-cartes, .bvb-toi) { display: none; }   /* juste le nom et les PV, pour l'instant */
+  html[data-bvb-da] #vue-jeu .bvb-barre-infos { display: contents; }
+  html[data-bvb-da] #vue-jeu .bvb-barre-infos > b { grid-row: 1; grid-column: 1; font-family: var(--police-titre); font-size: 23px; font-weight: 700; line-height: 1.15; }
+  html[data-bvb-da] #vue-jeu .bvb-barre > span { grid-row: 1; grid-column: 2; min-width: 0; font-family: var(--police-titre); font-size: 46px; font-weight: 800; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; color: var(--c0) !important; }
+  html[data-bvb-da] #vue-jeu .bvb-barre:is([data-b="1"], [data-b="3"]) .bvb-barre-infos > b { grid-column: 2; }
+  html[data-bvb-da] #vue-jeu .bvb-barre:is([data-b="1"], [data-b="3"]) > span { grid-column: 1; }
+  html[data-bvb-da] #vue-jeu .bvb-barre[data-b="1"] > span { color: var(--c1) !important; }
+  html[data-bvb-da] #vue-jeu .bvb-barre[data-b="2"] > span { color: var(--c2) !important; }
+  html[data-bvb-da] #vue-jeu .bvb-barre[data-b="3"] > span { color: var(--c3) !important; }
+  html[data-bvb-da] #vue-jeu .bvb-jauge { grid-row: 2; grid-column: 1 / -1; height: 18px; background: var(--pl-vide) !important; }
+  html[data-bvb-da] #vue-jeu .bvb-barre:is([data-b="1"], [data-b="3"]) .bvb-jauge { transform: scaleX(-1); }
+
+  /* Score : une petite plaque, avec les manches gagnées en points quand on est deux */
+  html[data-bvb-da] #bvb-score { border: 3px solid transparent; border-radius: 24px; color: var(--pl-t) !important; background: linear-gradient(var(--pl), var(--pl)) padding-box, var(--pl-acier) border-box !important; box-shadow: var(--pl-ombre); }
+  html[data-bvb-da] #bvb-score .bvb-score-j > b { background: var(--pl-vide) !important; }
+  html[data-bvb-da] #bvb-score :is(.bvb-score-manche > small, .bvb-score-format) { color: inherit !important; opacity: .7; }
+  html[data-bvb-da] #bvb-score[data-n="2"]:has(.bvb-points) { display: flex; justify-content: space-between; width: 360px; min-height: 46px; margin: 0 auto 12px; padding: 4px 22px; }
+  html[data-bvb-da] #bvb-score[data-n="2"]:has(.bvb-points) :is(.bvb-score-milieu, .bvb-score-format, .bvb-score-manche > small) { display: none; }
+  html[data-bvb-da] #bvb-score[data-n="2"] .bvb-points { display: flex; gap: 7px; }
+  html[data-bvb-da] .bvb-points.g { order: -1; flex-direction: row-reverse; }
+  html[data-bvb-da] .bvb-points i { width: 12px; height: 12px; border-radius: 50%; background: var(--pl-vide); }
+  html[data-bvb-da] .bvb-points[data-b="0"] i.plein { background: #ff3b52; }
+  html[data-bvb-da] .bvb-points[data-b="1"] i.plein { background: #3fa9ff; }
+  html[data-bvb-da] #bvb-score[hidden] { display: none; }
+}
+
+/* Accueil : deux néons de chaque côté du panneau */
+@media (min-width: 700px) {
+  html[data-bvb-da] #vue-accueil > .panneau { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; column-gap: 14px; max-width: 560px; margin-top: 20px; }
+  html[data-bvb-da] #vue-accueil > .panneau::before, html[data-bvb-da] #vue-accueil > .panneau::after { content: ""; position: absolute; top: 60px; bottom: 60px; width: 12px; border-radius: 6px; }
+  html[data-bvb-da] #vue-accueil > .panneau::before { left: -16px; background: #ff3b52; box-shadow: 0 0 24px #ff3b52; }
+  html[data-bvb-da] #vue-accueil > .panneau::after { right: -16px; background: #3fa9ff; box-shadow: 0 0 24px #3fa9ff; }
+  html[data-bvb-da] #vue-accueil > .panneau > * { grid-column: 1 / -1; }
+  html[data-bvb-da] #vue-accueil > .panneau > .etiquette { display: none; }
+  html[data-bvb-da] #vue-accueil > .panneau h1 { font-size: 68px; line-height: 1; margin: 14px 0 16px; }
+  html[data-bvb-da] #vue-accueil .bvb-logo { width: 190px; height: 104px; }
+  html[data-bvb-da] #vue-accueil .bvb-logo span { top: 4px; width: 96px; height: 96px; }
+  html[data-bvb-da][data-sombre] #vue-accueil .bvb-logo .r { background: radial-gradient(circle at 32% 30%, hsl(0 0% 100% / .95), hsl(0 0% 100% / 0) 34%), radial-gradient(circle at 40% 35%, #ff5a6c, #b3122a) !important; }
+  html[data-bvb-da][data-sombre] #vue-accueil .bvb-logo .b { background: radial-gradient(circle at 32% 30%, hsl(0 0% 100% / .95), hsl(0 0% 100% / 0) 34%), radial-gradient(circle at 40% 35%, #4db0ff, #0f5fb4) !important; }
+  html[data-bvb-da] #vue-accueil #creer { width: 100%; min-height: 70px; border: 0; border-radius: 999px; background: #ff3b52 !important; color: #1c0206 !important; font-family: var(--police-titre); font-size: 23px; font-weight: 800; text-shadow: none !important; }
+  html[data-bvb-da] #vue-accueil #ouvrir-classe { grid-column: 1; width: 100%; min-height: 58px; margin-top: 14px; }
+  html[data-bvb-da] #vue-accueil [data-duel="ouvrir"] { grid-column: 2; width: 100%; min-height: 58px; margin-top: 14px; }
+}
