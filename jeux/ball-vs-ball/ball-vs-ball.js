@@ -294,9 +294,25 @@
   function preparerSim(p) {
     const cle = `${p.id}:${p.numero}:${duo.relance}`;
     if (sim?.cle === cle) return sim;
-    sim = etatAffiche(SIM.creer(p), { cle, numero: p.numero, ...(duo.relance ? { horloge: -1.5 } : {}), annonces: annoncesDebut(p) });   // combat relancé sur place : son propre compte à rebours
+    sim = etatAffiche(SIM.creer(p), { cle, numero: p.numero, pour: { id: p.id, manche: p.manche || 1 }, ...(duo.relance ? { horloge: -1.5 } : {}), annonces: annoncesDebut(p) });   // combat relancé sur place : son propre compte à rebours
     enPause = unPas = false; redessiner = true;
     return sim;
+  }
+  // Stats du dernier combat (dégâts par carte), gardées pour l'écran de choix qui suit, même si on recharge la page.
+  let statsManche = null;
+  function garderStats(s) {
+    if (!s.pour || simulable(jeu.partie)) return;
+    statsManche = { ...s.pour, joueurs: s.bs.map(({ place }) => { const q = s.bs.stats[place]; return q && { inflige: q.inflige, subi: q.subi, soin: q.soin, det: q.det }; }) };
+    try { sessionStorage.setItem("bvb_stats", JSON.stringify(statsManche)); } catch { /* stockage refusé */ }
+  }
+  function finirStats() {   // un autre écran a fini avant le nôtre : on termine le calcul du combat
+    const s = sim; if (!s?.pour || s.fini || simulable(jeu.partie)) return;
+    for (let k = 0; k < 240 * 300 && !termine(s.bs); k++) SIM.pas(s.bs);
+    s.fini = true; garderStats(s);
+  }
+  function statsDe(p, place) {   // celles de la manche d'avant, si on les a
+    if (!statsManche) try { statsManche = JSON.parse(sessionStorage.getItem("bvb_stats")); } catch { /* rien */ }
+    return p.statut === "choix" && statsManche?.id === p.id && statsManche.manche === (p.manche || 1) - 1 ? statsManche.joueurs[place] : null;
   }
   function avancerSim(p, maintenant) {
     cadrer(p);
@@ -305,7 +321,7 @@
     while (s.n < cible && !s.fini) {
       const ev = SIM.pas(s.bs); s.n++;
       if (ev.length && cible - s.n < 60) ev.forEach((e) => effet(s, e));   // arrivé en retard : pas d'effets pour ce qui est déjà passé
-      if (ev.length && termine(s.bs)) { s.fini = true; finir(s); }
+      if (ev.length && termine(s.bs)) { s.fini = true; garderStats(s); finir(s); }
     }
   }
   const VIOLET = "#b26bff", BLEU_ONDE = "#4fb3ff";
@@ -728,6 +744,7 @@
     }
     return { cartes, niveaux };
   }
+  const tenueAvant = (p, j) => (p.statut === "draft" ? { cartes: [], niveaux: [] } : cartesAvant(j));
   const secret = (p) => !p.mode_test && !p.local && (p.statut === "draft" || p.statut === "choix");
   const vuDe = (p, j) => (!secret(p) || j.id === jeu.moi?.id ? j : { ...j, ...(p.statut === "draft" ? { cartes: [], niveaux: [] } : cartesAvant(j)) });
   const prises = (j) => (Number.isInteger(j.avance) ? j.avance : (j.cartes || []).length + (+j.extra || 0));   // draft : combien de cartes il a déjà
@@ -784,8 +801,10 @@
     if (draft) renduDraft(p);
     if (choix) renduChoix(p);
     if (draft || choix || p.statut === "placement") {   // nouvelle manche (ou revanche) : barres remises à neuf
+      if (choix) finirStats();
       sim = null;
-      const vu = secret(p) ? { ...p, joueurs: p.joueurs.map((j) => vuDe(p, j)) } : p;   // jamais les vraies cartes des adversaires : ni leurs logos, ni les PV qui les trahissent
+      const da = (draft || choix) && document.documentElement.hasAttribute("data-bvb-da");   // nouvelle présentation : toujours l'adversaire de la manche d'avant, même en mode test
+      const vu = da ? { ...p, joueurs: p.joueurs.map((j) => (j.id === jeu.moi?.id ? j : { ...j, ...tenueAvant(p, j) })) } : secret(p) ? { ...p, joueurs: p.joueurs.map((j) => vuDe(p, j)) } : p;   // jamais les vraies cartes des adversaires : ni leurs logos, ni les PV qui les trahissent
       const pv = places(vu).map((place) => { const j = joueurPlace(vu, place); return j.sac ? 999 : billeSeule(j.cartes || [], j.niveaux || []).pvmax + BVB.sim.pvDepart(nbJoueurs(p)) - BVB.sim.pvDepart(1); });
       majBarres(vu, pv, pv);
     }
@@ -2179,21 +2198,32 @@
   // Nouvelle présentation (da.css, EN TEST) : pendant un choix, chaque bille est sous sa plaque. La mienne en direct ;
   // celles des adversaires comme à la manche d'avant (nues à la première), jamais ce qu'ils sont en train de choisir.
   let cotes = [];
+  const nombre = (x) => (x > 0 && x < 1 ? (Math.ceil(x * 10) / 10).toString().replace(".", ",") : String(Math.round(x)));
+  function statsHTML(p, place, tenue) {   // la bille (PV, choc, vitesse), puis d'où sont venus ses dégâts à la manche d'avant
+    const b = billeSeule(tenue.cartes, tenue.niveaux), st = statsDe(p, place), choc = SIM.chocDe(b) + (a(b, "epines") ? V(b, "epines", "bonus") : 0);
+    const base = `<div class="bvb-stats-base"><span><b>${Math.round(b.pvmax + SIM.pvDepart(nbJoueurs(p)) - SIM.pvDepart(1))}</b>PV</span><span><b>${(Math.round(choc * 10) / 10).toString().replace(".", ",")}</b>par choc</span><span><b>${Math.round(b.vitesse / SIM.VITESSE * 100)} %</b>vitesse</span></div>`;
+    if (!st) return `${base}<p>${p.statut === "choix" ? "Pas de stats pour la manche d'avant." : "Les dégâts s'affichent après le premier combat."}</p>`;
+    const l = Object.entries(st.det).filter(([id, x]) => x > 0.05 && (id === "choc" || BVB.CARTES[id])).sort((x, y) => y[1] - x[1]), max = l[0]?.[1] || 1;
+    return `${base}<h3><span>Dégâts, manche ${statsManche.manche}</span><b>${nombre(st.inflige)}</b></h3><ul>${l.map(([id, x]) => { const c = BVB.CARTES[id];
+      return `<li><span>${id === "choc" ? "💥 Chocs" : `${c.emoji} ${esc(c.nom)}`}</span><b>${nombre(x)}</b><i style="width:${(x / max * 100).toFixed(1)}%"></i></li>`; }).join("")}</ul>` +
+      `<p>Encaissés : <b>${nombre(st.subi)}</b>${st.soin >= 0.5 ? ` · Soignés : <b>${nombre(st.soin)}</b>` : ""}</p>`;
+  }
   function majCotes(p, dt) {
     const zone = $("#bvb-cotes"), ps = places(p), cle0 = `${p.id}:${ps.join()}`;
     if (!zone || !document.documentElement.hasAttribute("data-bvb-da")) return;
-    if (zone.dataset.cle !== cle0) { zone.dataset.cle = cle0; cotes = []; zone.innerHTML = ps.map((pl) => `<div class="bvb-cote" data-b="${pl}"><canvas aria-hidden="true"></canvas><small></small></div>`).join(""); }
+    if (zone.dataset.cle !== cle0) { zone.dataset.cle = cle0; cotes = []; zone.innerHTML = ps.map((pl) => `<div class="bvb-cote" data-b="${pl}"><canvas aria-hidden="true"></canvas><div class="bvb-stats"></div></div>`).join(""); }
     const els = zone.children; if (!els[0]?.offsetParent) return;
     const garde = vitrine;
     try {
       ps.forEach((pl, i) => {
-        const j = joueurPlace(p, pl), mien = j.id === jeu.moi?.id, tenue = mien ? tenueMoi(p, moi()) : p.statut === "draft" ? { cartes: [], niveaux: [] } : cartesAvant(j);
+        const j = joueurPlace(p, pl), mien = j.id === jeu.moi?.id, tenue = mien ? tenueMoi(p, moi()) : tenueAvant(p, j);
         const cle = `${j.id}:${tenue.cartes.join(",")}:${tenue.niveaux.join(",")}`, cv = els[i].firstChild;
         if (cotes[i]?.cle !== cle) {
           const v = cotes[i] = creerVitrine(j, tenue.cartes, tenue.niveaux, cle); v.muet = true;
           cv.style.transform = `scale(${Math.max(0.9, Math.min(1.2, 66 / v.R)).toFixed(3)})`;
-          els[i].lastChild.textContent = !mien && p.statut === "choix" ? "À la manche d'avant" : "";
         }
+        const cs = `${cle}:${p.statut}:${p.manche}`;
+        if (els[i].dataset.cs !== cs) { els[i].dataset.cs = cs; els[i].lastChild.innerHTML = statsHTML(p, pl, tenue); }
         vitrine = cotes[i]; animerVitrine(cotes[i], cv, j, dt);
       });
     } finally { vitrine = garde; }

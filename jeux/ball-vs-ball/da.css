@@ -45,14 +45,34 @@ html[data-bvb-da][data-sombre] { --pl: #1b212d; --pl-t: #f2f3f5; --pl-vide: #333
   /* Choix des cartes : les cartes au milieu, chaque bille sous sa plaque (majCotes) */
   html[data-bvb-da] #vue-jeu .bvb:has(> #bvb-draft:not([hidden])) .bvb-cotes { display: contents; }
   html[data-bvb-da] #bvb-draft .bvb-apercu { display: none; }
-  html[data-bvb-da] .bvb-cote { grid-column: 1; grid-row: 5; align-self: start; justify-self: end; width: min(334px, 100%); box-sizing: border-box; margin: 162px 20px 0 0; text-align: center; pointer-events: none; }
-  html[data-bvb-da] .bvb-cote:is([data-b="1"], [data-b="3"]) { grid-column: 3; justify-self: start; margin: 162px 0 0 20px; }
-  html[data-bvb-da] .bvb-cote canvas { display: block; width: min(300px, 100%); aspect-ratio: 1; margin: 0 auto; }
-  html[data-bvb-da] .bvb-cote small { display: block; margin-top: 6px; font-size: 14px; font-weight: 600; color: #6b6b75; }
-  html[data-bvb-da] #bvb-barres:is([data-n="3"], [data-n="4"]) ~ .bvb-cotes canvas { width: 190px; }   /* à 3 ou 4 : deux plaques et deux billes de chaque côté */
-  html[data-bvb-da] #bvb-barres:is([data-n="3"], [data-n="4"]) ~ .bvb-cotes .bvb-cote { margin-top: 138px; }
-  html[data-bvb-da] #bvb-barres:is([data-n="3"], [data-n="4"]) ~ .bvb-cotes .bvb-cote:is([data-b="2"], [data-b="3"]) { margin-top: 490px; }
-  html[data-bvb-da] #vue-jeu .bvb:has(> #bvb-draft:not([hidden])) .bvb-barre:is([data-b="2"], [data-b="3"]) { margin-top: 376px; }
+  html[data-bvb-da] #vue-jeu .bvb:has(> #bvb-draft:not([hidden])) .bvb-barre { min-height: 150px; align-content: start; }   /* les cartes prises (augmentes) sont dans la plaque, sous la barre */
+  html[data-bvb-da] #vue-jeu .bvb:has(> #bvb-draft:not([hidden])) .bvb-barre .bvb-mini-cartes { display: flex; flex-wrap: wrap; grid-row: 3; grid-column: 1 / -1; gap: 8px; }
+  html[data-bvb-da] #vue-jeu .bvb-barre:is([data-b="1"], [data-b="3"]) .bvb-mini-cartes { justify-content: flex-end; }
+  html[data-bvb-da] #vue-jeu .bvb-barre .bvb-mini-cartes i { font-size: 22px; }
+  html[data-bvb-da] .bvb-cote { grid-column: 1; grid-row: 5; align-self: start; justify-self: end; width: min(334px, 100%); box-sizing: border-box; margin: 184px 20px 0 0; }
+  html[data-bvb-da] .bvb-cote:is([data-b="1"], [data-b="3"]) { grid-column: 3; justify-self: start; margin: 184px 0 0 20px; }
+  html[data-bvb-da] .bvb-cote canvas { display: block; width: min(240px, 100%); aspect-ratio: 1; margin: 0 auto; pointer-events: none; }
+  html[data-bvb-da] .bvb-stats { box-sizing: border-box; margin-top: 12px; padding: 16px 18px; border: 3px solid transparent; border-radius: 24px; text-align: left; color: var(--pl-t); background: linear-gradient(var(--pl), var(--pl)) padding-box, var(--pl-acier) border-box !important; box-shadow: var(--pl-ombre); font-size: 14px; }
+  html[data-bvb-da] .bvb-stats-base { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+  html[data-bvb-da] .bvb-stats-base span { font-size: 13px; }
+  html[data-bvb-da] .bvb-stats-base b { display: block; font-family: var(--police-titre); font-size: 20px; }
+  html[data-bvb-da] .bvb-stats h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 8px; font-family: var(--police-titre); font-size: 16px; }
+  html[data-bvb-da] .bvb-stats h3 b { font-size: 24px; }
+  html[data-bvb-da] .bvb-stats ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+  html[data-bvb-da] .bvb-stats li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; font-weight: 600; }
+  html[data-bvb-da] .bvb-stats li span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  html[data-bvb-da] .bvb-stats li i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: #ff3b52; }
+  html[data-bvb-da] .bvb-cote[data-b="1"] li i { background: #3fa9ff; }
+  html[data-bvb-da] .bvb-cote[data-b="2"] li i { background: #2fc977; }
+  html[data-bvb-da] .bvb-cote[data-b="3"] li i { background: #f0b400; }
+  html[data-bvb-da] .bvb-stats p { margin: 12px 0 0; font-size: 13px; line-height: 1.4; }
+  /* À 3 ou 4 : deux joueurs de chaque côté, tout en plus serré */
+  html[data-bvb-da] #bvb-barres:is([data-n="3"], [data-n="4"]) ~ .bvb-cotes canvas { width: 116px; }
+  html[data-bvb-da] #bvb-barres:is([data-n="3"], [data-n="4"]) ~ .bvb-cotes .bvb-stats { height: 218px; margin-top: 4px; padding: 10px 16px; overflow: auto; }
+  html[data-bvb-da] #bvb-barres:is([data-n="3"], [data-n="4"]) ~ .bvb-cotes :is(.bvb-stats h3, .bvb-stats p) { margin: 6px 0 4px; }
+  html[data-bvb-da] #bvb-barres:is([data-n="3"], [data-n="4"]) ~ .bvb-cotes .bvb-stats ul { gap: 4px; }
+  html[data-bvb-da] #bvb-barres:is([data-n="3"], [data-n="4"]) ~ .bvb-cotes .bvb-cote:is([data-b="2"], [data-b="3"]) { margin-top: 708px; }
+  html[data-bvb-da] #vue-jeu .bvb:has(> #bvb-draft:not([hidden])) .bvb-barre:is([data-b="2"], [data-b="3"]) { margin-top: 550px; }
 
   /* Score : une petite plaque, avec les manches gagnées en points quand on est deux */
   html[data-bvb-da] #bvb-score { border: 3px solid transparent; border-radius: 24px; color: var(--pl-t) !important; background: linear-gradient(var(--pl), var(--pl)) padding-box, var(--pl-acier) border-box !important; box-shadow: var(--pl-ombre); }

@@ -386,7 +386,7 @@
     bs.n = 0; bs.arret = 0; bs.arretFin = 0; bs.ev = []; bs.cd = {}; bs.retards = []; bs.idObj = 0; bs.clones = [];
     bs.pics = []; bs.feux = []; bs.glaces = []; bs.fils = []; bs.bombes = []; bs.tourelles = []; bs.projs = []; bs.nuages = []; bs.flaques = []; bs.cadrans = []; bs.explosions = [];
     bs.subite = !p.mode_test && !bs.some((b) => b.sac); bs.crans = 0;   // crans : combien de fois la mort subite a fait monter les dégâts
-    bs.stats = bs.map(() => ({ inflige: 0, subi: 0, chocs: 0, soin: 0, par: {} }));
+    bs.stats = bs.map(() => ({ inflige: 0, subi: 0, chocs: 0, soin: 0, par: {}, det: {} }));   // det : les mêmes dégâts, répartis entre le pouvoir, les chocs et chaque passif (écran des stats)
     for (const b of bs) { initPouvoir(bs, b); dejaPret(b); }
     return bs;
   }
@@ -471,6 +471,17 @@
   // src = { de: bille qui frappe (ou null), type: "choc" | "proj" | "laser" | "zone" | "explosion" | "dot" | "riposte", carte }
   // Ordre : invincibilité → bonus de l'attaquant (Rage, Critique) → esquive (Insaisissable) → Bouclier bulle → réductions
   // (Carapace, Ballon) → anneaux de l'Ange → PV ; puis Vampire, Riposte, stats, Ballon qui gonfle, mort.
+  // Stats : partage un coup de m PV entre sa source et les passifs qui l'ont renforcé (la somme fait toujours m).
+  function repartir(det, de, source, m, parts, plein) {
+    let reste = m;
+    const q = plein > 0 ? m / plein : 0, donner = (id, x) => { det[id] = (det[id] || 0) + x; reste -= x; };
+    if (parts) for (let i = 0; i < parts.length; i += 2) if (parts[i + 1] > 0) donner(parts[i], parts[i + 1] * q);
+    if (source === (de.enchaine ? de.enchaine.pouvoir : de.pouvoir)) {   // les passifs déjà comptés dans P()
+      if (vrai(de, "puissance")) { const k = 1 + V(de, "puissance", "bonus"); donner("puissance", reste * (1 - 1 / k)); }
+      if (vrai(de, "moisson")) { const k = 1 + Math.min(V(de, "moisson", "max"), V(de, "moisson", "pas") * total(de, "moisson")); if (k > 1) donner("moisson", reste * (1 - 1 / k)); }
+    }
+    det[source] = (det[source] || 0) + reste;
+  }
   function blesser(bs, cible, montant, src) {
     if (!vivant(cible) || !(montant > 0)) return 0;
     if (cible.clone) return 0;
@@ -480,20 +491,23 @@
     if (cible.invincibleFin > cible.t) { E(bs, { quoi: "immunise", place: cible.place, x: cible.x, y: cible.y }); return 0; }
     let m = montant, crit = false; const brut = src.brut;   // brut : dégâts retardés (Douleur différée), déjà calculés quand le coup est tombé
     if (!brut && bs.crans && src.type !== "riposte") m *= 1 + SUBITE.pas * bs.crans;   // mort subite (la Riposte part d'un coup déjà augmenté)
-    const dot = src.type === "dot";
+    const dot = src.type === "dot", parts = de && de !== cible && !brut ? [] : null;   // parts : ce que chaque carte ajoute au coup (seulement pour les stats, ne change rien au combat)
+    if (parts && src.bonus) { const k = m / montant; for (let i = 0; i < src.bonus.length; i += 2) parts.push(src.bonus[i], src.bonus[i + 1] * k); }
+    const fois = (id, k) => { if (parts) parts.push(id, m * (k - 1)); m *= k; };
     if (de && src.type !== "riposte" && !brut) {
-      if (a(de, "achevement") && cible.pv <= REGLES.achevement.sous) m *= 1 + V(de, "achevement", "bonus");
-      if (a(de, "tueur_geants") && cible.pv > de.pv) m *= 1 + V(de, "tueur_geants", "bonus");
-      if (a(de, "opportuniste") && affaibli(cible)) m *= 1 + V(de, "opportuniste", "bonus");
-      if (a(de, "pacte")) m *= 1 + V(de, "pacte", "bonus");
-      if (a(de, "entrainement")) m *= 1 + V(de, "entrainement", "bonus") * ((de.cumuls.entrainement || 0) + 1);
-      if (a(de, "rancune")) m *= 1 + V(de, "rancune", "bonus") * (de.cumuls.rancune || 0);
-      if (a(de, "collection")) m *= 1 + V(de, "collection", "bonus") * de.cartes.filter((c) => PASSIFS_ARGENT.has(c)).length;
-      if (src.type === "choc" && src.carte === "choc" && a(de, "quete") && total(de, "quete") >= REGLES.quete.but) m *= 1 + V(de, "quete", "bonus");
+      if (a(de, "achevement") && cible.pv <= REGLES.achevement.sous) fois("achevement", 1 + V(de, "achevement", "bonus"));
+      if (a(de, "tueur_geants") && cible.pv > de.pv) fois("tueur_geants", 1 + V(de, "tueur_geants", "bonus"));
+      if (a(de, "opportuniste") && affaibli(cible)) fois("opportuniste", 1 + V(de, "opportuniste", "bonus"));
+      if (a(de, "pacte")) fois("pacte", 1 + V(de, "pacte", "bonus"));
+      if (a(de, "entrainement")) fois("entrainement", 1 + V(de, "entrainement", "bonus") * ((de.cumuls.entrainement || 0) + 1));
+      if (a(de, "rancune")) fois("rancune", 1 + V(de, "rancune", "bonus") * (de.cumuls.rancune || 0));
+      if (a(de, "collection")) fois("collection", 1 + V(de, "collection", "bonus") * de.cartes.filter((c) => PASSIFS_ARGENT.has(c)).length);
+      if (src.type === "choc" && src.carte === "choc" && a(de, "quete") && total(de, "quete") >= REGLES.quete.but) fois("quete", 1 + V(de, "quete", "bonus"));
       if (de.faible > 0) m *= 1 - de.faible;   // Rétrécisseur : il l'a touchée
-      if (a(de, "rage")) m *= 1 + V(de, "rage", "bonus") * Math.min(1, (1 - de.pv / de.pvmax) / 0.6);
-      if (!dot && a(de, "critique") && bs.alea() < V(de, "critique", "chance")) { m *= V(de, "critique", "mult"); crit = true; }
+      if (a(de, "rage")) fois("rage", 1 + V(de, "rage", "bonus") * Math.min(1, (1 - de.pv / de.pvmax) / 0.6));
+      if (!dot && a(de, "critique") && bs.alea() < V(de, "critique", "chance")) { fois("critique", V(de, "critique", "mult")); crit = true; }
     }
+    const plein = m;   // le coup avant les défenses de la cible
     if (!dot && src.type !== "riposte" && a(cible, "insaisissable") && bs.alea() < V(cible, "insaisissable", "chance")) {
       E(bs, { quoi: "esquive", place: cible.place, x: cible.x, y: cible.y }); return 0;
     }
@@ -534,7 +548,7 @@
     if (cible.portails > 0) { E(bs, { quoi: "portailPerdu", place: cible.place, n: cible.portails, x: cible.x, y: cible.y }); cible.portails = 0; }   // Portail : le moindre dégât reçu casse son élan (un coup bloqué ne compte pas)
     if (!dot && m >= ARRET.seuil && src.carte !== "samourai" && !cible.sac && bs.n >= bs.arretFin) { bs.arret = S(ARRET.duree); bs.arretFin = bs.n + S(ARRET.repos); }   // le Samouraï a déjà ses propres arrêts
     const st = bs.stats[cible.place]; st.subi += m;
-    if (de && de !== cible) { const s2 = bs.stats[de.place]; s2.inflige += m; const c = src.carte || src.type; s2.par[c] = (s2.par[c] || 0) + m; }
+    if (de && de !== cible) { const s2 = bs.stats[de.place]; s2.inflige += m; const c = src.carte || src.type; s2.par[c] = (s2.par[c] || 0) + m; repartir(s2.det, de, c, m, parts, plein); }
     E(bs, { quoi: "degats", place: cible.place, montant: m, type: src.type, carte: src.carte, de: de ? de.place : -1, crit, x: cible.x, y: cible.y });
     if (cible.pouvoir === "ballon" && !(cible.vidangeFin > cible.t)) cible.gonfle = Math.min(1, cible.gonfle + m / V(cible, "ballon", "seuil") * souffleBallon(cible));
     if (de && de !== cible && vivant(de)) {
@@ -2352,22 +2366,23 @@
   }
 
   // ------------------------------------------------------------------ Chocs entre billes (et clones), toujours dans le même ordre
-  function bonusChoc(bs, b, cible) {
+  // detail : rempli avec [carte, dégâts ajoutés, …], pour les stats.
+  function bonusChoc(bs, b, cible, detail) {
     let d = 0;
-    if (a(b, "epines")) d += V(b, "epines", "bonus");
-    if (b.attireFin > b.t) d += P(b, V(b, "trou_noir", "bonus"));
-    if (b.chargeFin > b.t) d += P(b, V(b, "taureau", "bonus"));
-    if (b.vidangeFin > b.t) d += P(b, V(b, "ballon", "bonus"));
-    if (b.portails > 0) d += P(b, V(b, "portail", "bonus")) * b.portails;
+    if (a(b, "epines")) { const x = V(b, "epines", "bonus"); d += x; detail.push("epines", x); }
+    if (b.attireFin > b.t) { const x = P(b, V(b, "trou_noir", "bonus")); d += x; detail.push("trou_noir", x); }
+    if (b.chargeFin > b.t) { const x = P(b, V(b, "taureau", "bonus")); d += x; detail.push("taureau", x); }
+    if (b.vidangeFin > b.t) { const x = P(b, V(b, "ballon", "bonus")); d += x; detail.push("ballon", x); }
+    if (b.portails > 0) { const x = P(b, V(b, "portail", "bonus")) * b.portails; d += x; detail.push("portail", x); }
     if (!b.clone && !cible.clone) {
-      if (a(b, "elan")) { d += Math.min(V(b, "elan", "max"), V(b, "elan", "parSec") * (b.t - b.dernierChoc) * PAS); b.dernierChoc = b.t; }
+      if (a(b, "elan")) { const x = Math.min(V(b, "elan", "max"), V(b, "elan", "parSec") * (b.t - b.dernierChoc) * PAS); d += x; detail.push("elan", x); b.dernierChoc = b.t; }
     }
     if (a(b, "premier_sang") && !cible.clone) {
       const k = cible.place, dern = b.touches[k];
-      if (dern == null || (nv(b, "premier_sang") === 3 && b.t - dern >= S(REGLES.premier_sang.frais))) { d += V(b, "premier_sang", "bonus"); E(bs, { quoi: "premierSang", place: b.place, cible: k }); }
+      if (dern == null || (nv(b, "premier_sang") === 3 && b.t - dern >= S(REGLES.premier_sang.frais))) { const x = V(b, "premier_sang", "bonus"); d += x; detail.push("premier_sang", x); E(bs, { quoi: "premierSang", place: b.place, cible: k }); }
       b.touches[k] = b.t;
     }
-    if (!b.clone && !cible.clone && a(b, "trois_chocs") && ++b.nbChocs % REGLES.trois_chocs.tous === 0) d += (chocDe(b) * elan(b) + d) * (V(b, "trois_chocs", "mult") - 1);
+    if (!b.clone && !cible.clone && a(b, "trois_chocs") && ++b.nbChocs % REGLES.trois_chocs.tous === 0) { const x = (chocDe(b) * elan(b) + d) * (V(b, "trois_chocs", "mult") - 1); d += x; detail.push("trois_chocs", x); }
     return d;
   }
   function apresChoc(bs, b, w, nx, ny) {   // effets du choc de b sur w (nx, ny : de b vers w)
@@ -2418,7 +2433,9 @@
       if (n - (bs.cd["choc" + cle] ?? -1e9) < ATTENTE_CHOC) continue;
       bs.cd["choc" + cle] = n;
       const base = (b) => (b.pouvoir === "roulette" && b.pret && !b.clone ? P(b, b.roul.vaut) : chocDe(b) * elan(b));   // Roulette : exactement le numéro
-      let versW = base(u) + bonusChoc(bs, u, w), versU = base(w) + bonusChoc(bs, w, u);
+      const duW = [], duU = [];
+      let versW = base(u) + bonusChoc(bs, u, w, duW), versU = base(w) + bonusChoc(bs, w, u, duU);
+      if (u.pouvoir === "roulette" && u.pret && !u.clone) duW.push("roulette", base(u)); if (w.pouvoir === "roulette" && w.pret && !w.clone) duU.push("roulette", base(w));
       for (const q of [u, w]) if (q.pouvoir === "roulette" && q.pret && !q.clone) { E(bs, { quoi: "rouletteChoc", place: q.place, v: q.roul.vaut, x: u.x + nx * u.r, y: u.y + ny * u.r }); declenche(bs, q); tirerRoulette(bs, q); }
       for (const q of [u, w]) if (q.portails > 0) { E(bs, { quoi: "portailChoc", place: q.place, n: q.portails, x: u.x + nx * u.r, y: u.y + ny * u.r }); q.portails = 0; }   // Portail : la vitesse gagnée part dans le choc
       if (u.chargeFin > u.t) { u.chargeFin = u.t; E(bs, { quoi: "chargeChoc", place: u.place }); }
@@ -2426,8 +2443,8 @@
       E(bs, { quoi: "choc", x: u.x + nx * u.r, y: u.y + ny * u.r, nx, ny, p1: u.place, p2: w.place, force: Math.max(versW, versU) });
       if (!u.clone) bs.stats[u.place].chocs++; if (!w.clone) bs.stats[w.place].chocs++;
       const pu = u.clone ? bs[u.proprio] : u, pw = w.clone ? bs[w.proprio] : w;
-      if (versW > 0) blesser(bs, w, versW, { de: pu, type: "choc", carte: "choc" });
-      if (versU > 0) blesser(bs, u, versU, { de: pw, type: "choc", carte: "choc" });
+      if (versW > 0) blesser(bs, w, versW, { de: pu, type: "choc", carte: "choc", bonus: duW });
+      if (versU > 0) blesser(bs, u, versU, { de: pw, type: "choc", carte: "choc", bonus: duU });
       // Parasite niveau 3 : contagion
       for (const [porteur, autre] of [[u, w], [w, u]]) if (!autre.clone && porteur.parasites?.length) {
         for (const q of porteur.parasites) { const src = bs[q.de]; if (src && vivant(src) && nv(src, "parasite") === 3 && src !== autre && ennemis(src, autre) && pret(bs, `contagion:${q.de}:${autre.place}`, S(1.5))) { accrocherParasite(bs, src, autre); break; } }
