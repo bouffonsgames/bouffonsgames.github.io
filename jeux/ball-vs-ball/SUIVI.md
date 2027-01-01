@@ -617,7 +617,7 @@ Simulations faites avec `outils/bvb_simulation.mjs`, la même simulation que le 
 
 # Choix de cartes « réflexion » (31 décembre, demandé)
 - Toujours 3 cartes. Départ : pouvoir, passif, puis passif **ou** amélioration du 1ᵉʳ. Manches 2 et 4 : nouveau passif, avec une amélioration 1 fois sur 2. Manches 3 et 5 : 3 de ses cartes à améliorer, **le pouvoir toujours en premier** tant qu'il n'est pas au niveau 3 (demandé, `supabase/110`), les autres au hasard. Bonus du vainqueur : 3 de ses passifs au hasard. Une amélioration = **+1 niveau à tous les tours** (demandé).
-- **Un reroll sous chaque carte** : 3 par emplacement pour toute la partie (`j.relances`), +1 partout pour celui qui perd la manche (3 au maximum).
+- **Un reroll sous chaque carte, remis à neuf à chaque choix** (`j.relances`, `supabase/111`, demandé le 1er janvier). Avant : 3 par emplacement pour la partie, +1 pour le perdant ; ce bonus n'existe plus.
 - Serveur : `supabase/106` (`bvb_proposer`, `bvb_relancer`, `bvb_prendre`, `bvb_bot_tour`). Une carte de l'offre qu'on a déjà est une amélioration. `j.extra` compte les améliorations du départ.
 - Mesuré : au tour Argent ou Or, +1 niveau vaut un nouveau passif ; au tour Prismatique, le nouveau passif vaut un peu plus. Les Elo des bots restent justes (vérifié sur 1 067 parties).
 

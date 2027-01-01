@@ -481,14 +481,10 @@ span.bvb-mode-test { display: inline-block; padding: 8px 14px; border-radius: 99
 .bvb-offre.calme .bvb-place:not(.neuf) .bvb-carte { animation: none; }
 .bvb-offre.calme .bvb-place.neuf .bvb-carte { animation-delay: 0s; }
 .bvb-place .bvb-reroll { margin: 0; min-height: 44px; padding: 8px 16px; font-size: 18px; }
-.bvb-des { display: inline-flex; gap: 5px; }
-.bvb-des i { width: 10px; height: 10px; border-radius: 50%; background: #5b3fd6; }
-.bvb-des i.vide { background: none; box-shadow: inset 0 0 0 2px #b9b3d3; }
 .bvb-ruban { position: absolute; z-index: 4; top: -42px; left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 999px; white-space: nowrap; background: #ffd23f; color: #2a1c3a; font-size: 13px; font-weight: 900; box-shadow: 0 3px 8px rgba(10,14,34,.3); }
 @media (max-width: 640px) {
   .bvb-offre.places { --g: 8px; } .bvb-offre.places:has(.bvb-ruban) { margin-top: 44px; }
   .bvb-place .bvb-reroll { width: 100%; justify-content: center; padding: 8px 4px; gap: 5px; }
-  .bvb-des { gap: 3px; } .bvb-des i { width: 8px; height: 8px; }
   .bvb-offre.places .bvb-montee:not(.max) { display: inline-block; padding: 2px 7px; font-size: 11px; }
   .bvb-ruban { top: -30px; padding: 3px 7px; font-size: 10.5px; }
 }

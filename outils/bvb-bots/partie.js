@@ -13,11 +13,11 @@ const inc=(c,l)=>(VAIN[c]||[]).some(p=>l.includes(p))||(c==="geante"&&l.includes
 // bot : { sens (1 bon, -1 mauvais), flou (écart type des erreurs), reroll, contre }
 const gum=R=>-Math.log(-Math.log(R()*.999998+1e-6));
 function choisir(R,b,l){let m=-1e18,k=null;for(const[c,v]of l){const x=b.hasard?R():b.s!==undefined?b.s*v+gum(R):(b.sens??1)*v+(b.flou||0)*gum(R);if(x>m){m=x;k=c}}return k}
-function jouer(graine,A,B,opt={}){const R=hasard(graine),rang=()=>{const x=R();return x<.4?0:x<.8?1:2},bots=[A,B],J=[0,1].map(p=>({w2:[A,B][p].w2,rel:[3,3,3],c:[],n:[],cu:{},forme:null,s:0,perdu:0}));
+function jouer(graine,A,B,opt={}){const R=hasard(graine),rang=()=>{const x=R();return x<.4?0:x<.8?1:2},bots=[A,B],J=[0,1].map(p=>({w2:[A,B][p].w2,rel:[1,1,1],c:[],n:[],cu:{},forme:null,s:0,perdu:0}));
   const offre=(t,r,pris)=>{const o=[],T=t?PA:PV,mel=l=>l.map(x=>[R(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);for(const c of[...mel(T[r]),...(r!==1?mel(T[1]):[])]){if(o.length>=3)break;if(o.includes(c)||pris.includes(c)||inc(c,[...o,...pris]))continue;o.push(c)}return o};
-  // Un choix (supabase/106) : 3 cartes, un reroll par emplacement (3 pour la partie, +1 si on perd), une amélioration possible 1 fois sur 2 aux tours de passif.
+  // Un choix (supabase/106, 111) : 3 cartes, un reroll par carte remis à neuf à chaque choix, une amélioration possible 1 fois sur 2 aux tours de passif.
   const val=(j,c,adv)=>{const i=j.c.indexOf(c);if(i<0)return valeur(c,1,j,adv)+(j.c.length?.4:0);return i?valeur(c,j.n[i]+1,j,adv)-valeur(c,j.n[i],j,adv):niv(c,j.n[0]+1)-niv(c,j.n[0])};
-  const tour=(p,quoi,t,r,interdits,adv)=>{const b=bots[p],j=J[p],mel=l=>l.map(x=>[R(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),vus=[],up=bonus=>j.c.filter((c,i)=>(i||!bonus)&&j.n[i]<3);
+  const tour=(p,quoi,t,r,interdits,adv)=>{const b=bots[p],j=J[p];j.rel=[1,1,1];const mel=l=>l.map(x=>[R(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),vus=[],up=bonus=>j.c.filter((c,i)=>(i||!bonus)&&j.n[i]<3);
     const tirer=(o,ch,ban)=>{if(quoi!=="carte"){const l=mel(up(quoi==="bonus")).filter(c=>!o.includes(c)&&c!==ban);return l.find(c=>!vus.includes(c))||l[0]}
       if(t&&R()<ch&&!o.some(c=>j.c.includes(c))){const l=mel(up(true)).filter(c=>!vus.includes(c));if(l.length)return l[0]}
       const T=t?PA:PV,ok=c=>!j.c.includes(c)&&!o.includes(c)&&!interdits.includes(c)&&c!==ban&&!inc(c,[...j.c,...o]);const l=[...mel(T[r]),...(r!==1?mel(T[1]):[])].filter(ok);return l.find(c=>!vus.includes(c))||l[0]};
@@ -39,7 +39,7 @@ function jouer(graine,A,B,opt={}){const R=hasard(graine),rang=()=>{const x=R();r
     const depart=p=>{const b=bots[p];if(b.placer)return b.placer(R,p,J,S);const a=R()*Math.PI*2;return{x:p*320+48+R()*224,y:48+R()*544,dx:Math.cos(a),dy:Math.sin(a)}};
     const joueurs=J.map((j,p)=>({place:p,cartes:[...j.c],niveaux:[...j.n],cumuls:{...j.cu},forme:j.forme,depart:depart(p)}));
     const bs=S.creer({joueurs});let n=0;while(n<240*120&&!S.termine(bs)){S.pas(bs);n++}durees.push(n/240);
-    g=S.vivant(bs[0])?(S.vivant(bs[1])?-1:0):S.vivant(bs[1])?1:-1;if(opt.note)opt.note({i:graine,m,g,c:J.map(j=>j.c.map((c,i)=>c+j.n[i]))});if(g<0)continue;J[g].s++;J[1-g].rel=J[1-g].rel.map(x=>Math.min(3,x+1));const cp=S.compte(bs);
+    g=S.vivant(bs[0])?(S.vivant(bs[1])?-1:0):S.vivant(bs[1])?1:-1;if(opt.note)opt.note({i:graine,m,g,c:J.map(j=>j.c.map((c,i)=>c+j.n[i]))});if(g<0)continue;J[g].s++;const cp=S.compte(bs);
     J.forEach((j,p)=>{for(const c of j.c){if(c==="entrainement"||c==="croissance")j.cu[c]=(j.cu[c]||0)+1;else if(c==="rancune")j.cu[c]=(j.cu[c]||0)+(g!==p?1:0);else if(cp[p][c])j.cu[c]=(j.cu[c]||0)+cp[p][c]}});m++}
   return{g:J[0].s>J[1].s?0:1,s:[J[0].s,J[1].s],J,durees}}
 module.exports={jouer,valeur,niv,RG,W};

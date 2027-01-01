@@ -1034,26 +1034,20 @@
       `<figure class="bvb-apercu"><canvas id="bvb-apercu" width="300" height="300"></canvas><figcaption id="bvb-apercu-titre"></figcaption></figure>` +
       `<div id="bvb-draft-autres" class="bvb-autres"></div></div>`;
   }
-  // Les 3 cartes proposées, chacune avec son reroll (3 par emplacement pour la partie, +1 partout quand on perd). Une carte qu'on a déjà = une amélioration.
+  // Les 3 cartes proposées, chacune avec un reroll, remis à neuf à chaque choix. Une carte qu'on a déjà = une amélioration.
   const niveauDe = (m, id) => Math.max(1, Math.min(3, +(m.niveaux || [])[(m.cartes || []).indexOf(id)] || 1));
   const aDeja = (m, id) => (m.cartes || []).includes(id);
   let emplacementNeuf = null;   // { place, t } : seul l'emplacement relancé rejoue son arrivée
   function offreHTML(p, m) {
     if (p.mode_test) return `<div class="bvb-offre tout">${(m.offre || []).map((id) => carteHTML(id, `data-choisir="${id}"`, niveauTest)).join("")}</div>`;
-    const offre = m.offre || [], rel = Array.isArray(m.relances) ? m.relances : [3, 3, 3], ame = ameliore(p), neuf = emplacementNeuf && Date.now() - emplacementNeuf.t < 1500 ? emplacementNeuf.place : null;
+    const offre = m.offre || [], rel = Array.isArray(m.relances) ? m.relances : [1, 1, 1], ame = ameliore(p), neuf = emplacementNeuf && Date.now() - emplacementNeuf.t < 1500 ? emplacementNeuf.place : null;
     const reste = !ame || (m.cartes || []).filter((id, i) => (i || !etapeBonus(p)) && niveauDe(m, id) < 3).length > offre.length;   // amélioration : rien d'autre à montrer
     return `<div class="bvb-offre places${neuf != null ? " calme" : ""}" style="--n:${Math.max(1, offre.length)}">${offre.map((id, k) => {
       const monte = aDeja(m, id), n = monte ? niveauDe(m, id) : 0, nb = +rel[k] || 0, nom = BVB.CARTES[id]?.nom || "";
       return `<div class="bvb-place${monte ? " monte" : ""}${neuf === k ? " neuf" : ""}">${monte && !ame ? `<span class="bvb-ruban">⬆ Amélioration</span>` : ""}` +
         carteHTML(id, `data-choisir="${id}"`, monte ? n + 1 : 1, monte ? `<span class="bvb-montee">Niv ${n} → ${n + 1}</span>` : "") +
-        (reste ? `<button type="button" class="bvb-reroll" data-reroll="${k}" ${nb < 1 ? "disabled" : ""} aria-label="Changer ${esc(nom)}, ${nb} reroll${nb > 1 ? "s" : ""}">🎲<span class="bvb-des" aria-hidden="true">${[0, 1, 2].map((q) => `<i class="${q < nb ? "" : "vide"}"></i>`).join("")}</span></button>` : "") + `</div>`;
+        (reste ? `<button type="button" class="bvb-reroll" data-reroll="${k}" ${nb < 1 ? "disabled" : ""} aria-label="Changer ${esc(nom)}${nb < 1 ? " : déjà fait" : ""}">🎲 Reroll</button>` : "") + `</div>`;
     }).join("")}</div>`;
-  }
-  // Après une manche perdue : un reroll de plus sous chaque carte.
-  function bonusPerdant(p, m) {
-    const h = (p.historique || []).filter((x) => !x.rejouee).pop(); if (!h?.classement || p.mode_test) return "";
-    const perdu = h.classement[m.place] === Math.max(...h.classement) && h.gagnant !== m.place;
-    return perdu ? `<p class="bvb-bonus">🎲 Manche perdue : +1 reroll sous chaque carte (3 au maximum).</p>` : "";
   }
   const ORDINAUX = ["1ᵉʳ", "2ᵉ", "3ᵉ", "4ᵉ", "5ᵉ", "6ᵉ", "7ᵉ", "8ᵉ", "9ᵉ"];
   // Résultat de la manche qui vient de finir.
@@ -1093,11 +1087,11 @@
         `<button type="button" data-niveau="${v}" class="${v === niveauTest ? "actif" : ""}" aria-pressed="${v === niveauTest}">${v}</button>`).join("")}</div>` : "";
       haut = `${titre}${p.mode_test ? `<div class="bvb-bandeau test">🧪 Mode test · tous les passifs</div>` : bandeauRang(Number.isInteger(p.rang_choix) ? p.rang_choix : rangOffre(m.offre))}` +
         `<h2>${(m.offre || []).some((id) => aDeja(m, id)) ? "Un nouveau passif, ou une amélioration ?" : "Choisis un nouveau passif"}</h2>${choixNiveau}` +
-        `${offreHTML(p, m)}${DETAIL}${bonusPerdant(p, m)}` +
+        `${offreHTML(p, m)}${DETAIL}` +
         `<button type="button" class="bouton plein" id="bvb-valider" hidden>Valider</button>`;
     } else {
       haut = `${titre}<h2>Améliore une carte</h2><p class="bvb-draft-aide sous">Ton pouvoir ou un de tes passifs gagne un niveau.</p>` +
-        `${offreHTML(p, m)}${DETAIL}${bonusPerdant(p, m)}` +
+        `${offreHTML(p, m)}${DETAIL}` +
         `<button type="button" class="bouton plein" id="bvb-valider" hidden>Valider</button>`;
     }
     jeu.poser("#bvb-draft-haut", haut);
