@@ -443,8 +443,9 @@
         s.secousse = Math.max(s.secousse, 5 * f); son("katana", 0.35 + 0.4 * f, 60); break;
       }
       case "champAllume": son("zap", 1.2); break;
+      case "avale": fx.anneau(e.x, e.y, 4, 30, 0.28, 4, "#ffcf8a"); break;   // Trou noir : il vient d'avaler quelque chose
       case "trou": s.secousse = Math.max(s.secousse, 5); son("trou"); break;
-      case "supernova": if (!BVB.trou?.exploser(etatTrou(s, e.place), e.x, e.y, e.rayon)) { fx.anneau(e.x, e.y, 50, e.rayon, 0.6, 10, "#ffb95c"); fx.anneau(e.x, e.y, 50, e.rayon * 0.8, 0.5, 5, "#ffe9c4"); } s.secousse = 24; s.flashEcran = 0.25; son("boom", 1.6); break;
+      case "supernova": if (BVB.coeur) etatCoeur(s, e.place).finir = true; if (!BVB.trou?.exploser(etatTrou(s, e.place), e.x, e.y, e.rayon)) { fx.anneau(e.x, e.y, 50, e.rayon, 0.6, 10, "#ffb95c"); fx.anneau(e.x, e.y, 50, e.rayon * 0.8, 0.5, 5, "#ffe9c4"); } s.secousse = 12 + Math.min(16, e.montant); s.flashEcran = Math.min(0.5, 0.15 + e.montant * 0.015); son("boom", 1.6); break;
       case "justesse":   // elles meurent au même instant : on montre les PV finaux, la plus haute gagne
         for (const q of e.fins) { const v = Math.round(q.pv * 10) / 10, gagne = q.place === e.place; fx.texte(borne(q.x, 60, TAILLE - 60), Math.max(40, q.y - 74), `${v < 0 ? "−" : ""}${String(Math.abs(v)).replace(".", ",")} PV`, gagne ? "#5dff8f" : "#ff5a5a", { taille: gagne ? 34 : 26, vie: 2.2, vy: -8 }); }
         fx.texte(MILIEU, 104, "DE JUSTESSE !", "#ffd23d", { taille: 54, vie: 2, vy: -10 }); s.secousse = Math.max(s.secousse, 12); break;
@@ -1488,6 +1489,19 @@
       }
     }
   }
+  // Trou noir : la bille s'effondre, disparaît le temps de l'aspiration, puis ressort d'un coup de l'explosion. Renvoie vrai si la bille n'est pas à dessiner.
+  function billeAvalee(s, b, j, i, x, y, temps) {
+    if (!BVB.coeur || b.pouvoir !== "trou_noir" || !(b.attireFin > b.t)) return false; const E = etatCoeur(s, i);
+    if (E.age < BVB.coeur.CHUTE) {
+      if (!E.cliche) {   // une seule photo de la bille, sans ses PV
+        const c = (s.cliches ||= [])[i] ||= document.createElement("canvas"), N = 240, avant = ctx; c.width = c.height = N; ctx = c.getContext("2d");
+        try { ctx.setTransform(N / 2.5 / RAYON, 0, 0, N / 2.5 / RAYON, N / 2, N / 2); dessinerBoule(0, 0, j, i, null, 0, 0, RAYON); } finally { ctx = avant; } E.cliche = c;
+      }
+      BVB.coeur.effondrer(ctx, E, x, y, b.r, E.cliche, COULEURS[i].fond);
+    }
+    return true;
+  }
+  const renaissance = (s, b, i, temps) => { const u = b.pouvoir === "trou_noir" && s.coeurs?.[i] ? (temps - s.coeurs[i].fin) / 0.32 : 2; return u < 0 || u >= 1.5 ? 1 : Math.max(0.05, 1 - Math.exp(-4 * u) * Math.cos(u * 5)); };
   function dessinerBilleComplete(s, p, b, i, n, temps, avant) {
     const et = vivant(b) ? s.sam?.ecraser(b.place) : null;   // le Samouraï s'étire avec son coup (bille et costume ensemble)
     if (et) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(et.a); ctx.scale(et.x, et.y); ctx.rotate(-et.a); ctx.translate(-b.x, -b.y); }
@@ -1496,8 +1510,9 @@
       const tr = s.traces[i], q = tr[Math.max(0, tr.length - 8)];
       if (q) dessinerBoule(q[0], q[1], joueurPlace(p, i), i, null, 0, 0, b.r, null, { alpha: 0.22 });
     }
-    const st = vivant(b) ? s.ange?.[i] : null, tx = st ? st.ox * b.r : 0, ty = st ? st.oy * b.r : 0;
-    dessinerBoule(b.x + tx, b.y + ty, joueurPlace(p, i), i, vivant(b) ? Math.ceil(b.pv) : 0, s.flash[i], s.mort[i], b.r, ecrasement(s, b, i), optionsBoule(s, b, i, temps));
+    const st = vivant(b) ? s.ange?.[i] : null, tr = b.pouvoir === "trou_noir" && vivant(b) && b.charge > 0.94 ? (b.charge - 0.94) * 40 : 0;   // le Trou noir tremble juste avant de s'effondrer
+    const tx = st ? st.ox * b.r : tr * Math.sin(temps * 97), ty = st ? st.oy * b.r : tr * Math.cos(temps * 113);
+    if (!vivant(b) || !billeAvalee(s, b, joueurPlace(p, i), i, b.x, b.y, temps)) dessinerBoule(b.x + tx, b.y + ty, joueurPlace(p, i), i, vivant(b) ? Math.ceil(b.pv) : 0, s.flash[i], s.mort[i], b.r * (vivant(b) ? renaissance(s, b, i, temps) : 1), ecrasement(s, b, i), optionsBoule(s, b, i, temps));
     if (vivant(b)) devant(s, b, i, n, temps);
     if (et) ctx.restore();
     if (b.pouvoir === "prisonnier" && vivant(b)) {
@@ -1799,7 +1814,7 @@
   }
   const ease = (e) => { const c = 1.7, x = e - 1; return 1 + (c + 1) * x * x * x + c * x * x; };   // petit dépassement à l'arrivée
   function dessinerPic(q, n, temps) {
-    const ang = q.x <= 0 ? 0 : q.x >= TAILLE ? Math.PI : q.y <= 0 ? Math.PI / 2 : -Math.PI / 2, gr = ease(Math.min(1, (n - q.n) * PAS / 0.3)) * (q.r / 12);
+    const ang = q.x <= 0 ? 0 : q.x >= TAILLE ? Math.PI : q.y <= 0 ? Math.PI / 2 : q.y >= TAILLE ? -Math.PI / 2 : n * 0.05, gr = ease(Math.min(1, (n - q.n) * PAS / 0.3)) * (q.r / 12);
     ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(ang); ctx.scale(gr, gr);
     ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.45 + 0.2 * Math.sin(temps * 5 + q.n);
     ctx.drawImage(BVB.halo("#3ee08f"), -30, -50, 100, 100);
@@ -1816,9 +1831,23 @@
   }
   const etatTrou = (s, place) => (s.trous ||= [])[place] ||= BVB.trou.etat();
   function dessinerTrou(s, b, temps) {   // la galaxie, sous les billes : petite au repos, grande pendant l'aspiration (trou.js)
-    if (!BVB.trou) return; const actif = b.attireFin > b.t, reste = actif ? (b.attireFin - b.t) * PAS : 0;
+    if (!BVB.trou) return; if (s.coeurs?.[b.place]?.finir) { s.coeurs[b.place].finir = false; s.coeurs[b.place].fin = temps; } const actif = b.attireFin > b.t; if (actif && BVB.coeur && s === vitrine) etatCoeur(s, b.place).vitrine = 2.5 - (b.attireFin - b.t) * PAS; const reste = actif ? (b.attireFin - b.t) * PAS : 0;
+    if (actif && BVB.coeur) return BVB.coeur.dessous(ctx, etatCoeur(s, b.place), b.x, b.y, rayonCoeur(s, b), disqueCoeur(s, b), reste, temps, COULEURS[b.place].fond);   // la bille est devenue un trou noir (coeur-noir.js)
     const E = etatTrou(s, b.place), niv = nv(b, "trou_noir"), apercu = s === vitrine; E.clair = apercu;
-    BVB.trou.dessiner(ctx, E, b.x, b.y, b.r, niv, actif ? Math.max(0, V(b, "trou_noir", "duree") - reste) : -1, reste, b.charge || 0, temps, apercu ? Math.min(1, VC * 0.9 / (b.r * BVB.trou.reglages.disque[niv])) : SIM.T(b) > 1.01 ? 0.92 : 1, COULEURS[b.place].fond);
+    BVB.trou.dessiner(ctx, E, b.x, b.y, b.r, niv, -1, 0, b.charge || 0, temps, apercu ? Math.min(1, VC * 0.9 / (b.r * BVB.trou.reglages.disque[niv])) : SIM.T(b) > 1.01 ? 0.92 : 1, COULEURS[b.place].fond);
+  }
+  // Trou noir ouvert : la bille devient le trou. Un disque noir cerclé de lumière ; au milieu, ce qu'il a avalé jusqu'ici ; en bas, les PV.
+  const etatCoeur = (s, place) => (s.coeurs ||= [])[place] ||= BVB.coeur.etat();
+  const rayonCoeur = (s, b) => (s === vitrine ? b.r * 0.68 : b.r);   // dans la vitrine, plus petit : le disque doit tenir en entier
+  const disqueCoeur = (s, b) => (s === vitrine ? Math.min(4.2, VC * 0.98 / rayonCoeur(s, b)) : V(b, "trou_noir", "portee") * SIM.T(b) / b.r);   // le disque s'étire jusqu'où il aspire
+  function dessinerCoeurNoir(s, b, temps) {
+    const reste = (b.attireFin - b.t) * PAS; if (!(reste > 0)) return;
+    const k = rayonCoeur(s, b) / RAYON, m = Math.round((b.avale || 0) * V(b, "trou_noir", "rend")), E = etatCoeur(s, b.place); if (b.avale === 0) E.m = 0;
+    if (m > (E.m || 0)) { E.n = temps; BVB.coeur.absorber(E, Math.min(1, (m - (E.m || 0)) / 12), temps); } E.m = m; const bond = Math.max(0, 1 - Math.abs(temps - (E.n ?? -9)) / 0.28);
+    BVB.coeur.dessus(ctx, E, b.x, b.y, rayonCoeur(s, b), disqueCoeur(s, b), COULEURS[b.place].fond);
+    ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, k); ctx.globalAlpha = E.ouvert;
+    if (m > 0) { const z = 1 + 0.3 * bond; ctx.save(); ctx.translate(0, -15); ctx.scale(z, z); ctx.font = "900 38px 'Bricolage Grotesque', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = bond > 0.3 ? "#fff6df" : "#ffc45e"; ctx.fillText(m, 0, 0); ctx.restore(); }
+    ctx.globalAlpha = 1; if (s !== vitrine) ecrirePV(Math.ceil(b.pv), "#04030a", b, 1); ctx.restore();
   }
   function dessinerOndeRepos(b, temps) {   // Onde de choc : anneaux bleus qui partent vers l'extérieur (le même style que le Trou noir)
     const pr = progres(b) ?? 0, R = b.r;
@@ -2196,6 +2225,7 @@
     }
     if (b.pouvoir === "roi" && BVB.roi?.pret()) BVB.roi.armee(ctx, b, temps, nv(b, "roi"));
     if (b.pouvoir === "roulette") BVB.roulette.numero(ctx, b);
+    if (b.pouvoir === "trou_noir" && b.attireFin > b.t) dessinerCoeurNoir(s, b, temps);
     if (b.main) BVB.joker.nom(ctx, b, SIM.T(b), temps);
     if (a(b, "premier_sang")) dessinerPremierSang(s, b, temps);
   }
@@ -2436,8 +2466,9 @@
       if (a1("turbo") || a1("rebond")) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.35; const t2 = R * 1.6; ctx.drawImage(BVB.halo(a1("rebond") ? "#ffd23d" : "#3fa9ff"), cx - t2, cy - t2, t2 * 2, t2 * 2); ctx.restore(); }
       if (a1("echo")) { const dx = Math.sin(temps * 1.6) * 14, dy = 10 + Math.cos(temps * 1.6) * 6; dessinerBoule(cx + dx, cy + dy, m, pl, null, 0, 0, b.r, null, { alpha: 0.22 }); }
       const sa = v.ange?.[pl];   // l'Ange tremble et recule : la bille suit ses ailes
-      dessinerBoule(cx + (sa ? sa.ox * b.r : 0), cy + (sa ? sa.oy * b.r : 0), m, pl, null, v.flashV * 0.4, 0, b.r, ecrasement(s, b, pl), optionsBoule(s, b, pl, temps));
+      if (!billeAvalee(s, b, m, pl, cx, cy, temps)) dessinerBoule(cx + (sa ? sa.ox * b.r : 0), cy + (sa ? sa.oy * b.r : 0), m, pl, null, v.flashV * 0.4, 0, b.r, ecrasement(s, b, pl), optionsBoule(s, b, pl, temps));
       if (b.pouvoir === "roulette") BVB.roulette.numero(ctx, b);
+      if (a1("trou_noir") && b.attireFin > b.t) { b.avale = Math.round((V(b, "trou_noir", "duree") - (b.attireFin - b.t) * PAS) * 6); dessinerCoeurNoir(s, b, temps); }
       if (b.pouvoir === "prisonnier") BVB.prisonnier?.plaques(ctx, b);
       if (b.pouvoir === "samourai") dessinerColere(s, b, temps);
       devant(s, b, pl, 0, temps); s.sam?.dessus(ctx, s.bs);
@@ -2523,7 +2554,7 @@
 
   // Images des cartes : la bille du joueur avec le pouvoir, fixe (une photo de la vitrine à un bon moment). Une seule par image affichée,
   // et refaite deux ou trois fois au début, le temps que les dessins et la photo du joueur soient chargés.
-  const POSE = { miroir: 1.35, portail: 1, joker: 1.6, roulette: 2.9, bombe: 1.5, eclair: 0.66, feu: 0.05, glace: 0.05, puante: 0.9, blast: 0.05 }, POSE_BASE = 0.5,   // le moment de la photo, en secondes
+  const POSE = { trou_noir: 1.6, miroir: 1.35, portail: 1, joker: 1.6, roulette: 2.9, bombe: 1.5, eclair: 0.66, feu: 0.05, glace: 0.05, puante: 0.9, blast: 0.05 }, POSE_BASE = 0.5,   // le moment de la photo, en secondes
      REPRISES = [0, 900, 3000, 8000];
   let minisVus = 0;
   function majMinis(now) {

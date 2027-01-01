@@ -7,7 +7,7 @@
 (() => {
   const BVB = (window.BVB = window.BVB || {}), T = Math.PI * 2, VERSION = 1;
   // actif : vitesse de rotation pendant l'aspiration (0,5 au repos) ; tailles en rayons de bille ; repos : part de la galaxie visible entre deux aspirations
-  const reglages = { disque: [0, 3, 3.5, 4], coeur: 1.32, repos: 0.2, vitesse: 1, actif: 1.9, spirale: 3.7, vagues: 1, lueur: 1, or: "#ffab45", onde: 1, mode: null };
+  const reglages = { disque: [0, 4.4, 5.2, 6], coeur: 1.32, repos: 0.14, vitesse: 1, actif: 1.9, spirale: 3.7, vagues: 1, lueur: 1, or: "#ffab45", onde: 1, mode: null };
   const SOMMETS = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
   const SHADER = `
 precision highp float;
@@ -179,9 +179,9 @@ void main(){
     let dt = temps - E.avant; if (E.avant < 0 || dt < 0 || dt > 0.1) dt = 0.016; E.avant = temps;
     const q = reglages.repos, gl1 = carte(), disque = reglages.disque[niv] * (taille || 1); let o, vite = 0.5, flash = 0, onde = 0;
     if (E.nova === -2) E.nova = temps; if (E.nova >= 0) { onde = (temps - E.nova) / reglages.onde; if (onde < 0 || onde > 1.5) { onde = 0; E.nova = -1; } }
-    if (ecoule >= 0) {   // aspiration : la galaxie s'ouvre, puis se referme ; au niveau 3 elle s'écrase dans la bille
+    if (ecoule >= 0) {   // aspiration : la galaxie s'ouvre, puis se referme ; puis elle s'écrase dans la bille
       o = 1.45 * q + (1 - 1.45 * q) * lis(ecoule / 0.45); vite = 1.25 + (reglages.actif - 1.25) * lis(ecoule / 0.35);
-      if (niv === 3) { const k = 1 - reste / 0.35; if (k > 0) { o *= 1 - k * k * 0.94; vite += 5 * k; flash = k * k * k * 0.8; } } else o = Math.min(o, q + (1 - q) * lis(reste / 0.45));
+      const k = 1 - reste / 0.35; if (k > 0) { o *= 1 - k * k * 0.94; vite += 5 * k; flash = k * k * k * 0.8; }
     } else {   // repos : une petite galaxie au ras de la bille, qui grossit quand l'aspiration approche
       const pres = lis((charge - 0.82) / 0.18); o = q * (1 + 0.45 * pres) * (E.nova >= 0 ? lis((onde - 0.8) / 0.7) : 1); vite += 0.75 * pres;
     }
@@ -190,7 +190,7 @@ void main(){
     if (!gl1) { if (o > 0.01) image(ctx, x, y, r, E, disque, o, coul); return; }
     surveiller();
     if (onde > 0 && onde < 1) { const D = E.nr / r / 1.12; rendre(ctx, E.nx, E.ny, r, E, D, 0, onde, (1 - onde) ** 4, temps, D * 1.3, coul); }
-    if (o > 0.004) rendre(ctx, x, y, r, E, disque, o, 0, flash, temps, Math.max(1 + (disque - 1) * o, flash * 3) * 1.24, coul);
+    if (o > 0.004) rendre(ctx, x, y, r, E, disque, o, 0, flash, temps, Math.max(1 + (disque - 1) * o, flash > 0 ? 6 : 0) * 1.24, coul);
   }
   function exploser(E, x, y, rayon) { E.nova = -2; E.nx = x; E.ny = y; E.nr = rayon; return carte(); }
   BVB.trou = { etat, dessiner, exploser, reglages };

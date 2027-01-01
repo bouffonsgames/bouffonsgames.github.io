@@ -29,7 +29,7 @@
       canon: { lent: 1, force: [1.1, 1.1, 1.1] },
       epee: { force: [1, 1, 1] },
       samourai: { lent: [1.25, 1, 1.2], force: [0.95, 1.25, 1.15] },
-      trou_noir: { lent: 1, force: [0.95, 0.9, 0.95] },
+      trou_noir: { lent: 1, force: [1, 1, 1], garde: [0.2, 0.22, 0.14] },
       pics: { lent: 1, force: [1, 1, 1.4] },
       bombe: { lent: 0.92, force: [1.25, 1.2, 1.2] },
       miroir: { force: [1.8, 1.8, 2], choc: [4.5, 4.5, 5] },
@@ -68,7 +68,7 @@
       eclair: { lent: 1, force: [1, 0.85, 1.2] },
       roi: { lent: [1, 1.2, 1], force: [0.95, 0.8, 1.15] },
       glace: { lent: [0.9, 0.95, 0.95], force: [1.25, 1.15, 1.15] },
-      trou_noir: { lent: 1, force: [0.95, 0.9, 1] },
+      trou_noir: { lent: 1, force: [1, 1, 1], garde: [0.38, 0.35, 0.26] },
     },
   };
   const plusieurs = (b, id) => PLUSIEURS[b.nb]?.[id];
@@ -127,7 +127,8 @@
   const REGLES = {
     // Pouvoirs Argent
     pics: { choc: [4.5, 4.5, 6], periode: 2, max: [10, 15, 999], rayon: 12, poison: [2, 3, 4], duree: 3, ralenti: 0.75 },
-    trou_noir: { choc: [5, 5, 5.5], resiste: 0.25, periode: [6, 6.5, 8.25], duree: [2.5, 3, 3], attraction: 1500, bonus: [2, 3.5, 4.5], nova: 230, novaDegats: [5, 6.5, 8.5], novaPousse: 900 },
+    // Trou noir : la bille devient un trou noir. Elle aspire tout ce qui est à sa portée, encaisse pour de vrai les dégâts de ce qu'elle avale, puis les renvoie d'un coup sur toute la map, partagés entre les ennemis.
+    trou_noir: { choc: [3.5, 3.8, 3.8], periode: [8, 8.5, 10.5], duree: [2.5, 3, 3], portee: [210, 250, 290], attraction: 1900, avance: 0.3, rend: [1, 1, 1.5], pousse: 700, virage: 9, tire: { bombe: 330, tourelle: 170, pic: 260, nuage: 120 } },
     parasite: { choc: [3.5, 4.5, 6], periode: 0.5, duree: [5, 6, 7], dps: 1 },
     missile: { choc: 3, passe: 0.8, periode: [3.4, 5.4, 9], nombre: [1, 2, 4], degats: [5.5, 6, 7], vitesse: 380, virage: [3.4, 3.8, 3.8], vie: 3, rayon: 7 },
     taureau: { periode: [4.5, 4, 4], duree: [1, 1.2, 3], vitesse: 2, bonus: [6, 8, 8], virage: 3, force: 0.999, forceNiv: [1, 0.627, 0.539] },
@@ -520,7 +521,6 @@
     if (!brut && a(cible, "reveil") && cible.t < S(V(cible, "reveil", "duree"))) m *= 1 - V(cible, "reveil", "reduction");
     if (!brut && cible.formeFin > cible.t) m *= 1 - REGLES.forme_finale.reduction[Math.max(1, vrai(cible, "forme_finale")) - 1];
     if (!brut && a(cible, "carapace")) m *= 1 - V(cible, "carapace", "reduction");
-    if (!brut && cible.pouvoir === "trou_noir" && cible.attireFin > cible.t) m *= 1 - REGLES.trou_noir.resiste;   // il encaisse mieux ceux qu'il attire
     if (!brut && cible.pouvoir === "ballon" && cible.vidangeFin > cible.t) m *= 1 - REGLES.ballon.reduction;
     if (cible.anneaux && (cible.anneaux[0].pv > 0 || cible.anneaux[1].pv > 0)) {   // Transcendance : les anneaux prennent tout, l'un après l'autre
       const A = cible.anneaux;
@@ -543,6 +543,7 @@
     }
     if (de && !brut && de !== cible && src.carte === de.pouvoir) compter(de, "moisson");
     if (de && a(de, "brise_armure") && !dot && de !== cible) cible.casse = Math.max(cible.casse, Math.min(V(de, "brise_armure", "max"), cible.casse + V(de, "brise_armure", "pas")));
+    if (cible.pouvoir === "trou_noir" && cible.attireFin > cible.t && !cible.sac) { cible.avale = (cible.avale || 0) + m; m *= 1 - (plusieurs(cible, "trou_noir")?.garde[Math.max(1, vrai(cible, "trou_noir")) - 1] ?? 0); }   // Trou noir : tout ce qu'il avale sera renvoyé ; à 3 et 4 joueurs il en prend une partie en moins sur lui, mais le total compte en entier
     if (cible.sac && cible.pv - m < 1) cible.pv = cible.pvmax + m;
     cible.pv -= m; cible.dernierCoup = cible.t;
     if (cible.portails > 0) { E(bs, { quoi: "portailPerdu", place: cible.place, n: cible.portails, x: cible.x, y: cible.y }); cible.portails = 0; }   // Portail : le moindre dégât reçu casse son élan (un coup bloqué ne compte pas)
@@ -695,6 +696,7 @@
     if (b.formeFin > t) v *= REGLES.forme_finale.vitesse;
     if (b.pouvoir === "poseidon") v *= b.glisse;   // il surfe : la vitesse qu'il a choisie
     if (b.pouvoir === "chrono" && nv(b, "chrono") === 3 && dansSonCadran(bs, b)) v *= REGLES.chrono.elan;   // Chronomancien niveau 3 : son cadran l'accélère
+    if (b.pouvoir === "trou_noir" && b.attireFin > t) v *= REGLES.trou_noir.avance;   // un trou noir est lourd : il bouge à peine
     if (b.chargeFin > t) v *= REGLES.taureau.vitesse;
     if (b.brulure && b.brulure.fin > t) v *= REGLES.feu.vitesse;
     if (b.vidangeFin > t) v *= REGLES.ballon.vitesse;
@@ -1201,7 +1203,7 @@
 
   // ------------------------------------------------------------------ Pouvoirs : déclenchement (k = numéro d'écho qui vise un autre ennemi)
   const DECLENCHE = {
-    trou_noir(bs, b, k, echo) { const d = S(V(b, "trou_noir", "duree")); b.attireFin = echo && b.attireFin > b.t ? b.attireFin + d * REGLES.echo.suite : b.t + d; E(bs, { quoi: "trou", place: b.place }); },
+    trou_noir(bs, b, k, echo) { const d = S(V(b, "trou_noir", "duree")); if (!(b.attireFin > b.t)) b.avale = 0; b.attireFin = echo && b.attireFin > b.t ? b.attireFin + d * REGLES.echo.suite : b.t + d; E(bs, { quoi: "trou", place: b.place }); },
     missile(bs, b, k) {
       const nb = V(b, "missile", "nombre"), c = cibles(bs, b)[k] || proche(bs, b), base = c ? atan2(c.y - b.y, c.x - b.x) : atan2(b.vy, b.vx);
       for (let i = 0; i < nb; i++) {
@@ -1420,20 +1422,41 @@
   }
 
   // ------------------------------------------------------------------ Pouvoirs : ce qui se passe à chaque pas
+  function aspirer(bs, b) {   // Trou noir : tout ce qui est à sa portée tombe vers lui
+    const R = REGLES.trou_noir, L = V(b, "trou_noir", "portee") * T(b), pres = (x, y, r = 0) => d2(x, y, b.x, b.y) < (L + r) * (L + r);
+    const avaler = (q, m, type, carte) => { const de = bs[q.place]; E(bs, { quoi: "avale", place: b.place, x: q.x, y: q.y }); if (m > 0) blesser(bs, b, m, { de, type, carte }); };
+    for (const w of bs) {
+      if (w === b || !vivant(w) || !ennemis(b, w) || ancre(w) || w.passe || !pres(w.x, w.y, w.r)) continue;
+      const f = R.attraction * tient(w), [ux, uy] = unite(b.x - w.x, b.y - w.y); w.vx += ux * f * PAS * w.dt; w.vy += uy * f * PAS * w.dt;
+    }
+    for (const w of bs.clones) if (vivant(w) && ennemis(b, w) && pres(w.x, w.y, w.r)) { const [ux, uy] = unite(b.x - w.x, b.y - w.y); w.vx += ux * R.attraction * PAS * w.dt; w.vy += uy * R.attraction * PAS * w.dt; }
+    const contre = (q) => q.place !== b.place && ennemis(bs[q.place], b);
+    for (const q of bs.projs) if (contre(q) && q.reste > 0 && pres(q.x, q.y)) {   // les tirs se courbent vers lui
+      const v = Math.sqrt(q.vx * q.vx + q.vy * q.vy), act = atan2(q.vy, q.vx), m = R.virage * PAS * b.dt, an = act + borne(angleNorm(atan2(b.y - q.y, b.x - q.x) - act), -m, m);
+      q.vx = cos(an) * v; q.vy = sin(an) * v; q.reste = Math.max(q.reste, S(0.2));
+    }
+    const tirerVers = (q, v) => { const [ux, uy] = unite(b.x - q.x, b.y - q.y), d = v * PAS * b.dt; q.x += ux * d; q.y += uy * d; return d2(q.x, q.y, b.x, b.y) < b.r * b.r; };
+    const tomber = (k, v, f) => { let n = 0; for (const q of bs[k]) if (vivant(b) && contre(q) && pres(q.x, q.y) && tirerVers(q, v)) { q.avale = true; n++; f(q); } if (n) bs[k] = bs[k].filter((q) => !q.avale); };
+    tomber("bombes", R.tire.bombe, (q) => avaler(q, q.degats, "explosion", "bombe"));
+    tomber("pics", R.tire.pic, (q) => avaler(q, P(bs[q.place], V2(bs[q.place], "pics", REGLES.pics.poison)), "zone", "pics"));
+    tomber("tourelles", R.tire.tourelle, (q) => avaler(q, P(bs[q.place], V2(bs[q.place], "tourelle", REGLES.tourelle.degats)), "proj", "tourelle"));
+    for (const k of ["nuages", "flaques"]) for (const q of bs[k]) if (contre(q) && pres(q.x, q.y) && d2(q.x, q.y, b.x, b.y) > 100) tirerVers(q, R.tire.nuage);
+    for (const f of bs.fils) if (!f.pont && contre(f) && pres(f.x, f.y) && vivant(b)) {   // il arrache les fils accrochés près de lui
+      bs.fils = bs.fils.filter((g) => g !== f && !(g.pont && g.pont.includes(f.id))); avaler({ place: f.place, x: f.x, y: f.y }, P(bs[f.place], V2(bs[f.place], "toile", REGLES.toile.degats)), "zone", "toile");
+    }
+  }
+  function recracher(bs, b) {   // la fin : tout ce qu'il a avalé repart, sur toute la map, partagé entre les ennemis encore en vie
+    const l = bs.filter((w) => w !== b && vivant(w) && ennemis(b, w)), m = (b.avale || 0) * V(b, "trou_noir", "rend") / Math.max(1, l.length); b.avale = 0;
+    E(bs, { quoi: "supernova", place: b.place, x: b.x, y: b.y, rayon: TAILLE * 1.35, montant: m });
+    for (const w of l) { const [ux, uy] = unite(w.x - b.x, w.y - b.y); pousser(w, ux * REGLES.trou_noir.pousse, uy * REGLES.trou_noir.pousse); if (m > 0 && vivant(w)) blesser(bs, w, m, { de: b, type: "explosion", carte: "trou_noir" }); }
+  }
   function majPouvoir(bs, b) {
     const id = b.pouvoir, t = b.t;
     if (!id) return;
     switch (id) {
       case "trou_noir":
-        if (b.attireFin > t) for (const w of bs) {   // les autres billes sont tirées vers le trou noir
-          if (w === b || !vivant(w) || !ennemis(b, w) || ancre(w)) continue;
-          const f = REGLES.trou_noir.attraction * T(b) * tient(w);
-          const [ux, uy] = unite(b.x - w.x, b.y - w.y); w.vx += ux * f * PAS * w.dt; w.vy += uy * f * PAS * w.dt;
-        }
-        if (b.attireFin > 0 && b.attireFin <= t) {
-          b.attireFin = -1;
-          if (nv(b, "trou_noir") === 3) { E(bs, { quoi: "supernova", place: b.place, x: b.x, y: b.y, rayon: REGLES.trou_noir.nova * T(b) }); explosion(bs, b, b.x, b.y, REGLES.trou_noir.nova * T(b), P(b, V(b, "trou_noir", "novaDegats")), "trou_noir", REGLES.trou_noir.novaPousse, false); }
-        }
+        if (b.attireFin > t) aspirer(bs, b);
+        else if (b.attireFin > 0) { b.attireFin = -1; recracher(bs, b); }
         break;
       case "puante": majPuante(bs, b); break;
       case "ballon":
@@ -2370,7 +2393,6 @@
   function bonusChoc(bs, b, cible, detail) {
     let d = 0;
     if (a(b, "epines")) { const x = V(b, "epines", "bonus"); d += x; detail.push("epines", x); }
-    if (b.attireFin > b.t) { const x = P(b, V(b, "trou_noir", "bonus")); d += x; detail.push("trou_noir", x); }
     if (b.chargeFin > b.t) { const x = P(b, V(b, "taureau", "bonus")); d += x; detail.push("taureau", x); }
     if (b.vidangeFin > b.t) { const x = P(b, V(b, "ballon", "bonus")); d += x; detail.push("ballon", x); }
     if (b.portails > 0) { const x = P(b, V(b, "portail", "bonus")) * b.portails; d += x; detail.push("portail", x); }
