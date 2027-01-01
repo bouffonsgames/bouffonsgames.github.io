@@ -488,4 +488,4 @@ span.bvb-mode-test { display: inline-block; padding: 8px 14px; border-radius: 99
   .bvb-offre.places .bvb-montee:not(.max) { display: inline-block; padding: 2px 7px; font-size: 11px; }
   .bvb-ruban { top: -30px; padding: 3px 7px; font-size: 10.5px; }
 }
-.bvb-points, .bvb-cotes { display: none; }   /* les manches gagnées en points : seulement dans la nouvelle présentation (da.css) */
+.bvb-points, .bvb-cotes, .bvb-carte-court { display: none; }   /* les manches gagnées en points : seulement dans la nouvelle présentation (da.css) */

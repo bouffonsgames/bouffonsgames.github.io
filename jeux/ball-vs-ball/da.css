@@ -80,6 +80,32 @@ html[data-bvb-da][data-sombre] { --pl: #1b212d; --pl-t: #f2f3f5; --pl-vide: #333
   html[data-bvb-da] #bvb-barres:is([data-n="3"], [data-n="4"]) ~ .bvb-cotes .bvb-cote:is([data-b="2"], [data-b="3"]) { margin-top: 656px; }
   html[data-bvb-da] #vue-jeu .bvb:has(> #bvb-draft:not([hidden])) .bvb-barre:is([data-b="2"], [data-b="3"]) { margin-top: 498px; }
 
+  /* Les nouvelles cartes (dessins de Gemini choisis par Batzizi, découpés dans sprites/cartes) : une image par rang et par niveau, toujours la même forme */
+  html[data-bvb-da] .bvb-offre.places { --g: 15px; align-items: start; margin-top: 34px; }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte { flex: none; aspect-ratio: 344 / 490; padding: 0 24px; border: 0; border-radius: 0; isolation: isolate; background: none !important; box-shadow: none !important; filter: drop-shadow(0 8px 12px rgba(0,0,0,.35)); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte::before { content: ""; position: absolute; z-index: -1; inset: -1.2% -1.45%; background: var(--img) center / 100% 100% no-repeat; }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte:has(.n1) { --img: url(sprites/cartes/carte_0_1.webp); --et: url(sprites/cartes/etoile_0.webp); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte:has(.n2) { --img: url(sprites/cartes/carte_0_2.webp); --et: url(sprites/cartes/etoile_0.webp); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte:has(.n3) { --img: url(sprites/cartes/carte_0_3.webp); --et: url(sprites/cartes/etoile_0.webp); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte.rang-1:has(.n1) { --img: url(sprites/cartes/carte_1_1.webp); --et: url(sprites/cartes/etoile_1.webp); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte.rang-1:has(.n2) { --img: url(sprites/cartes/carte_1_2.webp); --et: url(sprites/cartes/etoile_1.webp); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte.rang-1:has(.n3) { --img: url(sprites/cartes/carte_1_3.webp); --et: url(sprites/cartes/etoile_1.webp); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte.rang-2:has(.n1) { --img: url(sprites/cartes/carte_2_1.webp); --et: url(sprites/cartes/etoile_2.webp); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte.rang-2:has(.n2) { --img: url(sprites/cartes/carte_2_2.webp); --et: url(sprites/cartes/etoile_2.webp); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte.rang-2:has(.n3) { --img: url(sprites/cartes/carte_2_3.webp); --et: url(sprites/cartes/etoile_2.webp); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte:is(.choisie, .choisie:hover) { transform: translateY(-6px); filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 12px rgba(255,255,255,.55)); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte.choisie::after { top: 14px; right: 14px; }
+  html[data-bvb-da] .bvb-offre.places .bvb-etoiles { top: -17px; gap: 3px; }
+  html[data-bvb-da] .bvb-offre.places .bvb-etoiles svg { width: 42px; height: 40px; margin: 0; border-radius: 0; background: var(--et) center / contain no-repeat !important; filter: drop-shadow(0 2px 2px rgba(20,14,40,.45)); }
+  html[data-bvb-da] .bvb-offre.places .bvb-etoiles path { display: none; }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte-art { flex: none; height: 156px; margin: 6px -24px -4px; border-radius: 0; }
+  html[data-bvb-da] .bvb-offre.places .bvb-mini { top: 54%; transform: translate(-50%, -50%) scale(.76); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte-emoji { width: 102px; height: 102px; margin-top: 18px; font-size: 56px; }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte-nom { padding: 0; font-size: var(--nom); line-height: 30px; white-space: nowrap; text-shadow: 0 1px 4px rgba(10,8,20,.6); }
+  html[data-bvb-da] .bvb-offre.places :is(.bvb-carte-type, .bvb-carte-desc, .bvb-carte-niv, .bvb-montee, .bvb-plusieurs) { display: none; }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte-court { display: block; font-size: 14px; font-weight: 500; line-height: 1.35; text-wrap: balance; color: #fff !important; text-shadow: 0 1px 2px rgba(10,8,20,.6); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte-court small { display: block; margin-bottom: 7px; font-size: 12.5px; font-weight: 700; opacity: .85; }
+
   /* Score : une petite plaque, avec les manches gagnées en points quand on est deux */
   html[data-bvb-da] #bvb-score { border: 3px solid transparent; border-radius: 24px; color: var(--pl-t) !important; background: linear-gradient(var(--pl), var(--pl)) padding-box, var(--pl-acier) border-box !important; box-shadow: var(--pl-ombre); }
   html[data-bvb-da] #bvb-score .bvb-score-j > b { background: var(--pl-vide) !important; }
