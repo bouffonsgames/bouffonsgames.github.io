@@ -2200,7 +2200,7 @@
       const tm = v.t % 4.2; b.roul = { cases: [4], gagne: 4, vaut: 16, n: b.t - (tm > 2.6 ? tm - 2.6 : tm) * 240, avant: { vaut: 16, n: b.t - (tm + 1.6) * 240 } }; b.pret = tm > 2.6; b.charge = Math.min(1, tm / 2.6);
     }
     if (id === "joker") {   // carte : cinq cartes tirées une par une, un double qui sort et se dore, puis elles partent
-      const J = SIM.REGLES.joker, tm = v.t % 3.4, H = v.mainJ ||= { cartes: [3, 6, 4, 3, 7].map((x, i) => ({ v: x, s: [1, 0, 3, 2, 1][i], vaut: x, m: x === 3 ? 2 : 1, ne: i * J.tire })), a: -Math.PI / 2, montre: null, t: 0 };
+      const J = SIM.REGLES.joker, tm = v.t % 3.4, H = v.mainJ ||= { cartes: [3, 6, 4, 3, 7].map((x, i) => ({ v: x, s: [1, 0, 3, 2, 1][i], vaut: x, m: x === 3 ? 2 : 1, somme: x === 3 ? 6 : x, ne: i * J.tire })), a: -Math.PI / 2, montre: null, t: 0 };
       H.t = tm; H.montre = tm > 1.1 ? 1.1 : null; b.main = tm < 2.4 ? H : null;
       if (tm < 2.4) v.lanceesJ = null; else { v.lanceesJ ||= H.cartes.map((q, i) => ({ v: q.v, s: q.s, vaut: q.v, m: q.m, r: 15 * SIM.T(b), vx: Math.cos(H.a + (i - 2) * 0.3) * 330, vy: Math.sin(H.a + (i - 2) * 0.3) * 330, x: cx + Math.cos(H.a + (i - 2) * J.ecart) * (b.r + 16), y: cy + Math.sin(H.a + (i - 2) * J.ecart) * (b.r + 16) })); for (const q of v.lanceesJ) { q.x += q.vx * dt; q.y += q.vy * dt; } }
     }

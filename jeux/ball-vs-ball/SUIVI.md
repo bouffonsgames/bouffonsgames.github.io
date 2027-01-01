@@ -679,3 +679,9 @@ La lueur du niveau 2 et la lueur avec particules du niveau 3 (`dessinerNiveau`, 
 - Avant : 1,6 carte sur 5 touchait, 0 carte dans 20 % des mains. Les cartes visaient l'endroit où l'ennemi était, et partaient en parallèle de tout le tour de la bille.
 - Maintenant : vitesse 900 (520 avant), visée anticipée avec les rebonds (`viserJoker`), et chaque carte vise la cible depuis sa place. Environ 3,5 cartes sur 5 touchent, 0 carte dans 4 % des mains.
 - En échange : une carte fait la moitié de son chiffre, arrondie au-dessus (`part`, `degatsCarte`), choc 3, tirage toutes les 6,7 / 5,7 / 5,6 s. À 3 et 4 joueurs, même rythme qu'en 1 contre 1.
+
+## Joker : les combos s'additionnent (1er janvier, 3 h 45, demandé)
+
+- Chaque carte d'un combo fait la moitié de l'addition de toutes les cartes de ce combo, arrondie au-dessus (`sommeCarte`, `degatsCarte`) : 2 3 4 5 = 14, donc 7 chacune. Remplace les × 2 et × 3 des suites ; pour les cartes pareilles, c'est presque pareil qu'avant (deux 8 = 16, donc 8 chacun).
+- Double paire et Full : chaque groupe s'additionne de son côté. Une carte en double dans une suite de 4 reste une carte normale.
+- Mesuré contre les Prismatiques : environ 50 % à 2, 40 % à 3, 24 % à 4.
