@@ -5,6 +5,10 @@ html[data-bvb-da] { --pl: #fff; --pl-t: #14161c; --pl-vide: #dfe3ec; --pl-acier:
 html[data-bvb-da][data-sombre] { --pl: #1b212d; --pl-t: #f2f3f5; --pl-vide: #333c4f; --pl-acier: linear-gradient(165deg, #8795b4, #566483 30%, #414d69); --pl-ombre: inset 0 1px 0 rgba(255,255,255,.3), 0 10px 24px rgba(0,0,0,.35);
   --bt: linear-gradient(180deg, #56637f, #3a455d); --bt-t: #fff; --bt-ombre: inset 0 1px 0 #8a98b8, 0 4px 0 #262e40; --c0: #ff7a89; --c1: #7cc4ff; --c2: #6fe6a6; --c3: #ffd666; }
 
+/* Couleurs des icônes de passifs, par rang. Écrites deux fois : le thème sombre automatique (js/perso.js) fonce la première, la seconde la remplace */
+html[data-bvb-da] { --ic0: linear-gradient(160deg, #fff 10%, #dae8f1 45%, #92b2c5); --ic1: linear-gradient(160deg, #fff9d6 10%, #ffe080 45%, #dfa02f); --ic2: linear-gradient(135deg, #fff 8%, #ffc2ef 32%, #cab3ff 55%, #a3e4ff 78%, #fff); --icv: #fff; }
+html[data-bvb-da][data-sombre] { --ic0: linear-gradient(160deg, #fff 10%, #dae8f1 45%, #92b2c5); --ic1: linear-gradient(160deg, #fff9d6 10%, #ffe080 45%, #dfa02f); --ic2: linear-gradient(135deg, #fff 8%, #ffc2ef 32%, #cab3ff 55%, #a3e4ff 78%, #fff); --icv: #fff; }
+
 /* Combat, sur ordinateur : une plaque de métal par joueur, du côté de sa bille (0 et 2 à gauche, 1 et 3 à droite) */
 @media (min-width: 1240px) {
   html[data-bvb-da] #vue-jeu .bvb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 692px) minmax(0, 1fr); max-width: 1500px; align-content: start; }
@@ -100,11 +104,31 @@ html[data-bvb-da][data-sombre] { --pl: #1b212d; --pl-t: #f2f3f5; --pl-vide: #333
   html[data-bvb-da] .bvb-offre.places .bvb-etoiles path { display: none; }
   html[data-bvb-da] .bvb-offre.places .bvb-carte-art { flex: none; height: 156px; margin: 6px -24px -4px; border-radius: 0; }
   html[data-bvb-da] .bvb-offre.places .bvb-mini { top: 54%; transform: translate(-50%, -50%) scale(.76); }
-  html[data-bvb-da] .bvb-offre.places .bvb-carte-emoji { width: 102px; height: 102px; margin-top: 18px; font-size: 56px; }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte-emoji { width: 124px; height: 124px; margin-top: 7px; border-radius: 0; background: none center / contain no-repeat; }
   html[data-bvb-da] .bvb-offre.places .bvb-carte-nom { padding: 0; font-size: var(--nom); line-height: 30px; white-space: nowrap; text-shadow: 0 1px 4px rgba(10,8,20,.6); }
   html[data-bvb-da] .bvb-offre.places :is(.bvb-carte-type, .bvb-carte-desc, .bvb-carte-niv, .bvb-montee, .bvb-plusieurs) { display: none; }
   html[data-bvb-da] .bvb-offre.places .bvb-carte-court { display: block; font-size: 14px; font-weight: 500; line-height: 1.35; text-wrap: balance; color: #fff !important; text-shadow: 0 1px 2px rgba(10,8,20,.6); }
   html[data-bvb-da] .bvb-offre.places .bvb-carte-court small { display: block; margin-bottom: 7px; font-size: 12.5px; font-weight: 700; opacity: .85; }
+
+  /* Icônes des passifs : une forme blanche (masque), colorée selon le rang. */
+  html[data-bvb-da] .bvb-ic { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -.3em; background: var(--ic0) !important; -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
+  html[data-bvb-da] .bvb-ic em { display: none; }
+  html[data-bvb-da] .bvb-ic.r1 { background: var(--ic1) !important; }
+  html[data-bvb-da] .bvb-ic.r2 { background: var(--ic2) !important; }
+  html[data-bvb-da]:not([data-sombre]) :is(.bvb-barre, .bvb-stats, #bvb-draft h2, #bvb-draft p) .bvb-ic { background: linear-gradient(160deg, hsl(212 30% 58%), hsl(215 35% 36%)) !important; }   /* thème clair : plus foncées, pour se voir sur du blanc */
+  html[data-bvb-da]:not([data-sombre]) :is(.bvb-barre, .bvb-stats, #bvb-draft h2, #bvb-draft p) .bvb-ic.r1 { background: linear-gradient(160deg, hsl(41 80% 47%), hsl(33 80% 33%)) !important; }
+  html[data-bvb-da]:not([data-sombre]) :is(.bvb-barre, .bvb-stats, #bvb-draft h2, #bvb-draft p) .bvb-ic.r2 { background: linear-gradient(135deg, hsl(310 65% 58%), hsl(262 60% 52%) 55%, hsl(200 75% 45%)) !important; }
+  html[data-bvb-da] .vs-puce .bvb-ic { width: 1.25em; height: 1.25em; vertical-align: middle; background: var(--icv) !important; filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte:has(.n1) .bvb-carte-emoji { background-image: url(sprites/cartes/fond_0_1.svg); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte:has(.n2) .bvb-carte-emoji { background-image: url(sprites/cartes/fond_0_2.svg); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte:has(.n3) .bvb-carte-emoji { background-image: url(sprites/cartes/fond_0_3.svg); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte.rang-1:has(.n1) .bvb-carte-emoji { background-image: url(sprites/cartes/fond_1_1.svg); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte.rang-1:has(.n2) .bvb-carte-emoji { background-image: url(sprites/cartes/fond_1_2.svg); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte.rang-1:has(.n3) .bvb-carte-emoji { background-image: url(sprites/cartes/fond_1_3.svg); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte.rang-2:has(.n1) .bvb-carte-emoji { background-image: url(sprites/cartes/fond_2_1.svg); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte.rang-2:has(.n2) .bvb-carte-emoji { background-image: url(sprites/cartes/fond_2_2.svg); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte.rang-2:has(.n3) .bvb-carte-emoji { background-image: url(sprites/cartes/fond_2_3.svg); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte-emoji .bvb-ic { width: 72px; height: 72px; vertical-align: 0; }
 
   /* Score : une petite plaque, avec les manches gagnées en points quand on est deux */
   html[data-bvb-da] #bvb-score { border: 3px solid transparent; border-radius: 24px; color: var(--pl-t) !important; background: linear-gradient(var(--pl), var(--pl)) padding-box, var(--pl-acier) border-box !important; box-shadow: var(--pl-ombre); }
