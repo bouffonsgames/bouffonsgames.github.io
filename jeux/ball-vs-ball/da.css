@@ -6,8 +6,8 @@ html[data-bvb-da][data-sombre] { --pl: #1b212d; --pl-t: #f2f3f5; --pl-vide: #333
   --bt: linear-gradient(180deg, #56637f, #3a455d); --bt-t: #fff; --bt-ombre: inset 0 1px 0 #8a98b8, 0 4px 0 #262e40; --c0: #ff7a89; --c1: #7cc4ff; --c2: #6fe6a6; --c3: #ffd666; }
 
 /* Couleurs des icônes de passifs, par rang. Écrites deux fois : le thème sombre automatique (js/perso.js) fonce la première, la seconde la remplace */
-html[data-bvb-da] { --ic0: linear-gradient(160deg, #fff 10%, #dae8f1 45%, #92b2c5); --ic1: linear-gradient(160deg, #fff9d6 10%, #ffe080 45%, #dfa02f); --ic2: linear-gradient(135deg, #fff 8%, #ffc2ef 32%, #cab3ff 55%, #a3e4ff 78%, #fff); --icv: #fff; }
-html[data-bvb-da][data-sombre] { --ic0: linear-gradient(160deg, #fff 10%, #dae8f1 45%, #92b2c5); --ic1: linear-gradient(160deg, #fff9d6 10%, #ffe080 45%, #dfa02f); --ic2: linear-gradient(135deg, #fff 8%, #ffc2ef 32%, #cab3ff 55%, #a3e4ff 78%, #fff); --icv: #fff; }
+html[data-bvb-da] { --ic0: linear-gradient(160deg, #fff 10%, #dae8f1 45%, #92b2c5); --ic1: linear-gradient(160deg, #fff9d6 10%, #ffe080 45%, #dfa02f); --ic2: linear-gradient(135deg, #fff 8%, #ffc2ef 32%, #cab3ff 55%, #a3e4ff 78%, #fff); --icv: #fff; --n0: #55728a; --n1: #a86f00; --n2: #a03fc4; }
+html[data-bvb-da][data-sombre] { --ic0: linear-gradient(160deg, #fff 10%, #dae8f1 45%, #92b2c5); --ic1: linear-gradient(160deg, #fff9d6 10%, #ffe080 45%, #dfa02f); --ic2: linear-gradient(135deg, #fff 8%, #ffc2ef 32%, #cab3ff 55%, #a3e4ff 78%, #fff); --icv: #fff; --n0: #cfe3ef; --n1: #ffd36b; --n2: #eebcff; }
 
 /* Combat, sur ordinateur : une plaque de métal par joueur, du côté de sa bille (0 et 2 à gauche, 1 et 3 à droite) */
 @media (min-width: 1240px) {
@@ -152,6 +152,11 @@ html[data-bvb-da][data-sombre] { --ic0: linear-gradient(160deg, #fff 10%, #dae8f
   html[data-bvb-da][data-bvb-da] #vue-jeu .bvb-barre .bvb-mini-cartes i.pv .bvb-ic { background: var(--ic0) !important; }
   html[data-bvb-da][data-bvb-da] #vue-jeu .bvb-barre .bvb-mini-cartes i.pv .bvb-ic.r1 { background: var(--ic1) !important; }
   html[data-bvb-da][data-bvb-da] #vue-jeu .bvb-barre .bvb-mini-cartes i.pv .bvb-ic.r2 { background: var(--ic2) !important; }
+  /* Le chiffre du niveau, de la couleur du rang */
+  html[data-bvb-da] .bvb-mini-cartes i.r0 sup { color: var(--n0) !important; }
+  html[data-bvb-da] .bvb-mini-cartes i.r1 sup { color: var(--n1) !important; }
+  html[data-bvb-da] .bvb-mini-cartes i.r2 sup { color: var(--n2) !important; }
+  html[data-bvb-da] #vue-jeu .bvb-barre .bvb-mini-cartes sup { font-size: 11px; }
   html[data-bvb-da] #vue-jeu .bvb-barre .bvb-mini-cartes i.pv sup { position: absolute; top: -2px; right: -5px; }
   html[data-bvb-da] #vue-jeu .bvb-barre .bvb-mini-cartes i.pv:not(:last-child)::after { content: ""; position: absolute; right: -9px; width: 2px; height: 20px; border-radius: 1px; background: currentColor; opacity: .25; }
   html[data-bvb-da] .vs-puce.pv { scale: 1.22; transform-origin: 50% 100%; }
@@ -197,3 +202,34 @@ html[data-bvb-da] .bvb-resultat-ligne[data-b="3"] { color: var(--c3) !important;
   html[data-bvb-da] #vue-accueil #ouvrir-classe { grid-column: 1; width: 100%; min-height: 58px; margin-top: 14px; }
   html[data-bvb-da] #vue-accueil [data-duel="ouvrir"] { grid-column: 2; width: 100%; min-height: 58px; margin-top: 14px; }
 }
+
+/* Petite fenêtre au survol d'une carte prise (majFiche) : la même plaque de métal, avec le texte du niveau où est la carte */
+.bvb-fiche { position: fixed; z-index: 9000; left: 0; top: 0; box-sizing: border-box; width: 300px; display: grid; grid-template-columns: 62px minmax(0, 1fr); align-items: center; gap: 10px 12px; padding: 12px 16px 14px 12px; border: 3px solid transparent; border-radius: 20px; color: var(--pl-t); background: linear-gradient(var(--pl), var(--pl)) padding-box, var(--pl-acier) border-box !important; box-shadow: var(--pl-ombre), 0 14px 34px rgba(0,0,0,.35); pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(-4px); transition: opacity .12s, transform .12s, visibility .12s; }
+.bvb-fiche.la { opacity: 1; visibility: visible; transform: none; }
+.bvb-fiche-ic { display: grid; place-items: center; width: 62px; height: 62px; font-size: 26px; background: url(sprites/cartes/fond_0_1.svg) center / contain no-repeat; }
+.bvb-fiche .bvb-fiche-ic .bvb-ic { width: 35px; height: 35px; vertical-align: 0; }
+.bvb-fiche b { display: block; font-family: var(--police-titre); font-size: 20px; font-weight: 700; line-height: 1.15; }
+.bvb-fiche small { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 5px; white-space: nowrap; margin-top: 3px; font-size: 13px; font-weight: 600; opacity: .85; }
+.bvb-fiche small span { display: inline-flex; }
+.bvb-fiche small i { width: 15px; height: 14px; background: url(sprites/cartes/etoile_0.webp) center / contain no-repeat; }
+.bvb-fiche[data-rang="1"] small i { background-image: url(sprites/cartes/etoile_1.webp); }
+.bvb-fiche[data-rang="2"] small i { background-image: url(sprites/cartes/etoile_2.webp); }
+.bvb-fiche p { grid-column: 1 / -1; margin: 0; padding-left: 4px; font-size: 15px; font-weight: 500; line-height: 1.4; color: inherit !important; }
+.bvb-fiche[data-rang="0"][data-niv="1"] .bvb-fiche-ic { background-image: url(sprites/cartes/fond_0_1.svg); }
+.bvb-fiche.pv[data-rang="0"][data-niv="1"] .bvb-fiche-ic { background-image: url(sprites/cartes/hexa_0_1.svg); }
+.bvb-fiche[data-rang="0"][data-niv="2"] .bvb-fiche-ic { background-image: url(sprites/cartes/fond_0_2.svg); }
+.bvb-fiche.pv[data-rang="0"][data-niv="2"] .bvb-fiche-ic { background-image: url(sprites/cartes/hexa_0_2.svg); }
+.bvb-fiche[data-rang="0"][data-niv="3"] .bvb-fiche-ic { background-image: url(sprites/cartes/fond_0_3.svg); }
+.bvb-fiche.pv[data-rang="0"][data-niv="3"] .bvb-fiche-ic { background-image: url(sprites/cartes/hexa_0_3.svg); }
+.bvb-fiche[data-rang="1"][data-niv="1"] .bvb-fiche-ic { background-image: url(sprites/cartes/fond_1_1.svg); }
+.bvb-fiche.pv[data-rang="1"][data-niv="1"] .bvb-fiche-ic { background-image: url(sprites/cartes/hexa_1_1.svg); }
+.bvb-fiche[data-rang="1"][data-niv="2"] .bvb-fiche-ic { background-image: url(sprites/cartes/fond_1_2.svg); }
+.bvb-fiche.pv[data-rang="1"][data-niv="2"] .bvb-fiche-ic { background-image: url(sprites/cartes/hexa_1_2.svg); }
+.bvb-fiche[data-rang="1"][data-niv="3"] .bvb-fiche-ic { background-image: url(sprites/cartes/fond_1_3.svg); }
+.bvb-fiche.pv[data-rang="1"][data-niv="3"] .bvb-fiche-ic { background-image: url(sprites/cartes/hexa_1_3.svg); }
+.bvb-fiche[data-rang="2"][data-niv="1"] .bvb-fiche-ic { background-image: url(sprites/cartes/fond_2_1.svg); }
+.bvb-fiche.pv[data-rang="2"][data-niv="1"] .bvb-fiche-ic { background-image: url(sprites/cartes/hexa_2_1.svg); }
+.bvb-fiche[data-rang="2"][data-niv="2"] .bvb-fiche-ic { background-image: url(sprites/cartes/fond_2_2.svg); }
+.bvb-fiche.pv[data-rang="2"][data-niv="2"] .bvb-fiche-ic { background-image: url(sprites/cartes/hexa_2_2.svg); }
+.bvb-fiche[data-rang="2"][data-niv="3"] .bvb-fiche-ic { background-image: url(sprites/cartes/fond_2_3.svg); }
+.bvb-fiche.pv[data-rang="2"][data-niv="3"] .bvb-fiche-ic { background-image: url(sprites/cartes/hexa_2_3.svg); }

@@ -729,7 +729,7 @@
   // ------------------------------------------------------------ Rendu
   // Le symbole d'une carte : son emoji ; et, dans la nouvelle présentation (da.css), son icône (sprites/icones, blanche, colorée selon le rang). Hexagone = pouvoir, rond = passif.
   const symbole = (id) => { const c = BVB.CARTES[id]; return c.type < 2 && !c.retiree ? `<span class="bvb-ic r${c.rang ?? 0}" style="--m:url(sprites/icones/${id}.webp)"><em>${c.emoji}</em></span>` : c.emoji; };
-  const petitesCartes = (ids = [], niveaux = []) => ids.length ? `<span class="bvb-mini-cartes">${ids.map((id, i) => { const c = BVB.CARTES[id], nv2 = +niveaux[i] || 1; return c ? `<i class="${c.type ? "" : `pv r${c.rang ?? 0}`}" title="${esc(c.nom)}${nv2 > 1 ? ` (niveau ${nv2})` : ""} : ${esc(c.desc)}">${symbole(id)}${nv2 > 1 ? `<sup>${nv2}</sup>` : ""}</i>` : ""; }).join("")}</span>` : "";
+  const petitesCartes = (ids = [], niveaux = []) => ids.length ? `<span class="bvb-mini-cartes">${ids.map((id, i) => { const c = BVB.CARTES[id], nv2 = +niveaux[i] || 1; return c ? `<i class="${c.type ? "" : "pv "}r${c.rang ?? 0}" data-fiche="${id}:${Math.min(3, nv2)}" role="img" aria-label="${esc(`${c.nom}, niveau ${nv2} : ${BVB.COURTS?.[id]?.[Math.min(3, nv2) - 1] || c.desc}`)}">${symbole(id)}${nv2 > 1 ? `<sup>${nv2}</sup>` : ""}</i>` : ""; }).join("")}</span>` : "";
   function majBarres(p, pv, pvmax) {
     const depart = BVB.sim.pvDepart(nbJoueurs(p));
     const el = jeu.poser("#bvb-barres", places(p).map((place) => {
@@ -838,6 +838,28 @@
   }
   // Nouvelles cartes (da.css) : un texte court, celui du niveau montré (textes_courts.js). Caché partout ailleurs.
   const insecable = (x) => x.replace(/([\d+−]) (%|s\b|PV|fois|dégâts?\b)/g, "$1\u00a0$2").replace(/ ([:!])/g, "\u00a0$1");
+  // Petite fenêtre au survol d'une carte prise (plaques, fin de partie) : ce qu'elle fait au niveau où elle est. Les plaques sont redessinées
+  // à chaque coup : on suit donc la souris, pas l'élément.
+  let fiche = null, ficheCle = "", ficheSuivi = 0, sourisX = 0, sourisY = 0;
+  function cacherFiche() { ficheCle = ""; clearInterval(ficheSuivi); fiche?.classList.remove("la"); }
+  function majFiche(cible) {
+    const el = cible?.closest?.("[data-fiche]"); if (!el) { if (ficheCle) cacherFiche(); return; }
+    const r = el.getBoundingClientRect(), cle = `${el.dataset.fiche}:${Math.round(r.left)}:${Math.round(r.top)}`; if (cle === ficheCle) return;
+    const [id, n] = el.dataset.fiche.split(":"), c = BVB.CARTES[id]; if (!c) return;
+    if (!fiche) { fiche = document.createElement("div"); fiche.className = "bvb-fiche"; fiche.setAttribute("aria-hidden", "true"); document.body.append(fiche); }
+    fiche.dataset.rang = c.rang ?? 0; fiche.dataset.niv = n; fiche.classList.toggle("pv", !c.type);
+    fiche.innerHTML = `<span class="bvb-fiche-ic">${symbole(id)}</span><div><b>${esc(c.nom)}</b><small>${BVB.TYPES[c.type].nom} · Niveau ${n}<span>${"<i></i>".repeat(+n)}</span></small></div><p>${esc(insecable(BVB.COURTS?.[id]?.[n - 1] || c.desc))}</p>`;
+    const pl = el.closest(".bvb-barre"), z = pl && getComputedStyle(pl).display === "grid" ? pl.getBoundingClientRect() : null;   // juste sous la plaque, à sa largeur ; ailleurs, sous la carte
+    fiche.style.width = z ? `${z.width}px` : "";
+    const w = fiche.offsetWidth, h = fiche.offsetHeight, sous = z ? z.bottom + 8 : r.bottom + 14, bas = sous + h < innerHeight;   // ou au-dessus s'il n'y a pas la place
+    fiche.style.left = `${Math.max(10, Math.min(document.documentElement.clientWidth - w - 10, z ? z.left : r.left + r.width / 2 - w / 2))}px`; fiche.style.top = `${Math.max(10, bas ? sous : (z || r).top - h - 10)}px`;
+    fiche.classList.add("la"); ficheCle = cle; clearInterval(ficheSuivi);
+    ficheSuivi = setInterval(() => majFiche(document.elementFromPoint(sourisX, sourisY)), 200);   // l'écran a changé sous la souris
+  }
+  if (matchMedia("(hover: hover)").matches) {
+    addEventListener("pointermove", (e) => { sourisX = e.clientX; sourisY = e.clientY; majFiche(e.target); }, { passive: true });
+    document.documentElement.addEventListener("pointerleave", cacherFiche); addEventListener("scroll", cacherFiche, { passive: true });
+  }
   const texteCourt = (id, niv) => { const x = BVB.COURTS?.[id]?.[niv - 1]; return x ? `<span class="bvb-carte-court${BVB.CARTES[id].type ? "" : " pv"}"><small>${BVB.TYPES[BVB.CARTES[id].type].nom}${niv > 1 ? ` · Niveau ${niv}` : ""}</small>${esc(insecable(x))}</span>` : ""; };
   const carteHTML = (id, attrs = "", niv = 1, extra = "", balise = "button") => {
     const c = BVB.CARTES[id]; if (!c) return "";

@@ -106,7 +106,7 @@
 .bvb-attente { color: #6b6b75; }
 
 .bvb-mini-cartes { display: flex; gap: 3px; font-style: normal; }
-.bvb-mini-cartes i { font-style: normal; font-size: 15px; line-height: 1; cursor: help; }
+.bvb-mini-cartes i { font-style: normal; font-size: 15px; line-height: 1; cursor: default; }
 .bvb-siege .bvb-mini-cartes i { font-size: 20px; }
 
 .bvb-biblio { max-width: 900px; margin: 34px auto 0; padding: 0 14px 40px; }
