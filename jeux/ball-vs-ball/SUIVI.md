@@ -685,3 +685,7 @@ La lueur du niveau 2 et la lueur avec particules du niveau 3 (`dessinerNiveau`, 
 - Chaque carte d'un combo fait la moitié de l'addition de toutes les cartes de ce combo, arrondie au-dessus (`sommeCarte`, `degatsCarte`) : 2 3 4 5 = 14, donc 7 chacune. Remplace les × 2 et × 3 des suites ; pour les cartes pareilles, c'est presque pareil qu'avant (deux 8 = 16, donc 8 chacun).
 - Double paire et Full : chaque groupe s'additionne de son côté. Une carte en double dans une suite de 4 reste une carte normale.
 - Mesuré contre les Prismatiques : environ 50 % à 2, 40 % à 3, 24 % à 4.
+
+## Barres de vie sur les côtés (1er janvier, 13 h 42, demandé)
+
+Sur ordinateur (fenêtre d'au moins 1240 px), dans tous les modes : chaque barre est à côté de l'arène, du côté de sa bille (0 et 2 à gauche, 1 et 3 à droite), le son et « Quitter » en haut à droite. En dessous de 1240 px et sur téléphone, rien ne change. Tout est en CSS, à la fin de `ball-vs-ball.css`.
