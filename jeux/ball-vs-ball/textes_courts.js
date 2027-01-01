@@ -1,4 +1,4 @@
-// Ball vs Ball : textes courts des cartes (niveau 1, 2, 3), pour les nouvelles cartes de l'écran de choix (da.css, EN TEST).
+// Ball vs Ball : textes courts des cartes (niveau 1, 2, 3), pour les nouvelles cartes de l'écran de choix (da.css).
 // Chaque texte se suffit à lui-même et tient en 4 lignes (85 caractères au plus). Le texte complet reste dans cartes.js : si un chiffre y change, le changer ici aussi.
 (window.BVB = window.BVB || {}).COURTS = {
   // ---- Pouvoirs

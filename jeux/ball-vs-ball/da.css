@@ -1,4 +1,4 @@
-/* Ball vs Ball : nouvelle présentation, EN TEST. Tout est sous html[data-bvb-da], posé seulement sur le compte de l'auteur (voitTests, ball-vs-ball.js).
+/* Ball vs Ball : présentation du jeu, ouverte à tout le monde le 1er janvier 2027. Tout est sous html[data-bvb-da], posé dans index.html (l'enlever = revenir à l'ancienne présentation).
    Maquettes choisies par Batzizi le 1er janvier : accueil « Néons » et combat « Plaques » (plaques flottantes, juste le nom et les PV). Sur téléphone, rien ne change. */
 html[data-bvb-da] { --pl: #fff; --pl-t: #14161c; --pl-vide: #dfe3ec; --pl-acier: linear-gradient(165deg, #fff, #b9c3d8 45%, #98a5c0); --pl-ombre: 0 12px 28px rgba(60,70,100,.2);
   --bt: linear-gradient(180deg, #fff, #dfe4ee); --bt-t: #14161c; --bt-ombre: inset 0 0 0 2px #aab5ca, 0 4px 0 #8f9cb8; --c0: #c5132c; --c1: #0b5fc9; --c2: #0d7a42; --c3: #866000; }

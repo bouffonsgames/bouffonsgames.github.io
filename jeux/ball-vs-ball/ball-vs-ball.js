@@ -71,11 +71,14 @@
 
   // ------------------------------------------------------------ Salon
   // La simulation est ouverte à tout le monde. Les pouvoirs en test (BVB.EN_TEST), eux, restent au compte de l'auteur (colonne « tirage » de bvb_acces_maintenance), dans la bibliothèque comme dans la simulation.
+  // Les images des cartes, prêtes avant le premier choix (sur ordinateur seulement : ailleurs, elles ne servent pas).
+  if (matchMedia("(min-width: 1240px)").matches) addEventListener("load", () => setTimeout(() => {
+    for (const k of [0, 1, 2]) for (const n of [`carte_${k}_1`, `carte_${k}_2`, `carte_${k}_3`, `etoile_${k}`]) new Image().src = `sprites/cartes/${n}.webp`;
+    for (const id in BVB.CARTES) if (montrable(id)) new Image().src = `sprites/icones/${id}.webp`;
+  }, 1500));
   let voitTests = false; const montrable = (id) => !BVB.CARTES[id].retiree && (voitTests || !BVB.EN_TEST.has(id));
   function demanderSimulation() {
-    BG.sb?.rpc("bvb_tirage_permis").then(({ data, error }) => { voitTests = !error && data === true; document.documentElement.toggleAttribute("data-bvb-da", voitTests);   // la nouvelle présentation, en test elle aussi
-      if (voitTests && matchMedia("(min-width: 1240px)").matches) for (const k of [0, 1, 2]) for (const n of [`carte_${k}_1`, `carte_${k}_2`, `carte_${k}_3`, `etoile_${k}`]) new Image().src = `sprites/cartes/${n}.webp`;   // prêtes avant le premier choix
-      if (voitTests && matchMedia("(min-width: 1240px)").matches) for (const id in BVB.CARTES) if (!BVB.CARTES[id].retiree) new Image().src = `sprites/icones/${id}.webp`;
+    BG.sb?.rpc("bvb_tirage_permis").then(({ data, error }) => { voitTests = !error && data === true;
       if (voitTests) { renduBiblio(); if (jeu.partie && simulable(jeu.partie)) jeu.rendu(); }
       else if (!error) { const C = [duo.local.moi, ...duo.local.advs, duo.test.adv].filter((c) => BVB.EN_TEST.has(c.cartes[0])); for (const c of C) c.cartes[0] = c === duo.local.moi ? "prisonnier" : "ange"; }   // un autre compte sur le même appareil
     }, () => {});
@@ -724,7 +727,7 @@
   canvas.addEventListener("pointercancel", () => { visee = null; });
 
   // ------------------------------------------------------------ Rendu
-  // Le symbole d'une carte : son emoji ; et, dans la nouvelle présentation (da.css, EN TEST), son icône (sprites/icones, blanche, colorée selon le rang). Hexagone = pouvoir, rond = passif.
+  // Le symbole d'une carte : son emoji ; et, dans la nouvelle présentation (da.css), son icône (sprites/icones, blanche, colorée selon le rang). Hexagone = pouvoir, rond = passif.
   const symbole = (id) => { const c = BVB.CARTES[id]; return c.type < 2 && !c.retiree ? `<span class="bvb-ic r${c.rang ?? 0}" style="--m:url(sprites/icones/${id}.webp)"><em>${c.emoji}</em></span>` : c.emoji; };
   const petitesCartes = (ids = [], niveaux = []) => ids.length ? `<span class="bvb-mini-cartes">${ids.map((id, i) => { const c = BVB.CARTES[id], nv2 = +niveaux[i] || 1; return c ? `<i class="${c.type ? "" : `pv r${c.rang ?? 0}`}" title="${esc(c.nom)}${nv2 > 1 ? ` (niveau ${nv2})` : ""} : ${esc(c.desc)}">${symbole(id)}${nv2 > 1 ? `<sup>${nv2}</sup>` : ""}</i>` : ""; }).join("")}</span>` : "";
   function majBarres(p, pv, pvmax) {
@@ -833,7 +836,7 @@
     const pc = Math.round((r.force[niv - 1] - 1) * 100), choc = r.choc?.[niv - 1], txt = [Math.abs(pc) >= 5 ? `dégâts du pouvoir ${pc > 0 ? "+" : "−"}${Math.abs(pc)} %` : "", choc != null && choc !== [].concat(BVB.sim.REGLES[id].choc).at(Math.min(niv, [].concat(BVB.sim.REGLES[id].choc).length) - 1) ? `chocs : ${String(choc).replace(".", ",")} dégâts` : ""].filter(Boolean).join(", ");
     return txt && `<span class="bvb-carte-niv bvb-carte-plusieurs"><b>À ${n} joueurs</b> ${txt}</span>`;
   }
-  // Nouvelles cartes (da.css, EN TEST) : un texte court, celui du niveau montré (textes_courts.js). Caché partout ailleurs.
+  // Nouvelles cartes (da.css) : un texte court, celui du niveau montré (textes_courts.js). Caché partout ailleurs.
   const insecable = (x) => x.replace(/([\d+−]) (%|s\b|PV|fois|dégâts?\b)/g, "$1\u00a0$2").replace(/ ([:!])/g, "\u00a0$1");
   const texteCourt = (id, niv) => { const x = BVB.COURTS?.[id]?.[niv - 1]; return x ? `<span class="bvb-carte-court${BVB.CARTES[id].type ? "" : " pv"}"><small>${BVB.TYPES[BVB.CARTES[id].type].nom}${niv > 1 ? ` · Niveau ${niv}` : ""}</small>${esc(insecable(x))}</span>` : ""; };
   const carteHTML = (id, attrs = "", niv = 1, extra = "", balise = "button") => {
@@ -1092,7 +1095,7 @@
         return `<li class="${j.id === jeu.moi.id ? "moi" : ""}"><span class="pos">${ORDINAUX[pos]}</span>${pastille(j, pl)}<span class="nom">${esc(j.pseudo || "?")}</span><b>+${Math.max(0, 3 - pos)}</b></li>`; }).join("")}</ol>`;
     }
     const bonus = toi && moi().gagnant_manche && !etapeBonus(p) ? `<p class="bvb-bonus vainqueur">🏆 Bonus du vainqueur : après ce choix, tu amélioreras un passif en plus.</p>` : "";
-    if (document.documentElement.hasAttribute("data-bvb-da") && matchMedia("(min-width: 1240px)").matches)   // nouvelle présentation (da.css, EN TEST) : une petite ligne, rien d'autre (les points sont en haut, le bonus a son propre écran)
+    if (document.documentElement.hasAttribute("data-bvb-da") && matchMedia("(min-width: 1240px)").matches)   // nouvelle présentation (da.css) : une petite ligne, rien d'autre (les points sont en haut, le bonus a son propre écran)
       return `<p class="bvb-resultat-ligne" data-b="${h.gagnant}">${toi ? `Manche ${h.manche} gagnée` : duel(p) && moi().place != null ? `Manche ${h.manche} perdue` : titre}</p>`;
     return `<div class="bvb-resultat${toi ? " victoire" : ""}"><h2>${titre}</h2>${corps}${bonus}</div>`;
   }
@@ -2204,7 +2207,7 @@
     else if (vu && (choix || prises(m) < 3) && !mes.includes(vu)) { cartes = [...mes, vu]; niveaux = [...niveaux, p?.mode_test ? niveauTest : 1]; }
     return { cartes, niveaux };
   }
-  // Nouvelle présentation (da.css, EN TEST) : pendant un choix, chaque bille est sous sa plaque. La mienne en direct ;
+  // Nouvelle présentation (da.css) : pendant un choix, chaque bille est sous sa plaque. La mienne en direct ;
   // celles des adversaires comme à la manche d'avant (nues à la première), jamais ce qu'ils sont en train de choisir.
   let cotes = [];
   const nombre = (x) => (x > 0 && x < 1 ? (Math.ceil(x * 10) / 10).toString().replace(".", ",") : String(Math.round(x)));
