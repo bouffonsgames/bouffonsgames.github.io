@@ -688,4 +688,4 @@ La lueur du niveau 2 et la lueur avec particules du niveau 3 (`dessinerNiveau`, 
 
 ## Barres de vie sur les côtés (1er janvier, 13 h 42, demandé)
 
-Sur ordinateur (fenêtre d'au moins 1240 px), dans tous les modes : chaque barre est à côté de l'arène, du côté de sa bille (0 et 2 à gauche, 1 et 3 à droite), le son et « Quitter » en haut à droite. En dessous de 1240 px et sur téléphone, rien ne change. Tout est en CSS, à la fin de `ball-vs-ball.css`.
+**En test, seulement sur le compte de l'utilisateur** (`html[data-bvb-da]`, posé quand `voitTests` est vrai ; demandé à 13 h 47). Sur ordinateur (fenêtre d'au moins 1240 px), dans tous les modes : chaque barre est à côté de l'arène, du côté de sa bille (0 et 2 à gauche, 1 et 3 à droite), le son et « Quitter » en haut à droite. En dessous de 1240 px et sur téléphone, rien ne change. Tout est en CSS, à la fin de `ball-vs-ball.css`.

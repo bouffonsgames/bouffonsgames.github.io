@@ -489,18 +489,18 @@ span.bvb-mode-test { display: inline-block; padding: 8px 14px; border-radius: 99
   .bvb-ruban { top: -30px; padding: 3px 7px; font-size: 10.5px; }
 }
 
-/* Sur ordinateur : chaque barre de vie est à côté de l'arène, du côté de sa bille (0 et 2 à gauche, 1 et 3 à droite). Sur téléphone et petite fenêtre, elles restent au-dessus. */
+/* EN TEST (html[data-bvb-da] : compte de l'auteur seulement). Sur ordinateur : chaque barre de vie est à côté de l'arène, du côté de sa bille (0 et 2 à gauche, 1 et 3 à droite). Sur téléphone et petite fenêtre, elles restent au-dessus. */
 @media (min-width: 1240px) {
-  #vue-jeu .bvb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 692px) minmax(0, 1fr); max-width: 1500px; align-content: start; }
-  #vue-jeu .bvb > * { grid-column: 2; min-width: 0; }
-  #bvb-outils { grid-row: 1; } #bvb-score { grid-row: 2; } #bvb-consigne { grid-row: 3; } #vue-jeu .bvb-son-ligne { grid-column: 3; grid-row: 1 / 4; align-self: start; width: auto; margin: 0 0 0 20px; flex-wrap: wrap; gap: 8px 12px; justify-content: flex-end; } #quitter-partie { margin-right: 0; }   /* le son en haut à droite */
-  #bvb-draft { grid-row: 5; }
-  #vue-jeu .bvb-arene { grid-row: 6; width: 640px; } #bvb-labo { grid-row: 7; } #erreur-jeu { grid-row: 8; }
-  #vue-jeu .bvb-barres { display: contents; }
-  #vue-jeu .bvb:has(> #bvb-draft[hidden]) .bvb-barre { grid-row: 6; }
-  #vue-jeu .bvb-barre { grid-row: 5; grid-column: 1; align-self: start; justify-self: end; width: min(340px, 100%); margin: 32px 34px 0 0; gap: 12px; }
-  #vue-jeu .bvb-barre:is([data-b="1"], [data-b="3"]) { grid-column: 3; justify-self: start; margin: 32px 0 0 34px; flex-direction: row-reverse; text-align: right; }
-  #vue-jeu .bvb-barre:is([data-b="1"], [data-b="3"]) .bvb-jauge { transform: scaleX(-1); }
-  #vue-jeu .bvb-barre:is([data-b="2"], [data-b="3"]) { margin-top: 130px; }
-  #vue-jeu .bvb-barre .bvb-pp { width: 50px; height: 50px; } #vue-jeu .bvb-barre-infos b { font-size: 15px; } #vue-jeu .bvb-barre > span { font-size: 20px; }
+  html[data-bvb-da] #vue-jeu .bvb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 692px) minmax(0, 1fr); max-width: 1500px; align-content: start; }
+  html[data-bvb-da] #vue-jeu .bvb > * { grid-column: 2; min-width: 0; }
+  html[data-bvb-da] #bvb-outils { grid-row: 1; } html[data-bvb-da] #bvb-score { grid-row: 2; } html[data-bvb-da] #bvb-consigne { grid-row: 3; } html[data-bvb-da] #vue-jeu .bvb-son-ligne { grid-column: 3; grid-row: 1 / 4; align-self: start; width: auto; margin: 0 0 0 20px; flex-wrap: wrap; gap: 8px 12px; justify-content: flex-end; } html[data-bvb-da] #quitter-partie { margin-right: 0; }   /* le son en haut à droite */
+  html[data-bvb-da] #bvb-draft { grid-row: 5; }
+  html[data-bvb-da] #vue-jeu .bvb-arene { grid-row: 6; width: 640px; } html[data-bvb-da] #bvb-labo { grid-row: 7; } html[data-bvb-da] #erreur-jeu { grid-row: 8; }
+  html[data-bvb-da] #vue-jeu .bvb-barres { display: contents; }
+  html[data-bvb-da] #vue-jeu .bvb:has(> #bvb-draft[hidden]) .bvb-barre { grid-row: 6; }
+  html[data-bvb-da] #vue-jeu .bvb-barre { grid-row: 5; grid-column: 1; align-self: start; justify-self: end; width: min(340px, 100%); margin: 32px 34px 0 0; gap: 12px; }
+  html[data-bvb-da] #vue-jeu .bvb-barre:is([data-b="1"], [data-b="3"]) { grid-column: 3; justify-self: start; margin: 32px 0 0 34px; flex-direction: row-reverse; text-align: right; }
+  html[data-bvb-da] #vue-jeu .bvb-barre:is([data-b="1"], [data-b="3"]) .bvb-jauge { transform: scaleX(-1); }
+  html[data-bvb-da] #vue-jeu .bvb-barre:is([data-b="2"], [data-b="3"]) { margin-top: 130px; }
+  html[data-bvb-da] #vue-jeu .bvb-barre .bvb-pp { width: 50px; height: 50px; } html[data-bvb-da] #vue-jeu .bvb-barre-infos b { font-size: 15px; } html[data-bvb-da] #vue-jeu .bvb-barre > span { font-size: 20px; }
 }

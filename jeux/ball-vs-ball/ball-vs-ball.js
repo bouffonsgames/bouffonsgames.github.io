@@ -73,7 +73,8 @@
   // La simulation est ouverte à tout le monde. Les pouvoirs en test (BVB.EN_TEST), eux, restent au compte de l'auteur (colonne « tirage » de bvb_acces_maintenance), dans la bibliothèque comme dans la simulation.
   let voitTests = false; const montrable = (id) => !BVB.CARTES[id].retiree && (voitTests || !BVB.EN_TEST.has(id));
   function demanderSimulation() {
-    BG.sb?.rpc("bvb_tirage_permis").then(({ data, error }) => { voitTests = !error && data === true; if (voitTests) { renduBiblio(); if (jeu.partie && simulable(jeu.partie)) jeu.rendu(); }
+    BG.sb?.rpc("bvb_tirage_permis").then(({ data, error }) => { voitTests = !error && data === true; document.documentElement.toggleAttribute("data-bvb-da", voitTests);   // la nouvelle présentation, en test elle aussi
+      if (voitTests) { renduBiblio(); if (jeu.partie && simulable(jeu.partie)) jeu.rendu(); }
       else if (!error) { const C = [duo.local.moi, ...duo.local.advs, duo.test.adv].filter((c) => BVB.EN_TEST.has(c.cartes[0])); for (const c of C) c.cartes[0] = c === duo.local.moi ? "prisonnier" : "ange"; }   // un autre compte sur le même appareil
     }, () => {});
   }
