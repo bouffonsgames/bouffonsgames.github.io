@@ -2162,15 +2162,41 @@
   function majVitrine(dt) {
     const cv = $("#bvb-apercu"), m = moi(), p = jeu.partie;
     if (!cv || m.place == null || !cv.offsetParent) return;
+    const { cartes, niveaux } = tenueMoi(p, m), cle = `${m.id}:${cartes.join(",")}:${niveaux.join(",")}`;
+    if (!vitrine || vitrine.cle !== cle) vitrine = creerVitrine(m, cartes, niveaux, cle);
+    animerVitrine(vitrine, cv, m, dt);
+  }
+  // Ma bille pendant un choix : mes cartes, avec celle que je regarde.
+  function tenueMoi(p, m) {
     // Draft : les cartes prises + celle regardée. Entre les manches : toutes ses cartes, + le passif regardé, ou + 1 niveau sur la carte regardée.
     const choix = p?.statut === "choix", amel = !p?.mode_test && aDeja(m, survol || selection), vu = m.choix_fait ? null : survol || selection;
     const mes = choix ? m.cartes || [] : (m.cartes || []).slice(0, 3);
     let cartes = mes, niveaux = mes.map((c, i) => Math.max(1, Math.min(3, +(m.niveaux || [])[i] || 1)));
     if (vu && amel) { const i = mes.indexOf(vu); if (i >= 0) niveaux = niveaux.map((n, k) => (k === i ? Math.min(3, n + 1) : n)); }
     else if (vu && (choix || prises(m) < 3) && !mes.includes(vu)) { cartes = [...mes, vu]; niveaux = [...niveaux, p?.mode_test ? niveauTest : 1]; }
-    const cle = `${m.id}:${cartes.join(",")}:${niveaux.join(",")}`;
-    if (!vitrine || vitrine.cle !== cle) vitrine = creerVitrine(m, cartes, niveaux, cle);
-    animerVitrine(vitrine, cv, m, dt);
+    return { cartes, niveaux };
+  }
+  // Nouvelle présentation (da.css, EN TEST) : pendant un choix, chaque bille est sous sa plaque. La mienne en direct ;
+  // celles des adversaires comme à la manche d'avant (nues à la première), jamais ce qu'ils sont en train de choisir.
+  let cotes = [];
+  function majCotes(p, dt) {
+    const zone = $("#bvb-cotes"), ps = places(p), cle0 = `${p.id}:${ps.join()}`;
+    if (!zone || !document.documentElement.hasAttribute("data-bvb-da")) return;
+    if (zone.dataset.cle !== cle0) { zone.dataset.cle = cle0; cotes = []; zone.innerHTML = ps.map((pl) => `<div class="bvb-cote" data-b="${pl}"><canvas aria-hidden="true"></canvas><small></small></div>`).join(""); }
+    const els = zone.children; if (!els[0]?.offsetParent) return;
+    const garde = vitrine;
+    try {
+      ps.forEach((pl, i) => {
+        const j = joueurPlace(p, pl), mien = j.id === jeu.moi?.id, tenue = mien ? tenueMoi(p, moi()) : p.statut === "draft" ? { cartes: [], niveaux: [] } : cartesAvant(j);
+        const cle = `${j.id}:${tenue.cartes.join(",")}:${tenue.niveaux.join(",")}`, cv = els[i].firstChild;
+        if (cotes[i]?.cle !== cle) {
+          const v = cotes[i] = creerVitrine(j, tenue.cartes, tenue.niveaux, cle); v.muet = true;
+          cv.style.transform = `scale(${Math.max(0.9, Math.min(1.2, 66 / v.R)).toFixed(3)})`;
+          els[i].lastChild.textContent = !mien && p.statut === "choix" ? "À la manche d'avant" : "";
+        }
+        vitrine = cotes[i]; animerVitrine(cotes[i], cv, j, dt);
+      });
+    } finally { vitrine = garde; }
   }
   // Avance la vitrine v de dt et la dessine dans cv (dessin = false : seulement le temps qui passe).
   function animerVitrine(v, cv, m, dt, dessin = true) {
@@ -2501,7 +2527,7 @@
       const p = jeu.partie;
       if (p && (p.statut === "draft" || p.statut === "choix")) {
         const t = jeu.maintenant();
-        jeu.poser("#bvb-consigne", consigne(p, t)); majVitrine(dt);
+        jeu.poser("#bvb-consigne", consigne(p, t)); majVitrine(dt); majCotes(p, dt);
         // Entre deux manches : 4 s pour lire le résultat, puis le choix apparaît.
         const zone = $("#bvb-draft"), seul = p.statut === "choix" && new Date(p.fin_phase).getTime() - t > 30000 && !!$("#bvb-resultat")?.childElementCount;
         if (zone.classList.contains("resultat-seul") !== seul) zone.classList.toggle("resultat-seul", seul);
