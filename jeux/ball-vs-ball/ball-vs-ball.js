@@ -1103,6 +1103,7 @@
     }).join("")}</div>`;
   }
   const ORDINAUX = ["1ᵉʳ", "2ᵉ", "3ᵉ", "4ᵉ", "5ᵉ", "6ᵉ", "7ᵉ", "8ᵉ", "9ᵉ"];
+  const largeDA = matchMedia("(min-width: 1240px)"), grandeDA = () => largeDA.matches && document.documentElement.hasAttribute("data-bvb-da");   // les plaques et les nouvelles cartes sont affichées
   // Résultat de la manche qui vient de finir.
   function resultatHTML(p) {
     const res = p.resultat || {}, faites = (p.historique || []).filter((h) => !h.rejouee), h = faites[faites.length - 1];
@@ -1117,7 +1118,7 @@
         return `<li class="${j.id === jeu.moi.id ? "moi" : ""}"><span class="pos">${ORDINAUX[pos]}</span>${pastille(j, pl)}<span class="nom">${esc(j.pseudo || "?")}</span><b>+${Math.max(0, 3 - pos)}</b></li>`; }).join("")}</ol>`;
     }
     const bonus = toi && moi().gagnant_manche && !etapeBonus(p) ? `<p class="bvb-bonus vainqueur">🏆 Bonus du vainqueur : après ce choix, tu amélioreras un passif en plus.</p>` : "";
-    if (document.documentElement.hasAttribute("data-bvb-da") && matchMedia("(min-width: 1240px)").matches)   // nouvelle présentation (da.css) : une petite ligne, rien d'autre (les points sont en haut, le bonus a son propre écran)
+    if (grandeDA())   // nouvelle présentation (da.css) : une petite ligne, rien d'autre (les points sont en haut, le bonus a son propre écran)
       return `<p class="bvb-resultat-ligne" data-b="${h.gagnant}">${toi ? `Manche ${h.manche} gagnée` : duel(p) && moi().place != null ? `Manche ${h.manche} perdue` : titre}</p>`;
     return `<div class="bvb-resultat${toi ? " victoire" : ""}"><h2>${titre}</h2>${corps}${bonus}</div>`;
   }
@@ -1253,7 +1254,7 @@
   function consigne(p, t) {
     if (p.statut === "choix") {
       const reste = Math.max(0, Math.ceil((new Date(p.fin_phase).getTime() - t) / 1000));
-      if (reste > 30) return `Résultat de la manche ${Math.max(1, p.manche - 1)}`;
+      if (reste > 30 && !grandeDA()) return `Résultat de la manche ${Math.max(1, p.manche - 1)}`;
       return `${etapeBonus(p) ? "🏆 Bonus du vainqueur" : `Manche ${p.manche} · ${NOMS_ROLES[roleManche(p.manche)]}`} <span class="bvb-secondes${reste <= 5 ? " urgent" : ""}">${reste} s</span>`;
     }
     if (p.statut === "draft") {
@@ -2592,8 +2593,8 @@
       if (p && (p.statut === "draft" || p.statut === "choix")) {
         const t = jeu.maintenant();
         jeu.poser("#bvb-consigne", consigne(p, t)); majVitrine(dt); majCotes(p, dt);
-        // Entre deux manches : 4 s pour lire le résultat, puis le choix apparaît.
-        const zone = $("#bvb-draft"), seul = p.statut === "choix" && new Date(p.fin_phase).getTime() - t > 30000 && !!$("#bvb-resultat")?.childElementCount;
+        // Entre deux manches : 4 s pour lire le résultat, puis le choix apparaît. Dans la nouvelle présentation (ordinateur), les cartes sont là tout de suite.
+        const zone = $("#bvb-draft"), seul = !grandeDA() && p.statut === "choix" && new Date(p.fin_phase).getTime() - t > 30000 && !!$("#bvb-resultat")?.childElementCount;
         if (zone.classList.contains("resultat-seul") !== seul) zone.classList.toggle("resultat-seul", seul);
       } else vitrine = null;
       if (!labo(p)) BVB.horloge = null;
