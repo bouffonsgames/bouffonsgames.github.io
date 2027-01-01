@@ -1085,6 +1085,8 @@
         return `<li class="${j.id === jeu.moi.id ? "moi" : ""}"><span class="pos">${ORDINAUX[pos]}</span>${pastille(j, pl)}<span class="nom">${esc(j.pseudo || "?")}</span><b>+${Math.max(0, 3 - pos)}</b></li>`; }).join("")}</ol>`;
     }
     const bonus = toi && moi().gagnant_manche && !etapeBonus(p) ? `<p class="bvb-bonus vainqueur">🏆 Bonus du vainqueur : après ce choix, tu amélioreras un passif en plus.</p>` : "";
+    if (document.documentElement.hasAttribute("data-bvb-da") && matchMedia("(min-width: 1240px)").matches)   // nouvelle présentation (da.css, EN TEST) : une petite ligne, rien d'autre (les points sont en haut, le bonus a son propre écran)
+      return `<p class="bvb-resultat-ligne" data-b="${h.gagnant}">${toi ? `Manche ${h.manche} gagnée` : duel(p) && moi().place != null ? `Manche ${h.manche} perdue` : titre}</p>`;
     return `<div class="bvb-resultat${toi ? " victoire" : ""}"><h2>${titre}</h2>${corps}${bonus}</div>`;
   }
   let dernierChoix = null;

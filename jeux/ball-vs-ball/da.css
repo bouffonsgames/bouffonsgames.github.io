@@ -88,6 +88,12 @@ html[data-bvb-da][data-sombre] { --pl: #1b212d; --pl-t: #f2f3f5; --pl-vide: #333
   html[data-bvb-da] #bvb-score[hidden] { display: none; }
 }
 
+/* Résultat de la manche, au-dessus des cartes : une petite ligne de texte, dans la couleur du gagnant */
+html[data-bvb-da] .bvb-resultat-ligne { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: var(--c0) !important; }
+html[data-bvb-da] .bvb-resultat-ligne[data-b="1"] { color: var(--c1) !important; }
+html[data-bvb-da] .bvb-resultat-ligne[data-b="2"] { color: var(--c2) !important; }
+html[data-bvb-da] .bvb-resultat-ligne[data-b="3"] { color: var(--c3) !important; }
+
 /* Accueil : deux néons de chaque côté du panneau */
 @media (min-width: 700px) {
   html[data-bvb-da] #vue-accueil > .panneau { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; column-gap: 14px; max-width: 560px; margin-top: 20px; }
