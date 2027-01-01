@@ -75,7 +75,7 @@
   function demanderSimulation() {
     BG.sb?.rpc("bvb_tirage_permis").then(({ data, error }) => { voitTests = !error && data === true; document.documentElement.toggleAttribute("data-bvb-da", voitTests);   // la nouvelle présentation, en test elle aussi
       if (voitTests && matchMedia("(min-width: 1240px)").matches) for (const k of [0, 1, 2]) for (const n of [`carte_${k}_1`, `carte_${k}_2`, `carte_${k}_3`, `etoile_${k}`]) new Image().src = `sprites/cartes/${n}.webp`;   // prêtes avant le premier choix
-      if (voitTests && matchMedia("(min-width: 1240px)").matches) for (const id in BVB.CARTES) if (BVB.CARTES[id].type === 1) new Image().src = `sprites/icones/${id}.webp`;
+      if (voitTests && matchMedia("(min-width: 1240px)").matches) for (const id in BVB.CARTES) if (!BVB.CARTES[id].retiree) new Image().src = `sprites/icones/${id}.webp`;
       if (voitTests) { renduBiblio(); if (jeu.partie && simulable(jeu.partie)) jeu.rendu(); }
       else if (!error) { const C = [duo.local.moi, ...duo.local.advs, duo.test.adv].filter((c) => BVB.EN_TEST.has(c.cartes[0])); for (const c of C) c.cartes[0] = c === duo.local.moi ? "prisonnier" : "ange"; }   // un autre compte sur le même appareil
     }, () => {});
@@ -724,9 +724,9 @@
   canvas.addEventListener("pointercancel", () => { visee = null; });
 
   // ------------------------------------------------------------ Rendu
-  // Le symbole d'une carte : son emoji ; et, dans la nouvelle présentation (da.css, EN TEST), l'icône du passif (sprites/icones, blanche, colorée selon le rang).
-  const symbole = (id) => { const c = BVB.CARTES[id]; return c.type === 1 ? `<span class="bvb-ic r${c.rang ?? 0}" style="--m:url(sprites/icones/${id}.webp)"><em>${c.emoji}</em></span>` : c.emoji; };
-  const petitesCartes = (ids = [], niveaux = []) => ids.length ? `<span class="bvb-mini-cartes">${ids.map((id, i) => { const c = BVB.CARTES[id], nv2 = +niveaux[i] || 1; return c ? `<i title="${esc(c.nom)}${nv2 > 1 ? ` (niveau ${nv2})` : ""} : ${esc(c.desc)}">${symbole(id)}${nv2 > 1 ? `<sup>${nv2}</sup>` : ""}</i>` : ""; }).join("")}</span>` : "";
+  // Le symbole d'une carte : son emoji ; et, dans la nouvelle présentation (da.css, EN TEST), son icône (sprites/icones, blanche, colorée selon le rang). Hexagone = pouvoir, rond = passif.
+  const symbole = (id) => { const c = BVB.CARTES[id]; return c.type < 2 && !c.retiree ? `<span class="bvb-ic r${c.rang ?? 0}" style="--m:url(sprites/icones/${id}.webp)"><em>${c.emoji}</em></span>` : c.emoji; };
+  const petitesCartes = (ids = [], niveaux = []) => ids.length ? `<span class="bvb-mini-cartes">${ids.map((id, i) => { const c = BVB.CARTES[id], nv2 = +niveaux[i] || 1; return c ? `<i class="${c.type ? "" : `pv r${c.rang ?? 0}`}" title="${esc(c.nom)}${nv2 > 1 ? ` (niveau ${nv2})` : ""} : ${esc(c.desc)}">${symbole(id)}${nv2 > 1 ? `<sup>${nv2}</sup>` : ""}</i>` : ""; }).join("")}</span>` : "";
   function majBarres(p, pv, pvmax) {
     const depart = BVB.sim.pvDepart(nbJoueurs(p));
     const el = jeu.poser("#bvb-barres", places(p).map((place) => {
@@ -835,14 +835,14 @@
   }
   // Nouvelles cartes (da.css, EN TEST) : un texte court, celui du niveau montré (textes_courts.js). Caché partout ailleurs.
   const insecable = (x) => x.replace(/([\d+−]) (%|s\b|PV|fois|dégâts?\b)/g, "$1\u00a0$2").replace(/ ([:!])/g, "\u00a0$1");
-  const texteCourt = (id, niv) => { const x = BVB.COURTS?.[id]?.[niv - 1]; return x ? `<span class="bvb-carte-court"><small>${BVB.TYPES[BVB.CARTES[id].type].nom}${niv > 1 ? ` · Niveau ${niv}` : ""}</small>${esc(insecable(x))}</span>` : ""; };
+  const texteCourt = (id, niv) => { const x = BVB.COURTS?.[id]?.[niv - 1]; return x ? `<span class="bvb-carte-court${BVB.CARTES[id].type ? "" : " pv"}"><small>${BVB.TYPES[BVB.CARTES[id].type].nom}${niv > 1 ? ` · Niveau ${niv}` : ""}</small>${esc(insecable(x))}</span>` : ""; };
   const carteHTML = (id, attrs = "", niv = 1, extra = "", balise = "button") => {
     const c = BVB.CARTES[id]; if (!c) return "";
     const ty = BVB.TYPES[c.type], rg = c.rang != null ? BVB.RANGS[c.rang] : null, enCours = BVB.EN_COURS?.has(id);
     const plus = niv >= 2 && c.niv2 ? `<span class="bvb-carte-niv"><b>Niv 2</b> ${esc(c.niv2)}</span>${niv >= 3 && c.niv3 ? `<span class="bvb-carte-niv n3"><b>Niv 3</b> ${esc(c.niv3)}</span>` : ""}` : "";
     return `<${balise}${balise === "button" ? ` type="button"` : ""} class="bvb-carte rang-${c.rang ?? 0}${enCours ? " en-cours" : ""}" style="--t:${ty.couleur}${rg ? `;--rg:${rg.couleur}` : ""};--nom:${Math.min(28, 385 / c.nom.length).toFixed(1)}px" ${attrs}>` +
       `<span class="bvb-etoiles n${niv}" role="img" aria-label="Niveau ${niv}">${ETOILE.repeat(niv)}</span>` +
-      `<span class="bvb-carte-art">${c.type === 0 ? `<canvas class="bvb-mini" data-mini="${id}" data-niv="${niv}" style="--z:${ZOOM[id] || 145}cqw" width="10" height="10" aria-hidden="true"></canvas>` : `<span class="bvb-carte-emoji">${symbole(id)}</span>`}</span>` +
+      `<span class="bvb-carte-art">${c.type === 0 ? `<canvas class="bvb-mini" data-mini="${id}" data-niv="${niv}" style="--z:${ZOOM[id] || 145}cqw" width="10" height="10" aria-hidden="true"></canvas><span class="bvb-carte-emoji pv">${symbole(id)}</span>` : `<span class="bvb-carte-emoji">${symbole(id)}</span>`}</span>` +
       `<b class="bvb-carte-nom">${esc(c.nom)}</b><span class="bvb-carte-type">${ty.nom}${rg ? `<span class="bvb-carte-rg"> ${rg.nom}</span>` : ""}</span>${extra}` +
       `${enCours ? `<span class="bvb-chantier" title="Pas encore codée : elle n'a pas encore d'effet en combat">🚧 En construction</span>` : ""}<span class="bvb-carte-desc">${esc(c.desc)}</span>${texteCourt(id, niv)}${plus}${mentionPlusieurs(id, niv)}</${balise}>`;
   };
@@ -1143,8 +1143,8 @@
     majDetail(p, !p?.mode_test && aDeja(moi(), selection));
     if (v) {
       v.hidden = !c;
-      if (c && aDeja(moi(), selection)) { const m = moi(), i = (m.cartes || []).indexOf(selection); v.textContent = `Améliorer ${c.emoji} ${c.nom} au niveau ${Math.min(3, (+(m.niveaux || [])[i] || 1) + 1)}`; }
-      else if (c) v.textContent = `Valider ${c.emoji} ${c.nom}${p?.mode_test ? ` (niveau ${niveauTest})` : ""}`;
+      if (c && aDeja(moi(), selection)) { const m = moi(), i = (m.cartes || []).indexOf(selection); v.innerHTML = `Améliorer ${symbole(selection)} ${esc(c.nom)} au niveau ${Math.min(3, (+(m.niveaux || [])[i] || 1) + 1)}`; }
+      else if (c) v.innerHTML = `Valider ${symbole(selection)} ${esc(c.nom)}${p?.mode_test ? ` (niveau ${niveauTest})` : ""}`;
     }
     const tt = $("#bvb-apercu-titre"), vu = (survol || selection) && BVB.CARTES[survol || selection];
     const mi = moi(), mes = (mi.cartes || []).map((id) => BVB.CARTES[id]).filter(Boolean), niv = (i) => +(mi.niveaux || [])[i] || 1;
@@ -2433,7 +2433,7 @@
     if (vsVus.has(cle) || document.hidden || new Date(p.fin_phase).getTime() - t < 28000 || t - new Date(p.maj_le ?? t).getTime() > 1500) return false;
     vsVus.add(cle); return true;
   }
-  const puceVS = (id, niv, neuf) => { const c = BVB.CARTES[id]; return !c ? "" : `<span class="vs-carte${neuf ? " neuf" : ""}"><span class="vs-puce"><i class="dos"></i><i class="face rang-${c.rang ?? 0}"><b>${symbole(id)}</b><span class="vs-etoiles">${ETOILE.repeat(niv)}</span></i></span><small>${esc(c.nom)}</small></span>`; };
+  const puceVS = (id, niv, neuf) => { const c = BVB.CARTES[id]; return !c ? "" : `<span class="vs-carte${neuf ? " neuf" : ""}"><span class="vs-puce${c.type ? "" : " pv"}"><i class="dos"></i><i class="face rang-${c.rang ?? 0}"><b>${symbole(id)}</b><span class="vs-etoiles">${ETOILE.repeat(niv)}</span></i></span><small>${esc(c.nom)}</small></span>`; };
   function ouvrirVS(p) {
     fermerVS(true);
     const js = [moi(), ...places(p).map((pl) => joueurPlace(p, pl)).filter((j) => j.id !== jeu.moi.id)], n = js.length, premiere = !classique(p) || (p.manche || 1) <= 1;

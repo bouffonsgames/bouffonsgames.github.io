@@ -130,6 +130,36 @@ html[data-bvb-da][data-sombre] { --ic0: linear-gradient(160deg, #fff 10%, #dae8f
   html[data-bvb-da] .bvb-offre.places .bvb-carte.rang-2:has(.n3) .bvb-carte-emoji { background-image: url(sprites/cartes/fond_2_3.svg); }
   html[data-bvb-da] .bvb-offre.places .bvb-carte-emoji .bvb-ic { width: 72px; height: 72px; vertical-align: 0; }
 
+  /* Pouvoirs : toujours dans un hexagone, plus gros que les passifs, qui sont dans un rond */
+  html[data-bvb-da] .bvb-offre.places .bvb-carte:has(.n1) .bvb-carte-emoji.pv { background-image: url(sprites/cartes/hexa_0_1.svg); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte:has(.n2) .bvb-carte-emoji.pv { background-image: url(sprites/cartes/hexa_0_2.svg); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte:has(.n3) .bvb-carte-emoji.pv { background-image: url(sprites/cartes/hexa_0_3.svg); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte.rang-1:has(.n1) .bvb-carte-emoji.pv { background-image: url(sprites/cartes/hexa_1_1.svg); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte.rang-1:has(.n2) .bvb-carte-emoji.pv { background-image: url(sprites/cartes/hexa_1_2.svg); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte.rang-1:has(.n3) .bvb-carte-emoji.pv { background-image: url(sprites/cartes/hexa_1_3.svg); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte.rang-2:has(.n1) .bvb-carte-emoji.pv { background-image: url(sprites/cartes/hexa_2_1.svg); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte.rang-2:has(.n2) .bvb-carte-emoji.pv { background-image: url(sprites/cartes/hexa_2_2.svg); }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte.rang-2:has(.n3) .bvb-carte-emoji.pv { background-image: url(sprites/cartes/hexa_2_3.svg); }
+  html[data-bvb-da] .bvb-offre.places .bvb-mini { display: none; }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte-emoji.pv { display: grid; width: 140px; height: 140px; margin-top: 3px; }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte-emoji.pv .bvb-ic { width: 78px; height: 78px; }
+  html[data-bvb-da] .bvb-offre.places .bvb-carte-court.pv small { width: fit-content; margin: 2px auto 7px; padding: 1px 10px; border-radius: 6px; background: rgba(10,8,24,.5); font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; opacity: 1; }
+  html[data-bvb-da] #vue-jeu .bvb-barre .bvb-mini-cartes { align-items: center; min-height: 38px; }
+  html[data-bvb-da] #vue-jeu .bvb-barre .bvb-mini-cartes i.pv { position: relative; display: grid; place-items: center; width: 38px; height: 38px; margin: 0 8px 0 -3px; font-size: 20px; background: url(sprites/cartes/hexa_mini_0.svg) center / contain no-repeat; }
+  html[data-bvb-da] #vue-jeu .bvb-barre .bvb-mini-cartes i.pv.r1 { background-image: url(sprites/cartes/hexa_mini_1.svg); }
+  html[data-bvb-da] #vue-jeu .bvb-barre .bvb-mini-cartes i.pv.r2 { background-image: url(sprites/cartes/hexa_mini_2.svg); }
+  html[data-bvb-da] #vue-jeu .bvb-barre .bvb-mini-cartes i.pv .bvb-ic { width: 22px; height: 22px; vertical-align: 0; }
+  html[data-bvb-da][data-bvb-da] #vue-jeu .bvb-barre .bvb-mini-cartes i.pv .bvb-ic { background: var(--ic0) !important; }
+  html[data-bvb-da][data-bvb-da] #vue-jeu .bvb-barre .bvb-mini-cartes i.pv .bvb-ic.r1 { background: var(--ic1) !important; }
+  html[data-bvb-da][data-bvb-da] #vue-jeu .bvb-barre .bvb-mini-cartes i.pv .bvb-ic.r2 { background: var(--ic2) !important; }
+  html[data-bvb-da] #vue-jeu .bvb-barre .bvb-mini-cartes i.pv sup { position: absolute; top: -2px; right: -5px; }
+  html[data-bvb-da] #vue-jeu .bvb-barre .bvb-mini-cartes i.pv:not(:last-child)::after { content: ""; position: absolute; right: -9px; width: 2px; height: 20px; border-radius: 1px; background: currentColor; opacity: .25; }
+  html[data-bvb-da] .vs-puce.pv { scale: 1.22; transform-origin: 50% 100%; }
+  html[data-bvb-da] .vs-puce.pv .vs-etoiles { bottom: -6px; }
+  html[data-bvb-da] .vs-puce.pv i { border: 0; border-radius: 0; background: none !important; box-shadow: none; }
+  html[data-bvb-da] .vs-puce.pv i::before { content: ""; position: absolute; z-index: -1; inset: -2px; clip-path: polygon(50% 0, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%); background: linear-gradient(var(--b0, #8f9bbd), var(--b1, #55608a)); }
+  html[data-bvb-da] .vs-puce.pv i::after { content: ""; position: absolute; z-index: -1; inset: 2px; width: auto; height: auto; border-radius: 0; clip-path: polygon(50% 0, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%); background: linear-gradient(var(--f0, #333c5a), var(--f2, #333c5a)); }
+
   /* Score : une petite plaque, avec les manches gagnées en points quand on est deux */
   html[data-bvb-da] #bvb-score { border: 3px solid transparent; border-radius: 24px; color: var(--pl-t) !important; background: linear-gradient(var(--pl), var(--pl)) padding-box, var(--pl-acier) border-box !important; box-shadow: var(--pl-ombre); }
   html[data-bvb-da] #bvb-score .bvb-score-j > b { background: var(--pl-vide) !important; }

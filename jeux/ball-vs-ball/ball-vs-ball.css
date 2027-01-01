@@ -489,4 +489,5 @@ span.bvb-mode-test { display: inline-block; padding: 8px 14px; border-radius: 99
   .bvb-ruban { top: -30px; padding: 3px 7px; font-size: 10.5px; }
 }
 .bvb-points, .bvb-cotes, .bvb-carte-court { display: none; }
-.bvb-ic em { font-style: normal; }   /* les manches gagnées en points : seulement dans la nouvelle présentation (da.css) */
+.bvb-ic em { font-style: normal; }
+.bvb-carte-emoji.pv { display: none; }   /* les manches gagnées en points : seulement dans la nouvelle présentation (da.css) */
