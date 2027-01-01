@@ -2213,13 +2213,13 @@
   function majCotes(p, dt) {
     const zone = $("#bvb-cotes"), ps = places(p), cle0 = `${p.id}:${ps.join()}`;
     if (!zone || !document.documentElement.hasAttribute("data-bvb-da")) return;
-    if (zone.dataset.cle !== cle0) { zone.dataset.cle = cle0; cotes = []; zone.innerHTML = ps.map((pl) => `<div class="bvb-cote" data-b="${pl}"><canvas aria-hidden="true"></canvas><div class="bvb-stats"></div></div>`).join(""); }
+    if (zone.dataset.cle !== cle0) { zone.dataset.cle = cle0; cotes = []; zone.innerHTML = ps.map((pl) => `<div class="bvb-cote" data-b="${pl}"><div class="bvb-cote-bille"><canvas aria-hidden="true"></canvas></div><div class="bvb-stats"></div></div>`).join(""); }
     const els = zone.children; if (!els[0]?.offsetParent) return;
     const garde = vitrine;
     try {
       ps.forEach((pl, i) => {
         const j = joueurPlace(p, pl), mien = j.id === jeu.moi?.id, tenue = mien ? tenueMoi(p, moi()) : tenueAvant(p, j);
-        const cle = `${j.id}:${tenue.cartes.join(",")}:${tenue.niveaux.join(",")}`, cv = els[i].firstChild;
+        const cle = `${j.id}:${tenue.cartes.join(",")}:${tenue.niveaux.join(",")}`, cv = els[i].firstChild.firstChild;
         if (cotes[i]?.cle !== cle) {
           const v = cotes[i] = creerVitrine(j, tenue.cartes, tenue.niveaux, cle); v.muet = true;
           cv.style.transform = `scale(${Math.max(0.9, Math.min(1.2, 66 / v.R)).toFixed(3)})`;
